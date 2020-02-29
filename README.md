@@ -5,7 +5,6 @@
 
 ポケモン、ゲットだぜ
 
-ポケモン、ゲットだぜ
 
 ![Normal](https://img.shields.io/badge/-Normal-a8a878)
 ![Fighting](https://img.shields.io/badge/-Fighting-c03028)
