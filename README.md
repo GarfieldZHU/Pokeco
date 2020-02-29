@@ -1,4 +1,9 @@
-# Pokéco
+# Pokéco 
+[![MIT licensed](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+
+---
+
+ポケモン、ゲットだぜ
 
 ポケモン、ゲットだぜ
 
@@ -22,7 +27,7 @@
 ![Dark](https://img.shields.io/badge/-Dark-705848)
 ![Fairy](https://img.shields.io/badge/-Fairy-ee99ac)
 
----
+
 
 Welcome to Pokémon ecosystem ! 
 
