@@ -1,5 +1,7 @@
 # Pokéco
 
+ポケモン、ゲットだぜ
+
 ![Normal](https://img.shields.io/badge/-Normal-a8a878)
 ![Fighting](https://img.shields.io/badge/-Fighting-c03028)
 ![Flying](https://img.shields.io/badge/-Flying-a890f0)
@@ -20,13 +22,15 @@
 ![Dark](https://img.shields.io/badge/-Dark-705848)
 ![Fairy](https://img.shields.io/badge/-Fairy-ee99ac)
 
-
+---
 
 Welcome to Pokémon ecosystem ! 
 
 The Pokémons are having fun in this natural environment with random actions. 
 
-Enjoy observing and capturing them.
+Enjoy playing with them.
+
+
 
 
 ### Refer to
