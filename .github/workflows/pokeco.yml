@@ -1,0 +1,21 @@
+name: pokeco
+on:
+  push:
+    branches: [ master ]
+    paths:
+    - 'src/**'
+    - '.github/workflows/**'
+  pull_request:
+    branches: [ master ]
+    paths:
+    - 'src/**'
+    - '.github/workflows/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v2
+    - name: Build
+      run: yarn install --frozen-lockfile && yarn build
