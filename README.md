@@ -1,6 +1,7 @@
 # Pokéco 
 [![MIT licensed](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![](https://github.com/GarfieldZHU/Pokeco/workflows/pokeco/badge.svg)](https://github.com/GarfieldZHU/pokeco/actions)
+[![Last commit](https://img.shields.io/github/last-commit/GarfieldZHU/Pokeco)](.)
 
 ---
 
