@@ -1,0 +1,24 @@
+name: Seed verified PokéAPI snapshot
+on:
+  push:
+    branches: [feat/pokeco-atlas]
+    paths: [.github/workflows/bootstrap-pokeapi.yml]
+permissions:
+  contents: write
+jobs:
+  seed:
+    if: github.actor == 'GarfieldZHU'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - name: Import pinned public CSV snapshot
+        run: |
+          test ! -e data/pokeapi/manifest.json
+          python3 scripts/sync-pokeapi.py --source-commit de6760be38b60a3024f1d9054330ff265f0dc619
+          python3 scripts/sync-pokeapi.py --check
+      - name: Publish initial snapshot on this branch
+        run: |
+          git add -A -- data/pokeapi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'data: seed pinned PokéAPI snapshot'
+          git push origin HEAD:refs/heads/feat/pokeco-atlas

@@ -1,0 +1,2 @@
+# Preserve the exact PokéAPI bytes across platforms for manifest verification.
+data/pokeapi/** -text
