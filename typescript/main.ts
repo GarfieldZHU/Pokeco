@@ -88,8 +88,7 @@ const extraLayers = byId<HTMLButtonElement>('extra-layers');
 const zoomIn = byId<HTMLButtonElement>('zoom-in');
 const zoomOut = byId<HTMLButtonElement>('zoom-out');
 const resetMap = byId<HTMLButtonElement>('reset-map');
-const closeScene = byId<HTMLButtonElement>('close-scene');
-const frameTitle = byId('map-frame-title');
+const frameTitle = byId('map-focus-title');
 const worldLegend = byId('world-legend');
 const sceneLegend = byId('scene-legend');
 const searchField = byId<HTMLInputElement>('dex-search');
@@ -131,8 +130,7 @@ function drawRegionSelection(): void {
   activeScene = undefined;
   map?.closeScene();
   map?.setRegion(mapped?.id ?? null);
-  frameTitle.textContent = mapped ? `${mapped.name}地区` : '世界总览';
-  closeScene.hidden = true;
+  frameTitle.textContent = mapped ? mapped.name : '';
   worldLegend.hidden = false;
   sceneLegend.hidden = true;
   canvas.setAttribute('aria-label', mapped
@@ -145,12 +143,10 @@ function openScene(scene: TileScene): void {
   map.openScene(scene);
   activeScene = scene;
   frameTitle.textContent = scene.name;
-  closeScene.hidden = false;
   worldLegend.hidden = true;
   sceneLegend.hidden = false;
   canvas.setAttribute('aria-label', `${scene.name}的格网详图，${scene.en}。`);
   canvas.focus({ preventScroll: true });
-  canvas.scrollIntoView({ block: 'nearest' });
 }
 
 function sceneButton(scene: TileScene): HTMLButtonElement {
@@ -163,9 +159,12 @@ function sceneButton(scene: TileScene): HTMLButtonElement {
 }
 
 function returnToOverview(): void {
+  const hasSelection = Boolean(selectedRegion || activeScene);
+  selectedRegion = undefined;
   selectedPlaceId = undefined;
   drawRegionSelection();
-  updatePlaceSelection();
+  map?.reset();
+  if (hasSelection) renderRegionPreview();
   canvas.focus({ preventScroll: true });
 }
 
@@ -175,7 +174,7 @@ function sceneFor({ regionId, placeId }: AtlasSelection): TileScene | undefined 
     : scene.regions.includes(regionId));
 }
 
-function selectMapTarget(target: AtlasSelection, open = false): void {
+function selectMapTarget(target: AtlasSelection, open = false, moveCamera = true): void {
   const { regionId, placeId } = target;
   const region = regionById.get(regionId);
   if (!region) return;
@@ -186,12 +185,15 @@ function selectMapTarget(target: AtlasSelection, open = false): void {
   selectedRegion = region;
   selectedPlaceId = placeId;
   activeLayers = layer;
-  if (!placeId || !activeScene?.places.some(place => place.location === `${regionId}/${placeId}`)) {
-    drawRegionSelection();
-    if (!placeId) map?.focusRegion();
+  if (moveCamera) {
+    if (scene && activeScene !== scene) {
+      openScene(scene);
+    } else if (!activeScene || (placeId && !activeScene.places.some(place => place.location === `${regionId}/${placeId}`))) {
+      drawRegionSelection();
+      if (!placeId) map?.focusRegion(undefined, open);
+    }
+    if (placeId) map?.focusPlace(regionId, placeId, open && !scene);
   }
-  if (scene && activeScene !== scene) openScene(scene);
-  if (placeId) map?.focusPlace(regionId, placeId);
   if (layersChanged) {
     renderRegions();
     regionIndex.scrollTop = 0;
@@ -226,7 +228,11 @@ function regionButton(region: Region): HTMLButtonElement {
   button.setAttribute('aria-pressed', String(region === selectedRegion));
   button.setAttribute('aria-controls', 'region-preview');
   button.append(element('strong', '', region.name), element('small', '', region.en));
-  bindMapRow(button, { regionId: region.id });
+  button.addEventListener('click', () => selectMapTarget({ regionId: region.id }, false, false));
+  if (sceneFor({ regionId: region.id })) onDetailActivation(button, () => {
+    selectMapTarget({ regionId: region.id }, true);
+    canvas.scrollIntoView({ block: 'nearest' });
+  });
   return button;
 }
 
@@ -373,7 +379,6 @@ function setLayers(layer: 'core' | 'extra'): void {
   if (selectedRegion && (selectedRegion.role === 'region') !== (layer === 'core')) {
     selectedRegion = undefined;
     selectedPlaceId = undefined;
-    drawRegionSelection();
   }
   renderRegions();
   regionIndex.scrollTop = 0;
@@ -398,9 +403,7 @@ async function loadMap(): Promise<void> {
       atlasRequest, fetchJson<Terrain>('./terrain.json'), fetchGeometry(), fetchJson<TileScene[]>('./scenes.json'),
     ]);
     scenes = tileScenes;
-    map = new AtlasMap(canvas, data, terrain, geometry, selectMapTarget);
-    drawRegionSelection();
-    if (selectedRegion) map.focusRegion();
+    map = new AtlasMap(canvas, data, terrain, geometry, selectMapTarget, returnToOverview);
     renderRegions();
     mapStatus.hidden = true;
     canvas.tabIndex = 0;
@@ -684,12 +687,7 @@ function updateView(): void {
 
 coreLayers.addEventListener('click', () => setLayers('core'));
 extraLayers.addEventListener('click', () => setLayers('extra'));
-closeScene.addEventListener('click', returnToOverview);
 canvas.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && activeScene) {
-    event.preventDefault();
-    returnToOverview();
-  }
   if (event.key === 'Enter' && !event.repeat && !activeScene && selectedRegion) {
     const target = { regionId: selectedRegion.id, placeId: selectedPlaceId };
     if (sceneFor(target)) {
@@ -700,7 +698,7 @@ canvas.addEventListener('keydown', event => {
 });
 zoomIn.addEventListener('click', () => map?.zoomBy(1.25));
 zoomOut.addEventListener('click', () => map?.zoomBy(1 / 1.25));
-resetMap.addEventListener('click', () => map?.reset());
+resetMap.addEventListener('click', returnToOverview);
 byId('dex-filters').addEventListener('submit', event => event.preventDefault());
 for (const control of [searchField, generationField, typeField]) {
   control.addEventListener('input', renderDexResults);
