@@ -1,4 +1,4 @@
-# Pokéco
+# ![Pokéco](../docs/assets/pokeco-banner.jpg)
 
 [English](../README.md) | 中文
 
@@ -9,7 +9,7 @@
 
 Pokéco 是一个可在浏览器访问、也可嵌入博客的宝可梦世界图集与图鉴。它提供九个核心地区的世界总览、城都与关都交界的格网详图，以及基于 PokéAPI 快照的物种、变种和形态检索。
 
-**[GitHub Pages 演示](https://garfieldzhu.github.io/Pokeco/)** · 待首次部署。
+**[打开 Pokéco 演示](https://garfieldzhu.github.io/Pokeco/)**
 
 ## 本地运行
 
@@ -60,4 +60,4 @@ cargo test --locked --workspace
 
 感谢 [PokéAPI](https://github.com/PokeAPI/pokeapi) 及其贡献者维护数据。Pokéco 是独立粉丝项目。Pokémon 名称及相关知识产权归各自权利人所有。
 
-Pokéco 原创代码与文档使用 [MIT 许可](../LICENSE)。上游数据沿用 [BSD 3-Clause 许可](../data/pokeapi/LICENSE.md)。图集使用原创绘图和格网布局。
+Pokéco 的原创代码、文档和图像使用 [MIT 许可](../LICENSE)。上游数据沿用 [BSD 3-Clause 许可](../data/pokeapi/LICENSE.md)。图集使用原创绘图和格网布局。[App 图标](../docs/assets/pokeco-logo.png)和横幅以 [Pokéco 地形示意数据](../data/world/terrain.json)为参考，通过 OpenAI 图像生成绘制城都—关都与丰缘的简化剪影。
