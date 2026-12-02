@@ -5,6 +5,7 @@
   "type": "module",
   "engines": { "node": ">=24", "pnpm": "12.3.4" },
   "scripts": {
+    "test:map": "node --test tests/map-gestures.test.mjs",
     "build": "node scripts/build-web.mjs",
     "dev": "pnpm run build && pnpm run preview",
     "preview": "node scripts/preview.mjs"

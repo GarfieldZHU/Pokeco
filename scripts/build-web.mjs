@@ -22,7 +22,7 @@ for (const [source, output] of [
 ]) {
   await copyFile(new URL(source, root), new URL(output, outputDir));
 }
-for (const module of ['main', 'map', 'scene']) {
+for (const module of ['main', 'map', 'map-gestures', 'scene']) {
   const source = await readFile(new URL(`typescript/${module}.ts`, root), 'utf8');
   const output = stripTypeScriptTypes(source, { mode: 'strip' });
   await writeFile(new URL(`${module}.js`, outputDir), output);
