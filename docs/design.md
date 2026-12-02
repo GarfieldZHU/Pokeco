@@ -1,6 +1,6 @@
 # Pokéco atlas and Pokédex design
 
-[简体中文](../zh_CN/docs/design.md) · [Project README](../README.md)
+English | [中文](../zh_CN/docs/design.md) · [Project README](../README.md)
 
 ## Product scope
 

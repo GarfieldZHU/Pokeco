@@ -1,6 +1,6 @@
 # Pokémon region coverage matrix
 
-[简体中文](../zh_CN/docs/region-coverage.md) · [Project README](../README.md)
+English | [中文](../zh_CN/docs/region-coverage.md) · [Project README](../README.md)
 
 Reference snapshot dated **2026-11-27**. The released core games cover nine regions. The matrix also lists documented expansions, spin-offs, animation, and card-game settings. Regions identify geographic entities, while titles and DLC identify their sources. Individual maps record explorable areas per edition. The world overview uses Pokéco's schematic layout. Relative positions and distances are recorded when a source establishes them. [Official region map poster series](https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters) · [Region index](https://bulbapedia.bulbagarden.net/wiki/Region)
 

@@ -1,9 +1,11 @@
-# 行为准则
+# Code of Conduct
 
-本项目欢迎任何经验、背景和身份的参与者。讨论时专注事实、代码和资料来源，尊重不同判断，并给提问、举报和反馈留出空间。
+English | [中文](zh_CN/CODE_OF_CONDUCT.md)
 
-骚扰、歧视、威胁、恶意针对个人，以及未经同意披露他人的个人信息，均不可接受。该准则适用于本项目的 Issues、PR、评论及代表项目开展的讨论。
+This project welcomes participants of all experience levels, backgrounds, and identities. Keep discussions focused on facts, code, and sources. Respect differing views and make room for questions, reports, and feedback.
 
-遇到问题时，可以通过 [GitHub 举报入口](https://support.github.com/contact/report-abuse?category=report-abuse) 私下报告骚扰或个人信息泄露。可以公开处理的项目行为问题可联系维护者 [@GarfieldZHU](https://github.com/GarfieldZHU)。报告请附时间、链接及处理所需背景，尽量保护涉及人员的隐私。
+Harassment, discrimination, threats, personal attacks, and disclosure of someone's personal information without consent are unacceptable. This code applies to project issues, pull requests, comments, and discussions held on the project's behalf.
 
-维护者可以移除违规内容、关闭讨论或限制持续违规者的参与。处理时会考虑严重程度、频率和对参与者的影响。
+Report harassment or the disclosure of personal information privately through [GitHub's abuse reporting form](https://support.github.com/contact/report-abuse?category=report-abuse). For project conduct issues that can be discussed publicly, contact the maintainer [@GarfieldZHU](https://github.com/GarfieldZHU). Include dates, links, and context needed to review the report, and protect the privacy of those involved.
+
+Maintainers may remove violating content, close discussions, or limit participation by repeat offenders. They consider the severity, frequency, and effect of the behavior on participants.

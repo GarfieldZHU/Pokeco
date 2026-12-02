@@ -1,6 +1,6 @@
 # Contributing to Pokéco
 
-[简体中文](zh_CN/CONTRIBUTING.md) · [Project README](README.md)
+English | [中文](zh_CN/CONTRIBUTING.md) · [Project README](README.md)
 
 For atlas changes, identify the game edition and link to the geographic evidence. Put world positions, place IDs, and links in `data/world/atlas.json`. Use `data/world/scenes.json` for original tile geometry, scene-local coordinates, and route modes. Keep place IDs stable so overview and detail maps share their labels.
 
