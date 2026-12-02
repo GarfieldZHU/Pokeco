@@ -60,4 +60,4 @@ Run `node scripts/sync-pokeapi.mjs` to refresh the PokéAPI snapshot. Use `--sou
 
 Thanks to [PokéAPI](https://github.com/PokeAPI/pokeapi) and its contributors for maintaining the dataset. Pokéco is an independent fan project. Pokémon names and related intellectual property belong to their respective owners.
 
-Pokéco’s original code, documentation, and artwork use the [MIT License](LICENSE). Upstream data retains its [BSD 3-Clause license](data/pokeapi/LICENSE.md). The atlas uses original drawings and tile layouts. The [app icon](docs/assets/pokeco-logo.png) and banner were generated for Pokéco with OpenAI Image Generation.
+Pokéco’s original code, documentation, and artwork use the [MIT License](LICENSE). Upstream data retains its [BSD 3-Clause license](data/pokeapi/LICENSE.md). The atlas uses original drawings and tile layouts. The [app icon](docs/assets/pokeco-logo.png) and banner use OpenAI Image Generation to render simplified silhouettes of Johto–Kanto and Hoenn based on [Pokéco’s schematic terrain](data/world/terrain.json).
