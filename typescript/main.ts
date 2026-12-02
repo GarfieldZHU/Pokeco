@@ -131,7 +131,7 @@ function drawRegionSelection(): void {
   activeScene = undefined;
   map?.closeScene();
   map?.setRegion(mapped?.id ?? null);
-  frameTitle.textContent = mapped ? `${mapped.name}地区` : '世界总览';
+  frameTitle.textContent = mapped ? `${mapped.name}地区` : '世界总览 · 示意';
   closeScene.hidden = true;
   worldLegend.hidden = false;
   sceneLegend.hidden = true;

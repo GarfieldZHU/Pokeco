@@ -7,7 +7,8 @@ Pokéco is a static Pokémon world atlas and Pokédex that also runs under a sub
 | Task | Entry point |
 | --- | --- |
 | Atlas schema, validation, geometry, and Wasm exports | `rust/world-core/src/lib.rs` and `rust/world-core/src/scene.rs` |
-| Region IDs, overview placement, routes, and terrain | `data/world/atlas.json` and `data/world/terrain.json` |
+| Region IDs, routes, and terrain | `data/world/atlas.json` and `data/world/terrain.json` |
+| Overview placement and source-backed relationships | `data/world/layout.json`, `data/world/geography.json`, and [world geography review](docs/world-geography.md) |
 | Detailed tile maps | `data/world/scenes.json` and `typescript/scene.ts` |
 | Browser map, Pokédex search, and navigation | `typescript/map.ts`, `typescript/main.ts`, and the HTML and CSS under `web/` |
 | Pokédex JSON generation and static build | `scripts/build-pokedex.mjs` and `scripts/build-web.mjs` |

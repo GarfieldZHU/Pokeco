@@ -1,0 +1,601 @@
+{
+  "schema_version": 1,
+  "sources": {
+    "region-posters": {
+      "title": "Pokémon Center regional poster catalogue",
+      "url": "https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters",
+      "basis": "official"
+    },
+    "kanto-guide": {
+      "title": "Pokémon Daisuki Club Kanto guide",
+      "url": "https://www.pokemon.jp/special/moyadoga/guide/world1.html",
+      "basis": "official"
+    },
+    "johto-guide": {
+      "title": "Pokémon Daisuki Club Johto guide",
+      "url": "https://www.pokemon.jp/special/moyadoga/guide/world2.html",
+      "basis": "official"
+    },
+    "hoenn-guide": {
+      "title": "Pokémon Daisuki Club Hoenn guide",
+      "url": "https://www.pokemon.jp/special/moyadoga/guide/world3.html",
+      "basis": "official"
+    },
+    "sinnoh-guide": {
+      "title": "Pokémon Daisuki Club Sinnoh guide",
+      "url": "https://www.pokemon.jp/special/moyadoga/guide/world4.html",
+      "basis": "official"
+    },
+    "unova-guide": {
+      "title": "Pokémon Daisuki Club Unova guide",
+      "url": "https://www.pokemon.jp/special/moyadoga/guide/world5.html",
+      "basis": "official"
+    },
+    "kalos-guide": {
+      "title": "Pokémon Daisuki Club Kalos guide",
+      "url": "https://www.pokemon.jp/special/moyadoga/guide/world6.html",
+      "basis": "official"
+    },
+    "hgss": {
+      "title": "Nintendo HeartGold / SoulSilver guide, printed pages 4 and 9",
+      "url": "https://www.nintendo.com/eu/media/downloads/migration_1/BROCHURE_POK_GOLD_SILVER_EN.pdf",
+      "basis": "official"
+    },
+    "route-27": {
+      "title": "HeartGold / SoulSilver Route 27 map description and exits",
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_27",
+      "basis": "game-transcript"
+    },
+    "mt-silver": {
+      "title": "Gold / Silver and HeartGold / SoulSilver Mt. Silver records",
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Mt._Silver",
+      "basis": "secondary"
+    },
+    "bw-distance": {
+      "title": "Nintendo Black / White European launch announcement",
+      "url": "https://www.nintendo.com/en-gb/News/2011/Pokemon-Black-Version-and-Pokemon-White-Version-arrive-in-Europe-March-4th--253463.html",
+      "basis": "official"
+    },
+    "iwata-bw": {
+      "title": "Nintendo interview with Junichi Masuda on regional design influences",
+      "url": "https://iwataasks.nintendo.com/interviews/ds/pokemon-black-white/0/1/",
+      "basis": "developer-interview"
+    },
+    "real-world-influences": {
+      "title": "Regional design influence index",
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_world_in_relation_to_the_real_world",
+      "basis": "secondary"
+    },
+    "kalos-interview": {
+      "title": "Junichi Masuda and Hironobu Yoshida interview on X / Y",
+      "url": "https://www.nintendolife.com/news/2013/09/interview_junichi_masuda_and_hironobu_yoshida_discuss_pokemon_x_and_y_mega_evolutions_and_the_2ds",
+      "basis": "developer-interview"
+    },
+    "alola-interview": {
+      "title": "Nintendo Sun / Moon developer interview on Hawaii",
+      "url": "https://www.nintendo.com/en-gb/News/2016/October/Learn-all-about-Pokemon-Sun-and-Pokemon-Moon-in-our-in-depth-interview-1149779.html",
+      "basis": "developer-interview"
+    },
+    "alola-four-islands": {
+      "title": "Pokémon Sun / Moon Alola region and trials press release",
+      "url": "https://press.pokemon.com/en/Z-MOVES-AND-ALOLAN-POKEMON-VARIANTS-ANNOUNCED-FOR-POKEMON-SUN-AND-POKEMON-MOON",
+      "basis": "official"
+    },
+    "usum": {
+      "title": "Pokémon Ultra Sun / Ultra Moon, Alola and Ultra Wormholes",
+      "url": "https://www.pokemon.com/uk/pokemon-video-games/pokemon-ultra-sun-and-pokemon-ultra-moon",
+      "basis": "official"
+    },
+    "galar-guide": {
+      "title": "Pokémon Sword / Shield official site",
+      "url": "https://swordshield.pokemon.com/en-us/",
+      "basis": "official"
+    },
+    "galar-brochure": {
+      "title": "Galar Tour brochure, Isle of Armor and South Galar",
+      "url": "https://assets.pokemon.com/assets/cms2/pdf/video-game/sword-shield/Galar_Tour_Brochure_US.pdf",
+      "basis": "official"
+    },
+    "isle-of-armor": {
+      "title": "Sword / Shield official Isle of Armor overview",
+      "url": "https://swordshield.pokemon.com/en-us/expansionpass/the-isle-of-armor/",
+      "basis": "official"
+    },
+    "crown-tundra": {
+      "title": "Sword / Shield official Crown Tundra overview",
+      "url": "https://swordshield.pokemon.com/en-us/expansionpass/the-crown-tundra/",
+      "basis": "official"
+    },
+    "paldea-guide": {
+      "title": "Pokémon Scarlet / Violet official site",
+      "url": "https://scarletviolet.pokemon.com/en-us/",
+      "basis": "official"
+    },
+    "frlg-stage": {
+      "title": "Pokémon FireRed / LeafGreen Japanese setting guide",
+      "url": "https://www.pokemon.co.jp/game/gba/fl/stage.html",
+      "basis": "official"
+    },
+    "sevii-editions": {
+      "title": "Sevii Islands source comparison, including Prima page 16",
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Sevii_Islands#References",
+      "basis": "secondary"
+    },
+    "battle-zone": {
+      "title": "Pokémon Diamond / Pearl Japanese postgame guide",
+      "url": "https://www.pokemon.co.jp/game/ds/dp/entertainment.html",
+      "basis": "official"
+    },
+    "hisui": {
+      "title": "Pokémon Legends: Arceus release announcement",
+      "url": "https://press.pokemon.com/en/POKEMON-LEGENDS-ARCEUS-NOW-AVAILABLE",
+      "basis": "official"
+    },
+    "kitakami": {
+      "title": "The Teal Mask official launch announcement",
+      "url": "https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-1-The-Teal-Mask-DLC-for-Pokemo",
+      "basis": "official"
+    },
+    "jacq": {
+      "title": "Scarlet / Violet The Teal Mask, Jacq phone call and academy dialogue",
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Jacq/Quotes#The_Teal_Mask",
+      "basis": "game-transcript"
+    },
+    "blueberry": {
+      "title": "The Indigo Disk Japanese story guide",
+      "url": "https://www.pokemon.co.jp/ex/sv_dlc/ja/story02/",
+      "basis": "official"
+    },
+    "lumiose": {
+      "title": "Pokémon Legends: Z-A official Lumiose setting",
+      "url": "https://legends.pokemon.com/en-ca/story-world/lumiose-city",
+      "basis": "official"
+    },
+    "hyperspace": {
+      "title": "Mega Dimension official announcement",
+      "url": "https://legends.pokemon.com/en-us/news/mega-dimension-trailer",
+      "basis": "official"
+    },
+    "sm-lillie": {
+      "title": "Sun / Moon, Lillie at Hau’oli Marina",
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Lillie/Quotes#Pokémon_Sun_and_Moon",
+      "basis": "game-transcript"
+    },
+    "drasna": {
+      "title": "Pokémon X / Y, Drasna’s post-battle dialogue",
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Drasna/Quotes",
+      "basis": "game-transcript"
+    },
+    "kitakami-notes": {
+      "title": "Kitakami geographic dialogue and Bloodmoon Pokédex citations",
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Kitakami#References",
+      "basis": "secondary"
+    },
+    "movie-10": {
+      "title": "Movie 10 booklet regional montage, archived scan",
+      "url": "https://archives.bulbagarden.net/wiki/File:RegionsMoviesMap.jpg",
+      "basis": "promotional-scan"
+    },
+    "orre": {
+      "title": "Pokémon XD: Gale of Darkness game page",
+      "url": "https://www.pokemon.com/uk/pokemon-video-games/pokemon-xd-gale-of-darkness/",
+      "basis": "official"
+    },
+    "fiore": {
+      "title": "Pokémon Ranger game page",
+      "url": "https://www.pokemon.com/uk/pokemon-video-games/pokemon-ranger",
+      "basis": "official"
+    },
+    "almia": {
+      "title": "Pokémon Ranger: Shadows of Almia game page",
+      "url": "https://www.pokemon.com/uk/pokemon-video-games/pokemon-ranger-shadows-of-almia",
+      "basis": "official"
+    },
+    "oblivia": {
+      "title": "Pokémon Ranger: Guardian Signs game page",
+      "url": "https://www.pokemon.com/us/pokemon-video-games/pokemon-ranger-guardian-signs/",
+      "basis": "official"
+    },
+    "lental": {
+      "title": "New Pokémon Snap Lental field guide",
+      "url": "https://newpokemonsnap.pokemon.com/en-au/explore/",
+      "basis": "official"
+    },
+    "ryme-city": {
+      "title": "Detective Pikachu Returns game page",
+      "url": "https://www.nintendo.com/us/store/products/detective-pikachu-returns-switch/",
+      "basis": "official"
+    },
+    "pasio": {
+      "title": "Pokémon Masters EX game page",
+      "url": "https://www.pokemon.com/uk/pokemon-video-games/pokemon-masters-ex/",
+      "basis": "official"
+    },
+    "aeos": {
+      "title": "Pokémon UNITE overview",
+      "url": "https://unite.pokemon.com/en-us/overview/",
+      "basis": "official"
+    },
+    "ransei": {
+      "title": "Pokémon Conquest game page",
+      "url": "https://www.pokemon.com/uk/pokemon-video-games/pokemon-conquest",
+      "basis": "official"
+    },
+    "tumblecube": {
+      "title": "Pokémon Quest game page",
+      "url": "https://www.pokemon.com/us/pokemon-video-games/pokemon-quest",
+      "basis": "official"
+    },
+    "pokopia": {
+      "title": "Pokémon Pokopia area overview",
+      "url": "https://www.pokemon.com/uk/news/pokemon-pokopia-tracks-to-study-and-relax-to",
+      "basis": "official"
+    },
+    "pokopia-kanto": {
+      "title": "Pokémon Pokopia game setting and correspondences",
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Pokopia",
+      "basis": "secondary"
+    },
+    "mystery-dungeon": {
+      "title": "Mystery Dungeon continuity map catalogue",
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_world_(Mystery_Dungeon)",
+      "basis": "secondary"
+    },
+    "orange-islands": {
+      "title": "Pokémon the Series Orange Islands route and episode index",
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Orange_Islands",
+      "basis": "secondary"
+    },
+    "orange-itinerary": {
+      "title": "Pokémon.com Johto Journeys series recap",
+      "url": "https://www.pokemon.com/uk/news/pokemon-the-johto-journeys-episodes-added-to-pokemon-tv",
+      "basis": "official"
+    },
+    "decolore": {
+      "title": "Pokémon the Series Decolore Islands route and episode index",
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Decolore_Islands",
+      "basis": "secondary"
+    },
+    "holon": {
+      "title": "TCG Holon expansion and lore index",
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Holon",
+      "basis": "secondary"
+    },
+    "winds-waves": {
+      "title": "Pokémon Winds / Waves official announcement",
+      "url": "https://windswaves.pokemon.com/en-us/",
+      "basis": "official"
+    },
+    "battle-zone-map": {
+      "title": "Diamond / Pearl and Platinum Battle Zone, game map and geography index",
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Battle_Zone",
+      "basis": "secondary"
+    },
+    "crown-map": {
+      "title": "Sword / Shield Crown Tundra, game map and geography index",
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Crown_Tundra",
+      "basis": "secondary"
+    },
+    "pokeearth": {
+      "title": "Serebii Pokéarth placement disclaimer",
+      "url": "https://www.serebii.net/pokearth/",
+      "basis": "secondary"
+    }
+  },
+  "entries": {
+    "johto": {
+      "mode": "anchored-pair",
+      "sources": ["johto-guide", "hgss", "route-27", "mt-silver", "iwata-bw"]
+    },
+    "kanto": {
+      "mode": "anchored-pair",
+      "sources": ["kanto-guide", "hgss", "route-27", "iwata-bw"]
+    },
+    "hoenn": {
+      "mode": "schematic",
+      "sources": ["hoenn-guide", "iwata-bw", "movie-10"]
+    },
+    "sinnoh": {
+      "mode": "schematic",
+      "sources": ["sinnoh-guide", "iwata-bw", "movie-10"]
+    },
+    "unova": {
+      "mode": "schematic",
+      "sources": ["unova-guide", "bw-distance", "iwata-bw"]
+    },
+    "kalos": {
+      "mode": "schematic",
+      "sources": ["kalos-guide", "kalos-interview", "drasna"]
+    },
+    "alola": {
+      "mode": "schematic",
+      "sources": ["alola-four-islands", "alola-interview", "sm-lillie"]
+    },
+    "galar": {
+      "mode": "schematic",
+      "sources": ["galar-guide", "galar-brochure", "real-world-influences"]
+    },
+    "paldea": {
+      "mode": "schematic",
+      "sources": ["paldea-guide", "region-posters", "real-world-influences"]
+    },
+    "orre": {
+      "mode": "indexed",
+      "sources": ["orre"]
+    },
+    "fiore": {
+      "mode": "indexed",
+      "sources": ["fiore"]
+    },
+    "almia": {
+      "mode": "indexed",
+      "sources": ["almia"]
+    },
+    "oblivia": {
+      "mode": "indexed",
+      "sources": ["oblivia"]
+    },
+    "ryme-city": {
+      "mode": "indexed",
+      "sources": ["ryme-city"]
+    },
+    "pasio": {
+      "mode": "indexed",
+      "sources": ["pasio"]
+    },
+    "aeos": {
+      "mode": "indexed",
+      "sources": ["aeos"]
+    },
+    "ransei": {
+      "mode": "indexed",
+      "sources": ["ransei"]
+    },
+    "tumblecube": {
+      "mode": "indexed",
+      "sources": ["tumblecube"]
+    },
+    "mystery-dungeon": {
+      "mode": "indexed",
+      "sources": ["mystery-dungeon"]
+    },
+    "decolore": {
+      "mode": "indexed",
+      "sources": ["decolore"]
+    },
+    "holon": {
+      "mode": "indexed",
+      "sources": ["holon"]
+    },
+    "winds-waves": {
+      "mode": "indexed",
+      "sources": ["winds-waves"]
+    },
+    "battle-zone": {
+      "mode": "indexed",
+      "sources": ["battle-zone", "battle-zone-map"]
+    },
+    "hisui": {
+      "mode": "indexed",
+      "sources": ["hisui"]
+    },
+    "terarium": {
+      "mode": "indexed",
+      "sources": ["blueberry"]
+    },
+    "sevii": {
+      "mode": "indexed",
+      "sources": ["frlg-stage", "kanto-guide", "sevii-editions"]
+    },
+    "blueberry": {
+      "mode": "indexed",
+      "sources": ["blueberry", "jacq"]
+    },
+    "lumiose": {
+      "mode": "indexed",
+      "sources": ["lumiose", "kalos-guide"]
+    },
+    "hyperspace-lumiose": {
+      "mode": "indexed",
+      "sources": ["hyperspace", "lumiose"]
+    },
+    "ultra-space": {
+      "mode": "indexed",
+      "sources": ["usum"]
+    },
+    "isle-of-armor": {
+      "mode": "indexed",
+      "sources": ["isle-of-armor", "galar-brochure"]
+    },
+    "crown-tundra": {
+      "mode": "indexed",
+      "sources": ["crown-tundra", "galar-brochure", "crown-map"]
+    },
+    "kitakami": {
+      "mode": "indexed",
+      "sources": ["kitakami", "jacq", "kitakami-notes"]
+    },
+    "pokopia": {
+      "mode": "indexed",
+      "sources": ["pokopia", "pokopia-kanto"]
+    },
+    "orange-islands": {
+      "mode": "indexed",
+      "sources": ["orange-itinerary", "orange-islands", "movie-10"]
+    },
+    "florio": {
+      "mode": "indexed",
+      "sources": ["lental"]
+    }
+  },
+  "relations": [
+    {
+      "from": "johto",
+      "to": "kanto",
+      "kind": "west-adjacent",
+      "sources": ["johto-guide", "route-27", "hgss"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "johto",
+      "to": "kanto",
+      "kind": "travel",
+      "sources": ["kanto-guide", "hgss", "route-27"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "unova",
+      "to": "kanto",
+      "kind": "distant",
+      "sources": ["bw-distance"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "unova",
+      "to": "johto",
+      "kind": "distant",
+      "sources": ["bw-distance"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "alola",
+      "to": "kanto",
+      "kind": "travel",
+      "sources": ["sm-lillie"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "sevii",
+      "to": "kanto",
+      "kind": "associated-area",
+      "sources": ["frlg-stage", "kanto-guide", "sevii-editions"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "sevii",
+      "to": "kanto",
+      "kind": "travel",
+      "sources": ["kanto-guide", "frlg-stage"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "battle-zone",
+      "to": "sinnoh",
+      "kind": "northeast-of",
+      "sources": ["battle-zone", "battle-zone-map"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "battle-zone",
+      "to": "sinnoh",
+      "kind": "within",
+      "sources": ["battle-zone"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "hisui",
+      "to": "sinnoh",
+      "kind": "earlier-era",
+      "sources": ["hisui"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "blueberry",
+      "to": "unova",
+      "kind": "associated-area",
+      "sources": ["jacq", "blueberry"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "blueberry",
+      "to": "paldea",
+      "kind": "travel",
+      "sources": ["blueberry"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "terarium",
+      "to": "blueberry",
+      "kind": "within",
+      "sources": ["blueberry"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "lumiose",
+      "to": "kalos",
+      "kind": "within",
+      "sources": ["kalos-guide", "lumiose"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "hyperspace-lumiose",
+      "to": "lumiose",
+      "kind": "portal",
+      "sources": ["hyperspace"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "ultra-space",
+      "to": "alola",
+      "kind": "portal",
+      "sources": ["usum"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "isle-of-armor",
+      "to": "galar",
+      "kind": "associated-area",
+      "sources": ["isle-of-armor", "galar-brochure"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "crown-tundra",
+      "to": "galar",
+      "kind": "within",
+      "sources": ["crown-tundra", "galar-brochure"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "kitakami",
+      "to": "paldea",
+      "kind": "east-of",
+      "sources": ["jacq"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "kitakami",
+      "to": "paldea",
+      "kind": "travel",
+      "sources": ["jacq", "kitakami"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "orange-islands",
+      "to": "kanto",
+      "kind": "itinerary",
+      "sources": ["orange-itinerary", "orange-islands"],
+      "continuity": "anime"
+    },
+    {
+      "from": "decolore",
+      "to": "unova",
+      "kind": "itinerary",
+      "sources": ["decolore"],
+      "continuity": "anime"
+    },
+    {
+      "from": "decolore",
+      "to": "kanto",
+      "kind": "itinerary",
+      "sources": ["decolore"],
+      "continuity": "anime"
+    },
+    {
+      "from": "crown-tundra",
+      "to": "galar",
+      "kind": "south-of",
+      "continuity": "core-games",
+      "sources": ["galar-brochure", "crown-map"]
+    }
+  ]
+}

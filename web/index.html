@@ -38,7 +38,7 @@
             <canvas id="atlas-canvas" role="img" aria-label="宝可梦世界示意地图。可用旁边的地区索引选择地区。" aria-describedby="map-keyboard"></canvas>
             <p id="map-keyboard" class="screen-reader-only">方向键平移，加号和减号缩放，数字 0 重置视野。用地区索引选择地区。按 Enter 打开可用详图，按 Escape 返回总览。</p>
             <div class="map-caption">
-              <h2 id="map-frame-title">世界总览</h2>
+              <h2 id="map-frame-title">世界总览 · 示意</h2>
             </div>
             <button type="button" id="close-scene" class="subtle-button" hidden>返回总览</button>
             <div class="map-controls" role="group" aria-label="地图缩放">
@@ -63,7 +63,7 @@
                   <li>每格 16 × 16 像素</li>
                 </ul>
                 <p>单击聚焦 · 双击打开可用详图<br>拖动平移 · 滚轮缩放</p>
-                <p>示意地图，距离和比例仅供浏览。</p>
+                <p>地区摆位、距离与比例为示意。<br><a class="reference-link" href="https://github.com/GarfieldZHU/Pokeco/blob/master/zh_CN/docs/world-geography.md" target="_blank" rel="noopener noreferrer">布局依据</a></p>
               </div>
             </details>
             <div class="map-status" id="map-status" role="status">正在载入地图…</div>

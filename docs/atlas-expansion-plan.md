@@ -20,7 +20,7 @@ Coverage is measured against a reviewed inventory per edition and feature class.
 
 | Layer | Coordinates and authority |
 | --- | --- |
-| World overview | Keep the current schematic placement. Preserve supported adjacency and direction, such as Johto west of Kanto across Mt. Silver. Use separate insets for areas whose placement is unknown. |
+| World overview | Use the [reviewed geography and adjustable placements](world-geography.md) from [#16](https://github.com/GarfieldZHU/Pokeco/issues/16). Preserve supported directions and adjacency. Keep entries without a world coordinate in the index. |
 | Region and edition | Use a north-up integer cell grid with a stable regional origin for each edition. Keep named places and connectivity from the source edition. Place terrain, coastlines, water, buildings, and streets in independent authored layers. |
 | Local scene | Use an independent grid for dense settlements, interiors, caves, underwater layers, and floors. Store explicit entrances with the parent feature and the destination scene and cell. |
 | Place records | Reuse stable Pokéco IDs across layers and keep PokéAPI IDs as optional references. Version-specific names, positions, and entrances attach to the shared identity where supported by evidence. |
@@ -40,6 +40,7 @@ The road graph defines connectivity. Rendered strokes, widths, and surface mater
 
 | Phase | Deliverable | Exit check |
 | --- | --- | --- |
+| World layout | Review the source record and regenerate the configurable [world overview](world-geography.md) first under [#16](https://github.com/GarfieldZHU/Pokeco/issues/16). | Document all indexed entries, separate facts from layout choices, and validate the joined pair and the existing scene. |
 | Inventory and schema | Build the edition inventory and overlay/graph contracts. Start with HeartGold / SoulSilver for Johto–Kanto and preserve existing IDs, route modes, and view URLs. | Reviewed feature counts, source and edition for every row, explicit gaps, and tests for duplicate or unresolved IDs and over/underpasses. |
 | Johto–Kanto pilot | Compile the expanded map, all its documented cities, towns, landmarks and route branches, and detailed entry points for representative settlements. Migrate the current border scene into the same navigation. | Reconcile the complete edition inventory, including rail and the Route 27/26 and Tohjo Falls connection. Mt. Silver remains the shared mountain barrier. Validate mismatched chunk seams, route continuity, label visibility and interaction using mouse, touch, and keyboard. |
 | Hoenn | Run the pipeline against one Emerald baseline before adding remake differences. Cover the mainland and islands, sea routes, ferries, Dive access and the corresponding underwater layers. | Reconcile the Emerald inventory, test surface-to-underwater transfer endpoints, and verify that segmented water routes stay continuous across chunks. |
