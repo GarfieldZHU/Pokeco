@@ -3,7 +3,7 @@ name: Bug report
 about: Report a problem with the atlas, Pokédex, or documentation
 ---
 
-[简体中文](../../zh_CN/github/bug_report.md)
+English | [中文](../../zh_CN/github/bug_report.md)
 
 ## What happened?
 

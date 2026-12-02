@@ -1,6 +1,6 @@
 # 参与 Pokéco 贡献
 
-[English](../CONTRIBUTING.md) · [项目首页](README.md)
+[English](../CONTRIBUTING.md) | 中文 · [项目首页](README.md)
 
 修改地图时请注明游戏版本，并提供地理关系的资料链接。世界摆位、地点 ID 和连接关系写入 `data/world/atlas.json`，原创地形、场景格坐标和路线类型写入 `data/world/scenes.json`。保持地点 ID 稳定，以便总览和详图共用标签。
 

@@ -1,21 +1,24 @@
-name: 地图或图鉴补录
-description: 提议补录版本资料、地点、地图通路或形态
+name: Map or Pokédex data
+description: Suggest an addition or correction to game editions, places, routes, or forms
 body:
+  - type: markdown
+    attributes:
+      value: "English | [中文](https://github.com/GarfieldZHU/Pokeco/blob/master/zh_CN/github/map-data.md)"
   - type: textarea
     id: change
     attributes:
-      label: 需要补录或更正的内容
-      description: 注明作品、版本、地区或物种 ID，说明目前的差异。
+      label: What should be added or corrected?
+      description: Include the title, edition, region, or species ID, and describe the discrepancy.
     validations:
       required: true
   - type: textarea
     id: source
     attributes:
-      label: 参考来源
-      description: 附可核对的链接及其使用范围。
+      label: References
+      description: Provide verifiable links and explain which claims or materials they support.
     validations:
       required: true
   - type: textarea
     id: done
     attributes:
-      label: 验收条件
+      label: Acceptance criteria

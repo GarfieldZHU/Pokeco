@@ -1,6 +1,6 @@
 # 拉取请求模板
 
-[English](../../.github/PULL_REQUEST_TEMPLATE.md)
+[English](../../.github/PULL_REQUEST_TEMPLATE.md) | 中文
 
 ## 改动
 

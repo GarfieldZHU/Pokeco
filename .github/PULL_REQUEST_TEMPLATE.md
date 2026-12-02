@@ -1,4 +1,4 @@
-[简体中文](../zh_CN/github/PULL_REQUEST_TEMPLATE.md)
+English | [中文](../zh_CN/github/PULL_REQUEST_TEMPLATE.md)
 
 ## Changes
 

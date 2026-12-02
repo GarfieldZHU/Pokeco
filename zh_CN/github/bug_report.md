@@ -1,6 +1,6 @@
 # 问题报告模板
 
-[English](../../.github/ISSUE_TEMPLATE/bug_report.md)
+[English](../../.github/ISSUE_TEMPLATE/bug_report.md) | 中文
 
 ## 出现了什么问题？
 

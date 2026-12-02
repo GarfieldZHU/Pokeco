@@ -1,6 +1,6 @@
 # Pokéco 世界图集与图鉴设计
 
-[English](../../docs/design.md) · [项目首页](../README.md)
+[English](../../docs/design.md) | 中文 · [项目首页](../README.md)
 
 ## 产品范围
 

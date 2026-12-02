@@ -1,6 +1,6 @@
 # Pokéco
 
-[简体中文](zh_CN/README.md)
+English | [中文](zh_CN/README.md)
 
 Pokéco is a fan-made Pokémon atlas and Pokédex for browsers and blog embeds. It includes a world overview of the nine core regions, a tile-by-tile detail map of the Johto–Kanto border, and a searchable PokéAPI snapshot of species, varieties, and forms.
 
