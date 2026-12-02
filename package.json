@@ -3,10 +3,10 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": { "node": ">=24", "pnpm": "12.3.4" },
   "scripts": {
-    "build": "node scripts/build-web.mjs",
-    "dev": "npm run build && npm run preview",
-    "preview": "python3 -m http.server 4173 --bind 127.0.0.1 --directory dist"
+    "build": "node scripts/node/build-web.mjs",
+    "dev": "pnpm run build && pnpm run preview",
+    "preview": "node scripts/node/preview.mjs"
   }
 }

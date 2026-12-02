@@ -2,33 +2,47 @@
 
 English | [中文](zh_CN/README.md)
 
+[![CI](https://github.com/GarfieldZHU/Pokeco/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/GarfieldZHU/Pokeco/actions/workflows/ci.yml)
+[![Rust 1.100+](https://img.shields.io/badge/Rust-1.100%2B-orange?logo=rust)](https://www.rust-lang.org/tools/install)
+[![Node.js 24+](https://img.shields.io/badge/Node.js-24%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![pnpm 12.3.4](https://img.shields.io/badge/pnpm-12.3.4-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/installation)
+
 Pokéco is a fan-made Pokémon atlas and Pokédex for browsers and blog embeds. It includes a world overview of the nine core regions, a tile-by-tile detail map of the Johto–Kanto border, and a searchable PokéAPI snapshot of species, varieties, and forms.
 
 ## Run locally
 
-Requirements are stable Rust, Python 3.9+, and Node.js 24+.
+The build uses Rust 1.100+, Node.js 24+, and pnpm 12.3.4. Python 3.9+ is required for restoring, verifying, and updating the PokéAPI snapshot. CI runs Python 3.12.
 
 ```bash
 rustup target add wasm32-unknown-unknown
-python3 scripts/sync-pokeapi.py --restore
-python3 scripts/sync-pokeapi.py --check
-npm ci
-npm run dev
+python3 scripts/python/sync-pokeapi.py --restore
+python3 scripts/python/sync-pokeapi.py --check
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
 Open <http://127.0.0.1:4173/>. In the region index, open the Johto–Kanto border detail map (城都—关都边界详图), also available from either region's entry. Zoom in to inspect individual 16 × 16 pixel tiles. The 160 × 96 cell scene uses original terrain and follows the documented connection between New Bark Town, Tohjo Falls, and Routes 27 and 26.
 
-Run `npm run build` to generate the static site in `dist/`. You can deploy it under a subpath or embed it in an existing page.
+Run `pnpm run build` to generate the static site in `dist/`. You can deploy it under a subpath or embed it in an existing page.
 
 ```html
 <iframe src="https://example.com/pokeco/" title="Pokéco world atlas" loading="lazy" style="width:100%;height:720px;border:0"></iframe>
 ```
 
 ```bash
-cargo test --locked --manifest-path crates/world-core/Cargo.toml
+cargo test --locked --workspace
 ```
 
-The original Rust CLI lives in `src/`. The atlas Rust crate lives in `crates/world-core/`.
+## Project layout
+
+| Path | Contents |
+| --- | --- |
+| `rust/cli/` and `rust/world-core/` | CLI entry point and atlas geometry, validation, and WebAssembly. The root `Cargo.toml` and `Cargo.lock` cover both. |
+| `typescript/` | Browser application and map renderer |
+| `web/` | HTML and CSS for the static site |
+| `scripts/node/` | Pokédex index generation, site build, and local preview |
+| `scripts/python/` | PokéAPI snapshot downloads, archive extraction, and checksum verification |
 
 ## Documentation
 
@@ -40,7 +54,7 @@ The original Rust CLI lives in `src/`. The atlas Rust crate lives in `crates/wor
 
 [`data/world/`](data/world/) contains the world layout, region terrain, place records, and local tile scenes. [`data/pokeapi/`](data/pokeapi/) contains the pinned manifest and license. Restore the CSV snapshot locally with `--restore`, which verifies the source commit, byte counts, and SHA-256 checksums.
 
-Run `python3 scripts/sync-pokeapi.py` to refresh the PokéAPI snapshot. Use `--source-commit <sha>` to pin a specific version. CI checks the snapshot, validates the map data, and builds the site. The update workflow runs on the first of each month at 16:23 China Standard Time and can also be started manually. It submits changes for review from `automation/pokeapi-data`. To enable it, the repository's default branch must contain the workflow and GitHub Actions must have permission to create pull requests.
+Run `python3 scripts/python/sync-pokeapi.py` to refresh the PokéAPI snapshot. Use `--source-commit <sha>` to pin a specific version. CI checks the snapshot, validates the map data, and builds the site. The update workflow runs on the first of each month at 16:23 China Standard Time and can also be started manually. It submits changes for review from `automation/pokeapi-data`. To enable it, the repository's default branch must contain the workflow and GitHub Actions must have permission to create pull requests.
 
 ## Credits and licensing
 
