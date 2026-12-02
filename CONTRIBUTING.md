@@ -9,12 +9,12 @@ Update the English and Simplified Chinese versions together when changing projec
 Before opening a pull request, run the checks that cover your change.
 
 ```bash
-python3 scripts/sync-pokeapi.py --restore
-python3 scripts/sync-pokeapi.py --check
-cargo fmt --manifest-path crates/world-core/Cargo.toml -- --check
-cargo test --locked --manifest-path crates/world-core/Cargo.toml
-npm ci
-npm run build
+python3 scripts/python/sync-pokeapi.py --restore
+python3 scripts/python/sync-pokeapi.py --check
+cargo fmt --all -- --check
+cargo test --locked --workspace
+pnpm install --frozen-lockfile
+pnpm run build
 ```
 
 For a visual map change, describe how to open the affected scene and include a screenshot or the browser sizes you verified.

@@ -9,12 +9,12 @@
 发起拉取请求前，运行覆盖本次改动的检查。
 
 ```bash
-python3 scripts/sync-pokeapi.py --restore
-python3 scripts/sync-pokeapi.py --check
-cargo fmt --manifest-path crates/world-core/Cargo.toml -- --check
-cargo test --locked --manifest-path crates/world-core/Cargo.toml
-npm ci
-npm run build
+python3 scripts/python/sync-pokeapi.py --restore
+python3 scripts/python/sync-pokeapi.py --check
+cargo fmt --all -- --check
+cargo test --locked --workspace
+pnpm install --frozen-lockfile
+pnpm run build
 ```
 
 如果修改了地图显示，请说明如何进入受影响的场景，并附上截图或已经验证的浏览器尺寸。

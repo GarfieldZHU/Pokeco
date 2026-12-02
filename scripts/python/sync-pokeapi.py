@@ -22,7 +22,7 @@ from pathlib import Path
 SOURCE = "https://github.com/PokeAPI/pokeapi"
 BRANCH = "master"
 API = "https://api.github.com/repos/PokeAPI/pokeapi"
-DATASET = Path(__file__).resolve().parents[1] / "data" / "pokeapi"
+DATASET = Path(__file__).resolve().parents[2] / "data" / "pokeapi"
 REQUIRED_FILES = ("LICENSE.md", "csv/pokemon.csv", "csv/pokemon_species.csv", "csv/types.csv")
 BLOCK_SIZE = 1024 * 1024
 
