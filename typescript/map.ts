@@ -151,42 +151,25 @@ function drawOcean(ctx: CanvasRenderingContext2D, width: number, height: number)
   ctx.fillStyle = WATER;
   ctx.fillRect(0, 0, width, height);
   ctx.lineWidth = 1;
-  ctx.font = `10px ${MONO}`;
-
-  for (let x = 32; x < width; x += 48) {
-    const major = (x - 32) % 192 === 0;
-    ctx.strokeStyle = major ? "#3b6463" : "#2a5051";
+  ctx.strokeStyle = "#34585a";
+  for (let x = 32; x < width; x += 96) {
     ctx.beginPath();
     ctx.moveTo(x + 0.5, 22);
     ctx.lineTo(x + 0.5, height - 22);
     ctx.stroke();
-    if (major) {
-      ctx.fillStyle = "#91ae9e";
-      const column = String.fromCharCode(65 + (x - 32) / 192);
-      ctx.fillText(column, x - 3, 16);
-      ctx.fillText(column, x - 3, height - 9);
-    }
   }
 
-  for (let y = 32; y < height; y += 48) {
-    const major = (y - 32) % 144 === 0;
-    ctx.strokeStyle = major ? "#3b6463" : "#2a5051";
+  for (let y = 32; y < height; y += 96) {
     ctx.beginPath();
     ctx.moveTo(22, y + 0.5);
     ctx.lineTo(width - 22, y + 0.5);
     ctx.stroke();
-    if (major) {
-      ctx.fillStyle = "#91ae9e";
-      const row = String((y - 32) / 144 + 1);
-      ctx.fillText(row, 10, y + 3);
-      ctx.fillText(row, width - 16, y + 3);
-    }
   }
 
   const random = makeRandom(width, height);
   for (let y = 49; y < height - 23; y += 23) {
     for (let x = 42; x < width - 29; x += 29) {
-      if (random() < 0.48) continue;
+      if (random() < 0.68) continue;
       const left = x + Math.floor(random() * 20);
       const top = y + Math.floor(random() * 15);
       ctx.fillStyle = "#345b5c";
@@ -733,32 +716,29 @@ export class AtlasMap {
   }
 
   private drawRegionLabels(ctx: CanvasRenderingContext2D): void {
-    const [viewWidth] = this.viewport;
+    const [viewWidth, viewHeight] = this.viewport;
     const textSize = Math.max(12, Math.min(19, viewWidth / 46));
-    const subSize = Math.max(7, Math.min(10, viewWidth / 79));
     this.labels.clear();
+    ctx.font = `750 ${textSize}px ${SANS}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
 
-    for (const region of this.regions) {
+    const regions = this.selected
+      ? [this.selected, ...this.regions.filter(region => region !== this.selected)]
+      : this.regions;
+    for (const region of regions) {
       const [x, y] = this.toScreen(region.label);
-      const isSelected = region === this.selected;
-      ctx.font = `750 ${textSize}px ${SANS}`;
-      const nameWidth = ctx.measureText(region.record.name).width;
+      const width = ctx.measureText(region.record.name).width + 12;
+      const bounds = { x: x - width / 2, y: y - 3, width, height: textSize + 8 };
+      if (bounds.x + width < 0 || bounds.x > viewWidth || y + textSize < 0 || y > viewHeight
+        || [...this.labels.values()].some(label => intersects(bounds, label))) continue;
       ctx.lineJoin = "round";
       ctx.lineWidth = 3;
       ctx.strokeStyle = "#24494a";
       ctx.strokeText(region.record.name, x, y);
-      ctx.fillStyle = isSelected ? "#ffdb88" : "#f2e6be";
+      ctx.fillStyle = region === this.selected ? "#ffdb88" : "#f2e6be";
       ctx.fillText(region.record.name, x, y);
-      ctx.font = `600 ${subSize}px ${MONO}`;
-      const english = region.record.en.toUpperCase();
-      const englishWidth = ctx.measureText(english).width;
-      ctx.strokeText(english, x, y + textSize + 4);
-      ctx.fillStyle = isSelected ? "#f3cc87" : "#b7c5ac";
-      ctx.fillText(english, x, y + textSize + 4);
-      const width = Math.max(nameWidth, englishWidth) + 14;
-      this.labels.set(region, { x: x - width / 2, y: y - 4, width, height: textSize + subSize + 13 });
+      this.labels.set(region, bounds);
     }
   }
 

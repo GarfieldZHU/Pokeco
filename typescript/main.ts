@@ -44,7 +44,7 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', 
 }
 
 function sourceLink(url: string, label: string): HTMLAnchorElement {
-  const link = element('a', 'reference-link', `${label} ↗`);
+  const link = element('a', 'reference-link', label);
   link.href = url;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
@@ -154,7 +154,7 @@ function openScene(scene: TileScene): void {
 }
 
 function sceneButton(scene: TileScene): HTMLButtonElement {
-  const button = element('button', 'region-choice');
+  const button = element('button', 'region-choice scene-choice');
   button.type = 'button';
   button.disabled = !map;
   button.append(element('strong', '', `${scene.name}详图`), element('small', '', scene.edition));
@@ -252,7 +252,7 @@ function regionConnections(region: Region): HTMLElement | undefined {
 
 function regionDetail(region: Region): HTMLElement {
   const card = element('section', 'region-detail');
-  card.append(element('h3', '', region.name), element('p', 'region-english', region.en));
+  card.append(element('h3', '', region.name));
 
   if (region.placement) {
     const list = element('ul', 'region-list');
@@ -389,7 +389,7 @@ async function loadMap(): Promise<void> {
       atlas = data;
       regionById = new Map(atlas.regions.map(region => [region.id, region]));
       const regions = atlas.regions.filter(region => region.role === 'region');
-      byId('region-count').textContent = String(regions.length).padStart(2, '0');
+      byId('region-count').textContent = String(regions.length);
       byId('location-count').textContent = String(regions.reduce((total, region) => total + region.locations.length, 0));
       renderRegions();
       return data;
@@ -620,7 +620,7 @@ function renderDexResults(): void {
   dexList.replaceChildren();
   byId('dex-empty').hidden = Boolean(dexResults.length);
   appendDexResults();
-  clearFilters.disabled = !searchField.value && !generationField.value && !typeField.value;
+  clearFilters.hidden = !searchField.value && !generationField.value && !typeField.value;
   renderDexDetail();
 }
 
@@ -648,7 +648,6 @@ async function loadPokedex(): Promise<void> {
   try {
     const data = await fetchJson<Pokedex>('./pokedex.json');
     byId('species-count').textContent = String(data.species.length);
-    byId('variety-count').textContent = String(data.species.reduce((total, species) => total + species.varieties.length, 0));
     if (/^[0-9a-f]{40}$/i.test(data.source)) {
       const source = sourceLink(`https://github.com/PokeAPI/pokeapi/tree/${data.source}/data/v2/csv`, `数据快照 ${data.source.slice(0, 7)}`);
       document.querySelector('.source-links')?.append(source);

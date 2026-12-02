@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | P0 | [#8](https://github.com/GarfieldZHU/Pokeco/issues/8) | 首次快照推送和 GitHub Actions 验证 |
 | P1 | [#3](https://github.com/GarfieldZHU/Pokeco/issues/3) | 关都、城都与跨区通路样板 |
+| P1 | [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | [高细节地图扩建](atlas-expansion-plan.md)，按版本覆盖地区地物与完整路网 |
 | P1 | [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) | 丰缘水下和帕底亚第零区图层 |
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | 核心地区及 DLC 的逐版本覆盖 |
 | P2 | [#6](https://github.com/GarfieldZHU/Pokeco/issues/6) | 版本化遭遇索引 |

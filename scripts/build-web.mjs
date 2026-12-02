@@ -14,7 +14,7 @@ execFileSync('cargo', [
   '--target', wasmTarget, '--target-dir', 'target',
 ], { cwd: fileURLToPath(root), stdio: 'inherit' });
 for (const [source, output] of [
-  ['web/index.html', 'index.html'], ['web/style.css', 'style.css'],
+  ['web/index.html', 'index.html'], ['web/style.css', 'style.css'], ['web/pokeco-mark.png', 'pokeco-mark.png'],
   ['data/world/atlas.json', 'atlas.json'], ['data/world/terrain.json', 'terrain.json'],
   ['data/world/scenes.json', 'scenes.json'],
   ['LICENSE', 'LICENSE'], ['data/pokeapi/LICENSE.md', 'POKEAPI-LICENSE.md'],
