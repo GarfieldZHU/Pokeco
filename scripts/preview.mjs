@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { lstat, readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 
-const directory = new URL('../../dist/', import.meta.url);
+const directory = new URL('../dist/', import.meta.url);
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',

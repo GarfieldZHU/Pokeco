@@ -40,7 +40,7 @@ export async function writePokedex(snapshot, output) {
       try {
         return parseRows(await readFile(source, 'utf8'), table);
       } catch (error) {
-        if (error.code === 'ENOENT') throw new Error('PokéAPI snapshot missing. Run python3 scripts/python/sync-pokeapi.py --restore.', { cause: error });
+        if (error.code === 'ENOENT') throw new Error('PokéAPI snapshot missing. Run node scripts/sync-pokeapi.mjs --restore.', { cause: error });
         throw error;
       }
     }),

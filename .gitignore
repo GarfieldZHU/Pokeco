@@ -1,8 +1,10 @@
 /target/
 /node_modules/
 /dist/
-__pycache__/
 .DS_Store
 
 /crates/world-core/target/
 /data/pokeapi/csv/
+/data/.pokeapi-install.lock/
+/data/.pokeapi-previous-*/
+/data/pokeapi-sync-*/

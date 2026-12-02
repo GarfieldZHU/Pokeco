@@ -5,8 +5,8 @@
   "type": "module",
   "engines": { "node": ">=24", "pnpm": "12.3.4" },
   "scripts": {
-    "build": "node scripts/node/build-web.mjs",
+    "build": "node scripts/build-web.mjs",
     "dev": "pnpm run build && pnpm run preview",
-    "preview": "node scripts/node/preview.mjs"
+    "preview": "node scripts/preview.mjs"
   }
 }

@@ -1,5 +1,5 @@
 name: Set up the atlas build
-description: Install Node.js, pnpm, and the Rust workspace toolchain
+description: Install Node.js, pnpm, bsdtar, and the Rust workspace toolchain
 runs:
   using: composite
   steps:
@@ -8,6 +8,13 @@ runs:
         version: 12.3.4
         runtime: node@24
         require-lockfile: true
+    - name: Install bsdtar
+      shell: bash
+      run: |
+        if ! command -v bsdtar >/dev/null; then
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libarchive-tools
+        fi
     - name: Install Rust and WebAssembly target
       shell: bash
       run: |
