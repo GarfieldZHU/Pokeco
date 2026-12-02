@@ -9,8 +9,8 @@ Update the English and Simplified Chinese versions together when changing projec
 Before opening a pull request, run the checks that cover your change.
 
 ```bash
-python3 scripts/python/sync-pokeapi.py --restore
-python3 scripts/python/sync-pokeapi.py --check
+node scripts/sync-pokeapi.mjs --restore
+node scripts/sync-pokeapi.mjs --check
 cargo fmt --all -- --check
 cargo test --locked --workspace
 pnpm install --frozen-lockfile

@@ -4,7 +4,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { writePokedex } from './build-pokedex.mjs';
 
-const root = new URL('../../', import.meta.url);
+const root = new URL('../', import.meta.url);
 const outputDir = new URL('dist/', root);
 const wasmTarget = 'wasm32-unknown-unknown';
 await mkdir(outputDir, { recursive: true });

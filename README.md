@@ -5,19 +5,20 @@ English | [中文](zh_CN/README.md)
 [![CI](https://github.com/GarfieldZHU/Pokeco/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/GarfieldZHU/Pokeco/actions/workflows/ci.yml)
 [![Rust 1.100+](https://img.shields.io/badge/Rust-1.100%2B-orange?logo=rust)](https://www.rust-lang.org/tools/install)
 [![Node.js 24+](https://img.shields.io/badge/Node.js-24%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![pnpm 12.3.4](https://img.shields.io/badge/pnpm-12.3.4-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/installation)
 
 Pokéco is a fan-made Pokémon atlas and Pokédex for browsers and blog embeds. It includes a world overview of the nine core regions, a tile-by-tile detail map of the Johto–Kanto border, and a searchable PokéAPI snapshot of species, varieties, and forms.
 
+**[GitHub Pages demo](https://garfieldzhu.github.io/Pokeco/)** · Pending first deployment.
+
 ## Run locally
 
-The build uses Rust 1.100+, Node.js 24+, and pnpm 12.3.4. Python 3.9+ is required for restoring, verifying, and updating the PokéAPI snapshot. CI runs Python 3.12.
+The build uses Rust 1.100+, Node.js 24+, and pnpm 12.3.4. Snapshot restore and refresh use `bsdtar` (libarchive). It ships with macOS and is available as `libarchive-tools` on Ubuntu. On Windows the script uses the built-in `tar.exe`.
 
 ```bash
 rustup target add wasm32-unknown-unknown
-python3 scripts/python/sync-pokeapi.py --restore
-python3 scripts/python/sync-pokeapi.py --check
+node scripts/sync-pokeapi.mjs --restore
+node scripts/sync-pokeapi.mjs --check
 pnpm install --frozen-lockfile
 pnpm run dev
 ```
@@ -41,8 +42,7 @@ cargo test --locked --workspace
 | `rust/cli/` and `rust/world-core/` | CLI entry point and atlas geometry, validation, and WebAssembly. The root `Cargo.toml` and `Cargo.lock` cover both. |
 | `typescript/` | Browser application and map renderer |
 | `web/` | HTML and CSS for the static site |
-| `scripts/node/` | Pokédex index generation, site build, and local preview |
-| `scripts/python/` | PokéAPI snapshot downloads, archive extraction, and checksum verification |
+| `scripts/` | PokéAPI snapshot sync, Pokédex index generation, site build, and local preview |
 
 ## Documentation
 
@@ -54,7 +54,7 @@ cargo test --locked --workspace
 
 [`data/world/`](data/world/) contains the world layout, region terrain, place records, and local tile scenes. [`data/pokeapi/`](data/pokeapi/) contains the pinned manifest and license. Restore the CSV snapshot locally with `--restore`, which verifies the source commit, byte counts, and SHA-256 checksums.
 
-Run `python3 scripts/python/sync-pokeapi.py` to refresh the PokéAPI snapshot. Use `--source-commit <sha>` to pin a specific version. CI checks the snapshot, validates the map data, and builds the site. The update workflow runs on the first of each month at 16:23 China Standard Time and can also be started manually. It submits changes for review from `automation/pokeapi-data`. To enable it, the repository's default branch must contain the workflow and GitHub Actions must have permission to create pull requests.
+Run `node scripts/sync-pokeapi.mjs` to refresh the PokéAPI snapshot. Use `--source-commit <sha>` to pin a specific version. CI checks the snapshot, validates the map data, and builds the site. The update workflow runs on the first of each month at 16:23 China Standard Time and can also be started manually. It submits changes for review from `automation/pokeapi-data`. To enable it, the repository's default branch must contain the workflow and GitHub Actions must have permission to create pull requests.
 
 ## Credits and licensing
 

@@ -28,16 +28,14 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
-        with:
-          python-version: '3.12'
+      - uses: ./.github/actions/setup-build
       - name: Fetch and verify upstream data
         id: dataset
         shell: bash
         run: |
-          python3 scripts/python/sync-pokeapi.py --restore
-          python3 scripts/python/sync-pokeapi.py
-          python3 scripts/python/sync-pokeapi.py --check
+          node scripts/sync-pokeapi.mjs --restore
+          node scripts/sync-pokeapi.mjs
+          node scripts/sync-pokeapi.mjs --check
           git add -A -- data/pokeapi/manifest.json data/pokeapi/LICENSE.md
           if git diff --cached --quiet -- data/pokeapi/manifest.json data/pokeapi/LICENSE.md; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -46,8 +44,6 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "tree=$tree" >> "$GITHUB_OUTPUT"
           fi
-      - uses: ./.github/actions/setup-build
-        if: steps.dataset.outputs.changed == 'true'
       - name: Build and test Rust
         if: steps.dataset.outputs.changed == 'true'
         run: |

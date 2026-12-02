@@ -9,8 +9,8 @@
 发起拉取请求前，运行覆盖本次改动的检查。
 
 ```bash
-python3 scripts/python/sync-pokeapi.py --restore
-python3 scripts/python/sync-pokeapi.py --check
+node scripts/sync-pokeapi.mjs --restore
+node scripts/sync-pokeapi.mjs --check
 cargo fmt --all -- --check
 cargo test --locked --workspace
 pnpm install --frozen-lockfile
