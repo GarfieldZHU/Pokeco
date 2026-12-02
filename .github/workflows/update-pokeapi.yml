@@ -32,10 +32,11 @@ jobs:
         id: dataset
         shell: bash
         run: |
+          python3 scripts/sync-pokeapi.py --restore
           python3 scripts/sync-pokeapi.py
           python3 scripts/sync-pokeapi.py --check
-          git add -A -- data/pokeapi
-          if git diff --cached --quiet -- data/pokeapi/csv data/pokeapi/LICENSE.md; then
+          git add -A -- data/pokeapi/manifest.json data/pokeapi/LICENSE.md
+          if git diff --cached --quiet -- data/pokeapi/manifest.json data/pokeapi/LICENSE.md; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             tree=$(git write-tree)
@@ -72,7 +73,7 @@ jobs:
         run: |
           base_commit=$(git rev-parse HEAD)
           remote_ref="refs/remotes/origin/$UPDATE_BRANCH"
-          dataset_paths=(data/pokeapi/csv data/pokeapi/LICENSE.md)
+          dataset_paths=(data/pokeapi/manifest.json data/pokeapi/LICENSE.md)
           parents=(-p "$base_commit")
           publish=true
 
@@ -94,12 +95,18 @@ jobs:
           fi
 
           if [[ "$publish" == true ]]; then
-            commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$DATASET_TREE" "${parents[@]}" -m 'Update PokéAPI dataset')
+            commit=$(git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit-tree "$DATASET_TREE" "${parents[@]}" -m 'Update PokéAPI dataset')
             gh auth setup-git --hostname github.com
             git push origin "$commit:refs/heads/$UPDATE_BRANCH"
           fi
 
-          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$UPDATE_BRANCH" --base "$BASE_BRANCH" --state open --json isCrossRepository,number --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$UPDATE_BRANCH" \
+            --base "$BASE_BRANCH" --state open --json isCrossRepository,number \
+            --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')
           if [[ -z "$pr" ]]; then
-            gh pr create --repo "$GITHUB_REPOSITORY" --head "$UPDATE_BRANCH" --base "$BASE_BRANCH" --title 'Update PokéAPI dataset' --body 'Refreshes the vendored PokéAPI CSVs and license. The snapshot passed integrity checks, Rust tests, and the frontend build.'
+            gh pr create --repo "$GITHUB_REPOSITORY" --head "$UPDATE_BRANCH" \
+              --base "$BASE_BRANCH" --title 'Update PokéAPI dataset' \
+              --body 'Updates the pinned PokéAPI snapshot and license. See `data/pokeapi/manifest.json` for the upstream commit and file checksums. The refresh passed the dataset checks, Rust tests, and frontend build.'
           fi

@@ -1,15 +1,9 @@
-## 改动
+[简体中文](../zh_CN/github/PULL_REQUEST_TEMPLATE.md)
 
-<!-- 说明改动及其用途 -->
+## Changes
 
-## 相关 Issue
+## Verification
 
-<!-- Fixes #编号 或 Refs #编号 -->
+## References
 
-## 验证
-
-<!-- 写下命令、结果，以及尚未覆盖的版本或场景 -->
-
-## 数据与地图
-
-<!-- 如涉及上游快照、地理位置或素材，列出版本、来源和授权范围 -->
+For map and data changes, include the game edition and source. For documentation changes, link both language versions.

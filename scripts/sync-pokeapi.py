@@ -199,7 +199,32 @@ def install_snapshot(snapshot, destination):
     shutil.rmtree(backup_dir)
 
 
+def restore_snapshot(args):
+    manifest_path = DATASET / "manifest.json"
+    manifest = manifest_path.read_bytes()
+    commit = commit_id(json.loads(manifest).get("source_commit"))
+    with tempfile.TemporaryDirectory(prefix="pokeapi-restore-", dir=DATASET.parent) as temp:
+        work = Path(temp)
+        archive, _ = source_archive(work, args.source_dir, args.source_archive, commit)
+        snapshot = work / "snapshot"
+        unpack_snapshot(archive, commit, snapshot)
+        files = inventory(snapshot)
+        if manifest != manifest_text(commit, files).encode("utf-8"):
+            raise ValueError(f"download does not match the locked snapshot at {manifest_path}")
+        if manifest_path.read_bytes() != manifest:
+            raise ValueError("manifest changed while the snapshot was being restored")
+        (snapshot / "manifest.json").write_bytes(manifest)
+        install_snapshot(snapshot, DATASET)
+    print(f"Restored {len(files)} snapshot files from {commit}.")
+
+
 def sync(args):
+    if args.restore:
+        if (DATASET / "csv").exists():
+            verify_snapshot(DATASET)
+        else:
+            restore_snapshot(args)
+        return
     installed_commit, installed_files = None, None
     if args.check or DATASET.exists() or DATASET.is_symlink():
         installed_commit, installed_files = verify_snapshot(DATASET)
@@ -234,9 +259,13 @@ def main():
     source.add_argument("--source-dir", type=Path, help="read committed files from an upstream Git checkout")
     source.add_argument("--source-archive", type=Path, help="read a GitHub ZIP or tar archive with --source-commit")
     parser.add_argument("--source-commit", type=commit_id, help="use a specific 40-character upstream commit ID")
-    parser.add_argument("--check", action="store_true", help="verify the installed snapshot, offline by default")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="verify the installed snapshot, offline by default")
+    mode.add_argument("--restore", action="store_true", help="restore missing CSVs using the committed manifest")
     args = parser.parse_args()
-    if args.source_archive is not None and args.source_commit is None:
+    if args.restore and args.source_commit is not None:
+        parser.error("--restore reads the commit from the manifest")
+    if args.source_archive is not None and args.source_commit is None and not args.restore:
         parser.error("--source-archive requires --source-commit")
     try:
         sync(args)

@@ -24,7 +24,9 @@ jobs:
         with:
           node-version: 24
       - name: Verify PokéAPI dataset
-        run: python3 scripts/sync-pokeapi.py --check
+        run: |
+          python3 scripts/sync-pokeapi.py --restore
+          python3 scripts/sync-pokeapi.py --check
       - name: Install Rust components
         run: |
           rustup component add rustfmt clippy

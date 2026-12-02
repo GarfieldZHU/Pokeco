@@ -1,11 +1,20 @@
-# 参与 Pokeco
+# Contributing to Pokéco
 
-欢迎提交地图补录、图鉴更正、构建修复和文档改进。请遵守[行为准则](CODE_OF_CONDUCT.md)。
+[简体中文](zh_CN/CONTRIBUTING.md) · [Project README](README.md)
 
-- 开始前搜索现有 [Issues](https://github.com/GarfieldZHU/Pokeco/issues)。跨场景改动、数据模型变动和可复现的缺陷用 Issue 追踪，并写明可验证的验收条件。局部文字小修可直接提 PR。
-- 地图和图鉴问题请注明作品、版本、地区、地点或物种／形态 ID，附可公开核对的资料。若来源、坐标或版本映射不完整，请说明已验证范围。
-- 在功能分支修改。提交信息沿用仓库已有的 `feat:`、`fix:`、`doc:`、`chore:` 前缀。PR 说明改动和验证，相关缺陷用 `Fixes #编号`，进行中的关联用 `Refs #编号`。
-- 图鉴源数据由固定提交生成。上游错误优先报告到 [PokéAPI](https://github.com/PokeAPI/pokeapi/issues)，本项目中的映射或显示错误在本仓库修复。
-- 合并前检查相关构建与测试。若无法验证部分场景，注明环境和未覆盖范围。合并后关闭已解决的问题，并链接对应 PR。
+For atlas changes, identify the game edition and link to the geographic evidence. Put world positions, place IDs, and links in `data/world/atlas.json`. Use `data/world/scenes.json` for original tile geometry, scene-local coordinates, and route modes. Keep place IDs stable so overview and detail maps share their labels.
 
-具体工作见[路线图](docs/issue-roadmap.md)。
+Update the English and Simplified Chinese versions together when changing project docs. GitHub uses the English [issue template](.github/ISSUE_TEMPLATE/bug_report.md) and [pull request template](.github/PULL_REQUEST_TEMPLATE.md). The Simplified Chinese versions are linked from each template.
+
+Before opening a pull request, run the checks that cover your change.
+
+```bash
+python3 scripts/sync-pokeapi.py --restore
+python3 scripts/sync-pokeapi.py --check
+cargo fmt --manifest-path crates/world-core/Cargo.toml -- --check
+cargo test --locked --manifest-path crates/world-core/Cargo.toml
+npm ci
+npm run build
+```
+
+For a visual map change, describe how to open the affected scene and include a screenshot or the browser sizes you verified.
