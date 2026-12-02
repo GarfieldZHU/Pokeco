@@ -1,5 +1,7 @@
 # Pokéco
 
+<img src="../docs/assets/pokeco-logo.png" alt="Pokéco 标志：带罗盘星的折叠地图" width="144" height="144">
+
 [English](../README.md) | 中文
 
 [![CI](https://github.com/GarfieldZHU/Pokeco/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/GarfieldZHU/Pokeco/actions/workflows/ci.yml)
@@ -9,7 +11,7 @@
 
 Pokéco 是一个可在浏览器访问、也可嵌入博客的宝可梦世界图集与图鉴。它提供九个核心地区的世界总览、城都与关都交界的格网详图，以及基于 PokéAPI 快照的物种、变种和形态检索。
 
-**[GitHub Pages 演示](https://garfieldzhu.github.io/Pokeco/)** · 待首次部署。
+**[打开 Pokéco 演示](https://garfieldzhu.github.io/Pokeco/)**
 
 ## 本地运行
 
