@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#eee9da">
-  <meta name="description" content="Pokeco 宝可梦世界图册，浏览地区示意地图与全国图鉴。">
-  <title>Pokeco · 宝可梦世界图册</title>
+  <meta name="theme-color" content="#f5f8fb">
+  <meta name="description" content="Pokéco 宝可梦世界地图与全国图鉴。">
+  <title>Pokéco · 宝可梦世界地图</title>
+  <link rel="icon" href="./pokeco-mark.png" type="image/png">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./main.js"></script>
 </head>
@@ -13,38 +14,30 @@
   <a class="skip-link" href="#app">跳至内容</a>
   <header class="site-header">
     <div class="page-width header-inner">
-      <a class="brand" href="#map" aria-label="Pokeco 世界地图">
-        <span class="brand-mark" aria-hidden="true"><span></span></span>
-        <span class="brand-copy"><strong>Pokeco</strong><small>宝可梦世界图册</small></span>
+      <a class="brand" href="#map" aria-label="Pokéco 世界地图">
+        <img src="./pokeco-mark.png" alt="" width="40" height="40">
+        <span>Pokéco</span>
       </a>
       <nav class="view-nav" aria-label="主导航">
-        <a id="map-nav" aria-current="page" href="#map"><span class="nav-map-icon" aria-hidden="true"></span>世界地图</a>
-        <a id="dex-nav" href="#pokedex"><span class="nav-dex-icon" aria-hidden="true"></span>全国图鉴</a>
+        <a id="map-nav" aria-current="page" href="#map">地图</a>
+        <a id="dex-nav" href="#pokedex">图鉴</a>
       </nav>
     </div>
   </header>
 
   <main id="app" class="page-width" tabindex="-1">
     <section id="map-view" aria-labelledby="map-heading">
-      <div class="page-intro">
-        <div>
-          <p class="eyebrow"><span></span> WORLD ATLAS</p>
-          <h1 id="map-heading">宝可梦世界地图</h1>
-          <p class="intro-copy">在世界示意图上探索核心地区、地标和跨区通路。</p>
-        </div>
-        <dl class="summary" aria-label="地图收录统计">
-          <div><dd id="region-count">—</dd><dt>核心地区</dt></div>
-          <div><dd id="location-count">—</dd><dt>已绘地点</dt></div>
-        </dl>
+      <div class="workspace-top">
+        <h1 id="map-heading">世界地图</h1>
+        <p class="summary"><span id="region-count">—</span> 个地区<span aria-hidden="true"> · </span><span id="location-count">—</span> 个地点</p>
       </div>
 
       <div class="atlas-layout">
         <section class="map-card" aria-labelledby="map-frame-title">
           <div class="map-viewport">
             <canvas id="atlas-canvas" role="img" aria-label="宝可梦世界示意地图。可用旁边的地区索引选择地区。" aria-describedby="map-keyboard"></canvas>
-            <p id="map-keyboard" class="screen-reader-only">方向键平移，加号和减号缩放，数字 0 重置视野。</p>
+            <p id="map-keyboard" class="screen-reader-only">方向键平移，加号和减号缩放，数字 0 重置视野。用地区索引选择地区。按 Enter 打开可用详图，按 Escape 返回总览。</p>
             <div class="map-caption">
-              <span class="map-caption-dot" aria-hidden="true"></span>
               <h2 id="map-frame-title">世界总览</h2>
             </div>
             <button type="button" id="close-scene" class="subtle-button" hidden>返回总览</button>
@@ -53,83 +46,85 @@
               <button type="button" id="zoom-out" aria-label="缩小地图" title="缩小地图" disabled>−</button>
               <button type="button" id="reset-map" aria-label="重置地图视野" title="重置地图视野" disabled><span class="reset-icon" aria-hidden="true"></span></button>
             </div>
+            <details class="map-key">
+              <summary>图例</summary>
+              <div class="map-key-content">
+                <ul id="world-legend" class="map-legend" aria-label="地图图例">
+                  <li><span class="legend-region" aria-hidden="true"></span>地区</li>
+                  <li><span class="legend-place" aria-hidden="true"></span>地点</li>
+                  <li><span class="legend-ridge" aria-hidden="true"></span>山脉</li>
+                  <li><span class="legend-route" aria-hidden="true"></span>已核实通路</li>
+                </ul>
+                <ul id="scene-legend" class="map-legend" aria-label="详图图例" hidden>
+                  <li><span class="legend-ridge" aria-hidden="true"></span>山脊</li>
+                  <li><span class="legend-trail" aria-hidden="true"></span>陆路</li>
+                  <li><span class="legend-surf" aria-hidden="true"></span>冲浪</li>
+                  <li><span class="legend-cave" aria-hidden="true"></span>洞内通道</li>
+                  <li>每格 16 × 16 像素</li>
+                </ul>
+                <p>单击聚焦 · 双击打开可用详图<br>拖动平移 · 滚轮缩放</p>
+                <p>示意地图，距离和比例仅供浏览。</p>
+              </div>
+            </details>
             <div class="map-status" id="map-status" role="status">正在载入地图…</div>
-          </div>
-          <div class="map-footer">
-            <ul id="world-legend" class="map-legend" aria-label="地图图例">
-              <li><span class="legend-region" aria-hidden="true"></span>地区</li>
-              <li><span class="legend-place" aria-hidden="true"></span>地点</li>
-              <li><span class="legend-ridge" aria-hidden="true"></span>山脉</li>
-              <li><span class="legend-route" aria-hidden="true"></span>已核实通路</li>
-            </ul>
-            <ul id="scene-legend" class="map-legend" aria-label="详图图例" hidden>
-              <li><span class="legend-ridge" aria-hidden="true"></span>山脊</li>
-              <li><span class="legend-trail" aria-hidden="true"></span>陆路</li>
-              <li><span class="legend-surf" aria-hidden="true"></span>冲浪</li>
-              <li><span class="legend-cave" aria-hidden="true"></span>洞内通道</li>
-              <li>每格 16 × 16 像素</li>
-            </ul>
-            <p>拖动平移 · 滚轮或按钮缩放</p>
           </div>
         </section>
 
         <aside class="region-panel" aria-labelledby="region-panel-title">
           <div class="panel-head">
             <h2 id="region-panel-title">地区索引</h2>
-            <span>REGION INDEX</span>
           </div>
           <div class="panel-toggle" role="group" aria-label="地区索引筛选">
             <button type="button" id="core-layers" aria-pressed="true">核心地区</button>
             <button type="button" id="extra-layers" aria-pressed="false">其他图层</button>
           </div>
-          <div id="region-index"><p class="loading-copy">正在载入地区索引…</p></div>
+          <div id="region-index">
+            <div id="region-choices"><p class="loading-copy">正在载入地区索引…</p></div>
+            <div id="region-preview"></div>
+          </div>
         </aside>
       </div>
-      <p class="atlas-note">地图采用自绘示意布局。区块位置、朝向和距离仅供浏览。</p>
     </section>
 
     <section id="dex-view" aria-labelledby="dex-heading" hidden>
-      <div class="page-intro">
-        <div>
-          <p class="eyebrow"><span></span> NATIONAL POKÉDEX</p>
-          <h1 id="dex-heading">全国图鉴</h1>
-          <p class="intro-copy">按编号或名称查找宝可梦，浏览属性和形态。</p>
-        </div>
-        <dl class="summary" aria-label="图鉴收录统计">
-          <div><dd id="species-count">—</dd><dt>收录物种</dt></div>
-          <div><dd id="variety-count">—</dd><dt>品种记录</dt></div>
-        </dl>
+      <div class="workspace-top">
+        <h1 id="dex-heading">全国图鉴</h1>
+        <p class="summary"><span id="species-count">—</span> 个物种</p>
       </div>
 
       <form id="dex-filters" class="dex-filters" role="search" aria-label="搜索全国图鉴">
         <label class="search-field" for="dex-search">
-          <span>搜索</span>
-          <span class="search-wrap"><span class="search-icon" aria-hidden="true"></span><input id="dex-search" type="search" placeholder="编号、中文、English、日本語" autocomplete="off" disabled></span>
+          <span class="screen-reader-only">搜索名称或编号</span>
+          <span class="search-wrap"><span class="search-icon" aria-hidden="true"></span><input id="dex-search" type="search" placeholder="搜索名称或编号" autocomplete="off" disabled></span>
         </label>
-        <label for="dex-generation"><span>世代</span><select id="dex-generation" disabled><option value="">全部世代</option></select></label>
-        <label for="dex-type"><span>属性</span><select id="dex-type" disabled><option value="">全部属性</option></select></label>
-        <button type="button" id="clear-filters" class="subtle-button" disabled>清除筛选</button>
+        <label for="dex-generation"><span class="screen-reader-only">世代</span><select id="dex-generation" disabled><option value="">全部世代</option></select></label>
+        <label for="dex-type"><span class="screen-reader-only">属性</span><select id="dex-type" disabled><option value="">全部属性</option></select></label>
+        <button type="button" id="clear-filters" class="subtle-button" hidden>清除筛选</button>
       </form>
       <p class="dex-notice" id="dex-notice" role="status" hidden></p>
       <div class="dex-layout" id="dex-layout" hidden>
         <section class="dex-results" aria-labelledby="dex-results-title">
-          <div class="results-head"><h2 id="dex-results-title">宝可梦</h2><p id="result-count" aria-live="polite"></p></div>
+          <div class="results-head"><h2 id="dex-results-title" class="screen-reader-only">图鉴结果</h2><p id="result-count" aria-live="polite"></p></div>
           <ul id="dex-list" class="dex-list"></ul>
           <p id="dex-empty" class="empty-copy" hidden>没有找到符合条件的宝可梦。</p>
-          <button type="button" class="subtle-button show-more" id="show-more" hidden>显示更多宝可梦</button>
+          <div id="dex-end" aria-hidden="true" hidden></div>
         </section>
         <aside class="dex-detail" id="dex-detail" aria-labelledby="dex-detail-title"></aside>
       </div>
     </section>
 
     <footer class="site-footer">
-      <p><strong>Pokeco</strong> · 非官方爱好者项目。宝可梦名称及相关商标归各自权利人。</p>
-      <div class="source-links" aria-label="资料与许可">
-        <a href="https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters" target="_blank" rel="noopener noreferrer">官方地区参考 ↗</a>
-        <a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer">PokéAPI ↗</a>
-        <a href="./POKEAPI-LICENSE.md" target="_blank" rel="noopener noreferrer">数据许可 ↗</a>
-        <a href="./LICENSE" target="_blank" rel="noopener noreferrer">项目许可 ↗</a>
-      </div>
+      <p>Pokéco · 非官方爱好者项目</p>
+      <details>
+        <summary>资料与许可</summary>
+        <p>宝可梦名称及相关商标归各自权利人。</p>
+        <div class="source-links">
+          <a href="https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters" target="_blank" rel="noopener noreferrer">地区参考</a>
+          <a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer">PokéAPI</a>
+          <a href="./POKEAPI-LICENSE.md" target="_blank" rel="noopener noreferrer">数据许可</a>
+          <a href="./LICENSE" target="_blank" rel="noopener noreferrer">项目许可</a>
+        </div>
+      </details>
     </footer>
   </main>
 </body>

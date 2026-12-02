@@ -58,8 +58,14 @@ export interface Geometry {
 }
 
 interface PlottedLocation {
+  key: string;
   record: AtlasLocation;
   point: Point;
+}
+
+export interface AtlasSelection {
+  regionId: string;
+  placeId?: string;
 }
 
 interface PlottedRegion {
@@ -145,42 +151,25 @@ function drawOcean(ctx: CanvasRenderingContext2D, width: number, height: number)
   ctx.fillStyle = WATER;
   ctx.fillRect(0, 0, width, height);
   ctx.lineWidth = 1;
-  ctx.font = `10px ${MONO}`;
-
-  for (let x = 32; x < width; x += 48) {
-    const major = (x - 32) % 192 === 0;
-    ctx.strokeStyle = major ? "#3b6463" : "#2a5051";
+  ctx.strokeStyle = "#34585a";
+  for (let x = 32; x < width; x += 96) {
     ctx.beginPath();
     ctx.moveTo(x + 0.5, 22);
     ctx.lineTo(x + 0.5, height - 22);
     ctx.stroke();
-    if (major) {
-      ctx.fillStyle = "#91ae9e";
-      const column = String.fromCharCode(65 + (x - 32) / 192);
-      ctx.fillText(column, x - 3, 16);
-      ctx.fillText(column, x - 3, height - 9);
-    }
   }
 
-  for (let y = 32; y < height; y += 48) {
-    const major = (y - 32) % 144 === 0;
-    ctx.strokeStyle = major ? "#3b6463" : "#2a5051";
+  for (let y = 32; y < height; y += 96) {
     ctx.beginPath();
     ctx.moveTo(22, y + 0.5);
     ctx.lineTo(width - 22, y + 0.5);
     ctx.stroke();
-    if (major) {
-      ctx.fillStyle = "#91ae9e";
-      const row = String((y - 32) / 144 + 1);
-      ctx.fillText(row, 10, y + 3);
-      ctx.fillText(row, width - 16, y + 3);
-    }
   }
 
   const random = makeRandom(width, height);
   for (let y = 49; y < height - 23; y += 23) {
     for (let x = 42; x < width - 29; x += 29) {
-      if (random() < 0.48) continue;
+      if (random() < 0.68) continue;
       const left = x + Math.floor(random() * 20);
       const top = y + Math.floor(random() * 15);
       ctx.fillStyle = "#345b5c";
@@ -391,6 +380,11 @@ function intersects(a: Bounds, b: Bounds): boolean {
   return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 }
 
+function containsPoint(bounds: Bounds | undefined, [x, y]: Point): boolean {
+  return Boolean(bounds && x >= bounds.x && y >= bounds.y
+    && x <= bounds.x + bounds.width && y <= bounds.y + bounds.height);
+}
+
 export class AtlasMap {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
@@ -400,16 +394,22 @@ export class AtlasMap {
   private detail: { background: HTMLCanvasElement; locations: PlottedLocation[] } | undefined;
   private worldCamera: { focus: Point; scale: number } | undefined;
   private readonly regions: PlottedRegion[] = [];
-  private readonly selectRegion: (id: string) => void;
+  private readonly selectTarget: (target: AtlasSelection, open: boolean) => void;
   private selected: PlottedRegion | undefined;
+  private selectedPlace: string | undefined;
   private hover: PlottedRegion | undefined;
   private scale = 1;
   private viewport: Point = [1, 1];
   private focus: Point;
   private labels = new Map<PlottedRegion, Bounds>();
+  private placeLabels = new Map<PlottedLocation, Bounds>();
   private drag: { id: number; screen: Point; focus: Point; moved: boolean } | undefined;
+  private lastTap: { target: AtlasSelection; screen: Point; time: number; pointer: string } | undefined;
 
-  constructor(canvas: HTMLCanvasElement, atlas: Atlas, terrain: Terrain, geometry: Geometry, selectRegion: (id: string) => void) {
+  constructor(
+    canvas: HTMLCanvasElement, atlas: Atlas, terrain: Terrain, geometry: Geometry,
+    selectTarget: (target: AtlasSelection, open: boolean) => void,
+  ) {
     const context = canvas.getContext("2d");
     const background = document.createElement("canvas");
     const underlay = background.getContext("2d");
@@ -419,7 +419,7 @@ export class AtlasMap {
     this.ctx = context;
     this.background = background;
     this.worldSize = atlas.logical_size;
-    this.selectRegion = selectRegion;
+    this.selectTarget = selectTarget;
     const [width, height] = this.logicalSize;
     this.focus = [width / 2, height / 2];
     background.width = width * BACKING_SCALE;
@@ -441,12 +441,14 @@ export class AtlasMap {
         record: region,
         path,
         label: project(geometry, placement, shape.label),
-        locations: region.locations.map(record => ({ record, point: project(geometry, placement, record.point) })),
+        locations: region.locations.map(record => ({
+          key: `${region.id}/${record.id}`, record, point: project(geometry, placement, record.point),
+        })),
       };
       this.regions.push(plotted);
       terrainLayers.push({ region: plotted, shape, placement });
       for (const location of plotted.locations) {
-        this.locations.set(`${region.id}/${location.record.id}`, location);
+        this.locations.set(location.key, location);
       }
     }
     for (const [index, coast] of [...COAST, "#c7bc8d"].entries()) {
@@ -475,7 +477,7 @@ export class AtlasMap {
       const place = this.locations.get(location);
       if (!place) return [];
       const point: Point = [(x + 0.5) * CELL_PIXELS, (y + 0.5) * CELL_PIXELS];
-      return [{ record: place.record, point }];
+      return [{ ...place, point }];
     });
     this.worldCamera ??= { focus: this.focus, scale: this.scale };
     this.detail = { background, locations };
@@ -485,6 +487,7 @@ export class AtlasMap {
   closeScene(): void {
     if (!this.worldCamera) return;
     this.detail = undefined;
+    this.lastTap = undefined;
     this.focus = this.worldCamera.focus;
     this.scale = this.worldCamera.scale;
     this.worldCamera = undefined;
@@ -494,6 +497,7 @@ export class AtlasMap {
 
   setRegion(id: string | null): void {
     this.selected = this.regions.find(({ record }) => record.id === id);
+    this.selectedPlace = undefined;
     const placement = this.detail ? undefined : this.selected?.record.placement;
     if (placement) {
       const [x, y, width, height] = placement;
@@ -508,6 +512,7 @@ export class AtlasMap {
   }
 
   zoomBy(factor: number): void {
+    this.lastTap = undefined;
     const placement = this.detail ? undefined : this.selected?.record.placement;
     const anchor = placement
       ? this.toScreen([placement[0] + placement[2] / 2, placement[1] + placement[3] / 2])
@@ -515,14 +520,32 @@ export class AtlasMap {
     this.zoomAt(anchor, factor);
   }
 
-  focusRegion(): void {
-    const placement = this.selected?.record.placement;
+  focusRegion(point?: Point): void {
+    const placement = this.detail ? undefined : this.selected?.record.placement;
     if (!placement) return;
     const [x, y, width, height] = placement;
     const fit = Math.min(this.viewport[0] / width, this.viewport[1] / height) * 0.75;
     const overview = this.pixelsPerUnit / this.scale;
-    this.scale = Math.max(1, Math.min(10, fit / overview));
-    this.focus = [x + width / 2, y + height / 2];
+    this.scale = Math.max(point ? this.scale : 1, Math.min(10, fit / overview));
+    this.focus = point ?? [x + width / 2, y + height / 2];
+    this.constrain();
+    this.draw();
+  }
+
+  focusPlace(regionId: string, placeId: string): void {
+    const key = `${regionId}/${placeId}`;
+    const place = this.detail
+      ? this.detail.locations.find(location => location.key === key)
+      : this.locations.get(key);
+    if (!place) return;
+    this.selectedPlace = key;
+    if (!this.detail) {
+      this.focusRegion(place.point);
+      return;
+    }
+    const overview = this.pixelsPerUnit / this.scale;
+    this.scale = Math.min(24, Math.max(this.scale, 12 / (overview * CELL_PIXELS)));
+    this.focus = place.point;
     this.constrain();
     this.draw();
   }
@@ -530,6 +553,7 @@ export class AtlasMap {
   reset(): void {
     this.scale = 1;
     this.focus = [this.logicalSize[0] / 2, this.logicalSize[1] / 2];
+    this.lastTap = undefined;
     this.hover = undefined;
     this.canvas.style.cursor = "grab";
     this.draw();
@@ -619,6 +643,7 @@ export class AtlasMap {
     ctx.scale(bufferWidth / width, bufferHeight / height);
     ctx.fillStyle = WATER;
     ctx.fillRect(0, 0, width, height);
+    this.placeLabels.clear();
 
     const origin = this.toScreen([0, 0]);
     const zoom = this.pixelsPerUnit;
@@ -627,7 +652,7 @@ export class AtlasMap {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(background, ...origin, background.width * zoom, background.height * zoom);
       this.drawCellGrid(ctx);
-      for (const { record, point } of locations) drawMarker(ctx, this.toScreen(point), 3, record.kind);
+      for (const place of locations) this.drawPlace(ctx, place, 3);
       this.drawLocationLabels(ctx, locations, []);
       ctx.restore();
       return;
@@ -647,14 +672,24 @@ export class AtlasMap {
 
     for (const region of this.regions) {
       const markerSize = (region === this.selected ? 3.2 : 2.35) * Math.max(0.8, Math.min(zoom, 1.25));
-      for (const { record, point } of region.locations) {
-        drawMarker(ctx, this.toScreen(point), markerSize, record.kind);
-      }
+      for (const place of region.locations) this.drawPlace(ctx, place, markerSize);
     }
     this.drawRegionLabels(ctx);
     if (this.selected) this.drawLocationLabels(ctx, this.selected.locations, [...this.labels.values()]);
     ctx.restore();
   };
+
+  private drawPlace(ctx: CanvasRenderingContext2D, place: PlottedLocation, size: number): void {
+    const screen = this.toScreen(place.point);
+    drawMarker(ctx, screen, size, place.record.kind);
+    if (place.key === this.selectedPlace) {
+      ctx.beginPath();
+      ctx.arc(...screen, size + 4, 0, 2 * Math.PI);
+      ctx.strokeStyle = "#f4cd81";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
 
   private drawCellGrid(ctx: CanvasRenderingContext2D): void {
     if (this.pixelsPerUnit * CELL_PIXELS < 12) return;
@@ -681,32 +716,29 @@ export class AtlasMap {
   }
 
   private drawRegionLabels(ctx: CanvasRenderingContext2D): void {
-    const [viewWidth] = this.viewport;
+    const [viewWidth, viewHeight] = this.viewport;
     const textSize = Math.max(12, Math.min(19, viewWidth / 46));
-    const subSize = Math.max(7, Math.min(10, viewWidth / 79));
     this.labels.clear();
+    ctx.font = `750 ${textSize}px ${SANS}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
 
-    for (const region of this.regions) {
+    const regions = this.selected
+      ? [this.selected, ...this.regions.filter(region => region !== this.selected)]
+      : this.regions;
+    for (const region of regions) {
       const [x, y] = this.toScreen(region.label);
-      const isSelected = region === this.selected;
-      ctx.font = `750 ${textSize}px ${SANS}`;
-      const nameWidth = ctx.measureText(region.record.name).width;
+      const width = ctx.measureText(region.record.name).width + 12;
+      const bounds = { x: x - width / 2, y: y - 3, width, height: textSize + 8 };
+      if (bounds.x + width < 0 || bounds.x > viewWidth || y + textSize < 0 || y > viewHeight
+        || [...this.labels.values()].some(label => intersects(bounds, label))) continue;
       ctx.lineJoin = "round";
       ctx.lineWidth = 3;
       ctx.strokeStyle = "#24494a";
       ctx.strokeText(region.record.name, x, y);
-      ctx.fillStyle = isSelected ? "#ffdb88" : "#f2e6be";
+      ctx.fillStyle = region === this.selected ? "#ffdb88" : "#f2e6be";
       ctx.fillText(region.record.name, x, y);
-      ctx.font = `600 ${subSize}px ${MONO}`;
-      const english = region.record.en.toUpperCase();
-      const englishWidth = ctx.measureText(english).width;
-      ctx.strokeText(english, x, y + textSize + 4);
-      ctx.fillStyle = isSelected ? "#f3cc87" : "#b7c5ac";
-      ctx.fillText(english, x, y + textSize + 4);
-      const width = Math.max(nameWidth, englishWidth) + 14;
-      this.labels.set(region, { x: x - width / 2, y: y - 4, width, height: textSize + subSize + 13 });
+      this.labels.set(region, bounds);
     }
   }
 
@@ -722,7 +754,8 @@ export class AtlasMap {
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
 
-    for (const { record, point } of locations) {
+    for (const place of locations) {
+      const { record, point } = place;
       const [x, y] = this.toScreen(point);
       const name = record.kind === "route" ? record.name.split(/[（(]/)[0] : record.name;
       const width = Math.ceil(ctx.measureText(name).width) + 9;
@@ -738,6 +771,7 @@ export class AtlasMap {
       ));
       if (!bounds) continue;
       occupied.push(bounds);
+      this.placeLabels.set(place, bounds);
       ctx.fillStyle = "#294d4b";
       ctx.fillRect(bounds.x, bounds.y, width, height);
       ctx.strokeStyle = "#acc0a0";
@@ -756,23 +790,37 @@ export class AtlasMap {
   private regionAt(screen: Point): PlottedRegion | undefined {
     if (this.detail) return;
     const [x, y] = this.toWorld(screen);
-    const [screenX, screenY] = screen;
-    return this.regions.find(region => {
-      const label = this.labels.get(region);
-      return Boolean(label && screenX >= label.x && screenY >= label.y
-        && screenX <= label.x + label.width && screenY <= label.y + label.height)
-        || this.ctx.isPointInPath(region.path, x, y);
-    });
+    return this.regions.find(region => containsPoint(this.labels.get(region), screen))
+      ?? this.regions.find(region => this.ctx.isPointInPath(region.path, x, y));
+  }
+
+  private placeAt(screen: Point): PlottedLocation | undefined {
+    const places = this.detail?.locations ?? this.selected?.locations ?? [];
+    const label = places.find(place => containsPoint(this.placeLabels.get(place), screen));
+    if (label) return label;
+    let nearest: PlottedLocation | undefined;
+    let distance = 8;
+    for (const place of places) {
+      const [x, y] = this.toScreen(place.point);
+      const offset = Math.hypot(screen[0] - x, screen[1] - y);
+      if (offset < distance) {
+        distance = offset;
+        nearest = place;
+      }
+    }
+    return nearest;
   }
 
   private onWheel = (event: WheelEvent): void => {
     event.preventDefault();
+    this.lastTap = undefined;
     const magnitude = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? this.viewport[1] : 1;
     this.zoomAt(this.eventPoint(event), Math.exp(-event.deltaY * magnitude * 0.0015));
   };
 
   private onPointerDown = (event: PointerEvent): void => {
     if (event.button !== 0 || this.drag) return;
+    this.canvas.focus({ preventScroll: true });
     this.drag = { id: event.pointerId, screen: this.eventPoint(event), focus: this.focus, moved: false };
     this.canvas.setPointerCapture(event.pointerId);
   };
@@ -782,8 +830,9 @@ export class AtlasMap {
     if (this.drag?.id === event.pointerId) {
       const dx = screen[0] - this.drag.screen[0];
       const dy = screen[1] - this.drag.screen[1];
-      if (!this.drag.moved && Math.hypot(dx, dy) < 4) return;
+      if (!this.drag.moved && Math.hypot(dx, dy) < (event.pointerType === "touch" ? 10 : 4)) return;
       this.drag.moved = true;
+      this.lastTap = undefined;
       this.hover = undefined;
       this.canvas.style.cursor = "grabbing";
       const factor = this.pixelsPerUnit;
@@ -793,16 +842,35 @@ export class AtlasMap {
       return;
     }
     if (this.drag || event.pointerType === "touch") return;
-    this.updateHover(this.regionAt(screen));
+    this.updateHover(this.regionAt(screen), Boolean(this.placeAt(screen)));
   };
 
   private onPointerUp = (event: PointerEvent): void => {
     if (this.drag?.id !== event.pointerId) return;
-    const region = this.regionAt(this.eventPoint(event));
+    const screen = this.eventPoint(event);
     const click = !this.drag.moved;
     this.endDrag(event);
-    if (event.pointerType !== "touch") this.updateHover(region);
-    if (click && region) this.selectRegion(region.record.id);
+    const region = this.regionAt(screen);
+    const place = this.placeAt(screen);
+    if (event.pointerType !== "touch") this.updateHover(region, Boolean(place));
+    if (!click) return;
+
+    const previous = this.lastTap;
+    const time = event.timeStamp;
+    const pointer = event.pointerType;
+    this.lastTap = undefined;
+    // The first tap moves the camera. Use its hit target for a second tap at the same screen point.
+    if (previous && previous.pointer === pointer && time - previous.time <= 500
+      && Math.hypot(previous.screen[0] - screen[0], previous.screen[1] - screen[1]) <= (pointer === "touch" ? 18 : 6)) {
+      this.selectTarget(previous.target, true);
+      return;
+    }
+
+    const [regionId, placeId] = place ? place.key.split("/") : [region?.record.id];
+    if (!regionId) return;
+    const target = { regionId, placeId };
+    this.selectTarget(target, false);
+    this.lastTap = { target, screen, time, pointer };
   };
 
   private endDrag = (event: PointerEvent): void => {
@@ -816,8 +884,8 @@ export class AtlasMap {
     if (!this.drag) this.updateHover(undefined);
   };
 
-  private updateHover(region: PlottedRegion | undefined): void {
-    this.canvas.style.cursor = region ? "pointer" : "grab";
+  private updateHover(region: PlottedRegion | undefined, overPlace = false): void {
+    this.canvas.style.cursor = region || overPlace ? "pointer" : "grab";
     if (this.hover === region) return;
     this.hover = region;
     this.draw();
@@ -836,6 +904,7 @@ export class AtlasMap {
       };
       const step = direction[event.key];
       if (!step) return;
+      this.lastTap = undefined;
       this.focus = [this.focus[0] + step[0] * 60 / this.pixelsPerUnit, this.focus[1] + step[1] * 60 / this.pixelsPerUnit];
       this.constrain();
       this.draw();

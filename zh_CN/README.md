@@ -48,6 +48,7 @@ cargo test --locked --workspace
 
 - [图集设计与交付计划](docs/design.md)
 - [地区与作品覆盖矩阵](docs/region-coverage.md)
+- [高细节地图扩建计划](docs/atlas-expansion-plan.md)
 - [参与贡献](CONTRIBUTING.md)
 
 ## 数据更新

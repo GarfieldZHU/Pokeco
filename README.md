@@ -48,6 +48,7 @@ cargo test --locked --workspace
 
 - [Atlas design and delivery plan](docs/design.md)
 - [Region and game coverage](docs/region-coverage.md)
+- [Detailed atlas expansion plan](docs/atlas-expansion-plan.md)
 - [Contributing](CONTRIBUTING.md)
 
 ## Data updates
