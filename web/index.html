@@ -42,7 +42,7 @@
         <section class="map-card" aria-labelledby="map-frame-title">
           <div class="map-viewport">
             <canvas id="atlas-canvas" role="img" aria-label="宝可梦世界示意地图。可用旁边的地区索引选择地区。" aria-describedby="map-keyboard"></canvas>
-            <p id="map-keyboard" class="screen-reader-only">方向键平移，加号和减号缩放，数字 0 重置视野。</p>
+            <p id="map-keyboard" class="screen-reader-only">方向键平移，加号和减号缩放，数字 0 重置视野。用地区索引选择地区。按 Enter 打开可用详图，按 Escape 返回总览。</p>
             <div class="map-caption">
               <span class="map-caption-dot" aria-hidden="true"></span>
               <h2 id="map-frame-title">世界总览</h2>
@@ -69,7 +69,7 @@
               <li><span class="legend-cave" aria-hidden="true"></span>洞内通道</li>
               <li>每格 16 × 16 像素</li>
             </ul>
-            <p>拖动平移 · 滚轮或按钮缩放</p>
+            <p>单击聚焦 · 双击打开可用详图 · 拖动平移 · 滚轮缩放</p>
           </div>
         </section>
 
@@ -82,7 +82,10 @@
             <button type="button" id="core-layers" aria-pressed="true">核心地区</button>
             <button type="button" id="extra-layers" aria-pressed="false">其他图层</button>
           </div>
-          <div id="region-index"><p class="loading-copy">正在载入地区索引…</p></div>
+          <div id="region-index">
+            <div id="region-choices"><p class="loading-copy">正在载入地区索引…</p></div>
+            <div id="region-preview"></div>
+          </div>
         </aside>
       </div>
       <p class="atlas-note">地图采用自绘示意布局。区块位置、朝向和距离仅供浏览。</p>
@@ -116,7 +119,7 @@
           <div class="results-head"><h2 id="dex-results-title">宝可梦</h2><p id="result-count" aria-live="polite"></p></div>
           <ul id="dex-list" class="dex-list"></ul>
           <p id="dex-empty" class="empty-copy" hidden>没有找到符合条件的宝可梦。</p>
-          <button type="button" class="subtle-button show-more" id="show-more" hidden>显示更多宝可梦</button>
+          <div id="dex-end" aria-hidden="true" hidden></div>
         </section>
         <aside class="dex-detail" id="dex-detail" aria-labelledby="dex-detail-title"></aside>
       </div>

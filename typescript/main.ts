@@ -1,4 +1,4 @@
-import { AtlasMap, type Atlas, type Geometry, type Region, type Terrain } from './map.js';
+import { AtlasMap, type Atlas, type AtlasSelection, type Geometry, type Region, type Terrain } from './map.js';
 import type { TileScene } from './scene.js';
 
 type PokemonForm = { id: number; slug: string; default: boolean; battleOnly: boolean };
@@ -81,6 +81,8 @@ const dexNav = byId('dex-nav');
 const canvas = byId<HTMLCanvasElement>('atlas-canvas');
 const mapStatus = byId('map-status');
 const regionIndex = byId('region-index');
+const regionChoices = byId('region-choices');
+const regionPreview = byId('region-preview');
 const coreLayers = byId<HTMLButtonElement>('core-layers');
 const extraLayers = byId<HTMLButtonElement>('extra-layers');
 const zoomIn = byId<HTMLButtonElement>('zoom-in');
@@ -98,7 +100,8 @@ const dexNotice = byId('dex-notice');
 const dexLayout = byId('dex-layout');
 const dexList = byId<HTMLUListElement>('dex-list');
 const dexDetail = byId('dex-detail');
-const showMore = byId<HTMLButtonElement>('show-more');
+const dexEnd = byId('dex-end');
+const narrowLayout = window.matchMedia('(max-width: 760px)');
 
 let atlas: Atlas | undefined;
 let regionById = new Map<string, Region>();
@@ -106,12 +109,14 @@ let scenes: readonly TileScene[] = [];
 let map: AtlasMap | undefined;
 let mapLoading = false;
 let selectedRegion: Region | undefined;
+let selectedPlaceId: string | undefined;
+let activeScene: TileScene | undefined;
 let activeLayers: 'core' | 'extra' = 'core';
 let pokedex: Pokedex | undefined;
 let pokedexLoading = false;
 let selectedSpecies: Species | undefined;
 let selectedVarietyId: number | undefined;
-let resultLimit = PAGE_SIZE;
+let dexResults: Species[] = [];
 let view: 'map' | 'dex' = 'map';
 
 function mapRegion(region = selectedRegion): Region | undefined {
@@ -123,6 +128,7 @@ function mapRegion(region = selectedRegion): Region | undefined {
 
 function drawRegionSelection(): void {
   const mapped = mapRegion();
+  activeScene = undefined;
   map?.closeScene();
   map?.setRegion(mapped?.id ?? null);
   frameTitle.textContent = mapped ? `${mapped.name}地区` : '世界总览';
@@ -134,43 +140,93 @@ function drawRegionSelection(): void {
     : '宝可梦世界示意地图。可用旁边的地区索引选择地区。');
 }
 
+function openScene(scene: TileScene): void {
+  if (!map) return;
+  map.openScene(scene);
+  activeScene = scene;
+  frameTitle.textContent = scene.name;
+  closeScene.hidden = false;
+  worldLegend.hidden = true;
+  sceneLegend.hidden = false;
+  canvas.setAttribute('aria-label', `${scene.name}的格网详图，${scene.en}。`);
+  canvas.focus({ preventScroll: true });
+  canvas.scrollIntoView({ block: 'nearest' });
+}
+
 function sceneButton(scene: TileScene): HTMLButtonElement {
   const button = element('button', 'region-choice');
   button.type = 'button';
+  button.disabled = !map;
   button.append(element('strong', '', `${scene.name}详图`), element('small', '', scene.edition));
-  button.addEventListener('click', () => {
-    if (!map) return;
-    map.openScene(scene);
-    frameTitle.textContent = scene.name;
-    closeScene.hidden = false;
-    worldLegend.hidden = true;
-    sceneLegend.hidden = false;
-    canvas.setAttribute('aria-label', `${scene.name}的格网详图，${scene.en}。`);
-    canvas.focus({ preventScroll: true });
-  });
+  button.addEventListener('click', () => openScene(scene));
   return button;
 }
 
-closeScene.addEventListener('click', () => {
+function returnToOverview(): void {
+  selectedPlaceId = undefined;
   drawRegionSelection();
+  updatePlaceSelection();
   canvas.focus({ preventScroll: true });
-});
+}
 
-function selectRegion(region: Region, focus = false): void {
+function sceneFor({ regionId, placeId }: AtlasSelection): TileScene | undefined {
+  return scenes.find(scene => placeId
+    ? scene.places.some(place => place.location === `${regionId}/${placeId}`)
+    : scene.regions.includes(regionId));
+}
+
+function selectMapTarget(target: AtlasSelection, open = false): void {
+  const { regionId, placeId } = target;
+  const region = regionById.get(regionId);
+  if (!region) return;
+  const regionChanged = selectedRegion !== region;
+  const layer = region.role === 'region' ? 'core' : 'extra';
+  const layersChanged = activeLayers !== layer;
+  const scene = open ? sceneFor(target) : undefined;
   selectedRegion = region;
-  activeLayers = region.role === 'region' ? 'core' : 'extra';
-  drawRegionSelection();
-  renderRegions();
-  regionIndex.scrollTop = 0;
-  if (focus) regionIndex.querySelector<HTMLElement>('.region-detail h3')?.focus();
+  selectedPlaceId = placeId;
+  activeLayers = layer;
+  if (!placeId || !activeScene?.places.some(place => place.location === `${regionId}/${placeId}`)) {
+    drawRegionSelection();
+    if (!placeId) map?.focusRegion();
+  }
+  if (scene && activeScene !== scene) openScene(scene);
+  if (placeId) map?.focusPlace(regionId, placeId);
+  if (layersChanged) {
+    renderRegions();
+    regionIndex.scrollTop = 0;
+  } else if (regionChanged) {
+    renderRegionPreview();
+  }
+  updatePlaceSelection();
+}
+
+function onDetailActivation(control: HTMLButtonElement, open: () => void): void {
+  control.setAttribute('aria-keyshortcuts', 'Enter');
+  control.addEventListener('dblclick', open);
+  control.addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    if (!event.repeat) open();
+  });
+}
+
+function bindMapRow(button: HTMLButtonElement, target: AtlasSelection): void {
+  button.addEventListener('click', () => {
+    selectMapTarget(target);
+    if (narrowLayout.matches) canvas.scrollIntoView({ block: 'nearest' });
+  });
+  if (sceneFor(target)) onDetailActivation(button, () => selectMapTarget(target, true));
 }
 
 function regionButton(region: Region): HTMLButtonElement {
   const button = element('button', 'region-choice');
   button.type = 'button';
+  button.dataset.region = region.id;
   button.setAttribute('aria-pressed', String(region === selectedRegion));
+  button.setAttribute('aria-controls', 'region-preview');
   button.append(element('strong', '', region.name), element('small', '', region.en));
-  button.addEventListener('click', () => selectRegion(region, true));
+  bindMapRow(button, { regionId: region.id });
   return button;
 }
 
@@ -196,36 +252,26 @@ function regionConnections(region: Region): HTMLElement | undefined {
 
 function regionDetail(region: Region): HTMLElement {
   const card = element('section', 'region-detail');
-  const title = element('div', 'region-detail-heading');
-  const back = element('button', 'subtle-button text-button', '返回索引');
-  back.type = 'button';
-  back.addEventListener('click', () => {
-    selectedRegion = undefined;
-    drawRegionSelection();
-    renderRegions();
-    (activeLayers === 'core' ? coreLayers : extraLayers).focus();
-  });
-  const heading = element('h3', '', region.name);
-  heading.tabIndex = -1;
-  title.append(heading, back);
-  card.append(title, element('p', 'region-english', region.en));
+  card.append(element('h3', '', region.name), element('p', 'region-english', region.en));
 
   if (region.placement) {
     const list = element('ul', 'region-list');
     for (const place of region.locations) {
       const item = element('li', 'place-row');
+      const button = element('button', 'place-choice');
+      button.type = 'button';
+      button.disabled = !map;
+      button.dataset.place = place.id;
+      button.setAttribute('aria-pressed', String(place.id === selectedPlaceId));
       const names = element('span', 'place-names');
       names.append(element('strong', '', place.name), element('small', '', place.en));
-      item.append(names, element('span', 'place-kind', PLACE_KINDS[place.kind] ?? place.kind));
+      button.append(names, element('span', 'place-kind', PLACE_KINDS[place.kind] ?? place.kind));
+      bindMapRow(button, { regionId: region.id, placeId: place.id });
+      item.append(button);
       list.append(item);
     }
-    const focusButton = element('button', 'subtle-button', '聚焦地区');
-    focusButton.type = 'button';
-    focusButton.disabled = !map;
-    focusButton.addEventListener('click', () => map?.focusRegion());
     const places = element('div', 'region-subsection');
     places.append(element('h4', '', '已绘地点'), list);
-    card.append(focusButton);
     for (const scene of scenes.filter(candidate => candidate.regions.includes(region.id))) {
       card.append(sceneButton(scene));
     }
@@ -275,15 +321,7 @@ function renderRegions(): void {
   coreLayers.setAttribute('aria-pressed', String(activeLayers === 'core'));
   extraLayers.setAttribute('aria-pressed', String(activeLayers === 'extra'));
   const fragment = document.createDocumentFragment();
-  if (selectedRegion) fragment.append(regionDetail(selectedRegion));
   if (activeLayers === 'core') {
-    if (!selectedRegion) {
-      const intro = element('div', 'region-prompt');
-      const icon = element('span', 'index-compass');
-      icon.setAttribute('aria-hidden', 'true');
-      intro.append(icon, element('h3', '', '从地区开始探索'), element('p', '', '选择地图或索引中的地区，查看已绘地点、跨区通路和关联图层。'));
-      fragment.append(intro);
-    }
     const grid = element('div', 'region-grid');
     const regions = atlas.regions.filter(region => region.role === 'region');
     const order = (region: Region) => {
@@ -293,13 +331,7 @@ function renderRegions(): void {
     regions.sort((first, second) => order(first) - order(second));
     grid.append(...regions.map(regionButton));
     fragment.append(grid);
-    if (!selectedRegion && scenes.length) {
-      const section = element('section', 'region-subsection');
-      section.append(element('h4', '', '格网详图'), ...scenes.map(sceneButton));
-      fragment.append(section);
-    }
   } else {
-    if (!selectedRegion) fragment.append(element('p', 'layer-intro', '浏览局部图层、历史时期和其他作品的资料索引。'));
     for (const [role, label] of Object.entries(LAYER_GROUPS)) {
       const regions = atlas.regions.filter(region => region.role === role);
       if (!regions.length) continue;
@@ -310,13 +342,37 @@ function renderRegions(): void {
       fragment.append(group);
     }
   }
-  regionIndex.replaceChildren(fragment);
+  regionChoices.replaceChildren(fragment);
+  renderRegionPreview();
+}
+
+function renderRegionPreview(): void {
+  for (const button of regionChoices.querySelectorAll<HTMLButtonElement>('button[data-region]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.region === selectedRegion?.id));
+  }
+  if (selectedRegion) {
+    regionPreview.replaceChildren(regionDetail(selectedRegion));
+  } else if (activeLayers === 'core' && scenes.length) {
+    const section = element('section', 'region-subsection');
+    section.append(element('h4', '', '格网详图'), ...scenes.map(sceneButton));
+    regionPreview.replaceChildren(section);
+  } else {
+    regionPreview.replaceChildren();
+  }
+}
+
+function updatePlaceSelection(): void {
+  for (const button of regionPreview.querySelectorAll<HTMLButtonElement>('button[data-place]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.place === selectedPlaceId));
+  }
 }
 
 function setLayers(layer: 'core' | 'extra'): void {
+  if (activeLayers === layer) return;
   activeLayers = layer;
   if (selectedRegion && (selectedRegion.role === 'region') !== (layer === 'core')) {
     selectedRegion = undefined;
+    selectedPlaceId = undefined;
     drawRegionSelection();
   }
   renderRegions();
@@ -342,11 +398,9 @@ async function loadMap(): Promise<void> {
       atlasRequest, fetchJson<Terrain>('./terrain.json'), fetchGeometry(), fetchJson<TileScene[]>('./scenes.json'),
     ]);
     scenes = tileScenes;
-    map = new AtlasMap(canvas, data, terrain, geometry, id => {
-      const region = regionById.get(id);
-      if (region) selectRegion(region);
-    });
+    map = new AtlasMap(canvas, data, terrain, geometry, selectMapTarget);
     drawRegionSelection();
+    if (selectedRegion) map.focusRegion();
     renderRegions();
     mapStatus.hidden = true;
     canvas.tabIndex = 0;
@@ -354,7 +408,7 @@ async function loadMap(): Promise<void> {
   } catch (error) {
     console.error(error);
     loadingError(mapStatus, '地图载入失败。', loadMap);
-    if (!atlas) regionIndex.replaceChildren(element('p', 'loading-copy', '地区资料载入失败。'));
+    if (!atlas) regionChoices.replaceChildren(element('p', 'loading-copy', '地区资料载入失败。'));
   } finally {
     mapLoading = false;
   }
@@ -502,17 +556,19 @@ function renderDexDetail(): void {
   });
 }
 
-function selectSpecies(species: Species): void {
-  selectedSpecies = species;
-  selectedVarietyId = preferredVariety(species)?.id;
-  for (const button of dexList.querySelectorAll('button')) {
-    button.setAttribute('aria-pressed', String(button.dataset.species === String(species.id)));
+function selectSpecies(species: Species, button: HTMLButtonElement, open = false): void {
+  if (selectedSpecies !== species) {
+    dexList.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+    button.setAttribute('aria-pressed', 'true');
+    selectedSpecies = species;
+    selectedVarietyId = preferredVariety(species)?.id;
+    renderDexDetail();
+    dexDetail.scrollTop = 0;
   }
-  renderDexDetail();
-  if (window.matchMedia('(max-width: 760px)').matches) {
+  if (open) {
     const heading = byId('dex-detail-title');
     heading.focus({ preventScroll: true });
-    dexDetail.scrollIntoView({ block: 'start' });
+    heading.scrollIntoView({ block: narrowLayout.matches ? 'start' : 'nearest' });
   }
 }
 
@@ -520,7 +576,6 @@ function pokemonResult(species: Species): HTMLLIElement {
   const item = element('li');
   const button = element('button', 'pokemon-result');
   button.type = 'button';
-  button.dataset.species = String(species.id);
   button.setAttribute('aria-pressed', String(species === selectedSpecies));
   button.setAttribute('aria-controls', 'dex-detail');
   const name = element('span', 'pokemon-name');
@@ -530,24 +585,41 @@ function pokemonResult(species: Species): HTMLLIElement {
   if (english.textContent !== speciesName(species)) name.append(english);
   const types = preferredVariety(species)?.types ?? [];
   button.append(element('span', 'dex-number', numberLabel(species.id)), name, typeTags(types));
-  button.addEventListener('click', () => selectSpecies(species));
+  button.addEventListener('click', event => {
+    const touch = event instanceof PointerEvent && event.pointerType === 'touch';
+    selectSpecies(species, button, touch || narrowLayout.matches);
+  });
+  onDetailActivation(button, () => selectSpecies(species, button, true));
   item.append(button);
   return item;
 }
 
-function renderDexResults(filtersChanged = false): void {
+function appendDexResults(): void {
+  const start = dexList.children.length;
+  const rows = dexResults.slice(start, start + PAGE_SIZE);
+  dexList.append(...rows.map(pokemonResult));
+  const count = start + rows.length;
+  const hasMore = count < dexResults.length;
+  byId('result-count').textContent = hasMore ? `显示 ${count} / ${dexResults.length} 种` : `${dexResults.length} 种`;
+  dexEnd.hidden = !hasMore;
+  dexObserver.unobserve(dexEnd);
+  if (hasMore) dexObserver.observe(dexEnd);
+}
+
+const dexObserver = new IntersectionObserver(entries => {
+  if (view === 'dex' && entries.some(entry => entry.isIntersecting)) appendDexResults();
+}, { rootMargin: '0px 0px 240px' });
+
+function renderDexResults(): void {
   if (!pokedex) return;
-  const results = findSpecies();
-  if (!selectedSpecies || !results.includes(selectedSpecies)) {
-    selectedSpecies = results[0];
-    selectedVarietyId = undefined;
+  dexResults = findSpecies();
+  if (!selectedSpecies || !dexResults.slice(0, PAGE_SIZE).includes(selectedSpecies)) {
+    selectedSpecies = dexResults[0];
   }
-  if (filtersChanged && selectedSpecies) selectedVarietyId = preferredVariety(selectedSpecies)?.id;
-  const rows = results.slice(0, resultLimit);
-  dexList.replaceChildren(...rows.map(pokemonResult));
-  byId('result-count').textContent = rows.length < results.length ? `显示 ${rows.length} / ${results.length} 种` : `${results.length} 种`;
-  byId('dex-empty').hidden = Boolean(results.length);
-  showMore.hidden = rows.length >= results.length;
+  selectedVarietyId = selectedSpecies && preferredVariety(selectedSpecies)?.id;
+  dexList.replaceChildren();
+  byId('dex-empty').hidden = Boolean(dexResults.length);
+  appendDexResults();
   clearFilters.disabled = !searchField.value && !generationField.value && !typeField.value;
   renderDexDetail();
 }
@@ -613,27 +685,34 @@ function updateView(): void {
 
 coreLayers.addEventListener('click', () => setLayers('core'));
 extraLayers.addEventListener('click', () => setLayers('extra'));
+closeScene.addEventListener('click', returnToOverview);
+canvas.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && activeScene) {
+    event.preventDefault();
+    returnToOverview();
+  }
+  if (event.key === 'Enter' && !event.repeat && !activeScene && selectedRegion) {
+    const target = { regionId: selectedRegion.id, placeId: selectedPlaceId };
+    if (sceneFor(target)) {
+      event.preventDefault();
+      selectMapTarget(target, true);
+    }
+  }
+});
 zoomIn.addEventListener('click', () => map?.zoomBy(1.25));
 zoomOut.addEventListener('click', () => map?.zoomBy(1 / 1.25));
 resetMap.addEventListener('click', () => map?.reset());
 byId('dex-filters').addEventListener('submit', event => event.preventDefault());
 for (const control of [searchField, generationField, typeField]) {
-  control.addEventListener('input', () => {
-    resultLimit = PAGE_SIZE;
-    renderDexResults(true);
-  });
+  control.addEventListener('input', renderDexResults);
 }
 clearFilters.addEventListener('click', () => {
   searchField.value = generationField.value = typeField.value = '';
-  resultLimit = PAGE_SIZE;
-  renderDexResults(true);
+  renderDexResults();
   searchField.focus();
 });
-showMore.addEventListener('click', () => {
-  const previousLimit = resultLimit;
-  resultLimit += PAGE_SIZE;
-  renderDexResults();
-  if (showMore.hidden) dexList.querySelectorAll('button')[previousLimit]?.focus();
+dexList.addEventListener('focusin', event => {
+  if (!dexEnd.hidden && dexList.lastElementChild?.contains(event.target as Node)) appendDexResults();
 });
 window.addEventListener('hashchange', updateView);
 updateView();
