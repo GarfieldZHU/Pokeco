@@ -1,1 +1,9 @@
-/target
+/target/
+/node_modules/
+/dist/
+/web/generated/
+__pycache__/
+.DS_Store
+
+/crates/world-core/target/
+/data/pokeapi/csv/

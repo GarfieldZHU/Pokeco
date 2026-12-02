@@ -1,0 +1,45 @@
+[
+  {
+    "id": "johto-kanto-border",
+    "name": "城都—关都边界",
+    "en": "Johto–Kanto Border",
+    "edition": "HeartGold / SoulSilver",
+    "regions": ["johto", "kanto"],
+    "size": [160, 96],
+    "layers": [
+      {"terrain":"grass","polygon":[[0,0],[160,0],[160,76],[148,80],[134,78],[125,85],[111,79],[98,84],[80,79],[68,86],[55,81],[43,89],[30,80],[17,85],[0,78]]},
+      {"terrain":"forest","polygon":[[0,4],[19,8],[40,0],[55,10],[49,27],[38,39],[17,38],[1,49],[0,44]]},
+      {"terrain":"forest","polygon":[[0,59],[11,55],[19,47],[33,46],[44,55],[44,68],[35,77],[30,73],[12,78],[0,74]]},
+      {"terrain":"forest","polygon":[[110,0],[143,3],[160,16],[160,34],[142,34],[138,27],[122,31],[111,23]]},
+      {"terrain":"forest","polygon":[[142,51],[160,47],[160,72],[146,75],[131,71],[125,63],[132,55]]},
+      {"terrain":"foothill","polygon":[[42,0],[109,0],[117,12],[116,28],[111,40],[115,54],[106,64],[99,67],[91,70],[80,71],[69,67],[63,56],[53,49],[51,38],[44,31],[48,19]]},
+      {"terrain":"cliff","polygon":[[54,0],[103,0],[110,13],[108,28],[100,36],[107,49],[104,56],[95,60],[88,65],[77,61],[72,63],[65,50],[58,46],[58,34],[51,27],[57,17]]},
+      {"terrain":"summit","polygon":[[65,0],[96,0],[100,10],[97,18],[102,23],[93,32],[88,45],[82,52],[73,51],[69,40],[62,33],[67,25],[60,17]]},
+      {"terrain":"snow","polygon":[[76,5],[86,6],[89,12],[85,19],[88,25],[82,30],[76,26],[74,20],[69,16]]},
+      {"terrain":"water","polygon":[[64,56],[70,63],[71,70],[67,77],[73,87],[76,96],[55,96],[56,87],[59,80],[54,74],[54,68],[59,62]]},
+      {"terrain":"water","polygon":[[87,56],[96,58],[101,63],[101,71],[108,78],[100,82],[91,78],[88,72],[83,67]]}
+    ],
+    "routes": [
+      {"kind":"land","width":3,"points":[[39,72],[48,72],[48,69],[55,69]]},
+      {"kind":"surf","width":1,"points":[[55,69],[57,69],[57,71],[71,71]]},
+      {"kind":"land","width":3,"points":[[71,71],[75,71],[75,67],[77,67]]},
+      {"kind":"cave","width":1,"points":[[77,67],[77,58],[85,58],[85,66],[89,66]]},
+      {"kind":"surf","width":1,"points":[[89,66],[96,66],[96,72],[102,72]]},
+      {"kind":"land","width":3,"points":[[102,72],[111,72],[111,66],[122,66],[122,42]]}
+    ],
+    "places": [
+      {"location":"johto/new-bark-town","cell":[39,72]},
+      {"location":"johto/mt-silver","cell":[81,21]},
+      {"location":"kanto/tohjo-falls","cell":[77,63]},
+      {"location":"kanto/route-27","cell":[105,72]},
+      {"location":"kanto/route-26","cell":[122,53]},
+      {"location":"kanto/indigo-plateau","cell":[119,24]}
+    ],
+    "sources": [
+      "https://bulbapedia.bulbagarden.net/wiki/Johto#Geography",
+      "https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_27",
+      "https://bulbapedia.bulbagarden.net/wiki/Tohjo_Falls",
+      "https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_26"
+    ]
+  }
+]

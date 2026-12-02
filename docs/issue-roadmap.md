@@ -1,0 +1,12 @@
+# Pokeco 路线图
+
+| 优先级 | 进度入口 | 交付目标 |
+| --- | --- | --- |
+| P0 | [#8](https://github.com/GarfieldZHU/Pokeco/issues/8) | 首次快照推送和 GitHub Actions 验证 |
+| P1 | [#3](https://github.com/GarfieldZHU/Pokeco/issues/3) | 关都、城都与跨区通路样板 |
+| P1 | [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) | 丰缘水下和帕底亚第零区图层 |
+| P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | 核心地区及 DLC 的逐版本覆盖 |
+| P2 | [#6](https://github.com/GarfieldZHU/Pokeco/issues/6) | 版本化遭遇索引 |
+| P3 | [#4](https://github.com/GarfieldZHU/Pokeco/issues/4) | 外传、动画和卡牌舞台索引 |
+
+各任务的验收条件在对应 Issue 中维护。影响多个地区或版本时，将子任务链接在主 Issue 下，分别记录覆盖情况和资料来源。

@@ -1,48 +1,49 @@
-# Pokéco 
-[![MIT licensed](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
-[![](https://github.com/GarfieldZHU/Pokeco/workflows/pokeco/badge.svg)](https://github.com/GarfieldZHU/pokeco/actions)
-[![Last commit](https://img.shields.io/github/last-commit/GarfieldZHU/Pokeco)](.)
+# Pokéco
 
----
+[简体中文](zh_CN/README.md)
 
-ポケモン、ゲットだぜ
+Pokéco is a fan-made Pokémon atlas and Pokédex for browsers and blog embeds. It includes a world overview of the nine core regions, a tile-by-tile detail map of the Johto–Kanto border, and a searchable PokéAPI snapshot of species, varieties, and forms.
 
+## Run locally
 
-![Normal](https://img.shields.io/badge/-Normal-a8a878)
-![Fighting](https://img.shields.io/badge/-Fighting-c03028)
-![Flying](https://img.shields.io/badge/-Flying-a890f0)
-![Poison](https://img.shields.io/badge/-Poison-a040a0)
-![Ground](https://img.shields.io/badge/-Ground-e0c068)
-![Rock](https://img.shields.io/badge/-Rock-b8a038)
-![Bug](https://img.shields.io/badge/-Bug-a8b820)
-![Ghost](https://img.shields.io/badge/-Ghost-705898)
-![Steel](https://img.shields.io/badge/-Steel-b8b8d0)
+Requirements are stable Rust, Python 3.9+, and Node.js 24+.
 
-![Fire](https://img.shields.io/badge/-Fire-f08030)
-![Water](https://img.shields.io/badge/-Water-6890f0)
-![Grass](https://img.shields.io/badge/-Grass-78c850)
-![Electric](https://img.shields.io/badge/-Electric-f8d030)
-![Psychic](https://img.shields.io/badge/-Psychic-f85888)
-![Ice](https://img.shields.io/badge/-Ice-98d8d8)
-![Dragon](https://img.shields.io/badge/-Dragon-7038f8)
-![Dark](https://img.shields.io/badge/-Dark-705848)
-![Fairy](https://img.shields.io/badge/-Fairy-ee99ac)
+```bash
+rustup target add wasm32-unknown-unknown
+python3 scripts/sync-pokeapi.py --restore
+python3 scripts/sync-pokeapi.py --check
+npm ci
+npm run dev
+```
 
+Open <http://127.0.0.1:4173/>. In the region index, open the Johto–Kanto border detail map (城都—关都边界详图), also available from either region's entry. Zoom in to inspect individual 16 × 16 pixel tiles. The 160 × 96 cell scene uses original terrain and follows the documented connection between New Bark Town, Tohjo Falls, and Routes 27 and 26.
 
+Run `npm run build` to generate the static site in `dist/`. You can deploy it under a subpath or embed it in an existing page.
 
-Welcome to Pokémon ecosystem ! 
+```html
+<iframe src="https://example.com/pokeco/" title="Pokéco world atlas" loading="lazy" style="width:100%;height:720px;border:0"></iframe>
+```
 
-The Pokémons are having fun in this natural environment with random actions. 
+```bash
+cargo test --locked --manifest-path crates/world-core/Cargo.toml
+```
 
-Enjoy playing with them.
+The original Rust CLI lives in `src/`. The atlas Rust crate lives in `crates/world-core/`.
 
+## Documentation
 
+- [Atlas design and delivery plan](docs/design.md)
+- [Region and game coverage](docs/region-coverage.md)
+- [Contributing](CONTRIBUTING.md)
 
+## Data updates
 
-### Refer to
+[`data/world/`](data/world/) contains the world layout, region terrain, place records, and local tile scenes. [`data/pokeapi/`](data/pokeapi/) contains the pinned manifest and license. Restore the CSV snapshot locally with `--restore`, which verifies the source commit, byte counts, and SHA-256 checksums.
 
-[PokéAPI](https://pokeapi.co/)
- 
-[Pokémon official](https://www.pokemon.com/)
+Run `python3 scripts/sync-pokeapi.py` to refresh the PokéAPI snapshot. Use `--source-commit <sha>` to pin a specific version. CI checks the snapshot, validates the map data, and builds the site. The update workflow runs on the first of each month at 16:23 China Standard Time and can also be started manually. It submits changes for review from `automation/pokeapi-data`. To enable it, the repository's default branch must contain the workflow and GitHub Actions must have permission to create pull requests.
 
-[Pokémon index](https://wiki.52poke.com/zh-hans/%E5%AE%9D%E5%8F%AF%E6%A2%A6%E5%88%97%E8%A1%A8%EF%BC%88%E6%8C%89%E5%85%A8%E5%9B%BD%E5%9B%BE%E9%89%B4%E7%BC%96%E5%8F%B7%EF%BC%89)
+## Credits and licensing
+
+Thanks to [PokéAPI](https://github.com/PokeAPI/pokeapi) and its contributors for maintaining the dataset. Pokéco is an independent fan project. Pokémon names and related intellectual property belong to their respective owners.
+
+Pokéco's original code and documentation use the [MIT License](LICENSE). Upstream data retains its [BSD 3-Clause license](data/pokeapi/LICENSE.md). The atlas uses original drawings and tile layouts.

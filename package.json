@@ -1,0 +1,12 @@
+{
+  "name": "pokeco-atlas",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "node scripts/build-web.mjs",
+    "dev": "npm run build && npm run preview",
+    "preview": "python3 -m http.server 4173 --bind 127.0.0.1 --directory dist"
+  }
+}
