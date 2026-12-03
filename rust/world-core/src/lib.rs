@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
+mod edition;
+pub use edition::RegionalEdition;
 mod layout;
 pub use layout::{compile_overview, AtlasCatalog, WorldGeography, WorldLayout};
 mod scene;
