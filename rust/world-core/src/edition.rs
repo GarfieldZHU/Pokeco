@@ -20,7 +20,9 @@ pub struct RegionalEdition {
     places: Vec<Place>,
     nodes: Vec<Node>,
     ways: Vec<Way>,
-    exclusions: Vec<Exclusion>,
+    exclusions: Vec<InventoryNote>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    indexed: Vec<InventoryNote>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -67,6 +69,8 @@ impl PlaceKind {
 struct Node {
     id: String,
     kind: NodeKind,
+    #[serde(default, skip_serializing_if = "NodeLayer::is_surface")]
+    layer: NodeLayer,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     place: Option<String>,
 }
@@ -78,6 +82,21 @@ enum NodeKind {
     Junction,
     Station,
     Port,
+}
+
+#[derive(Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+enum NodeLayer {
+    #[default]
+    Surface,
+    Underwater,
+    Interior,
+}
+
+impl NodeLayer {
+    fn is_surface(&self) -> bool {
+        *self == Self::Surface
+    }
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -107,6 +126,7 @@ enum Mode {
     Rail,
     Ferry,
     Dive,
+    Underwater,
     Portal,
 }
 
@@ -120,7 +140,7 @@ enum Direction {
 
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct Exclusion {
+struct InventoryNote {
     id: String,
     en: String,
     name: String,
@@ -207,14 +227,14 @@ impl RegionalEdition {
             }
         }
         let mut exclusions = HashSet::new();
-        for item in &self.exclusions {
+        for item in self.exclusions.iter().chain(&self.indexed) {
             if !qualified(&item.id)
                 || !labeled(&item.en, &item.name)
                 || !cited(&item.source)
                 || places.contains_key(item.id.as_str())
                 || !exclusions.insert(&item.id)
             {
-                return Err(format!("invalid edition exclusion: {}", item.id));
+                return Err(format!("invalid edition note: {}", item.id));
             }
         }
 
@@ -278,6 +298,28 @@ impl RegionalEdition {
                 }
                 for pair in path.nodes.windows(2) {
                     let [a, b] = [&pair[0], &pair[1]];
+                    let layers = [&nodes[a.as_str()].layer, &nodes[b.as_str()].layer];
+                    let valid_layer = match path.mode {
+                        Mode::Dive => matches!(
+                            layers,
+                            [NodeLayer::Surface, NodeLayer::Underwater]
+                                | [NodeLayer::Underwater, NodeLayer::Surface]
+                        ),
+                        Mode::Underwater => {
+                            matches!(layers, [NodeLayer::Underwater, NodeLayer::Underwater])
+                        }
+                        Mode::Walk | Mode::Bike | Mode::Rail | Mode::Ferry => {
+                            layers.iter().all(|layer| **layer != NodeLayer::Underwater)
+                        }
+                        Mode::Surf => layers.iter().all(|layer| **layer == NodeLayer::Surface),
+                        Mode::Cave | Mode::Portal => true,
+                    };
+                    if !valid_layer {
+                        return Err(format!(
+                            "incompatible traversal layer for {}: {a} to {b}",
+                            way.feature
+                        ));
+                    }
                     if a == b || !segments.insert((a.min(b), a.max(b), &path.mode)) {
                         return Err(format!("invalid segment of {}: {a} to {b}", way.feature));
                     }
@@ -425,6 +467,62 @@ mod tests {
             .validate(&atlas)
             .unwrap_err()
             .contains("ferry requires a port"));
+    }
+
+    fn emerald() -> RegionalEdition {
+        serde_json::from_str(include_str!("../../../data/world/editions/emerald.json")).unwrap()
+    }
+
+    #[test]
+    fn emerald_coverage_preserves_numbered_routes_and_layered_transfers() {
+        let edition = emerald();
+        edition.validate(&crate::layout::bundled_atlas()).unwrap();
+        assert_eq!(
+            edition
+                .places
+                .iter()
+                .filter(|p| p.kind == PlaceKind::Settlement)
+                .count(),
+            16
+        );
+        let routes = edition
+            .places
+            .iter()
+            .filter(|p| p.kind == PlaceKind::Route)
+            .map(|p| p.id.as_str())
+            .collect::<HashSet<_>>();
+        assert_eq!(routes.len(), 34);
+        for number in 101..=134 {
+            assert!(routes.contains(format!("hoenn/route-{number}").as_str()));
+        }
+        let dive = edition
+            .ways
+            .iter()
+            .flat_map(|way| &way.paths)
+            .find(|path| path.nodes == ["hoenn/route-126/dive-entry", "hoenn/route-126/seabed"])
+            .unwrap();
+        assert_eq!(dive.mode, Mode::Dive);
+        assert_eq!(dive.requires, ["surf", "dive"]);
+        let reachable = connected(&edition, "hoenn/mossdeep-city");
+        assert_eq!(reachable.len(), edition.nodes.len());
+        assert!(reachable.contains("hoenn/sootopolis-city"));
+        assert!(reachable.contains("hoenn/seafloor-cavern"));
+        assert!(reachable.contains("hoenn/sealed-chamber"));
+    }
+
+    #[test]
+    fn emerald_dive_cannot_stay_on_the_surface() {
+        let mut edition = emerald();
+        let seabed = edition
+            .nodes
+            .iter_mut()
+            .find(|n| n.id == "hoenn/route-126/seabed")
+            .unwrap();
+        seabed.layer = NodeLayer::Surface;
+        assert!(edition
+            .validate(&crate::layout::bundled_atlas())
+            .unwrap_err()
+            .contains("incompatible traversal layer"));
     }
 
     #[test]
