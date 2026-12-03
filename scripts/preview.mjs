@@ -22,7 +22,7 @@ createServer(async (request, response) => {
 
   const path = request.url.split('?')[0];
   const name = path === '/' ? 'index.html' : path.slice(1);
-  if ((path !== '/' && !/^\/(?:[\w.-]+|regions\/[\w-]+\.json)$/.test(path)) || name === '.' || name === '..') {
+  if ((path !== '/' && !/^\/(?:[\w.-]+|regions\/[\w-]+(?:\.json|\/[0-9]+-[0-9]+\.json))$/.test(path)) || name === '.' || name === '..') {
     response.writeHead(404).end();
     return;
   }

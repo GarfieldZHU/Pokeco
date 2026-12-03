@@ -19,7 +19,7 @@ const REGION_ORDER = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'al
 const LAYER_GROUPS = {
   inset: '局部图层', era: '历史时期', portal: '异空间', work: '作品与其他地区', announced: '已公布舞台',
 };
-const REGIONAL_PILOT = { regions: ['johto', 'kanto'], title: '城都—关都 · 线路示意', url: './regions/hgss.json' };
+const REGIONAL_PILOT = { regions: ['johto', 'kanto'], title: '城都—关都 · 线路示意', url: './regions/hgss.json', tiles: './regions/hgss/' };
 const PLACE_KINDS: Record<string, string> = { city: '城市', town: '城镇', route: '道路', landmark: '地标', waterfall: '瀑布', settlement: '城镇', facility: '设施', connector: '通道', transport: '换乘' };
 const CONNECTION_KINDS: Record<string, string> = {
   land: '陆路', surf: '冲浪', cave: '洞内通道', ferry: '水路', air: '空路', portal: '传送',
@@ -185,7 +185,7 @@ async function openRegional(): Promise<void> {
     activeScene = undefined;
     activeRegional = sheet;
     selectedPlaceId = undefined;
-    map.openRegional(sheet);
+    map.openRegional(sheet, REGIONAL_PILOT.tiles);
     frameTitle.textContent = REGIONAL_PILOT.title;
     worldLegend.hidden = true;
     sceneLegend.hidden = true;

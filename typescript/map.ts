@@ -1,4 +1,5 @@
 import { CELL_PIXELS, renderTileScene, type TileScene } from './scene.js';
+import { RegionalTerrain } from './regional-terrain.js';
 import { createRegionalPainter, sheetPoint, type RegionalSheet } from './regional.js';
 import { interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type Camera, type Point } from './map-gestures.js';
 type Placement = readonly [number, number, number, number];
@@ -66,7 +67,8 @@ interface PlottedLocation {
 interface DetailMap {
   size: Point;
   locations: PlottedLocation[];
-  paint: (ctx: CanvasRenderingContext2D, origin: Point, zoom: number) => void;
+  paint: (ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point) => void;
+  close?: () => void;
   regional?: boolean;
 }
 
@@ -510,17 +512,19 @@ export class AtlasMap {
     this.openDetail(this.cachedScene.detail);
   }
 
-  openRegional(sheet: RegionalSheet): void {
+  openRegional(sheet: RegionalSheet, chunkBase: string): void {
     if (this.cachedSheet?.sheet !== sheet) {
       const locations = sheet.places.map(place => ({
         key: place.id,
         record: { ...place, kind: place.kind === "settlement" ? "town" : place.kind },
         point: sheetPoint(place.cell),
       }));
+      const tiles = new RegionalTerrain(sheet.size, sheet.chunk_size, chunkBase, () => this.requestDraw());
       this.cachedSheet = { sheet, detail: {
         size: [sheet.size[0] * CELL_PIXELS, sheet.size[1] * CELL_PIXELS],
         locations,
-        paint: createRegionalPainter(sheet),
+        paint: createRegionalPainter(sheet, tiles),
+        close: () => tiles.close(),
         regional: true,
       } };
     }
@@ -529,6 +533,7 @@ export class AtlasMap {
 
   private openDetail(detail: DetailMap): void {
     this.worldCamera ??= this.camera;
+    this.detail?.close?.();
     this.detail = detail;
     this.selectedPlace = undefined;
     this.labels.clear();
@@ -538,6 +543,7 @@ export class AtlasMap {
 
   closeScene(): void {
     if (!this.worldCamera) return;
+    this.detail?.close?.();
     this.detail = undefined;
     this.placeLabels.clear();
     this.gestures.clearTap();
@@ -745,7 +751,7 @@ export class AtlasMap {
     const zoom = this.pixelsPerUnit;
     if (this.detail) {
       const { locations, paint, regional } = this.detail;
-      paint(ctx, origin, zoom);
+      paint(ctx, origin, zoom, this.viewport);
       this.drawCellGrid(ctx);
       const shown = !regional || this.scale >= 1.75
         ? locations

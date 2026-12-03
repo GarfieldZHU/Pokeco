@@ -1,0 +1,131 @@
+use super::{Cell, RegionalLayer, RegionalLayout, Surface};
+use serde::Serialize;
+
+pub(super) const CHUNK_SIZE: u16 = 64;
+
+#[derive(Debug, Serialize)]
+pub struct TerrainChunk {
+    size: Cell,
+    runs: Vec<[u16; 2]>,
+}
+
+fn inside(polygon: &[Cell], column: u16, row: u16) -> bool {
+    let x = f64::from(column) + 0.5;
+    let y = f64::from(row) + 0.5;
+    let mut last = polygon.last().copied().unwrap_or_default().map(f64::from);
+    let mut inside = false;
+    for vertex in polygon {
+        let [x0, y0] = last;
+        let [x1, y1] = vertex.map(f64::from);
+        if (y0 > y) != (y1 > y) && x < x0 + (x1 - x0) * (y - y0) / (y1 - y0) {
+            inside = !inside;
+        }
+        last = [x1, y1];
+    }
+    inside
+}
+
+fn paint(cells: &mut [u16], width: u16, layer: &RegionalLayer) {
+    let (mut left, mut top, mut right, mut bottom) = (u16::MAX, u16::MAX, 0, 0);
+    for &[x, y] in &layer.polygon {
+        (left, top, right, bottom) = (left.min(x), top.min(y), right.max(x), bottom.max(y));
+    }
+    let tile = match layer.terrain {
+        Surface::Land => 1,
+        Surface::Forest => 2,
+        Surface::Mountain => 3,
+        Surface::Water => 4,
+    };
+    for y in top..bottom {
+        for x in left..right {
+            if inside(&layer.polygon, x, y) {
+                cells[usize::from(y) * usize::from(width) + usize::from(x)] = tile;
+            }
+        }
+    }
+}
+
+impl RegionalLayout {
+    pub(super) fn terrain_chunks(&self) -> Vec<(Cell, TerrainChunk)> {
+        let [width, height] = self.size;
+        let mut cells = vec![0; usize::from(width) * usize::from(height)];
+        for layer in &self.layers {
+            paint(&mut cells, width, layer);
+        }
+
+        let mut chunks = Vec::new();
+        for cy in 0..height.div_ceil(CHUNK_SIZE) {
+            for cx in 0..width.div_ceil(CHUNK_SIZE) {
+                let (left, top) = (cx * CHUNK_SIZE, cy * CHUNK_SIZE);
+                let size = [
+                    (width - left).min(CHUNK_SIZE),
+                    (height - top).min(CHUNK_SIZE),
+                ];
+                let mut runs: Vec<[u16; 2]> = Vec::new();
+                for y in top..top + size[1] {
+                    let from = usize::from(y) * usize::from(width) + usize::from(left);
+                    for &tile in &cells[from..from + usize::from(size[0])] {
+                        match runs.last_mut() {
+                            Some([length, value]) if *value == tile => *length += 1,
+                            _ => runs.push([1, tile]),
+                        }
+                    }
+                }
+                chunks.push(([cx, cy], TerrainChunk { size, runs }));
+            }
+        }
+        chunks
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tile(chunk: &TerrainChunk, x: u16, y: u16) -> u16 {
+        let index: u16 = y * chunk.size[0] + x;
+        let mut end = 0;
+        for &[length, tile] in &chunk.runs {
+            end += length;
+            if index < end {
+                return tile;
+            }
+        }
+        panic!("tile outside encoded chunk");
+    }
+
+    #[test]
+    fn layered_terrain_keeps_water_and_land_continuous_across_chunk_seams() {
+        let layout = RegionalLayout {
+            size: [66, 65],
+            regions: Vec::new(),
+            nodes: Default::default(),
+            layers: vec![
+                RegionalLayer {
+                    terrain: Surface::Land,
+                    polygon: vec![[2, 2], [66, 2], [66, 65], [2, 65]],
+                },
+                RegionalLayer {
+                    terrain: Surface::Water,
+                    polygon: vec![[60, 5], [66, 5], [66, 8], [60, 8]],
+                },
+            ],
+            overrides: Vec::new(),
+        };
+        let grid = layout.terrain_chunks();
+        assert_eq!(grid.len(), 4);
+        let west = &grid[0].1;
+        let east = &grid[1].1;
+        assert_eq!(tile(west, 63, 6), 4);
+        assert_eq!(tile(east, 0, 6), 4);
+        assert_eq!(tile(west, 63, 63), 1);
+        assert_eq!(tile(&grid[2].1, 63, 0), 1);
+        assert_eq!(grid[3].1.size, [2, 1]);
+        for (_, chunk) in grid {
+            assert_eq!(
+                chunk.runs.iter().map(|r| r[0]).sum::<u16>(),
+                chunk.size[0] * chunk.size[1]
+            );
+        }
+    }
+}

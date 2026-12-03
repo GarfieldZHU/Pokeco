@@ -46,6 +46,14 @@ fn main() -> Result<(), Box<dyn Error>> {
                         output.join(format!("{}.json", edition.id)),
                         serde_json::to_vec(&sheet)?,
                     )?;
+                    let chunks = output.join(&edition.id);
+                    fs::create_dir_all(&chunks)?;
+                    for ([x, y], chunk) in sheet.terrain_chunks() {
+                        fs::write(
+                            chunks.join(format!("{x}-{y}.json")),
+                            serde_json::to_vec(&chunk)?,
+                        )?;
+                    }
                 }
             }
         }

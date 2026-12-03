@@ -1,3 +1,6 @@
+mod terrain;
+use terrain::{TerrainChunk, CHUNK_SIZE};
+
 use super::{Mode, Place, RegionalEdition};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
@@ -42,11 +45,20 @@ struct SegmentOverride {
 #[derive(Debug, Serialize)]
 pub struct RegionalSheet<'a> {
     size: Cell,
+    chunk_size: u16,
     regions: &'a [String],
     edition: &'a str,
     layers: &'a [RegionalLayer],
     places: Vec<RegionalPlace<'a>>,
     segments: Vec<RegionalSegment<'a>>,
+    #[serde(skip)]
+    layout: &'a RegionalLayout,
+}
+
+impl RegionalSheet<'_> {
+    pub fn terrain_chunks(&self) -> Vec<(Cell, TerrainChunk)> {
+        self.layout.terrain_chunks()
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -180,11 +192,13 @@ impl RegionalLayout {
             .collect::<Result<_, String>>()?;
         Ok(RegionalSheet {
             size: self.size,
+            chunk_size: CHUNK_SIZE,
             regions: &edition.regions,
             edition: &edition.edition,
             layers: &self.layers,
             places,
             segments,
+            layout: self,
         })
     }
 }

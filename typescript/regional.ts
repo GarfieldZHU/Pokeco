@@ -1,5 +1,6 @@
 import type { Point } from './map-gestures.js';
 import { CELL_PIXELS } from './scene.js';
+import type { RegionalTerrain } from './regional-terrain.js';
 
 type Surface = 'land' | 'forest' | 'mountain' | 'water';
 type Mode = 'walk' | 'bike' | 'surf' | 'cave' | 'rail' | 'ferry' | 'dive' | 'portal';
@@ -16,6 +17,7 @@ export interface RegionalPlace {
 
 export interface RegionalSheet {
   size: Point;
+  chunk_size: number;
   regions: readonly string[];
   edition: string;
   layers: ReadonlyArray<{ terrain: Surface; polygon: readonly Point[] }>;
@@ -53,8 +55,8 @@ function trace(path: Path2D, points: readonly Point[], mode: 'vertex' | 'center'
   }
 }
 
-export function createRegionalPainter(sheet: RegionalSheet):
-  (ctx: CanvasRenderingContext2D, origin: Point, zoom: number) => void {
+export function createRegionalPainter(sheet: RegionalSheet, tiles: RegionalTerrain):
+  (ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point) => void {
   const terrain = sheet.layers.map(({ terrain, polygon }) => {
     const path = new Path2D();
     trace(path, polygon, 'vertex');
@@ -68,7 +70,7 @@ export function createRegionalPainter(sheet: RegionalSheet):
     routes.set(segment.mode, path);
   }
 
-  return (ctx, origin, zoom) => {
+  return (ctx, origin, zoom, viewport) => {
     ctx.save();
     ctx.translate(...origin);
     ctx.scale(zoom, zoom);
@@ -81,6 +83,7 @@ export function createRegionalPainter(sheet: RegionalSheet):
       ctx.stroke(path);
     }
 
+    tiles.paint(ctx, origin, viewport, zoom, CELL_PIXELS);
     ctx.lineCap = 'round';
     for (const [mode, path] of routes) {
       const { ink, dash } = TRAIL[mode];
