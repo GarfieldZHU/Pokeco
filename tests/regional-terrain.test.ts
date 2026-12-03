@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import type { Point } from '../typescript/map-gestures.ts';
 import { decodeTerrain, RegionalTerrain, visibleTerrainChunks } from '../typescript/regional-terrain.ts';
 
 test('visible chunks cover the viewport across seams and clip to the sheet bounds', () => {
-  const size = [130, 129];
+  const size: Point = [130, 129];
   assert.deepEqual(visibleTerrainChunks(size, 64, [0, 0], [256, 256], 4), [[0, 0]]);
   assert.deepEqual(visibleTerrainChunks(size, 64, [-252, -252], [256, 256], 4), [[0, 0], [1, 0], [0, 1], [1, 1]]);
   assert.deepEqual(visibleTerrainChunks(size, 64, [-512, -512], [256, 256], 4), [[2, 2]]);
@@ -23,15 +24,15 @@ test('terrain runs decode with world coordinates and reject corrupt data', () =>
 });
 
 test('panning aborts tiles from the old viewport and closing aborts the new request', t => {
-  const requests = [];
-  t.mock.method(globalThis, 'fetch', (url, { signal }) => {
+  const requests: Array<{ url: string; signal: AbortSignal }> = [];
+  t.mock.method(globalThis, 'fetch', (url: string, { signal }: { signal: AbortSignal }) => {
     requests.push({ url, signal });
     return new Promise(resolve => signal.addEventListener('abort', () => {
       resolve(new Response(null, { status: 499 }));
     }, { once: true }));
   });
   const painter = new RegionalTerrain([768, 512], 64, './regions/hgss/', assert.fail);
-  const ctx = {};
+  const ctx = {} as CanvasRenderingContext2D;
   painter.paint(ctx, [0, 0], [768, 768], 0.25, 16);
   assert.equal(requests.length, 4);
   assert.ok(requests.every(request => !request.signal.aborted));

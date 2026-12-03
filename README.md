@@ -17,8 +17,8 @@ The build uses Rust 1.100+, Node.js 24+, and pnpm 12.3.4. Snapshot restore and r
 
 ```bash
 rustup target add wasm32-unknown-unknown
-node scripts/sync-pokeapi.mjs --restore
-node scripts/sync-pokeapi.mjs --check
+node scripts/sync-pokeapi.ts --restore
+node scripts/sync-pokeapi.ts --check
 pnpm install --frozen-lockfile
 pnpm run dev
 ```
@@ -26,6 +26,8 @@ pnpm run dev
 Open <http://127.0.0.1:4173/>. Click a region or place to focus it. Double-click or double-tap to open available detail or zoom in. Drag to pan, and use the wheel or a two-finger pinch to zoom. Keep zooming out past the minimum, double-click the ocean on the world map, or press Escape to return to the full atlas. The region index is available for looking up places and sources.
 
 The Johto–Kanto border scene uses original 16 × 16 pixel tiles and follows the documented connection between New Bark Town, Tohjo Falls, and Routes 27 and 26.
+
+Node.js 24 runs the TypeScript scripts and tests directly. The web build removes types from browser source and emits native `.js` modules. The TypeScript compiler checks types in development and CI.
 
 Run `pnpm run build` to generate the static site in `dist/`. You can deploy it under a subpath or embed it in an existing page.
 
@@ -35,6 +37,7 @@ Run `pnpm run build` to generate the static site in `dist/`. You can deploy it u
 
 ```bash
 cargo test --locked --workspace
+pnpm run typecheck
 pnpm run test:map
 ```
 
@@ -59,7 +62,7 @@ pnpm run test:map
 
 [`data/world/`](data/world/) contains the world layout, region terrain, place records, and local tile scenes. [`data/pokeapi/`](data/pokeapi/) contains the pinned manifest and license. Restore the CSV snapshot locally with `--restore`, which verifies the source commit, byte counts, and SHA-256 checksums.
 
-Run `node scripts/sync-pokeapi.mjs` to refresh the PokéAPI snapshot. Use `--source-commit <sha>` to pin a specific version. CI checks the snapshot, validates the map data, and builds the site. The update workflow runs on the first of each month at 16:23 China Standard Time and can also be started manually. It submits changes for review from `automation/pokeapi-data`. To enable it, the repository's default branch must contain the workflow and GitHub Actions must have permission to create pull requests.
+Run `node scripts/sync-pokeapi.ts` to refresh the PokéAPI snapshot. Use `--source-commit <sha>` to pin a specific version. CI checks the snapshot, validates the map data, and builds the site. The update workflow runs on the first of each month at 16:23 China Standard Time and can also be started manually. It submits changes for review from `automation/pokeapi-data`. To enable it, the repository's default branch must contain the workflow and GitHub Actions must have permission to create pull requests.
 
 ## Credits and licensing
 

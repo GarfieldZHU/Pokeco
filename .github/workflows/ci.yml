@@ -23,15 +23,18 @@ jobs:
       - uses: ./.github/actions/setup-build
       - name: Verify PokéAPI dataset
         run: |
-          node scripts/sync-pokeapi.mjs --restore
-          node scripts/sync-pokeapi.mjs --check
+          node scripts/sync-pokeapi.ts --restore
+          node scripts/sync-pokeapi.ts --check
       - name: Build and test Rust
         run: |
           cargo fmt --all -- --check
           cargo build --locked --workspace
           cargo test --locked --workspace
           cargo clippy --locked --workspace --all-targets -- -D warnings
-      - name: Test map gestures
-        run: pnpm run test:map
+      - name: Check TypeScript and run map tests
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run typecheck
+          pnpm run test:map
       - name: Build frontend
         run: pnpm run build

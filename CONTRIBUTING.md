@@ -9,11 +9,13 @@ Update the English and Simplified Chinese versions together when changing projec
 Before opening a pull request, run the checks that cover your change.
 
 ```bash
-node scripts/sync-pokeapi.mjs --restore
-node scripts/sync-pokeapi.mjs --check
+node scripts/sync-pokeapi.ts --restore
+node scripts/sync-pokeapi.ts --check
 cargo fmt --all -- --check
 cargo test --locked --workspace
 pnpm install --frozen-lockfile
+pnpm run typecheck
+pnpm run test:map
 pnpm run build
 ```
 

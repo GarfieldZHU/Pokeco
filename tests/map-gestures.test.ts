@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { interpolateCamera, MapGestures, OverviewZoom, zoomCamera } from '../typescript/map-gestures.ts';
+import { interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type Camera, type Point } from '../typescript/map-gestures.ts';
 
 test('rapid taps open the first target after the focus animation moves it', () => {
-  const gestures = new MapGestures();
+  const gestures = new MapGestures<string>();
   gestures.start(1, [150, 100], 'mouse');
   assert.deepEqual(gestures.end(1, [150, 100], 100, () => 'johto'), { target: 'johto', double: false });
   gestures.start(1, [156, 100], 'mouse');
@@ -11,20 +11,20 @@ test('rapid taps open the first target after the focus animation moves it', () =
 });
 
 test('blank double tap reaches the overview action, while separate taps use their own hits', () => {
-  const gestures = new MapGestures();
-  const tap = (point, time, target) => {
+  const gestures = new MapGestures<string>();
+  const tap = (point: Point, time: number, target?: string) => {
     gestures.start(1, point, 'touch');
     return gestures.end(1, point, time, () => target);
   };
   assert.deepEqual(tap([10, 10], 100), { target: undefined, double: false });
   assert.deepEqual(tap([25, 17], 350, 'hoenn'), { target: undefined, double: true });
-  assert.equal(tap([25, 17], 800, 'hoenn').double, false);
-  assert.equal(tap([25, 17], 1250, 'paldea').double, false);
-  assert.equal(tap([75, 50], 1300, 'kanto').double, false);
+  assert.equal(tap([25, 17], 800, 'hoenn')?.double, false);
+  assert.equal(tap([25, 17], 1250, 'paldea')?.double, false);
+  assert.equal(tap([75, 50], 1300, 'kanto')?.double, false);
 });
 
 test('pan thresholds suppress taps, including a release beyond the last pointer move', () => {
-  const gestures = new MapGestures();
+  const gestures = new MapGestures<string>();
   gestures.start(1, [0, 0], 'mouse');
   assert.equal(gestures.move(1, [3, 0]), undefined);
   assert.deepEqual(gestures.move(1, [7, 4]), { before: [0, 0], after: [7, 4], factor: 1 });
@@ -35,7 +35,7 @@ test('pan thresholds suppress taps, including a release beyond the last pointer 
 });
 
 test('pinch changes midpoint and scale, then the remaining finger pans without a tap', () => {
-  const gestures = new MapGestures();
+  const gestures = new MapGestures<string>();
   gestures.start(1, [40, 80], 'touch');
   gestures.start(2, [80, 80], 'touch');
   assert.equal(gestures.start(3, [90, 80], 'touch'), false);
@@ -47,7 +47,7 @@ test('pinch changes midpoint and scale, then the remaining finger pans without a
 });
 
 test('returning to overview during a pinch consumes remaining movement until the hands lift', () => {
-  const gestures = new MapGestures();
+  const gestures = new MapGestures<string>();
   gestures.start(1, [20, 20], 'touch');
   gestures.start(2, [50, 20], 'touch');
   gestures.suspend();
@@ -56,23 +56,23 @@ test('returning to overview during a pinch consumes remaining movement until the
   assert.equal(gestures.move(1, [10, 20]), undefined);
   assert.equal(gestures.end(1, [10, 20], 220, assert.fail), undefined);
   assert.equal(gestures.start(1, [10, 20], 'touch'), true);
-  assert.equal(gestures.end(1, [10, 20], 300, () => 'johto').double, false);
+  assert.equal(gestures.end(1, [10, 20], 300, () => 'johto')?.double, false);
 });
 
 test('a cancelled contact does not turn a later tap into a double tap', () => {
-  const gestures = new MapGestures();
+  const gestures = new MapGestures<string>();
   gestures.start(1, [18, 24], 'touch');
   gestures.end(1, [18, 24], 10, () => 'johto');
   gestures.start(1, [18, 24], 'touch');
   gestures.cancel(1);
   gestures.start(1, [18, 24], 'touch');
-  assert.equal(gestures.end(1, [18, 24], 150, () => 'johto').double, false);
+  assert.equal(gestures.end(1, [18, 24], 150, () => 'johto')?.double, false);
 });
 
 test('zoom keeps the same world point under the wheel cursor and moving pinch midpoint', () => {
-  const viewport = [1000, 600];
-  const start = { focus: [500, 300], scale: 2 };
-  const before = [660, 240];
+  const viewport: Point = [1000, 600];
+  const start: Camera = { focus: [500, 300], scale: 2 };
+  const before: Point = [660, 240];
   const fit = 0.5;
   assert.deepEqual(zoomCamera(start, viewport, fit, before, before, 4), { focus: [580, 270], scale: 4 });
   assert.deepEqual(zoomCamera(start, viewport, fit, before, [700, 320], 4), { focus: [560, 230], scale: 4 });
@@ -92,8 +92,8 @@ test('small zooms below the floor require sustained intent and reverse cleanly',
 });
 
 test('camera easing starts and ends at exact frames with bounded monotone zoom', () => {
-  const start = { focus: [10, 20], scale: 1 };
-  const end = { focus: [50, 120], scale: 8 };
+  const start: Camera = { focus: [10, 20], scale: 1 };
+  const end: Camera = { focus: [50, 120], scale: 8 };
   assert.deepEqual(interpolateCamera(start, end, -0.2), start);
   const middle = interpolateCamera(start, end, 0.5);
   assert.ok(middle.focus[0] > 10 && middle.focus[0] < 50);
