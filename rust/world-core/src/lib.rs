@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
+mod layout;
+pub use layout::{compile_overview, AtlasCatalog, WorldGeography, WorldLayout};
 mod scene;
 pub use scene::{validate_scenes, TileScene};
 
@@ -20,6 +22,7 @@ pub struct Ridge {
     pub name: String,
     pub en: String,
     pub regions: [String; 2],
+    #[serde(default)]
     pub polygon: Vec<[f64; 2]>,
     pub source: String,
 }
@@ -33,6 +36,7 @@ pub struct Region {
     pub placement: Option<[f64; 4]>,
     pub parent: Option<String>,
     pub coverage: String,
+    #[serde(default)]
     pub source: String,
     pub terrain: String,
     pub locations: Vec<Location>,
@@ -168,7 +172,7 @@ mod tests {
     use super::*;
 
     fn atlas() -> Atlas {
-        serde_json::from_str(include_str!("../../../data/world/atlas.json")).unwrap()
+        layout::bundled_atlas()
     }
 
     #[test]

@@ -85,6 +85,7 @@ interface Bounds {
 const WATER = "#22484a";
 const TILE_SIZE = 4;
 const BACKING_SCALE = 4;
+const MAX_BACKGROUND_EDGE = 4096;
 const MONO = "ui-monospace, 'SFMono-Regular', Consolas, monospace";
 const SANS = "system-ui, sans-serif";
 const COAST = ["#2b5c5d", "#417471", "#648a76"] as const;
@@ -389,6 +390,7 @@ export class AtlasMap {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly background: HTMLCanvasElement;
+  private readonly backingScale: number;
   private readonly worldSize: Point;
   private readonly locations = new Map<string, PlottedLocation>();
   private detail: { background: HTMLCanvasElement; locations: PlottedLocation[] } | undefined;
@@ -428,9 +430,11 @@ export class AtlasMap {
     this.overview = overview;
     const [width, height] = this.logicalSize;
     this.focus = [width / 2, height / 2];
-    background.width = width * BACKING_SCALE;
-    background.height = height * BACKING_SCALE;
-    underlay.scale(BACKING_SCALE, BACKING_SCALE);
+    const scale = Math.min(BACKING_SCALE, MAX_BACKGROUND_EDGE / Math.max(width, height));
+    background.width = Math.max(1, Math.floor(width * scale));
+    background.height = Math.max(1, Math.floor(height * scale));
+    this.backingScale = Math.min(background.width / width, background.height / height);
+    underlay.scale(background.width / width, background.height / height);
     drawOcean(underlay, width, height);
     drawCompass(underlay, [width * 0.55, height * 0.275]);
 
@@ -715,7 +719,7 @@ export class AtlasMap {
     ctx.save();
     ctx.translate(...origin);
     ctx.scale(zoom, zoom);
-    ctx.imageSmoothingEnabled = zoom * dpr < BACKING_SCALE;
+    ctx.imageSmoothingEnabled = zoom * dpr < this.backingScale;
     ctx.drawImage(this.background, 0, 0, ...this.logicalSize);
     if (this.hover && this.hover !== this.selected) stroke(ctx, this.hover.path, "#d4cfab", 2 / zoom);
     if (this.selected) {

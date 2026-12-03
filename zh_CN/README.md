@@ -51,6 +51,7 @@ pnpm run test:map
 
 - [图集设计与交付计划](docs/design.md)
 - [地区与作品覆盖矩阵](docs/region-coverage.md)
+- [世界地图布局与地理证据](docs/world-geography.md)
 - [高细节地图扩建计划](docs/atlas-expansion-plan.md)
 - [参与贡献](CONTRIBUTING.md)
 

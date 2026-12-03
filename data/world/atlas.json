@@ -1,24 +1,13 @@
 {
   "schema_version": 1,
-  "logical_size": [
-    1024,
-    704
-  ],
   "regions": [
     {
       "id": "unova",
       "name": "合众",
       "en": "Unova",
       "role": "region",
-      "placement": [
-        67,
-        88,
-        182,
-        157
-      ],
       "parent": null,
       "coverage": "schematic",
-      "source": "https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters",
       "terrain": "city",
       "locations": [
         {
@@ -61,15 +50,8 @@
       "name": "卡洛斯",
       "en": "Kalos",
       "role": "region",
-      "placement": [
-        276,
-        94,
-        187,
-        165
-      ],
       "parent": null,
       "coverage": "schematic",
-      "source": "https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters",
       "terrain": "forest",
       "locations": [
         {
@@ -112,15 +94,8 @@
       "name": "伽勒尔",
       "en": "Galar",
       "role": "region",
-      "placement": [
-        190,
-        307,
-        159,
-        163
-      ],
       "parent": null,
       "coverage": "schematic",
-      "source": "https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters",
       "terrain": "highland",
       "locations": [
         {
@@ -163,15 +138,8 @@
       "name": "帕底亚",
       "en": "Paldea",
       "role": "region",
-      "placement": [
-        394,
-        338,
-        208,
-        175
-      ],
       "parent": null,
       "coverage": "schematic",
-      "source": "https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters",
       "terrain": "mesa",
       "locations": [
         {
@@ -214,15 +182,8 @@
       "name": "神奥",
       "en": "Sinnoh",
       "role": "region",
-      "placement": [
-        680,
-        61,
-        198,
-        173
-      ],
       "parent": null,
       "coverage": "schematic",
-      "source": "https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters",
       "terrain": "snow",
       "locations": [
         {
@@ -265,15 +226,8 @@
       "name": "城都",
       "en": "Johto",
       "role": "region",
-      "placement": [
-        624,
-        250,
-        170,
-        150
-      ],
       "parent": null,
       "coverage": "schematic",
-      "source": "https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters",
       "terrain": "forest",
       "locations": [
         {
@@ -349,15 +303,8 @@
       "name": "关都",
       "en": "Kanto",
       "role": "region",
-      "placement": [
-        794,
-        250,
-        168,
-        150
-      ],
       "parent": null,
       "coverage": "schematic",
-      "source": "https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters",
       "terrain": "green",
       "locations": [
         {
@@ -455,15 +402,8 @@
       "name": "丰缘",
       "en": "Hoenn",
       "role": "region",
-      "placement": [
-        735,
-        426,
-        212,
-        165
-      ],
       "parent": null,
       "coverage": "schematic",
-      "source": "https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters",
       "terrain": "tropical",
       "locations": [
         {
@@ -506,15 +446,8 @@
       "name": "阿罗拉",
       "en": "Alola",
       "role": "region",
-      "placement": [
-        60,
-        488,
-        228,
-        163
-      ],
       "parent": null,
       "coverage": "schematic",
-      "source": "https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters",
       "terrain": "islands",
       "locations": [
         {
@@ -557,10 +490,8 @@
       "name": "七之岛",
       "en": "Sevii Islands",
       "role": "inset",
-      "placement": null,
       "parent": "kanto",
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -569,10 +500,8 @@
       "name": "对战特区",
       "en": "Battle Zone",
       "role": "inset",
-      "placement": null,
       "parent": "sinnoh",
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -581,10 +510,8 @@
       "name": "洗翠",
       "en": "Hisui",
       "role": "era",
-      "placement": null,
       "parent": "sinnoh",
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -593,10 +520,8 @@
       "name": "蓝莓学园",
       "en": "Blueberry Academy",
       "role": "inset",
-      "placement": null,
       "parent": "unova",
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -605,10 +530,8 @@
       "name": "密阿雷市",
       "en": "Lumiose City",
       "role": "inset",
-      "placement": null,
       "parent": "kalos",
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -617,10 +540,8 @@
       "name": "异次元密阿雷",
       "en": "Hyperspace Lumiose",
       "role": "portal",
-      "placement": null,
       "parent": "lumiose",
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -629,10 +550,8 @@
       "name": "究极空间",
       "en": "Ultra Space",
       "role": "portal",
-      "placement": null,
       "parent": "alola",
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -641,10 +560,8 @@
       "name": "铠岛",
       "en": "Isle of Armor",
       "role": "inset",
-      "placement": null,
       "parent": "galar",
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -653,10 +570,8 @@
       "name": "王冠雪原",
       "en": "Crown Tundra",
       "role": "inset",
-      "placement": null,
       "parent": "galar",
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -665,10 +580,8 @@
       "name": "北上乡",
       "en": "Kitakami",
       "role": "work",
-      "placement": null,
       "parent": null,
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -677,10 +590,8 @@
       "name": "生态巨蛋",
       "en": "Terarium",
       "role": "inset",
-      "placement": null,
       "parent": "blueberry",
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -689,10 +600,8 @@
       "name": "欧雷",
       "en": "Orre",
       "role": "work",
-      "placement": null,
       "parent": null,
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -701,10 +610,8 @@
       "name": "菲蕾",
       "en": "Fiore",
       "role": "work",
-      "placement": null,
       "parent": null,
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -713,10 +620,8 @@
       "name": "阿尔米亚",
       "en": "Almia",
       "role": "work",
-      "placement": null,
       "parent": null,
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -725,10 +630,8 @@
       "name": "奥卜利比亚",
       "en": "Oblivia",
       "role": "work",
-      "placement": null,
       "parent": null,
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -737,10 +640,8 @@
       "name": "弗洛里欧岛",
       "en": "Lental · Florio",
       "role": "work",
-      "placement": null,
       "parent": null,
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -749,10 +650,8 @@
       "name": "莱姆市",
       "en": "Ryme City",
       "role": "work",
-      "placement": null,
       "parent": null,
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -761,10 +660,8 @@
       "name": "帕希欧",
       "en": "Pasio",
       "role": "work",
-      "placement": null,
       "parent": null,
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -773,10 +670,8 @@
       "name": "亿奥斯岛",
       "en": "Aeos Island",
       "role": "work",
-      "placement": null,
       "parent": null,
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -785,10 +680,8 @@
       "name": "乱世地区",
       "en": "Ransei",
       "role": "work",
-      "placement": null,
       "parent": null,
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -797,10 +690,8 @@
       "name": "方可乐岛",
       "en": "Tumblecube Island",
       "role": "work",
-      "placement": null,
       "parent": null,
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -809,10 +700,8 @@
       "name": "Pokopia 世界",
       "en": "Pokopia",
       "role": "work",
-      "placement": null,
       "parent": null,
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -821,10 +710,8 @@
       "name": "不可思议迷宫",
       "en": "Mystery Dungeon",
       "role": "work",
-      "placement": null,
       "parent": null,
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -833,10 +720,8 @@
       "name": "橘子群岛",
       "en": "Orange Islands",
       "role": "work",
-      "placement": null,
       "parent": null,
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -845,10 +730,8 @@
       "name": "杰可罗拉群岛",
       "en": "Decolore Islands",
       "role": "work",
-      "placement": null,
       "parent": null,
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -857,10 +740,8 @@
       "name": "霍隆",
       "en": "Holon",
       "role": "work",
-      "placement": null,
       "parent": null,
       "coverage": "catalogued",
-      "source": "https://bulbapedia.bulbagarden.net/wiki/Region",
       "terrain": "green",
       "locations": []
     },
@@ -869,10 +750,8 @@
       "name": "《风／波》地区",
       "en": "Winds / Waves Region",
       "role": "announced",
-      "placement": null,
       "parent": null,
       "coverage": "catalogued",
-      "source": "https://windswaves.pokemon.com/en-us/",
       "terrain": "green",
       "locations": []
     }
@@ -911,68 +790,6 @@
       "regions": [
         "johto",
         "kanto"
-      ],
-      "polygon": [
-        [
-          767,
-          285
-        ],
-        [
-          782,
-          278
-        ],
-        [
-          802,
-          285
-        ],
-        [
-          810,
-          295
-        ],
-        [
-          822,
-          298
-        ],
-        [
-          825,
-          311
-        ],
-        [
-          817,
-          324
-        ],
-        [
-          825,
-          337
-        ],
-        [
-          816,
-          349
-        ],
-        [
-          804,
-          352
-        ],
-        [
-          800,
-          343
-        ],
-        [
-          786,
-          349
-        ],
-        [
-          769,
-          341
-        ],
-        [
-          774,
-          324
-        ],
-        [
-          763,
-          309
-        ]
       ],
       "source": "https://bulbapedia.bulbagarden.net/wiki/Johto#Geography"
     }

@@ -12,14 +12,14 @@ A `catalogued` entry is indexed. A `schematic` region has browsable original geo
 
 | Layer | Responsibility | Current coverage |
 | --- | --- | --- |
-| World overview | The 1024 × 704 logical canvas places continents and islands. Each `placement = [x, y, w, h]` belongs to this layout. | Nine selectable regions |
+| World overview | The 1440 × 900 logical sheet places the nine core regions. Each `placement = [x, y, w, h]` is a presentation rectangle. | Nine selectable regions |
 | Regional geometry | Coastlines and landmarks use local coordinates in `[0,1]` from the top left. The renderer projects them into the overview. | Original coastlines and selected settlements |
 | Local tile scene | The scene owns its own integer cell grid, ordered terrain layers, route geometry, and version label. | One shared Johto–Kanto scene |
 | Places and routes | Places have stable local IDs and optional PokéAPI IDs. Connections carry a mode and a source. | Selected landmarks and the Route 27 crossing |
 | Insets and other works | The `parent` and `role` fields describe off-map areas, eras, portals, and works. | Indexed scenes |
 | Floors and editions | Scene, floor, version group, and era fields can describe alternative depictions of the same place. | Planned |
 
-[`atlas.json`](../data/world/atlas.json) stores the schema version, world placement, locations, and edges. [`terrain.json`](../data/world/terrain.json) stores overview geometry. [`scenes.json`](../data/world/scenes.json) stores the tile scenes. Layout, terrain, and place records are independently editable. Keep PokéAPI IDs in their own namespace. Cite the title, edition, and source for new locations and routes. Record restrictions and conditions when the source provides them.
+[`atlas.json`](../data/world/atlas.json) stores stable locations and edges. [`layout.json`](../data/world/layout.json) owns presentation coordinates and [`geography.json`](../data/world/geography.json) indexes reviewed sources and relationships. The Rust build combines them into the browser atlas. [`terrain.json`](../data/world/terrain.json) stores local overview geometry and [`scenes.json`](../data/world/scenes.json) stores tile scenes. See the [geography review](world-geography.md) before editing the overview. Keep PokéAPI IDs in their own namespace. Cite the title, edition, and source for new locations and routes. Record restrictions and conditions when the source provides them.
 
 Keep Kanto and Johto adjacent. Blueberry Academy belongs to Unova, while Kitakami stays geographically unplaced. Hisui and Sinnoh can share place identities across separate era scenes. Use insets for the Sevii Islands, the Isle of Armor, and the Crown Tundra. Show links into Ultra Space and Hyperspace Lumiose at their entrances. Give interiors and other floors their own scenes, and index spin-offs and animation by continuity.
 

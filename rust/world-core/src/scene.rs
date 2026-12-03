@@ -134,7 +134,7 @@ mod tests {
 
     #[test]
     fn bundled_scenes_use_valid_cells_routes_and_atlas_locations() {
-        let atlas = serde_json::from_str(include_str!("../../../data/world/atlas.json")).unwrap();
+        let atlas = crate::layout::bundled_atlas();
         let mut scenes: Vec<TileScene> =
             serde_json::from_str(include_str!("../../../data/world/scenes.json")).unwrap();
         validate_scenes(&atlas, &scenes).unwrap();

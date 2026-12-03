@@ -51,6 +51,7 @@ pnpm run test:map
 
 - [Atlas design and delivery plan](docs/design.md)
 - [Region and game coverage](docs/region-coverage.md)
+- [World overview geography and sources](docs/world-geography.md)
 - [Detailed atlas expansion plan](docs/atlas-expansion-plan.md)
 - [Contributing](CONTRIBUTING.md)
 
