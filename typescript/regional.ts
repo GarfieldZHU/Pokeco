@@ -3,7 +3,7 @@ import { CELL_PIXELS } from './scene.js';
 import type { RegionalTerrain } from './regional-terrain.js';
 
 type Surface = 'land' | 'forest' | 'mountain' | 'water';
-type Mode = 'walk' | 'bike' | 'surf' | 'cave' | 'rail' | 'ferry' | 'dive' | 'portal';
+type Mode = 'walk' | 'bike' | 'surf' | 'cave' | 'rail' | 'ferry' | 'dive' | 'underwater' | 'portal';
 
 export interface RegionalPlace {
   id: string;
@@ -40,6 +40,7 @@ const TRAIL: Record<Mode, { ink: string; dash: number[] }> = {
   rail: { ink: '#334e6e', dash: [7, 4, 2, 4] },
   ferry: { ink: '#8accdd', dash: [9, 5] },
   dive: { ink: '#3974a0', dash: [4, 4] },
+  underwater: { ink: '#547caa', dash: [3, 3] },
   portal: { ink: '#9976b4', dash: [3, 4] },
 };
 
