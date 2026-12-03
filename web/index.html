@@ -60,6 +60,13 @@
                   <li><span class="legend-cave" aria-hidden="true"></span>洞内通道</li>
                   <li>每格 16 × 16 像素</li>
                 </ul>
+                <ul id="regional-legend" class="map-legend" aria-label="地区线路图例" hidden>
+                  <li><span class="legend-trail" aria-hidden="true"></span>陆路</li>
+                  <li><span class="legend-surf" aria-hidden="true"></span>冲浪</li>
+                  <li><span class="legend-cave" aria-hidden="true"></span>洞内通道</li>
+                  <li><span class="legend-rail" aria-hidden="true"></span>铁路</li>
+                  <li><span class="legend-ferry" aria-hidden="true"></span>渡船</li>
+                </ul>
                 <p>单击聚焦 · 双击进入详图或放大<br>拖动平移 · 滚轮或双指缩放<br>缩到最小后继续缩小，或双击总览海面返回全图</p>
                 <p>地区摆位、距离与比例为示意。<br><a class="reference-link" href="https://github.com/GarfieldZHU/Pokeco/blob/master/zh_CN/docs/world-geography.md" target="_blank" rel="noopener noreferrer">布局依据</a></p>
               </div>
@@ -72,7 +79,7 @@
           <div class="panel-head">
             <h2 id="region-panel-title">地区索引</h2>
           </div>
-          <div class="panel-toggle" role="group" aria-label="地区索引筛选">
+          <div class="panel-toggle" id="region-layers" role="group" aria-label="地区索引筛选">
             <button type="button" id="core-layers" aria-pressed="true">核心地区</button>
             <button type="button" id="extra-layers" aria-pressed="false">其他图层</button>
           </div>

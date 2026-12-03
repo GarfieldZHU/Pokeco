@@ -36,3 +36,9 @@ Gold, Silver, and Crystal share much of the layout and require their own review 
 | Exclusion | An edition-specific feature with a bilingual reason and evidence. Excluded IDs cannot also be in the inventory. |
 
 Rust validates inventory identity, citations, segment endpoints, transfer modes, and existing overview references before the static build. Tests verify the HGSS settlement and route counts, the Tohjo crossing, and separation of the rail and road at an overpass.
+
+## Regional pilot
+
+The 768 × 512 [regional layout](../data/world/regional-layouts/hgss.json) assigns original terrain contours, node positions, and segment overrides. The compiler joins the layout to the verified topology and emits `dist/regions/hgss.json`. Roads stay joined at shared nodes, and bends only control the drawing. The sheet shows the full numbered-route inventory and selected connectors. The coastline, relief, and road geometry are schematic.
+
+Double-click Johto or Kanto on the world overview to open the regional sheet. The sidebar offers local search and sources. Double-click a feature in the border scene inventory such as Tohjo Falls to open its local grid. Zoom out past the minimum or press Escape to return to the world. The regional sheet loads on demand and uses a viewport-sized canvas.
