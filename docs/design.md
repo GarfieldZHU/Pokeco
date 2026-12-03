@@ -49,7 +49,7 @@ World placement is cartographic and provides no geographic distance scale. Local
 
 ## Pokédex and data pipeline
 
-- `data/pokeapi/` tracks the license and manifest with the source commit, byte sizes, and per-file SHA-256 checksums. `scripts/sync-pokeapi.mjs --restore` downloads the original `data/v2/csv` bytes and verifies them before installing the local snapshot. Monthly updates download one archive from a specific commit and submit a pull request after verification.
+- `data/pokeapi/` tracks the license and manifest with the source commit, byte sizes, and per-file SHA-256 checksums. `scripts/sync-pokeapi.ts --restore` downloads the original `data/v2/csv` bytes and verifies them before installing the local snapshot. Monthly updates download one archive from a specific commit and submit a pull request after verification.
 - The build joins species, varieties, forms, types, and localized names by stable IDs. It makes a compact JSON index available on demand for searches by number, name, generation, or type. Species numbers and form IDs use separate fields.
 - Later shards can include details by generation and encounter indexes by place and edition. An encounter joins `location → location_area → encounter → pokemon → species` and can be filtered by edition, method, conditions, and level. Use `no_source_data` for missing coverage. Record confirmed unavailability separately.
 - Offline analysis can load the same CSV snapshot into SQLite with local import tools or produce Parquet for DuckDB. The browser loads static JSON as needed to keep the approximately 57 MB upstream CSV snapshot out of the initial transfer.

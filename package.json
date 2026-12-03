@@ -5,9 +5,14 @@
   "type": "module",
   "engines": { "node": ">=24", "pnpm": "12.3.4" },
   "scripts": {
-    "test:map": "node --test tests/*.test.mjs",
-    "build": "node scripts/build-web.mjs",
+    "typecheck": "tsc --noEmit",
+    "test:map": "node --test",
+    "build": "node scripts/build-web.ts",
     "dev": "pnpm run build && pnpm run preview",
-    "preview": "node scripts/preview.mjs"
+    "preview": "node scripts/preview.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
   }
 }

@@ -1,10 +1,13 @@
 import { readFile, writeFile } from 'node:fs/promises';
+import { hasErrorCode } from './node-error.ts';
 
-function parseRows(source, table) {
+type CsvRow = Record<string, string>;
+
+function parseRows(source: string, table: string): CsvRow[] {
   // Match a CSV field and its delimiter together, including quoted line breaks.
   const field = /(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r\n|\n|\r|$)/y;
   const rows = [];
-  let cells = [];
+  let cells: string[] = [];
   while (field.lastIndex < source.length) {
     const offset = field.lastIndex;
     const match = field.exec(source);
@@ -27,11 +30,11 @@ function parseRows(source, table) {
   });
 }
 
-function groupBy(rows, key) {
+function groupBy(rows: CsvRow[], key: string): Map<string, CsvRow[]> {
   return Map.groupBy(rows, row => row[key]);
 }
 
-export async function writePokedex(snapshot, output) {
+export async function writePokedex(snapshot: URL, output: URL): Promise<void> {
   const tables = ['languages', 'pokemon_species_names', 'types', 'pokemon_types', 'pokemon', 'pokemon_forms', 'pokemon_species'];
   const [manifest, languages, names, types, pokemonTypes, pokemon, forms, species] = await Promise.all([
     readFile(new URL('manifest.json', snapshot), 'utf8'),
@@ -40,7 +43,7 @@ export async function writePokedex(snapshot, output) {
       try {
         return parseRows(await readFile(source, 'utf8'), table);
       } catch (error) {
-        if (error.code === 'ENOENT') throw new Error('PokéAPI snapshot missing. Run node scripts/sync-pokeapi.mjs --restore.', { cause: error });
+        if (hasErrorCode(error, 'ENOENT')) throw new Error('PokéAPI snapshot missing. Run node scripts/sync-pokeapi.ts --restore.', { cause: error });
         throw error;
       }
     }),
@@ -54,9 +57,10 @@ export async function writePokedex(snapshot, output) {
   const pokemonBySpecies = groupBy(pokemon, 'species_id');
   const formsByPokemon = groupBy(forms, 'pokemon_id');
   const entries = species.map(row => {
-    const names = {};
+    const names: Record<string, string> = {};
     for (const name of namesBySpecies.get(row.id) ?? []) {
-      const locale = locales.get(languageIds.get(name.local_language_id));
+      const language = languageIds.get(name.local_language_id);
+      const locale = language && locales.get(language);
       if (locale) names[locale] = name.name;
     }
     const varieties = (pokemonBySpecies.get(row.id) ?? []).map(variety => ({
@@ -78,6 +82,7 @@ export async function writePokedex(snapshot, output) {
     return { id: Number(row.id), slug: row.identifier, generation: Number(row.generation_id), names, varieties };
   }).sort((left, right) => left.id - right.id);
   if (!entries.length) throw new Error('Pokédex source table is empty');
-  await writeFile(output, JSON.stringify({ source: JSON.parse(manifest).source_commit, species: entries }) + '\n');
+  const { source_commit: source }: { source_commit: string } = JSON.parse(manifest);
+  await writeFile(output, JSON.stringify({ source, species: entries }) + '\n');
   console.log(`Indexed ${entries.length} species.`);
 }

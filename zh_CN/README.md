@@ -17,8 +17,8 @@ Pokéco 是一个可在浏览器访问、也可嵌入博客的宝可梦世界图
 
 ```bash
 rustup target add wasm32-unknown-unknown
-node scripts/sync-pokeapi.mjs --restore
-node scripts/sync-pokeapi.mjs --check
+node scripts/sync-pokeapi.ts --restore
+node scripts/sync-pokeapi.ts --check
 pnpm install --frozen-lockfile
 pnpm run dev
 ```
@@ -26,6 +26,8 @@ pnpm run dev
 访问 <http://127.0.0.1:4173/>。单击地图上的地区或地点即可聚焦，双击打开可用详图或继续放大。拖动平移，滚轮或双指捏合缩放。缩到最小后继续缩小、双击世界地图的海面，或按 Escape，均可返回全图。地区索引可查阅地点和资料来源。
 
 城都—关都边界详图采用原创 16 × 16 像素地形格，按照已核对的地理关系连接若叶镇、都城瀑布以及 27、26 号道路。
+
+Node.js 24 直接运行 TypeScript 脚本和测试。构建去掉浏览器源码的类型，生成可由浏览器加载的 `.js` 模块。TypeScript 编译器用于开发和 CI 的类型检查。
 
 `pnpm run build` 在 `dist/` 生成静态站点。可部署在子路径，也可嵌入现有页面。
 
@@ -35,6 +37,7 @@ pnpm run dev
 
 ```bash
 cargo test --locked --workspace
+pnpm run typecheck
 pnpm run test:map
 ```
 
@@ -59,7 +62,7 @@ pnpm run test:map
 
 [`data/world/`](../data/world/) 保存世界排布、地区地形、地点和局部格网场景。[`data/pokeapi/`](../data/pokeapi/) 保存上游快照清单和许可。通过 `--restore` 下载本地 CSV 快照，并核对源提交、字节数和 SHA-256 校验和。
 
-使用 `node scripts/sync-pokeapi.mjs` 刷新 PokéAPI 快照，也可通过 `--source-commit <sha>` 锁定版本。CI 会校验快照和地图数据并构建站点。月更工作流在每月 1 日 16:23 中国标准时间运行，也支持手动触发。改动从 `automation/pokeapi-data` 分支提交审核。启用月更需要默认分支包含工作流，且 GitHub Actions 获准创建 PR。
+使用 `node scripts/sync-pokeapi.ts` 刷新 PokéAPI 快照，也可通过 `--source-commit <sha>` 锁定版本。CI 会校验快照和地图数据并构建站点。月更工作流在每月 1 日 16:23 中国标准时间运行，也支持手动触发。改动从 `automation/pokeapi-data` 分支提交审核。启用月更需要默认分支包含工作流，且 GitHub Actions 获准创建 PR。
 
 ## 致谢与许可
 
