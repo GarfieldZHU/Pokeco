@@ -38,6 +38,8 @@ The road graph defines connectivity. Rendered strokes, widths, and surface mater
 
 ## Milestones and acceptance
 
+The inventory phase starts with the [HeartGold / SoulSilver edition audit and graph contract](hgss-inventory.md).
+
 | Phase | Deliverable | Exit check |
 | --- | --- | --- |
 | World layout | Review the source record and regenerate the configurable [world overview](world-geography.md) first under [#16](https://github.com/GarfieldZHU/Pokeco/issues/16). | Document all indexed entries, separate facts from layout choices, and validate the joined pair and the existing scene. |

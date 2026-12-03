@@ -1,4 +1,4 @@
-use pokeco_world::{compile_overview, validate_scenes, TileScene};
+use pokeco_world::{compile_overview, validate_scenes, RegionalEdition, TileScene};
 use serde::de::DeserializeOwned;
 use std::{collections::BTreeMap, env, error::Error, fs, io, path::Path};
 
@@ -19,6 +19,20 @@ fn main() -> Result<(), Box<dyn Error>> {
     )?;
     let scenes: Vec<TileScene> = read_json(&directory.join("scenes.json"))?;
     validate_scenes(&atlas, &scenes)?;
+    for file in fs::read_dir(directory.join("editions"))? {
+        let path = file?.path();
+        if path.extension().is_some_and(|ext| ext == "json") {
+            let edition: RegionalEdition = read_json(&path)?;
+            if path.file_stem().and_then(|stem| stem.to_str()) != Some(&edition.id) {
+                return Err(
+                    format!("edition ID does not match filename: {}", path.display()).into(),
+                );
+            }
+            edition
+                .validate(&atlas)
+                .map_err(|error| format!("{}: {error}", path.display()))?;
+        }
+    }
     let terrain: BTreeMap<String, serde_json::Value> = read_json(&directory.join("terrain.json"))?;
     for region in atlas
         .regions
