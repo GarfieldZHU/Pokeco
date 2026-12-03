@@ -23,12 +23,15 @@ jobs:
       - uses: ./.github/actions/setup-build
       - name: Verify PokéAPI dataset
         run: |
-          node scripts/sync-pokeapi.mjs --restore
-          node scripts/sync-pokeapi.mjs --check
+          node scripts/sync-pokeapi.ts --restore
+          node scripts/sync-pokeapi.ts --check
       - name: Test the Rust workspace
         run: cargo test --locked --workspace
-      - name: Test map gestures
-        run: pnpm run test:map
+      - name: Check TypeScript and run map tests
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run typecheck
+          pnpm run test:map
       - name: Build the static site
         run: pnpm run build
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0

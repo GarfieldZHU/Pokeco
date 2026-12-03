@@ -9,11 +9,13 @@
 发起拉取请求前，运行覆盖本次改动的检查。
 
 ```bash
-node scripts/sync-pokeapi.mjs --restore
-node scripts/sync-pokeapi.mjs --check
+node scripts/sync-pokeapi.ts --restore
+node scripts/sync-pokeapi.ts --check
 cargo fmt --all -- --check
 cargo test --locked --workspace
 pnpm install --frozen-lockfile
+pnpm run typecheck
+pnpm run test:map
 pnpm run build
 ```
 

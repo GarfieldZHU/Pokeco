@@ -1,9 +1,10 @@
 import { createServer } from 'node:http';
 import { lstat, readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
+import { hasErrorCode } from './node-error.ts';
 
 const directory = new URL('../dist/', import.meta.url);
-const mimeTypes = {
+const mimeTypes: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -20,7 +21,7 @@ createServer(async (request, response) => {
     return;
   }
 
-  const path = request.url.split('?')[0];
+  const path = (request.url ?? '').split('?')[0];
   const name = path === '/' ? 'index.html' : path.slice(1);
   if ((path !== '/' && !/^\/[\w.-]+$/.test(path)) || name === '.' || name === '..') {
     response.writeHead(404).end();
@@ -41,7 +42,7 @@ createServer(async (request, response) => {
       'Content-Length': body?.length ?? stat.size,
     }).end(body);
   } catch (error) {
-    response.writeHead(error.code === 'ENOENT' ? 404 : 500).end();
+    response.writeHead(hasErrorCode(error, 'ENOENT') ? 404 : 500).end();
   }
 }).listen(port, host, () => {
   console.log(`Pokéco preview at http://${host}:${port}/`);

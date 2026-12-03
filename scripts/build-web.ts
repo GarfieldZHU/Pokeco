@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { writePokedex } from './build-pokedex.mjs';
+import { writePokedex } from './build-pokedex.ts';
 
 const root = new URL('../', import.meta.url);
 const outputDir = new URL('dist/', root);
