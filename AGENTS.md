@@ -11,13 +11,13 @@ Pokéco is a static Pokémon world atlas and Pokédex that also runs under a sub
 | Overview placement and source-backed relationships | `data/world/layout.json`, `data/world/geography.json`, and [world geography review](docs/world-geography.md) |
 | Detailed tile maps | `data/world/scenes.json` and `typescript/scene.ts` |
 | Browser map, Pokédex search, and navigation | `typescript/map.ts`, `typescript/main.ts`, and the HTML and CSS under `web/` |
-| Pokédex JSON generation and static build | `scripts/build-pokedex.mjs` and `scripts/build-web.mjs` |
-| PokéAPI snapshot restore, refresh, and verification | `scripts/sync-pokeapi.mjs` and `data/pokeapi/manifest.json` |
+| Pokédex JSON generation and static build | `scripts/build-pokedex.ts` and `scripts/build-web.ts` |
+| PokéAPI snapshot restore, refresh, and verification | `scripts/sync-pokeapi.ts` and `data/pokeapi/manifest.json` |
 | CI, Pages, and scheduled data refresh | `.github/workflows/` and `.github/actions/setup-build/action.yml` |
 
 Use the root Cargo workspace and `Cargo.lock`. The CLI under `rust/cli/` is separate from the browser entry point. Use pnpm and `pnpm-lock.yaml` for the web build. Put new build and preview scripts under `scripts/`. The Node.js synchronizer uses libarchive via `bsdtar` (`tar.exe` on Windows) for archive extraction and Node.js for verification. Check the README and manifests for toolchain versions and update the badges in both READMEs if those requirements change.
 
-The web build strips TypeScript types and ships native ES modules. Keep browser imports on the emitted `.js` paths and asset URLs relative so the same `dist/` works at a domain root and on GitHub Pages. If a map schema or Wasm export changes, update the Rust validator, the TypeScript consumer, and the affected data together.
+Use TypeScript for authored browser code, Node.js scripts, and tests. Node.js 24 runs script and test files directly, so their imports use `.ts` and their types must be erasable. Run `pnpm run typecheck` for static validation. The web build strips TypeScript types and ships native ES modules. Keep browser imports on the emitted `.js` paths and asset URLs relative so the same `dist/` works at a domain root and on GitHub Pages. If a map schema or Wasm export changes, update the Rust validator, the TypeScript consumer, and the affected data together.
 
 ## Map and Pokédex changes
 
@@ -34,13 +34,14 @@ Run from the repository root. For a fresh checkout or build-tool change, reprodu
 
 ```bash
 rustup target add wasm32-unknown-unknown
-node scripts/sync-pokeapi.mjs --restore
-node scripts/sync-pokeapi.mjs --check
+node scripts/sync-pokeapi.ts --restore
+node scripts/sync-pokeapi.ts --check
 pnpm install --frozen-lockfile
 cargo fmt --all -- --check
 cargo build --locked --workspace
 cargo test --locked --workspace
 cargo clippy --locked --workspace --all-targets -- -D warnings
+pnpm run typecheck
 pnpm run test:map
 pnpm run build
 ```

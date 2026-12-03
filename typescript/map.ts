@@ -1,5 +1,6 @@
 import { CELL_PIXELS, renderTileScene, type TileScene } from './scene.js';
-
+import { RegionalTerrain } from './regional-terrain.js';
+import { createRegionalPainter, sheetPoint, type RegionalSheet } from './regional.js';
 import { interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type Camera, type Point } from './map-gestures.js';
 type Placement = readonly [number, number, number, number];
 
@@ -59,8 +60,16 @@ export interface Geometry {
 
 interface PlottedLocation {
   key: string;
-  record: AtlasLocation;
+  record: Pick<AtlasLocation, "name" | "en" | "kind">;
   point: Point;
+}
+
+interface DetailMap {
+  size: Point;
+  locations: PlottedLocation[];
+  paint: (ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point) => void;
+  close?: () => void;
+  regional?: boolean;
 }
 
 export interface AtlasSelection {
@@ -393,8 +402,9 @@ export class AtlasMap {
   private readonly backingScale: number;
   private readonly worldSize: Point;
   private readonly locations = new Map<string, PlottedLocation>();
-  private detail: { background: HTMLCanvasElement; locations: PlottedLocation[] } | undefined;
-  private cachedScene: { scene: TileScene; detail: NonNullable<AtlasMap["detail"]> } | undefined;
+  private detail: DetailMap | undefined;
+  private cachedScene: { scene: TileScene; detail: DetailMap } | undefined;
+  private cachedSheet: { sheet: RegionalSheet; detail: DetailMap } | undefined;
   private worldCamera: Camera | undefined;
   private readonly regions: PlottedRegion[] = [];
   private readonly selectTarget: (target: AtlasSelection, open: boolean) => void;
@@ -490,10 +500,42 @@ export class AtlasMap {
         const point: Point = [(x + 0.5) * CELL_PIXELS, (y + 0.5) * CELL_PIXELS];
         return [{ ...place, point }];
       });
-      this.cachedScene = { scene, detail: { background, locations } };
+      this.cachedScene = { scene, detail: {
+        size: [background.width, background.height],
+        locations,
+        paint: (ctx, origin, zoom) => {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(background, ...origin, background.width * zoom, background.height * zoom);
+        },
+      } };
     }
+    this.openDetail(this.cachedScene.detail);
+  }
+
+  openRegional(sheet: RegionalSheet, chunkBase: string): void {
+    if (this.cachedSheet?.sheet !== sheet) {
+      const locations = sheet.places.map(place => ({
+        key: place.id,
+        record: { ...place, kind: place.kind === "settlement" ? "town" : place.kind },
+        point: sheetPoint(place.cell),
+      }));
+      const tiles = new RegionalTerrain(sheet.size, sheet.chunk_size, chunkBase, () => this.requestDraw());
+      this.cachedSheet = { sheet, detail: {
+        size: [sheet.size[0] * CELL_PIXELS, sheet.size[1] * CELL_PIXELS],
+        locations,
+        paint: createRegionalPainter(sheet, tiles),
+        close: () => tiles.close(),
+        regional: true,
+      } };
+    }
+    this.openDetail(this.cachedSheet.detail);
+  }
+
+  private openDetail(detail: DetailMap): void {
     this.worldCamera ??= this.camera;
-    this.detail = this.cachedScene.detail;
+    this.detail?.close?.();
+    this.detail = detail;
+    this.selectedPlace = undefined;
     this.labels.clear();
     this.placeLabels.clear();
     this.reset(false);
@@ -501,6 +543,7 @@ export class AtlasMap {
 
   closeScene(): void {
     if (!this.worldCamera) return;
+    this.detail?.close?.();
     this.detail = undefined;
     this.placeLabels.clear();
     this.gestures.clearTap();
@@ -548,7 +591,8 @@ export class AtlasMap {
       this.focusRegion(place.point, closer);
       return;
     }
-    const scale = Math.max(this.scale, 12 / (this.fit * CELL_PIXELS));
+    const minimum = this.detail.regional ? 2.8 : 12 / (this.fit * CELL_PIXELS);
+    const scale = Math.max(this.scale, minimum);
     const currentTarget = this.transition?.to.scale ?? this.scale;
     this.moveTo({
       focus: place.point,
@@ -589,7 +633,7 @@ export class AtlasMap {
   }
 
   private get logicalSize(): Point {
-    return this.detail ? [this.detail.background.width, this.detail.background.height] : this.worldSize;
+    return this.detail?.size ?? this.worldSize;
   }
 
   private get fit(): number {
@@ -706,12 +750,14 @@ export class AtlasMap {
     const origin = this.toScreen([0, 0]);
     const zoom = this.pixelsPerUnit;
     if (this.detail) {
-      const { background, locations } = this.detail;
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(background, ...origin, background.width * zoom, background.height * zoom);
+      const { locations, paint, regional } = this.detail;
+      paint(ctx, origin, zoom, this.viewport);
       this.drawCellGrid(ctx);
-      for (const place of locations) this.drawPlace(ctx, place, 3);
-      this.drawLocationLabels(ctx, locations, []);
+      const shown = !regional || this.scale >= 1.75
+        ? locations
+        : locations.filter(place => place.record.kind === "town" || place.key === this.selectedPlace);
+      for (const place of shown) this.drawPlace(ctx, place, 3);
+      this.drawLocationLabels(ctx, shown, []);
       ctx.restore();
       return;
     }
@@ -866,6 +912,8 @@ export class AtlasMap {
     let nearest: PlottedLocation | undefined;
     let distance = 8;
     for (const place of places) {
+      if (this.detail?.regional && this.scale < 1.75
+        && place.record.kind !== "town" && place.key !== this.selectedPlace) continue;
       const [x, y] = this.toScreen(place.point);
       const offset = Math.hypot(screen[0] - x, screen[1] - y);
       if (offset < distance) {

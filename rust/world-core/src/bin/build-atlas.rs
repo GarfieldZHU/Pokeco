@@ -1,4 +1,4 @@
-use pokeco_world::{compile_overview, validate_scenes, RegionalEdition, TileScene};
+use pokeco_world::{compile_overview, validate_scenes, RegionalEdition, RegionalLayout, TileScene};
 use serde::de::DeserializeOwned;
 use std::{collections::BTreeMap, env, error::Error, fs, io, path::Path};
 
@@ -8,9 +8,11 @@ fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T, Box<dyn Error>> {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let directory = env::args_os()
-        .nth(1)
-        .ok_or("usage: build-atlas <world-data-dir>")?;
+    let mut args = env::args_os().skip(1);
+    let directory = args
+        .next()
+        .ok_or("usage: build-atlas <world-data-dir> [asset-dir]")?;
+    let assets = args.next().map(|path| Path::new(&path).join("regions"));
     let directory = Path::new(&directory);
     let atlas = compile_overview(
         read_json(&directory.join("atlas.json"))?,
@@ -31,6 +33,29 @@ fn main() -> Result<(), Box<dyn Error>> {
             edition
                 .validate(&atlas)
                 .map_err(|error| format!("{}: {error}", path.display()))?;
+            let layout_dir = directory.join("regional-layouts");
+            let layout_path = layout_dir.join(format!("{}.json", edition.id));
+            if layout_path.is_file() {
+                let layout: RegionalLayout = read_json(&layout_path)?;
+                let sheet = layout
+                    .compile(&edition)
+                    .map_err(|error| format!("{}: {error}", layout_path.display()))?;
+                if let Some(output) = &assets {
+                    fs::create_dir_all(output)?;
+                    fs::write(
+                        output.join(format!("{}.json", edition.id)),
+                        serde_json::to_vec(&sheet)?,
+                    )?;
+                    let chunks = output.join(&edition.id);
+                    fs::create_dir_all(&chunks)?;
+                    for ([x, y], chunk) in sheet.terrain_chunks() {
+                        fs::write(
+                            chunks.join(format!("{x}-{y}.json")),
+                            serde_json::to_vec(&chunk)?,
+                        )?;
+                    }
+                }
+            }
         }
     }
     let terrain: BTreeMap<String, serde_json::Value> = read_json(&directory.join("terrain.json"))?;

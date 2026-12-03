@@ -1,4 +1,7 @@
 //! Edition inventories and traversal topology. Rendering geometry has a separate lifetime.
+mod sheet;
+pub use sheet::RegionalLayout;
+
 use crate::Atlas;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};

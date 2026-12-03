@@ -36,3 +36,15 @@ Gold, Silver, and Crystal share much of the layout and require their own review 
 | Exclusion | An edition-specific feature with a bilingual reason and evidence. Excluded IDs cannot also be in the inventory. |
 
 Rust validates inventory identity, citations, segment endpoints, transfer modes, and existing overview references before the static build. Tests verify the HGSS settlement and route counts, the Tohjo crossing, and separation of the rail and road at an overpass.
+
+## Regional pilot
+
+The 768 × 512 [regional layout](../data/world/regional-layouts/hgss.json) assigns original terrain contours, node positions, and segment overrides. The compiler joins the layout to the verified topology and emits `dist/regions/hgss.json`. Roads stay joined at shared nodes, and bends only control the drawing. The sheet shows the full numbered-route inventory and selected connectors. The coastline, relief, and road geometry are schematic.
+
+Double-click Johto or Kanto on the world overview to open the regional sheet. The sidebar offers local search and sources. Double-click a feature in the border scene inventory such as Tohjo Falls to open its local grid. Zoom out past the minimum or press Escape to return to the world. The regional sheet loads on demand and uses a viewport-sized canvas.
+
+## Viewport terrain
+
+The build paints the same ordered terrain polygons onto a global cell grid, then writes 96 chunks of 64 × 64 cells. Every chunk stores row-major runs of terrain values. At four CSS pixels per cell, the browser fetches visible chunks with at most four requests in flight and aborts pending chunks that leave the viewport. The cache keeps up to 36 small raster surfaces. Roads paint in one pass over the terrain, so their topology and ends remain visible while tiles load. The regional outline fills the view during a load or error.
+
+The app, world map, and Wasm total about 37 KiB when compressed with gzip. The optional regional manifest is about 6 KiB and all 96 compressed terrain chunks total about 11 KiB. The decoded RGBA pixels of 36 cached 64 × 64 chunks total 576 KiB before browser-specific overhead. Coverage tests exercise tone continuity at tile boundaries and obsolete request cancellation. Frame timing on real desktop and phone hardware and detailed cartography review still need verification.

@@ -8,6 +8,16 @@ import { pipeline } from 'node:stream/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
+import { hasErrorCode } from './node-error.ts';
+
+type SyncOptions = {
+  check?: boolean;
+  restore?: boolean;
+  'source-commit'?: string;
+  'source-dir'?: string;
+  'source-archive'?: string;
+};
+type SnapshotFiles = Record<string, { bytes: number; sha256: string }>;
 
 const SOURCE = 'https://github.com/PokeAPI/pokeapi';
 const BRANCH = 'master';
@@ -17,24 +27,24 @@ const MANIFEST = join(DATASET, 'manifest.json');
 const REQUIRED_FILES = ['LICENSE.md', 'csv/pokemon.csv', 'csv/pokemon_species.csv', 'csv/types.csv'];
 const run = promisify(execFile);
 
-function commitId(value) {
+function commitId(value: unknown): string {
   if (typeof value !== 'string' || !/^[0-9a-f]{40}$/i.test(value)) {
     throw new Error('Expected a 40-character upstream Git commit ID.');
   }
   return value.toLowerCase();
 }
 
-async function exists(path) {
+async function exists(path: string): Promise<boolean> {
   try {
     await lstat(path);
     return true;
   } catch (error) {
-    if (error.code === 'ENOENT') return false;
+    if (hasErrorCode(error, 'ENOENT')) return false;
     throw error;
   }
 }
 
-async function temporaryDirectory(prefix, action) {
+async function temporaryDirectory(prefix: string, action: (directory: string) => Promise<void>): Promise<void> {
   const directory = await mkdtemp(prefix);
   try {
     return await action(directory);
@@ -43,7 +53,7 @@ async function temporaryDirectory(prefix, action) {
   }
 }
 
-async function download(url, destination) {
+async function download(url: string, destination: string): Promise<void> {
   for (let attempt = 0; attempt < 4; attempt += 1) {
     let retryable = true;
     try {
@@ -57,6 +67,7 @@ async function download(url, destination) {
         await response.body?.cancel();
         throw new Error(`HTTP ${response.status} from ${url}`);
       }
+      if (!response.body) throw new Error(`Missing download body from ${url}`);
       await pipeline(response.body, createWriteStream(destination));
       const length = response.headers.get('Content-Length');
       const encoding = response.headers.get('Content-Encoding');
@@ -73,14 +84,19 @@ async function download(url, destination) {
   }
 }
 
-async function sourceArchive(work, options, requestedCommit) {
-  if (options['source-archive']) return { archive: await realpath(options['source-archive']), commit: requestedCommit };
+async function sourceArchive(
+  work: string, options: SyncOptions, requestedCommit: string | undefined,
+): Promise<{ archive: string; commit: string }> {
+  if (options['source-archive']) {
+    if (!requestedCommit) throw new Error('An upstream commit is required for a local archive.');
+    return { archive: await realpath(options['source-archive']), commit: requestedCommit };
+  }
 
   const archive = join(work, 'source.tar');
   let commit = requestedCommit;
   if (options['source-dir']) {
     const directory = await realpath(options['source-dir']);
-    const git = (...args) => run('git', ['-C', directory, ...args]);
+    const git = (...args: string[]) => run('git', ['-C', directory, ...args]);
     const { stdout: top } = await git('rev-parse', '--show-toplevel');
     if (await realpath(top.trim()) !== directory) {
       throw new Error('--source-dir must be the root of an upstream Git checkout.');
@@ -92,14 +108,15 @@ async function sourceArchive(work, options, requestedCommit) {
     if (!commit) {
       const ref = join(work, 'ref.json');
       await download(`${API}/git/ref/heads/${BRANCH}`, ref);
-      commit = commitId(JSON.parse(await readFile(ref, 'utf8')).object?.sha);
+      const parsed: { object?: { sha?: unknown } } = JSON.parse(await readFile(ref, 'utf8'));
+      commit = commitId(parsed.object?.sha);
     }
     await download(`https://codeload.github.com/PokeAPI/pokeapi/tar.gz/${commit}`, archive);
   }
   return { archive, commit };
 }
 
-async function unpackSnapshot(archive, commit, work) {
+async function unpackSnapshot(archive: string, commit: string, work: string): Promise<string> {
   const extraction = join(work, 'archive');
   const snapshot = join(work, 'snapshot');
   const archiveRoot = `pokeapi-${commit}`;
@@ -115,7 +132,7 @@ async function unpackSnapshot(archive, commit, work) {
       '--include', `${archiveRoot}/LICENSE.md`, '--include', csv, '--include', `${csv}/*`,
     ]);
   } catch (error) {
-    if (error.code === 'ENOENT') throw new Error('Install bsdtar (libarchive) to restore or refresh the snapshot.');
+    if (hasErrorCode(error, 'ENOENT')) throw new Error('Install bsdtar (libarchive) to restore or refresh the snapshot.');
     throw error;
   }
   for (const directory of [archiveRoot, `${archiveRoot}/data`, `${archiveRoot}/data/v2`, csv]) {
@@ -129,11 +146,11 @@ async function unpackSnapshot(archive, commit, work) {
   return snapshot;
 }
 
-async function inventory(directory) {
+async function inventory(directory: string): Promise<SnapshotFiles> {
   if (!(await lstat(directory)).isDirectory()) throw new Error(`Invalid snapshot directory at ${directory}.`);
-  const files = new Map();
+  const files = new Map<string, SnapshotFiles[string]>();
 
-  async function visit(parent, prefix) {
+  async function visit(parent: string, prefix: string): Promise<void> {
     for (const name of await readdir(parent)) {
       const relative = prefix + name;
       if (/[\\:\r\n]/.test(name)) throw new Error(`Invalid snapshot entry at ${relative}.`);
@@ -161,10 +178,10 @@ async function inventory(directory) {
   for (const required of REQUIRED_FILES) {
     if (!files.get(required)?.bytes) throw new Error(`Required snapshot file is missing or empty at ${required}.`);
   }
-  return Object.fromEntries([...files.keys()].sort().map(path => [path, files.get(path)]));
+  return Object.fromEntries([...files].sort(([left], [right]) => left < right ? -1 : Number(left > right)));
 }
 
-function manifestText(commit, files) {
+function manifestText(commit: string, files: SnapshotFiles): string {
   return JSON.stringify({
     files,
     source_branch: BRANCH,
@@ -173,17 +190,22 @@ function manifestText(commit, files) {
   }, null, 2) + '\n';
 }
 
+function manifestCommit(manifest: string): string {
+  const { source_commit }: { source_commit?: unknown } = JSON.parse(manifest);
+  return commitId(source_commit);
+}
+
 async function verifySnapshot() {
   const files = await inventory(DATASET);
   const manifest = await readFile(MANIFEST, 'utf8');
-  const commit = commitId(JSON.parse(manifest).source_commit);
+  const commit = manifestCommit(manifest);
   if (manifest !== manifestText(commit, files)) {
     throw new Error(`Manifest and snapshot contents differ at ${DATASET}.`);
   }
   return { commit, files, manifest };
 }
 
-async function installSnapshot(snapshot) {
+async function installSnapshot(snapshot: string): Promise<void> {
   if (!(await exists(DATASET))) {
     await rename(snapshot, DATASET);
     return;
@@ -208,12 +230,12 @@ async function installSnapshot(snapshot) {
   await rm(backupDir, { recursive: true });
 }
 
-async function withInstallLock(action) {
+async function withInstallLock(action: () => Promise<void>): Promise<void> {
   const lock = join(dirname(DATASET), '.pokeapi-install.lock');
   try {
     await mkdir(lock);
   } catch (error) {
-    if (error.code === 'EEXIST') throw new Error('A PokéAPI snapshot installation is already in progress.');
+    if (hasErrorCode(error, 'EEXIST')) throw new Error('A PokéAPI snapshot installation is already in progress.');
     throw error;
   }
   try {
@@ -223,19 +245,19 @@ async function withInstallLock(action) {
   }
 }
 
-async function sync(options) {
+async function sync(options: SyncOptions): Promise<void> {
   const restoring = options.restore && !(await exists(join(DATASET, 'csv')));
   if (restoring && !(await lstat(DATASET)).isDirectory()) throw new Error(`Invalid snapshot directory at ${DATASET}.`);
   const installed = restoring || !(await exists(DATASET)) ? undefined : await verifySnapshot();
   const compareSource = options['source-archive'] || options['source-dir'] || options['source-commit'];
   if (options.check && !installed) throw new Error('PokéAPI snapshot is missing. Run with --restore.');
-  if ((options.restore && installed) || (options.check && !compareSource)) {
+  if (installed && (options.restore || (options.check && !compareSource))) {
     console.log(`Verified ${Object.keys(installed.files).length} snapshot files from ${installed.commit}.`);
     return;
   }
 
   const locked = restoring ? await readFile(MANIFEST, 'utf8') : undefined;
-  const requestedCommit = restoring ? commitId(JSON.parse(locked).source_commit) : options['source-commit'];
+  const requestedCommit = locked === undefined ? options['source-commit'] : manifestCommit(locked);
   const parent = dirname(DATASET);
   if (!options.check) await mkdir(parent, { recursive: true });
   await temporaryDirectory(join(options.check ? tmpdir() : parent, 'pokeapi-sync-'), async work => {
@@ -278,7 +300,7 @@ try {
     },
   });
   if (values.help) {
-    console.log('Usage: node scripts/sync-pokeapi.mjs [--check | --restore] [--source-commit <sha>] [--source-dir <checkout> | --source-archive <file>]');
+    console.log('Usage: node scripts/sync-pokeapi.ts [--check | --restore] [--source-commit <sha>] [--source-dir <checkout> | --source-archive <file>]');
   } else {
     if (values.check && values.restore) throw new Error('--check and --restore are mutually exclusive.');
     if (values['source-dir'] && values['source-archive']) throw new Error('Use only one of --source-dir and --source-archive.');
@@ -290,6 +312,6 @@ try {
     await sync(values);
   }
 } catch (error) {
-  console.error(`sync-pokeapi: ${error.message}`);
+  console.error(`sync-pokeapi: ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;
 }

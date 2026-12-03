@@ -33,9 +33,9 @@ jobs:
         id: dataset
         shell: bash
         run: |
-          node scripts/sync-pokeapi.mjs --restore
-          node scripts/sync-pokeapi.mjs
-          node scripts/sync-pokeapi.mjs --check
+          node scripts/sync-pokeapi.ts --restore
+          node scripts/sync-pokeapi.ts
+          node scripts/sync-pokeapi.ts --check
           git add -A -- data/pokeapi/manifest.json data/pokeapi/LICENSE.md
           if git diff --cached --quiet -- data/pokeapi/manifest.json data/pokeapi/LICENSE.md; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
