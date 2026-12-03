@@ -41,6 +41,7 @@ cargo fmt --all -- --check
 cargo build --locked --workspace
 cargo test --locked --workspace
 cargo clippy --locked --workspace --all-targets -- -D warnings
+pnpm run test:map
 pnpm run build
 ```
 

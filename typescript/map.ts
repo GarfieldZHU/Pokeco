@@ -1,6 +1,6 @@
 import { CELL_PIXELS, renderTileScene, type TileScene } from './scene.js';
 
-type Point = readonly [number, number];
+import { interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type Camera, type Point } from './map-gestures.js';
 type Placement = readonly [number, number, number, number];
 
 export interface AtlasLocation {
@@ -394,9 +394,16 @@ export class AtlasMap {
   private readonly worldSize: Point;
   private readonly locations = new Map<string, PlottedLocation>();
   private detail: { background: HTMLCanvasElement; locations: PlottedLocation[] } | undefined;
-  private worldCamera: { focus: Point; scale: number } | undefined;
+  private cachedScene: { scene: TileScene; detail: NonNullable<AtlasMap["detail"]> } | undefined;
+  private worldCamera: Camera | undefined;
   private readonly regions: PlottedRegion[] = [];
   private readonly selectTarget: (target: AtlasSelection, open: boolean) => void;
+  private readonly overview: () => void;
+  private readonly gestures = new MapGestures<AtlasSelection>();
+  private readonly zoomOut = new OverviewZoom();
+  private readonly reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  private transition: { from: Camera; to: Camera; start: number } | undefined;
+  private pendingFrame: number | undefined;
   private selected: PlottedRegion | undefined;
   private selectedPlace: string | undefined;
   private hover: PlottedRegion | undefined;
@@ -405,12 +412,10 @@ export class AtlasMap {
   private focus: Point;
   private labels = new Map<PlottedRegion, Bounds>();
   private placeLabels = new Map<PlottedLocation, Bounds>();
-  private drag: { id: number; screen: Point; focus: Point; moved: boolean } | undefined;
-  private lastTap: { target: AtlasSelection; screen: Point; time: number; pointer: string } | undefined;
 
   constructor(
     canvas: HTMLCanvasElement, atlas: Atlas, terrain: Terrain, geometry: Geometry,
-    selectTarget: (target: AtlasSelection, open: boolean) => void,
+    selectTarget: (target: AtlasSelection, open: boolean) => void, overview: () => void,
   ) {
     const context = canvas.getContext("2d");
     const background = document.createElement("canvas");
@@ -422,6 +427,7 @@ export class AtlasMap {
     this.background = background;
     this.worldSize = atlas.logical_size;
     this.selectTarget = selectTarget;
+    this.overview = overview;
     const [width, height] = this.logicalSize;
     this.focus = [width / 2, height / 2];
     const scale = Math.min(BACKING_SCALE, MAX_BACKGROUND_EDGE / Math.max(width, height));
@@ -466,77 +472,72 @@ export class AtlasMap {
     canvas.addEventListener("pointerdown", this.onPointerDown);
     canvas.addEventListener("pointermove", this.onPointerMove);
     canvas.addEventListener("pointerup", this.onPointerUp);
-    canvas.addEventListener("pointercancel", this.endDrag);
-    canvas.addEventListener("lostpointercapture", this.endDrag);
+    canvas.addEventListener("pointercancel", this.onPointerCancel);
+    canvas.addEventListener("lostpointercapture", this.onPointerCancel);
     canvas.addEventListener("pointerleave", this.onPointerLeave);
     canvas.addEventListener("keydown", this.onKeyDown);
-    new ResizeObserver(this.draw).observe(canvas);
-    window.addEventListener("resize", this.draw);
-    this.draw();
+    new ResizeObserver(this.resize).observe(canvas);
+    window.addEventListener("resize", this.resize);
+    this.resize();
   }
 
   openScene(scene: TileScene): void {
-    const background = renderTileScene(scene);
-    const locations = scene.places.flatMap(({ location, cell: [x, y] }) => {
-      const place = this.locations.get(location);
-      if (!place) return [];
-      const point: Point = [(x + 0.5) * CELL_PIXELS, (y + 0.5) * CELL_PIXELS];
-      return [{ ...place, point }];
-    });
-    this.worldCamera ??= { focus: this.focus, scale: this.scale };
-    this.detail = { background, locations };
-    this.reset();
+    if (this.cachedScene?.scene !== scene) {
+      const background = renderTileScene(scene);
+      const locations = scene.places.flatMap(({ location, cell: [x, y] }) => {
+        const place = this.locations.get(location);
+        if (!place) return [];
+        const point: Point = [(x + 0.5) * CELL_PIXELS, (y + 0.5) * CELL_PIXELS];
+        return [{ ...place, point }];
+      });
+      this.cachedScene = { scene, detail: { background, locations } };
+    }
+    this.worldCamera ??= this.camera;
+    this.detail = this.cachedScene.detail;
+    this.labels.clear();
+    this.placeLabels.clear();
+    this.reset(false);
   }
 
   closeScene(): void {
     if (!this.worldCamera) return;
     this.detail = undefined;
-    this.lastTap = undefined;
-    this.focus = this.worldCamera.focus;
-    this.scale = this.worldCamera.scale;
+    this.placeLabels.clear();
+    this.gestures.clearTap();
+    this.zoomOut.reset();
+    this.transition = undefined;
+    ({ focus: this.focus, scale: this.scale } = this.worldCamera);
     this.worldCamera = undefined;
     this.constrain();
-    this.draw();
+    this.requestDraw();
   }
 
   setRegion(id: string | null): void {
-    this.selected = this.regions.find(({ record }) => record.id === id);
+    const selected = this.regions.find(({ record }) => record.id === id);
+    if (selected === this.selected && !this.selectedPlace) return;
+    this.selected = selected;
     this.selectedPlace = undefined;
-    const placement = this.detail ? undefined : this.selected?.record.placement;
-    if (placement) {
-      const [x, y, width, height] = placement;
-      const center: Point = [x + width / 2, y + height / 2];
-      const [screenX, screenY] = this.toScreen(center);
-      if (screenX < 32 || screenY < 32 || screenX > this.viewport[0] - 32 || screenY > this.viewport[1] - 32) {
-        this.focus = center;
-        this.constrain();
-      }
-    }
-    this.draw();
+    this.requestDraw();
   }
 
   zoomBy(factor: number): void {
-    this.lastTap = undefined;
-    const placement = this.detail ? undefined : this.selected?.record.placement;
-    const anchor = placement
-      ? this.toScreen([placement[0] + placement[2] / 2, placement[1] + placement[3] / 2])
-      : [this.viewport[0] / 2, this.viewport[1] / 2] as const;
-    this.zoomAt(anchor, factor);
+    this.interrupt();
+    const anchor: Point = [this.viewport[0] / 2, this.viewport[1] / 2];
+    this.zoomAt(anchor, anchor, factor, performance.now());
   }
 
-  focusRegion(point?: Point): void {
+  focusRegion(point?: Point, closer = false): void {
     const placement = this.detail ? undefined : this.selected?.record.placement;
     if (!placement) return;
     const [x, y, width, height] = placement;
-    const fit = Math.min(this.viewport[0] / width, this.viewport[1] / height) * 0.75;
-    const overview = this.pixelsPerUnit / this.scale;
-    this.scale = Math.max(point ? this.scale : 1, Math.min(10, fit / overview));
-    this.focus = point ?? [x + width / 2, y + height / 2];
-    this.constrain();
-    this.draw();
+    const fit = Math.min(this.viewport[0] / width, this.viewport[1] / height) * 0.75 / this.fit;
+    const fitted = Math.max(point ? this.scale : 1, fit);
+    const currentTarget = this.transition?.to.scale ?? this.scale;
+    const scale = closer ? Math.max(fitted, currentTarget) * 1.65 : fitted;
+    this.moveTo({ focus: point ?? [x + width / 2, y + height / 2], scale: Math.min(10, scale) });
   }
 
-  focusPlace(regionId: string, placeId: string): void {
+  focusPlace(regionId: string, placeId: string, closer = false): void {
     const key = `${regionId}/${placeId}`;
     const place = this.detail
       ? this.detail.locations.find(location => location.key === key)
@@ -544,31 +545,59 @@ export class AtlasMap {
     if (!place) return;
     this.selectedPlace = key;
     if (!this.detail) {
-      this.focusRegion(place.point);
+      this.focusRegion(place.point, closer);
       return;
     }
-    const overview = this.pixelsPerUnit / this.scale;
-    this.scale = Math.min(24, Math.max(this.scale, 12 / (overview * CELL_PIXELS)));
-    this.focus = place.point;
-    this.constrain();
-    this.draw();
+    const scale = Math.max(this.scale, 12 / (this.fit * CELL_PIXELS));
+    const currentTarget = this.transition?.to.scale ?? this.scale;
+    this.moveTo({
+      focus: place.point,
+      scale: Math.min(24, closer ? Math.max(scale, currentTarget) * 1.65 : scale),
+    });
   }
 
-  reset(): void {
-    this.scale = 1;
-    this.focus = [this.logicalSize[0] / 2, this.logicalSize[1] / 2];
-    this.lastTap = undefined;
+  reset(animate = true): void {
+    this.interrupt();
+    this.gestures.suspend();
+    this.zoomOut.reset();
     this.hover = undefined;
     this.canvas.style.cursor = "grab";
-    this.draw();
+    this.moveTo({ focus: [this.logicalSize[0] / 2, this.logicalSize[1] / 2], scale: 1 }, animate);
+  }
+
+  private get camera(): Camera {
+    return { focus: this.focus, scale: this.scale };
+  }
+
+  private interrupt(): void {
+    this.gestures.clearTap();
+    this.transition = undefined;
+  }
+
+  private moveTo(camera: Camera, animate = true): void {
+    const to = this.constrained(camera);
+    if (animate && !this.reducedMotion.matches && (
+      Math.hypot(to.focus[0] - this.focus[0], to.focus[1] - this.focus[1]) > 0.1
+      || Math.abs(to.scale - this.scale) > 0.001
+    )) {
+      this.transition = { from: this.camera, to, start: performance.now() };
+    } else {
+      this.transition = undefined;
+      ({ focus: this.focus, scale: this.scale } = to);
+    }
+    this.requestDraw();
   }
 
   private get logicalSize(): Point {
     return this.detail ? [this.detail.background.width, this.detail.background.height] : this.worldSize;
   }
 
+  private get fit(): number {
+    return Math.min(this.viewport[0] / this.logicalSize[0], this.viewport[1] / this.logicalSize[1]);
+  }
+
   private get pixelsPerUnit(): number {
-    return Math.min(this.viewport[0] / this.logicalSize[0], this.viewport[1] / this.logicalSize[1]) * this.scale;
+    return this.fit * this.scale;
   }
 
   private toScreen([x, y]: Point): Point {
@@ -587,30 +616,33 @@ export class AtlasMap {
     ];
   }
 
-  private constrain(): void {
+  private constrained({ focus, scale }: Camera): Camera {
     const [width, height] = this.logicalSize;
-    const zoom = this.pixelsPerUnit;
+    const zoom = this.fit * scale;
     const limitX = Math.max(width * 0.08, (width - this.viewport[0] / zoom) / 2 + width * 0.06);
     const limitY = Math.max(height * 0.08, (height - this.viewport[1] / zoom) / 2 + height * 0.06);
-    this.focus = [
-      Math.min(width / 2 + limitX, Math.max(width / 2 - limitX, this.focus[0])),
-      Math.min(height / 2 + limitY, Math.max(height / 2 - limitY, this.focus[1])),
-    ];
+    return {
+      focus: [
+        Math.min(width / 2 + limitX, Math.max(width / 2 - limitX, focus[0])),
+        Math.min(height / 2 + limitY, Math.max(height / 2 - limitY, focus[1])),
+      ],
+      scale,
+    };
   }
 
-  private zoomAt(screen: Point, factor: number): void {
-    const newScale = Math.max(1, Math.min(this.detail ? 24 : 10, this.scale * factor));
-    if (newScale === this.scale) return;
-    if (newScale === 1) {
-      this.reset();
+  private constrain(): void {
+    this.focus = this.constrained(this.camera).focus;
+  }
+
+  private zoomAt(before: Point, after: Point, factor: number, time: number): void {
+    const requested = this.scale * factor;
+    if (factor !== 1 && this.zoomOut.update(requested, time)) {
+      this.overview();
       return;
     }
-    const [beforeX, beforeY] = this.toWorld(screen);
-    this.scale = newScale;
-    const [afterX, afterY] = this.toWorld(screen);
-    this.focus = [this.focus[0] + beforeX - afterX, this.focus[1] + beforeY - afterY];
-    this.constrain();
-    this.draw();
+    const scale = Math.max(1, Math.min(this.detail ? 24 : 10, requested));
+    if (scale === this.scale && before[0] === after[0] && before[1] === after[1]) return;
+    this.moveTo(zoomCamera(this.camera, this.viewport, this.fit, before, after, scale), false);
   }
 
   private drawLinks(
@@ -633,10 +665,32 @@ export class AtlasMap {
     ctx.restore();
   }
 
-  private draw = (): void => {
+  private resize = (): void => {
     const { width, height } = this.canvas.getBoundingClientRect();
     if (width < 1 || height < 1) return;
     this.viewport = [width, height];
+    this.constrain();
+    this.requestDraw();
+  };
+
+  private requestDraw(): void {
+    this.pendingFrame ??= requestAnimationFrame(this.renderFrame);
+  }
+
+  private renderFrame = (time: number): void => {
+    this.pendingFrame = undefined;
+    if (this.transition) {
+      const { from, to, start } = this.transition;
+      const progress = (time - start) / 240;
+      ({ focus: this.focus, scale: this.scale } = this.constrained(interpolateCamera(from, to, progress)));
+      if (progress < 1) this.requestDraw();
+      else this.transition = undefined;
+    }
+    this.draw();
+  };
+
+  private draw(): void {
+    const [width, height] = this.viewport;
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     const bufferWidth = Math.round(width * dpr);
     const bufferHeight = Math.round(height * dpr);
@@ -681,10 +735,11 @@ export class AtlasMap {
     this.drawRegionLabels(ctx);
     if (this.selected) this.drawLocationLabels(ctx, this.selected.locations, [...this.labels.values()]);
     ctx.restore();
-  };
+  }
 
   private drawPlace(ctx: CanvasRenderingContext2D, place: PlottedLocation, size: number): void {
     const screen = this.toScreen(place.point);
+    if (!this.visible(screen, 9)) return;
     drawMarker(ctx, screen, size, place.record.kind);
     if (place.key === this.selectedPlace) {
       ctx.beginPath();
@@ -748,19 +803,21 @@ export class AtlasMap {
 
   private drawLocationLabels(ctx: CanvasRenderingContext2D, locations: readonly PlottedLocation[], occupied: Bounds[]): void {
     const [viewWidth, viewHeight] = this.viewport;
-    for (const { point } of locations) {
-      const [x, y] = this.toScreen(point);
+    const visible = locations.flatMap(place => {
+      const screen = this.toScreen(place.point);
+      if (!this.visible(screen, 8)) return [];
+      const [x, y] = screen;
       occupied.push({ x: x - 6, y: y - 6, width: 12, height: 12 });
-    }
+      return [{ place, screen }];
+    });
     const textSize = Math.max(10, Math.min(13, viewWidth / 65));
     const height = textSize + 5;
     ctx.font = `600 ${textSize}px ${SANS}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
 
-    for (const place of locations) {
-      const { record, point } = place;
-      const [x, y] = this.toScreen(point);
+    for (const { place, screen: [x, y] } of visible) {
+      const { record } = place;
       const name = record.kind === "route" ? record.name.split(/[（(]/)[0] : record.name;
       const width = Math.ceil(ctx.measureText(name).width) + 9;
       const positions = [
@@ -784,6 +841,10 @@ export class AtlasMap {
       ctx.fillStyle = "#f6e9c3";
       ctx.fillText(name, bounds.x + 4, bounds.y + height / 2);
     }
+  }
+
+  private visible([x, y]: Point, margin: number): boolean {
+    return x >= -margin && x <= this.viewport[0] + margin && y >= -margin && y <= this.viewport[1] + margin;
   }
 
   private eventPoint(event: MouseEvent): Point {
@@ -816,89 +877,92 @@ export class AtlasMap {
   }
 
   private onWheel = (event: WheelEvent): void => {
+    if (event.deltaY === 0) return;
+    const [width, height] = this.worldSize;
+    const atOverview = !this.detail && !this.selected && this.scale === 1
+      && this.focus[0] === width / 2 && this.focus[1] === height / 2;
+    if (event.deltaY > 0 && !event.ctrlKey && atOverview) return;
     event.preventDefault();
-    this.lastTap = undefined;
-    const magnitude = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? this.viewport[1] : 1;
-    this.zoomAt(this.eventPoint(event), Math.exp(-event.deltaY * magnitude * 0.0015));
+    if (event.deltaY > 0 && this.transition?.to.scale === 1 && !this.detail) return;
+    this.interrupt();
+    const mode = event.deltaMode;
+    const magnitude = mode === 1 ? 16 : mode === 2 ? this.viewport[1] : 1;
+    const delta = Math.max(-160, Math.min(160, event.deltaY * magnitude));
+    const screen = this.eventPoint(event);
+    this.zoomAt(screen, screen, Math.exp(-delta * 0.0015), event.timeStamp);
   };
 
   private onPointerDown = (event: PointerEvent): void => {
-    if (event.button !== 0 || this.drag) return;
+    if (event.button !== 0 || !this.gestures.start(event.pointerId, this.eventPoint(event), event.pointerType)) return;
+    this.transition = undefined;
+    this.zoomOut.reset();
     this.canvas.focus({ preventScroll: true });
-    this.drag = { id: event.pointerId, screen: this.eventPoint(event), focus: this.focus, moved: false };
     this.canvas.setPointerCapture(event.pointerId);
   };
 
   private onPointerMove = (event: PointerEvent): void => {
     const screen = this.eventPoint(event);
-    if (this.drag?.id === event.pointerId) {
-      const dx = screen[0] - this.drag.screen[0];
-      const dy = screen[1] - this.drag.screen[1];
-      if (!this.drag.moved && Math.hypot(dx, dy) < (event.pointerType === "touch" ? 10 : 4)) return;
-      this.drag.moved = true;
-      this.lastTap = undefined;
+    const motion = this.gestures.move(event.pointerId, screen);
+    if (motion) {
       this.hover = undefined;
       this.canvas.style.cursor = "grabbing";
-      const factor = this.pixelsPerUnit;
-      this.focus = [this.drag.focus[0] - dx / factor, this.drag.focus[1] - dy / factor];
-      this.constrain();
-      this.draw();
+      this.zoomAt(motion.before, motion.after, motion.factor, event.timeStamp);
       return;
     }
-    if (this.drag || event.pointerType === "touch") return;
-    this.updateHover(this.regionAt(screen), Boolean(this.placeAt(screen)));
+    if (!this.gestures.active && event.pointerType !== "touch") {
+      this.updateHover(this.regionAt(screen), Boolean(this.placeAt(screen)));
+    }
   };
 
   private onPointerUp = (event: PointerEvent): void => {
-    if (this.drag?.id !== event.pointerId) return;
     const screen = this.eventPoint(event);
-    const click = !this.drag.moved;
-    this.endDrag(event);
-    const region = this.regionAt(screen);
-    const place = this.placeAt(screen);
-    if (event.pointerType !== "touch") this.updateHover(region, Boolean(place));
-    if (!click) return;
+    const tap = this.gestures.end(event.pointerId, screen, event.timeStamp, () => {
+      const place = this.placeAt(screen);
+      const [regionId, placeId] = place ? place.key.split("/") : [this.regionAt(screen)?.record.id];
+      return regionId ? { regionId, placeId } : undefined;
+    });
+    this.finishPointer(event);
 
-    const previous = this.lastTap;
-    const time = event.timeStamp;
-    const pointer = event.pointerType;
-    this.lastTap = undefined;
-    // The first tap moves the camera. Use its hit target for a second tap at the same screen point.
-    if (previous && previous.pointer === pointer && time - previous.time <= 500
-      && Math.hypot(previous.screen[0] - screen[0], previous.screen[1] - screen[1]) <= (pointer === "touch" ? 18 : 6)) {
-      this.selectTarget(previous.target, true);
-      return;
+    if (tap?.target) {
+      this.selectTarget(tap.target, tap.double);
+    } else if (tap?.double) {
+      if (this.detail) {
+        const scale = Math.min(24, this.scale * 1.65);
+        this.moveTo(zoomCamera(this.camera, this.viewport, this.fit, screen, screen, scale));
+      } else {
+        this.overview();
+      }
     }
-
-    const [regionId, placeId] = place ? place.key.split("/") : [region?.record.id];
-    if (!regionId) return;
-    const target = { regionId, placeId };
-    this.selectTarget(target, false);
-    this.lastTap = { target, screen, time, pointer };
+    if (!this.gestures.active && event.pointerType !== "touch") {
+      this.updateHover(this.regionAt(screen), Boolean(this.placeAt(screen)));
+    }
   };
 
-  private endDrag = (event: PointerEvent): void => {
-    if (this.drag?.id !== event.pointerId) return;
-    this.drag = undefined;
-    this.canvas.style.cursor = this.hover ? "pointer" : "grab";
+  private onPointerCancel = (event: PointerEvent): void => {
+    this.gestures.cancel(event.pointerId);
+    this.finishPointer(event);
+  };
+
+  private finishPointer(event: PointerEvent): void {
+    this.canvas.style.cursor = this.gestures.dragging ? "grabbing" : "grab";
     if (this.canvas.hasPointerCapture(event.pointerId)) this.canvas.releasePointerCapture(event.pointerId);
-  };
+  }
 
   private onPointerLeave = (): void => {
-    if (!this.drag) this.updateHover(undefined);
+    if (!this.gestures.active) this.updateHover(undefined);
   };
 
   private updateHover(region: PlottedRegion | undefined, overPlace = false): void {
     this.canvas.style.cursor = region || overPlace ? "pointer" : "grab";
     if (this.hover === region) return;
     this.hover = region;
-    this.draw();
+    this.requestDraw();
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === "+" || event.key === "=") this.zoomBy(1.25);
     else if (event.key === "-") this.zoomBy(0.8);
-    else if (event.key === "0") this.reset();
+    else if (event.key === "0" || event.key === "Escape") this.overview();
     else {
       const direction: Record<string, Point> = {
         ArrowUp: [0, -1],
@@ -908,10 +972,10 @@ export class AtlasMap {
       };
       const step = direction[event.key];
       if (!step) return;
-      this.lastTap = undefined;
+      this.interrupt();
       this.focus = [this.focus[0] + step[0] * 60 / this.pixelsPerUnit, this.focus[1] + step[1] * 60 / this.pixelsPerUnit];
       this.constrain();
-      this.draw();
+      this.requestDraw();
     }
     event.preventDefault();
   };

@@ -31,5 +31,7 @@ jobs:
           cargo build --locked --workspace
           cargo test --locked --workspace
           cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Test map gestures
+        run: pnpm run test:map
       - name: Build frontend
         run: pnpm run build

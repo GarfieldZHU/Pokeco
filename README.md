@@ -23,7 +23,9 @@ pnpm install --frozen-lockfile
 pnpm run dev
 ```
 
-Open <http://127.0.0.1:4173/>. In the region index, open the Johto–Kanto border detail map (城都—关都边界详图), also available from either region's entry. Zoom in to inspect individual 16 × 16 pixel tiles. The 160 × 96 cell scene uses original terrain and follows the documented connection between New Bark Town, Tohjo Falls, and Routes 27 and 26.
+Open <http://127.0.0.1:4173/>. Click a region or place to focus it. Double-click or double-tap to open available detail or zoom in. Drag to pan, and use the wheel or a two-finger pinch to zoom. Keep zooming out past the minimum, double-click the ocean on the world map, or press Escape to return to the full atlas. The region index is available for looking up places and sources.
+
+The Johto–Kanto border scene uses original 16 × 16 pixel tiles and follows the documented connection between New Bark Town, Tohjo Falls, and Routes 27 and 26.
 
 Run `pnpm run build` to generate the static site in `dist/`. You can deploy it under a subpath or embed it in an existing page.
 
@@ -33,6 +35,7 @@ Run `pnpm run build` to generate the static site in `dist/`. You can deploy it u
 
 ```bash
 cargo test --locked --workspace
+pnpm run test:map
 ```
 
 ## Project layout
