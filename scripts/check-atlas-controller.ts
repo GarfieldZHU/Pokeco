@@ -133,12 +133,14 @@ try {
 
   const hgss: ViewRef = { kind: 'region', sheetId: 'hgss' };
   await map.setView(hgss);
-  map.setCamera({ center: [512, 275], scale: 1000 }, { animate: false });
+  map.setCamera({ center: [518.5, 300.5], scale: 1000 }, { animate: false });
   render();
   const [left, top] = map.unproject([0, 0]);
   const [right, bottom] = map.unproject([360, 430]);
   assert.ok(Math.abs(right - left - 16) < 1e-8);
   assert.ok(bottom - top >= 12);
+  const [routeX, routeY] = map.project([518.5, 300.5]);
+  assert.ok(map.queryRenderedFeatures([routeX + 5, routeY]).some(item => item.id === 'kanto/route-17'));
   canvas.dispatchEvent(Object.assign(new Event('keydown'), { key: '+', repeat: false }));
   assert.ok(Math.abs(map.unproject([360, 430])[0] - map.unproject([0, 0])[0] - 16) < 1e-8);
 
