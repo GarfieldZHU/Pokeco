@@ -37,7 +37,7 @@ Node.js 24 直接运行 TypeScript 脚本和测试。构建去掉浏览器源码
 <iframe src="https://example.com/pokeco/" title="Pokéco 宝可梦世界图集" loading="lazy" style="width:100%;height:720px;border:0"></iframe>
 ```
 
-拟定的 ESM、Wasm 与可控 iframe 接口见[图集 API 设计](docs/api.md)，实施阶段见[地图实施计划](docs/map-design.md)。
+ESM、Wasm 与规划中的可控 iframe 接口见[图集 API 文档](docs/api.md)。构建后打开 `atlas-example.html` 可体验集成示例。实施阶段见[地图实施计划](docs/map-design.md)。
 
 ```bash
 cargo test --locked --workspace

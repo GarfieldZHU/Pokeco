@@ -156,6 +156,11 @@ pub fn validate(atlas: &Atlas) -> Result<(), String> {
 }
 
 #[no_mangle]
+pub extern "C" fn pokeco_abi_version() -> u32 {
+    1
+}
+
+#[no_mangle]
 pub extern "C" fn project_axis(origin: f64, extent: f64, local: f64) -> f64 {
     origin + extent * local
 }

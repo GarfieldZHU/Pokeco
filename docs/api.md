@@ -4,7 +4,7 @@ English | [中文](../zh_CN/docs/api.md) · [Map design](map-design.md) · [Trac
 
 ## Availability and integration
 
-The static Demo and plain iframe embed are available today. The Demo uses a Canvas renderer and calls two numeric exports from its bundled Wasm. The public SDK, ABI negotiation, overlay API, and message bridge below are proposed contracts. Their names are reserved for the phases in the [implementation plan](map-design.md#implementation-plan).
+The static build includes the Demo, plain iframe embed and P1 SDK. Build the project and open `atlas-example.html` for a host example using a real regional sheet. The [implementation plan](map-design.md#implementation-plan) tracks advanced capabilities.
 
 | Integrator | Entry point | Typical use |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ A plain iframe loads the site URL with the existing hash routes. Give it a descr
 
 ## Discovery and compatibility
 
-Publish `api/v1/manifest.json` at the deployment base. It identifies one release and carries `apiVersion` (SemVer), `schemaVersion` (compiled data), `geometryAbi` (numeric Wasm ABI), `releaseId`, `assetBase`, and relative paths `entry`, `types`, `wasm`, and `catalog`, plus a list of versioned `capabilities`. Resolve `assetBase` against the manifest URL and all asset paths against that base. Resolve and validate paths before use. All files of one session come from the resolved release base. A self-hosted release keeps its own pinned copy. If a hosted update removes an older asset before a running session can fetch it, report `ASSET_UNAVAILABLE` and let the host restart from fresh discovery.
+Publish `api/v1/manifest.json` at the deployment base. It identifies one release and carries `apiVersion` (SemVer), `schemaVersion` (compiled data), `geometryAbi` (numeric Wasm ABI), `releaseId`, `assetBase`, and relative paths `entry`, `types`, `wasm`, `catalog`, and `views`, plus a list of versioned `capabilities`. Resolve `assetBase` against the manifest URL and all asset paths against that base. Resolve and validate paths before use. All files of one session come from the resolved release base. A self-hosted release keeps its own pinned copy. If a hosted update removes an older asset before a running session can fetch it, report `ASSET_UNAVAILABLE` and let the host restart from fresh discovery.
 
 ```ts
 interface AtlasManifestV1 {
@@ -29,6 +29,7 @@ interface AtlasManifestV1 {
   types: string;
   wasm: string;
   catalog: string;
+  views: string;
   capabilities: readonly string[];
 }
 ```
@@ -92,7 +93,7 @@ Listeners receive a typed envelope with per-instance monotonic `sequence`, the c
 | `featureactivate` | `{ feature, point? }` for semantic activation such as double-click or keyboard Enter. A host can observe activation. The configured controller behavior determines navigation. |
 | `error` | `{ code, message, recoverable }` for background failures such as terrain requests; rejected commands already report failure to their caller |
 
-### Example using the proposed P1 API
+### Example using the P1 API
 
 The following host example assumes the release is served under the same subpath as the host document. In a bundler or pinned deployment, the host can import the ESM directly and pass its matching manifest.
 
@@ -126,7 +127,7 @@ Publish `loadGeometry({ wasmUrl, signal? })` and the in-memory form `loadGeometr
 
 | ABI v1 export | Signature and semantics |
 | --- | --- |
-| `pokeco_abi_version` | `() → u32`. Returns `1` once ABI negotiation ships. The current Demo artifact has no version export. |
+| `pokeco_abi_version` | `() → u32`. Returns `1`. |
 | `project_axis` | `(origin: f64, extent: f64, local: f64) → f64`. Computes `origin + extent × local`. Callers supply finite values. |
 | `snapped` | `(value: f64, grid: f64) → f64`. Rounds to the nearest multiple for positive `grid`, ties away from zero. A nonpositive grid returns the value. |
 

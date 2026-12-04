@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import type * as Api from '../typescript/api.ts';
+import type { AtlasManifestV1 } from '../typescript/atlas-types.ts';
+
+const base = new URL('../dist/', import.meta.url);
+const manifest: AtlasManifestV1 = JSON.parse(await readFile(new URL('api/v1/manifest.json', base), 'utf8'));
+const release = JSON.parse(await readFile(new URL('release.json', base), 'utf8'));
+const origin = 'https://example.test/Pokeco/';
+const manifestUrl = new URL('api/v1/manifest.json', origin);
+const assets = new URL(manifest.assetBase, manifestUrl);
+assert.equal(assets.pathname, '/Pokeco/' + release.assets + '/');
+const releaseDir = new URL(release.assets + '/', base);
+const { createAtlasClient, loadGeometry } = await import(new URL(manifest.entry, releaseDir).href) as typeof Api;
+const original = globalThis.fetch;
+let delayedCatalog: (() => void) | undefined;
+try {
+  globalThis.fetch = async (input, options) => {
+    const url = new URL(String(input));
+    assert.ok(url.href.startsWith(assets.href));
+    const name = url.href.slice(assets.href.length);
+    if (name === manifest.catalog && !delayedCatalog) {
+      await new Promise<void>(resolve => { delayedCatalog = resolve; });
+      assert.equal(options?.signal?.aborted, false);
+    }
+    const bytes = await readFile(new URL(name, releaseDir));
+    return new Response(new Uint8Array(bytes), { headers: { 'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/json' } });
+  };
+  const client = await createAtlasClient({ manifestUrl, manifest });
+  const geometry = await loadGeometry({ wasmUrl: new URL(manifest.wasm, assets) });
+  assert.equal(geometry.project_axis(10, 100, 0.42), 52);
+  assert.equal(geometry.snapped(-0.5, 1), -1);
+  assert.equal((await loadGeometry({ wasmBytes: new Uint8Array(await readFile(new URL(manifest.wasm, releaseDir))) })).snapped(5.9, 2), 6);
+  const view = { kind: 'region', sheetId: 'emerald' } as const;
+  assert.deepEqual((await client.getView(view)).bounds, [0, 0, 896, 576]);
+  assert.ok((await client.listViews()).some(item => item.view.kind === 'scene'));
+  const controller = new AbortController();
+  const cancelled = client.search({ text: '110', view, signal: controller.signal });
+  const kept = client.search({ text: '110', view });
+  controller.abort();
+  await assert.rejects(cancelled, { code: 'ABORTED' });
+  delayedCatalog!();
+  assert.equal((await kept).items[0].ref.id, 'hoenn/route-110');
+  const results = await client.search({ text: '', view, limit: 2 });
+  assert.equal(results.items.length, 2);
+  assert.ok(results.nextCursor);
+  const more = await client.search({ text: '', view, limit: 2, cursor: results.nextCursor });
+  assert.ok(more.items.every(item => !results.items.some(previous => previous.ref.id === item.ref.id)));
+  await assert.rejects(client.search({ text: 'different', view, cursor: results.nextCursor }), { code: 'INVALID_ARGUMENT' });
+  await assert.rejects(createAtlasClient({ manifestUrl, manifest: { ...manifest, geometryAbi: 2 } }), { code: 'INCOMPATIBLE_VERSION' });
+  await assert.rejects(createAtlasClient({ manifestUrl, manifest: { ...manifest, catalog: '../atlas.json' } }), { code: 'INVALID_ARGUMENT' });
+  await readFile(new URL(manifest.types, releaseDir), 'utf8');
+  assert.match(await readFile(new URL('atlas-example.html', base), 'utf8'), /map-example\.js/);
+  client.dispose();
+  await assert.rejects(client.listViews(), { code: 'DISPOSED' });
+  console.log('Atlas discovery, pinned subpath, ESM declarations, Wasm ABI, search and cancellation verified.');
+} finally {
+  globalThis.fetch = original;
+}

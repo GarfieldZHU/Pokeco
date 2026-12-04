@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pokéco atlas API example</title>
+  <style>
+    body { margin: 1rem auto; padding: 0 1rem; max-width: 64rem; font: 1rem system-ui; color: #18303b; background: #f7fafb; }
+    a { color: #165c70; }
+    #atlas { border: 1px solid #b7cdd4; border-radius: .65rem; overflow: hidden; --pokeco-map-height: min(64vh, 36rem); }
+    form { display: flex; gap: .5rem; align-items: center; margin-block: 1rem; }
+    form input { flex: 1; min-width: 0; }
+  </style>
+  <script type="module" src="./__POKECO_ASSETS__/map-example.js"></script>
+</head>
+<body>
+  <a href="./">Pokéco Demo</a>
+  <h1>Embedded atlas</h1>
+  <form><label for="feature">Search Hoenn</label><input id="feature" type="search" placeholder="Route 110"><button>Locate</button></form>
+  <div id="atlas"></div>
+  <p id="selection" role="status">Loading atlas…</p>
+</body>
+</html>

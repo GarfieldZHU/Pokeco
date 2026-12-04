@@ -68,12 +68,14 @@ export class RegionalTerrain {
   private readonly chunkSize: number;
   private readonly base: string;
   private readonly requestDraw: () => void;
+  private readonly onError: ((error: unknown) => void) | undefined;
 
-  constructor(size: Point, chunkSize: number, base: string, requestDraw: () => void) {
+  constructor(size: Point, chunkSize: number, base: string, requestDraw: () => void, onError?: (error: unknown) => void) {
     this.size = size;
     this.chunkSize = chunkSize;
     this.base = base;
     this.requestDraw = requestDraw;
+    this.onError = onError;
   }
 
   close(): void {
@@ -136,7 +138,7 @@ export class RegionalTerrain {
     this.cache.set(key, entry);
     try {
       const response = await fetch(`${this.base}${key}.json`, { signal: controller.signal });
-      if (!response.ok) throw new Error('Terrain unavailable');
+      if (!response.ok) throw new Error(`Terrain chunk ${key} unavailable (${response.status})`);
       const tile = await response.json() as Tile;
       if (controller.signal.aborted) return;
       const expected: Point = [
@@ -152,8 +154,11 @@ export class RegionalTerrain {
       pixels.data.set(rgba);
       context.putImageData(pixels, 0, 0);
       this.cache.set(key, { state: 'ready', image });
-    } catch {
-      if (!controller.signal.aborted) this.cache.set(key, { state: 'failed' });
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        this.cache.set(key, { state: 'failed' });
+        this.onError?.(error);
+      }
     } finally {
       if (!controller.signal.aborted) this.requestDraw();
     }

@@ -1,0 +1,434 @@
+import { AtlasMap, type AtlasSelection, type MapTarget } from './map.js';
+import { drawOverlay, hitOverlay, isPoint, orderedOverlays, overlayAnchor, sameFeature, validateOverlay } from './atlas-overlays.js';
+import { AtlasError, viewKey } from './atlas-types.js';
+import { checkAbort, type AtlasClient, type ViewData } from './atlas-client.js';
+import type { AtlasController, AtlasEvent, AtlasEventPayloads, AtlasState, Bounds, Camera,
+  EventSource, FeatureRef, Overlay, Point, RequestOptions, ViewMetadata, ViewRef } from './atlas-types.js';
+
+export type MountOptions = RequestOptions & {
+  client: AtlasClient;
+  initialView?: ViewRef;
+  locale?: 'en' | 'zh' | 'zh-CN';
+  activation?: 'navigate' | 'notify';
+};
+
+type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation'> & {
+  target?: (target: AtlasSelection, open: boolean) => void;
+  back?: () => void;
+  controls?: HTMLElement;
+  disposeDOM?: () => void;
+};
+
+const WORLD: ViewRef = { kind: 'world' };
+type EventName = keyof AtlasEventPayloads;
+type Listener = (event: AtlasEvent<EventName>) => void;
+type RendererAssets = Awaited<ReturnType<AtlasClient['rendererAssets']>>;
+
+export async function attachAtlas(canvas: HTMLCanvasElement, options: DemoOptions): Promise<MapController> {
+  const { signal, client } = options;
+  const [data, views] = await Promise.all([client.rendererAssets(signal), client.listViews({ signal })]);
+  checkAbort(signal);
+  return new MapController(canvas, options, data, views);
+}
+
+function toRef(target: MapTarget): FeatureRef {
+  return 'namespace' in target ? target : {
+    namespace: 'pokeco',
+    id: target.placeId ? target.regionId + '/' + target.placeId : target.regionId,
+  };
+}
+
+export class MapController implements AtlasController {
+  readonly renderer: AtlasMap;
+  readonly data: RendererAssets;
+  readonly views: readonly ViewMetadata[];
+  private readonly client: AtlasClient;
+  private readonly canvas: HTMLCanvasElement;
+  private readonly options: DemoOptions;
+  private readonly lifecycle = new AbortController();
+  private readonly listeners = new Map<EventName, Set<Listener>>();
+  private readonly overlays = new Map<string, Overlay>();
+  private readonly history: AtlasState[] = [];
+  private readonly queue: (() => void)[] = [];
+  private view: ViewRef = WORLD;
+  private viewData: ViewData = { kind: 'world' };
+  private selection: FeatureRef | null = null;
+  private pending: AbortController | undefined;
+  private lastCamera: Camera | undefined;
+  private cameraInMotion = false;
+  private sequence = 0;
+  private dispatching = false;
+
+  constructor(canvas: HTMLCanvasElement, options: DemoOptions, data: RendererAssets, views: readonly ViewMetadata[]) {
+    this.canvas = canvas;
+    this.options = options;
+    this.client = options.client;
+    this.data = data;
+    this.views = views;
+    this.renderer = new AtlasMap(canvas, data.atlas, data.terrain, data.geometry,
+      (target, open, point) => this.activate(target, open, 'pointer', point),
+      source => options.back ? options.back() : void this.goBack({}, source).catch(error => this.backgroundError(error, source)),
+      {
+        draw: ctx => this.drawOverlays(ctx),
+        hit: point => this.overlayAt(point),
+        frame: (moving, source) => this.cameraFrame(moving, source),
+        error: (error, source) => this.backgroundError(error, source),
+      });
+    canvas.tabIndex = 0;
+    canvas.addEventListener('keydown', event => {
+      if (!options.target && event.key === 'Enter' && !event.repeat && this.selection) {
+        event.preventDefault();
+        this.activate(this.selection, true, 'keyboard');
+      }
+    }, { signal: this.lifecycle.signal });
+    this.syncControls();
+  }
+
+  getState(): AtlasState {
+    this.assertLive();
+    const { focus, scale } = this.renderer.mapCamera;
+    const unit = this.renderer.cellScale;
+    return { view: { ...this.view }, selection: this.selection && { ...this.selection }, camera: { center: [focus[0] / unit, focus[1] / unit], scale } };
+  }
+
+  setView(view: ViewRef, options: RequestOptions = {}): Promise<void> {
+    return this.navigate(view, options).then(() => {});
+  }
+
+  async navigate(view: ViewRef, { signal }: RequestOptions = {}, source: EventSource = 'api', back?: AtlasState): Promise<ViewData> {
+    this.assertLive();
+    if (this.dispatching) {
+      return new Promise((resolve, reject) => this.queue.push(() => this.navigate(view, { signal }, source, back).then(resolve, reject)));
+    }
+    checkAbort(signal);
+    const key = viewKey(view);
+    this.cancelPending();
+    if (key === viewKey(this.view)) return this.viewData;
+    const request = new AbortController();
+    this.pending = request;
+    const cancel = signal ? AbortSignal.any([signal, request.signal]) : request.signal;
+    try {
+      const data = await this.client.loadView(view, cancel);
+      checkAbort(cancel);
+      this.assertLive();
+      const previous = this.getState();
+      if (data.kind === 'world') this.renderer.closeScene();
+      else if (data.kind === 'region') this.renderer.openRegional(data.sheet, data.tiles);
+      else this.renderer.openScene(data.scene);
+      if (back) this.history.pop();
+      else this.history.push(previous);
+      this.view = { ...view };
+      this.viewData = data;
+      if (back) this.updateCamera(back.camera, false, source);
+      this.viewCommitted(previous, back ? back.selection : previous.selection, source);
+      return data;
+    } finally {
+      if (this.pending === request) this.pending = undefined;
+    }
+  }
+
+  async goBack({ signal }: RequestOptions = {}, source: EventSource = 'api'): Promise<void> {
+    this.assertLive();
+    checkAbort(signal);
+    const previous = this.history.at(-1);
+    if (previous) await this.navigate(previous.view, { signal }, source, previous);
+    else this.cancelPending();
+  }
+
+  cancelPending(): void {
+    this.pending?.abort();
+    this.pending = undefined;
+  }
+
+  showWorld(): void {
+    const previous = this.getState();
+    this.cancelPending();
+    this.renderer.closeScene();
+    this.history.length = 0;
+    this.view = WORLD;
+    this.viewData = { kind: 'world' };
+    this.viewCommitted(previous, null, 'api');
+  }
+
+  private viewCommitted(previous: AtlasState, preferred: FeatureRef | null, source: EventSource): void {
+    this.selection = preferred && this.anchor(preferred) ? preferred : null;
+    this.renderer.markFeature(this.selection?.namespace === 'pokeco' ? this.selection.id : null);
+    this.lastCamera = previous.camera;
+    this.syncControls();
+    if (viewKey(previous.view) !== viewKey(this.view)) this.emit('viewchange', { previousView: previous.view }, source, false);
+    if (!sameFeature(previous.selection, this.selection)) {
+      this.emit('selectionchange', { selection: this.selection, previousSelection: previous.selection }, source, false);
+    }
+    this.flush();
+  }
+
+  setCamera(camera: Camera, { animate = true }: { animate?: boolean } = {}): void {
+    this.assertLive();
+    if (!camera || !isPoint(camera.center) || !Number.isFinite(camera.scale) || camera.scale <= 0) {
+      throw new AtlasError('INVALID_ARGUMENT', 'Invalid camera');
+    }
+    const snapshot = structuredClone(camera);
+    this.change(() => this.updateCamera(snapshot, animate, 'api'));
+  }
+
+  private updateCamera({ center: [x, y], scale }: Camera, animate: boolean, source: EventSource): void {
+    const unit = this.renderer.cellScale;
+    this.renderer.updateCamera({ focus: [x * unit, y * unit], scale }, animate, source);
+  }
+
+  fitBounds(bounds: Bounds, { padding = 24, animate = true }: { padding?: number; animate?: boolean } = {}): void {
+    this.assertLive();
+    if (!Array.isArray(bounds) || bounds.length !== 4 || !bounds.every(Number.isFinite)
+      || bounds[0] > bounds[2] || bounds[1] > bounds[3] || !Number.isFinite(padding) || padding < 0) {
+      throw new AtlasError('INVALID_ARGUMENT', 'Invalid camera bounds');
+    }
+    const [left, top, right, bottom] = bounds;
+    const [width, height] = this.renderer.viewportSize;
+    const cell = this.renderer.cellScale;
+    const scale = Math.min((Math.max(1, width - 2 * padding)) / Math.max(1, (right - left) * cell),
+      Math.max(1, height - 2 * padding) / Math.max(1, (bottom - top) * cell)) / this.renderer.fitScale;
+    this.setCamera({ center: [(left + right) / 2, (top + bottom) / 2], scale }, { animate });
+  }
+
+  project(point: Point): Point {
+    this.assertLive();
+    if (!isPoint(point)) throw new AtlasError('INVALID_ARGUMENT', 'Expected a finite map point');
+    const unit = this.renderer.cellScale;
+    return this.renderer.toScreen([point[0] * unit, point[1] * unit]);
+  }
+
+  unproject(point: Point): Point {
+    this.assertLive();
+    if (!isPoint(point)) throw new AtlasError('INVALID_ARGUMENT', 'Expected a finite screen point');
+    const [x, y] = this.renderer.toWorld(point);
+    return [x / this.renderer.cellScale, y / this.renderer.cellScale];
+  }
+
+  private anchor(ref: FeatureRef): Point | undefined {
+    if (ref.namespace === 'pokeco') {
+      const point = this.renderer.featurePoint(ref.id);
+      const unit = this.renderer.cellScale;
+      return point && [point[0] / unit, point[1] / unit];
+    }
+    const group = this.overlays.get(ref.namespace);
+    if (group && viewKey(group.view) === viewKey(this.view)) {
+      const feature = group.features.find(item => item.id === ref.id);
+      if (feature) return overlayAnchor(feature);
+    }
+  }
+
+  focusFeature(ref: FeatureRef, { animate = true }: { animate?: boolean } = {}): void {
+    this.assertLive();
+    const center = this.requireAnchor(ref);
+    this.change(() => this.updateCamera({ center, scale: this.renderer.mapCamera.scale }, animate, 'api'));
+  }
+
+  setSelection(ref: FeatureRef | null): void {
+    this.assertLive();
+    if (ref) this.requireAnchor(ref);
+    const snapshot = ref && { ...ref };
+    this.change(() => this.applySelection(snapshot, 'api'));
+  }
+
+  private requireAnchor(ref: FeatureRef): Point {
+    if (!ref || typeof ref.id !== 'string' || typeof ref.namespace !== 'string') {
+      throw new AtlasError('INVALID_ARGUMENT', 'Invalid atlas feature reference');
+    }
+    const point = this.anchor(ref);
+    if (!point) throw new AtlasError('NOT_MAPPED', 'Feature is not placed in the active view');
+    return point;
+  }
+
+  private applySelection(ref: FeatureRef | null, source: EventSource): void {
+    if (sameFeature(ref, this.selection)) return;
+    const previousSelection = this.selection;
+    this.selection = ref;
+    this.renderer.markFeature(ref?.namespace === 'pokeco' ? ref.id : null);
+    this.emit('selectionchange', { selection: ref, previousSelection }, source);
+  }
+
+  private activate(target: MapTarget, open: boolean, source: EventSource, screen?: Point): void {
+    const ref = toRef(target);
+    this.applySelection(ref, source);
+    if (open) this.emit('featureactivate', { feature: ref, point: screen && this.unproject(screen) }, source);
+    if ('regionId' in target && this.options.target) {
+      this.options.target(target, open);
+      return;
+    }
+    if (!open || this.options.activation === 'notify') return;
+    const [region] = ref.id.split('/');
+    const scene = this.data.scenes.find(item => item.places.some(place => place.location === ref.id));
+    const regional = this.views.find(item => item.view.kind === 'region' && item.regions.includes(region));
+    const next = ref.namespace === 'pokeco' && (scene && this.view.kind !== 'scene'
+      ? { kind: 'scene' as const, sceneId: scene.id }
+      : this.view.kind === 'world' ? regional?.view : undefined);
+    if (next) void this.navigate(next, {}, source).catch(error => this.backgroundError(error, source));
+    else {
+      const center = this.anchor(ref);
+      if (center) this.updateCamera({ center, scale: this.renderer.mapCamera.scale * 1.65 }, true, source);
+    }
+  }
+
+  setOverlay(overlay: Overlay): void {
+    this.assertLive();
+    const key = viewKey(overlay?.view);
+    const view = this.views.find(item => viewKey(item.view) === key);
+    if (!view) throw new AtlasError('NOT_FOUND', 'Unknown overlay view');
+    const snapshot = validateOverlay(overlay, view.bounds);
+    if (!this.overlays.has(snapshot.id) && this.overlays.size >= 32) throw new AtlasError('INVALID_ARGUMENT', 'Overlay group limit reached');
+    this.change(() => {
+      this.overlays.set(snapshot.id, snapshot);
+      this.overlaysChanged();
+    });
+  }
+
+  removeOverlay(id: string): void {
+    this.assertLive();
+    this.change(() => {
+      if (this.overlays.delete(id)) this.overlaysChanged();
+    });
+  }
+
+  private overlaysChanged(): void {
+    if (this.selection && !this.anchor(this.selection)) this.applySelection(null, 'api');
+    this.syncControls();
+    this.renderer.redraw();
+  }
+
+  private activeOverlays(): Overlay[] {
+    return orderedOverlays(this.overlays.values(), viewKey(this.view));
+  }
+
+  private drawOverlays(ctx: CanvasRenderingContext2D): void {
+    for (const group of this.activeOverlays()) for (const feature of group.features) {
+      drawOverlay(ctx, feature, point => this.project(point), sameFeature(this.selection, { namespace: group.id, id: feature.id }));
+    }
+  }
+
+  private overlayAt(point: Point): FeatureRef | undefined {
+    for (const group of this.activeOverlays().reverse()) {
+      const feature = group.features.findLast(item => hitOverlay(item, point, target => this.project(target)));
+      if (feature) return { namespace: group.id, id: feature.id };
+    }
+  }
+
+  private syncControls(): void {
+    const container = this.options.controls;
+    if (!container) return;
+    const choices = container.ownerDocument.createElement('select');
+    choices.setAttribute('aria-label', container.dataset.locale === 'en' ? 'Map features' : '地图要素');
+    const placeholder = container.ownerDocument.createElement('option');
+    placeholder.textContent = container.dataset.locale === 'en' ? 'Choose a place or annotation' : '选择地点或注记';
+    placeholder.value = '';
+    choices.append(placeholder);
+    const features: { ref: FeatureRef; label: string }[] = [];
+    const locale = container.dataset.locale === 'en' ? 'en' : 'name';
+    const add = (id: string, label: string) => features.push({ ref: { namespace: 'pokeco', id }, label });
+    if (this.viewData.kind === 'world') {
+      for (const region of this.data.atlas.regions) if (region.placement) {
+        add(region.id, region[locale]);
+        for (const place of region.locations) add(region.id + '/' + place.id, place[locale]);
+      }
+    } else if (this.viewData.kind === 'region') {
+      for (const place of this.viewData.sheet.places) add(place.id, place[locale]);
+    } else {
+      for (const place of this.viewData.scene.places) {
+        const [region, id] = place.location.split('/');
+        const record = this.data.atlas.regions.find(item => item.id === region)?.locations.find(item => item.id === id);
+        add(place.location, record?.[locale] ?? place.location);
+      }
+    }
+    for (const group of this.activeOverlays()) for (const feature of group.features) {
+      if (feature.interactive) features.push({ ref: { namespace: group.id, id: feature.id }, label: feature.label! });
+    }
+    for (const [index, feature] of features.entries()) {
+      const option = container.ownerDocument.createElement('option');
+      option.textContent = feature.label;
+      option.value = String(index);
+      option.selected = sameFeature(this.selection, feature.ref);
+      choices.append(option);
+    }
+    const focus = () => {
+      const { ref } = features[Number(choices.value)];
+      this.applySelection(ref, 'keyboard');
+      const center = this.anchor(ref);
+      if (center) this.updateCamera({ center, scale: Math.max(2, this.renderer.mapCamera.scale) }, true, 'keyboard');
+    };
+    choices.addEventListener('change', () => { if (choices.value !== '') focus(); });
+    const open = container.ownerDocument.createElement('button');
+    open.type = 'button';
+    open.textContent = locale === 'en' ? 'Open' : '打开';
+    open.addEventListener('click', () => {
+      if (choices.value !== '') this.activate(features[Number(choices.value)].ref, true, 'keyboard');
+    });
+    const back = container.ownerDocument.createElement('button');
+    back.type = 'button';
+    back.textContent = locale === 'en' ? 'Back' : '返回';
+    back.disabled = !this.history.length;
+    back.addEventListener('click', () => void this.goBack({}, 'keyboard').catch(error => this.backgroundError(error, 'keyboard')));
+    container.replaceChildren(choices, open, back);
+  }
+
+  on<K extends EventName>(type: K, listener: (event: AtlasEvent<K>) => void): () => void {
+    this.assertLive();
+    const set = this.listeners.get(type) ?? new Set<Listener>();
+    this.listeners.set(type, set);
+    const callback = listener as Listener;
+    set.add(callback);
+    return () => { set.delete(callback); };
+  }
+
+  private emit<K extends EventName>(type: K, payload: AtlasEventPayloads[K], source: EventSource, flush = true): void {
+    const event = { type, payload, view: this.view, sequence: ++this.sequence, source };
+    this.dispatching = true;
+    try {
+      for (const listener of [...(this.listeners.get(type) ?? [])]) {
+        try { listener(structuredClone(event)); } catch (error) { console.error(error); }
+      }
+    } finally {
+      this.dispatching = false;
+    }
+    if (flush) this.flush();
+  }
+
+  private change(fn: () => void): void {
+    if (this.dispatching) this.queue.push(fn);
+    else fn();
+  }
+
+  private flush(): void { for (const fn of this.queue.splice(0)) fn(); }
+
+  private cameraFrame(moving: boolean, source: EventSource): void {
+    const camera = this.getState().camera;
+    const last = this.lastCamera;
+    const changed = !last || last.scale !== camera.scale || last.center[0] !== camera.center[0] || last.center[1] !== camera.center[1];
+    if (changed) {
+      this.lastCamera = camera;
+      this.emit('camerachange', { camera }, source);
+    }
+    if (!moving && (changed || this.cameraInMotion)) this.emit('cameraidle', { camera }, source);
+    this.cameraInMotion = moving;
+  }
+
+  private backgroundError(error: unknown, source: EventSource): void {
+    if (this.lifecycle.signal.aborted || (error instanceof AtlasError && error.code === 'ABORTED')) return;
+    const problem = error instanceof AtlasError ? error : new AtlasError('ASSET_UNAVAILABLE', String(error));
+    this.emit('error', { code: problem.code, message: problem.message, recoverable: true }, source);
+  }
+
+  destroy(): void {
+    if (this.lifecycle.signal.aborted) return;
+    if (this.dispatching) { this.queue.push(() => this.destroy()); return; }
+    this.lifecycle.abort();
+    this.cancelPending();
+    this.renderer.destroy();
+    this.overlays.clear();
+    this.listeners.clear();
+    this.options.controls?.replaceChildren();
+    this.options.disposeDOM?.();
+  }
+
+  private assertLive(): void {
+    if (this.lifecycle.signal.aborted) throw new AtlasError('DISPOSED', 'Atlas map is destroyed');
+  }
+}

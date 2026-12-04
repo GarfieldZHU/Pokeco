@@ -8,6 +8,7 @@ const mimeTypes: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.ts': 'text/plain; charset=utf-8',
   '.json': 'application/json',
   '.png': 'image/png',
   '.wasm': 'application/wasm',
@@ -24,7 +25,7 @@ createServer(async (request, response) => {
   const path = (request.url ?? '').split('?')[0];
   const name = path === '/' ? 'index.html' : path.slice(1);
   const assetPath = path.replace(/^\/assets\/[0-9a-f]{24}\//, '/');
-  if (assetPath !== '/' && (!/^\/(?:[\w.-]+|regions\/[\w-]+(?:\.json|\/[0-9]+-[0-9]+\.json))$/.test(assetPath)
+  if (assetPath !== '/' && (!/^\/(?:[\w.-]+|api\/v1\/manifest\.json|types\/[\w-]+\.d\.ts|regions\/[\w-]+(?:\.json|\/[0-9]+-[0-9]+\.json))$/.test(assetPath)
     || assetPath === '/.' || assetPath === '/..')) {
     response.writeHead(404).end();
     return;

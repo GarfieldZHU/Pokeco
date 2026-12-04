@@ -1,4 +1,7 @@
-import { AtlasMap, type Atlas, type AtlasSelection, type Geometry, type Region, type Terrain } from './map.js';
+import type { Atlas, AtlasSelection, Region } from './map.js';
+import { createBundledClient } from './atlas-client.js';
+import { attachAtlas, type MapController } from './atlas-controller.js';
+import { AtlasError } from './atlas-types.js';
 import type { TileScene } from './scene.js';
 import type { RegionalSheet } from './regional.js';
 
@@ -19,22 +22,15 @@ const REGION_ORDER = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'al
 const LAYER_GROUPS = {
   inset: '局部图层', era: '历史时期', portal: '异空间', work: '作品与其他地区', announced: '已公布舞台',
 };
-const REGIONAL_PILOT = { regions: ['johto', 'kanto'], title: '城都—关都 · 线路示意', url: './regions/hgss.json', tiles: new URL('./regions/hgss/', import.meta.url).href };
 const PLACE_KINDS: Record<string, string> = { city: '城市', town: '城镇', route: '道路', landmark: '地标', waterfall: '瀑布', settlement: '城镇', facility: '设施', connector: '通道', transport: '换乘' };
 const CONNECTION_KINDS: Record<string, string> = {
   land: '陆路', surf: '冲浪', cave: '洞内通道', ferry: '水路', air: '空路', portal: '传送',
 };
-const REGIONAL_MAPS = [
-  { ...REGIONAL_PILOT, id: 'hgss', edition: 'HeartGold / SoulSilver' },
-  {
-    id: 'emerald', regions: ['hoenn'], title: '丰缘 · 地区地图', edition: 'Emerald',
-    url: './regions/emerald.json', tiles: './regions/emerald/',
-  },
-] as const;
-type RegionalMap = typeof REGIONAL_MAPS[number];
+type RegionalMap = { id: string; title: string; edition: string; regions: readonly string[] };
+let regionalMaps: RegionalMap[] = [];
 
 function regionalMapFor(regionId: string): RegionalMap | undefined {
-  return REGIONAL_MAPS.find(({ regions }) => regions.some(id => id === regionId));
+  return regionalMaps.find(({ regions }) => regions.some(id => id === regionId));
 }
 
 const POKEMON_TYPES: Record<string, string> = {
@@ -76,19 +72,6 @@ async function fetchJson<T>(url: string): Promise<T> {
   return (await fetchAsset(url)).json() as Promise<T>;
 }
 
-async function fetchGeometry(): Promise<Geometry> {
-  const response = await fetchAsset('./world.wasm');
-  const wasm = await WebAssembly.instantiate(await response.arrayBuffer());
-  const { project_axis, snapped } = wasm.instance.exports;
-  if (typeof project_axis !== 'function' || typeof snapped !== 'function') {
-    throw new Error('Map projection is unavailable');
-  }
-  return {
-    project_axis: (origin, extent, local) => project_axis(origin, extent, local),
-    snapped: (value, grid) => snapped(value, grid),
-  };
-}
-
 const mapView = byId('map-view');
 const dexView = byId('dex-view');
 const mapNav = byId('map-nav');
@@ -122,13 +105,13 @@ const narrowLayout = window.matchMedia('(max-width: 760px)');
 let atlas: Atlas | undefined;
 let regionById = new Map<string, Region>();
 let scenes: readonly TileScene[] = [];
-let map: AtlasMap | undefined;
+let map: MapController | undefined;
+const atlasClient = createBundledClient();
 let mapLoading = false;
 let selectedRegion: Region | undefined;
 let selectedPlaceId: string | undefined;
 let activeScene: TileScene | undefined;
 let activeRegional: RegionalSheet | undefined;
-const regionalCache = new Map<string, Promise<RegionalSheet>>();
 let regionalRequest: object | undefined;
 let activeLayers: 'core' | 'extra' = 'core';
 let pokedex: Pokedex | undefined;
@@ -147,6 +130,7 @@ function mapRegion(region = selectedRegion): Region | undefined {
 
 function cancelRegionalRequest(): void {
   regionalRequest = undefined;
+  map?.cancelPending();
   if (map) mapStatus.hidden = true;
 }
 
@@ -155,8 +139,8 @@ function drawRegionSelection(): void {
   const mapped = mapRegion();
   activeScene = undefined;
   activeRegional = undefined;
-  map?.closeScene();
-  map?.setRegion(mapped?.id ?? null);
+  if (map && map.getState().view.kind !== 'world') map.showWorld();
+  map?.renderer.setRegion(mapped?.id ?? null);
   frameTitle.textContent = mapped ? mapped.name : '';
   worldLegend.hidden = false;
   sceneLegend.hidden = true;
@@ -166,11 +150,18 @@ function drawRegionSelection(): void {
     : '宝可梦世界示意地图。可用旁边的地区索引选择地区。');
 }
 
-function openScene(scene: TileScene): void {
+async function openScene(scene: TileScene, focus?: AtlasSelection): Promise<void> {
   if (!map) return;
   cancelRegionalRequest();
   const fromRegional = Boolean(activeRegional);
-  map.openScene(scene);
+  try {
+    await map.setView({ kind: 'scene', sceneId: scene.id });
+  } catch (error) {
+    if (error instanceof AtlasError && error.code === 'ABORTED') return;
+    loadingError(mapStatus, '详图载入失败。', () => openScene(scene, focus));
+    return;
+  }
+  if (focus?.placeId) map.renderer.focusPlace(focus.regionId, focus.placeId);
   activeScene = scene;
   activeRegional = undefined;
   frameTitle.textContent = scene.name;
@@ -189,20 +180,12 @@ async function openRegional(edition: RegionalMap): Promise<void> {
   mapStatus.hidden = false;
   mapStatus.textContent = '正在载入地区地图…';
   try {
-    let pending = regionalCache.get(edition.id);
-    if (!pending) {
-      pending = fetchJson<RegionalSheet>(edition.url).catch(error => {
-        regionalCache.delete(edition.id);
-        throw error;
-      });
-      regionalCache.set(edition.id, pending);
-    }
-    const sheet = await pending;
-    if (regionalRequest !== request) return;
+    const view = await map.navigate({ kind: 'region', sheetId: edition.id });
+    if (regionalRequest !== request || view.kind !== 'region') return;
+    const { sheet } = view;
     activeScene = undefined;
     activeRegional = sheet;
     selectedPlaceId = undefined;
-    map.openRegional(sheet, new URL(edition.tiles, import.meta.url).href);
     frameTitle.textContent = edition.title;
     worldLegend.hidden = true;
     sceneLegend.hidden = true;
@@ -238,7 +221,7 @@ function sceneButton(scene: TileScene): HTMLButtonElement {
   button.type = 'button';
   button.disabled = !map;
   button.append(element('strong', '', `${scene.name}详图`), element('small', '', scene.edition));
-  button.addEventListener('click', () => openScene(scene));
+  button.addEventListener('click', () => void openScene(scene));
   return button;
 }
 
@@ -246,8 +229,9 @@ function returnToOverview(): void {
   const hasSelection = Boolean(selectedRegion || activeScene || activeRegional);
   selectedRegion = undefined;
   selectedPlaceId = undefined;
+  map?.showWorld();
   drawRegionSelection();
-  map?.reset();
+  map?.renderer.reset();
   if (hasSelection) renderRegionPreview();
   canvas.focus({ preventScroll: true });
 }
@@ -274,20 +258,22 @@ function selectMapTarget(target: AtlasSelection, open = false, moveCamera = true
     if (edition) {
       void openRegional(edition);
     } else if (scene && activeScene !== scene) {
-      openScene(scene);
+      void openScene(scene, target);
     } else if (!activeRegional && (!activeScene || (placeId && !activeScene.places.some(place => place.location === `${regionId}/${placeId}`)))) {
       drawRegionSelection();
-      if (!placeId) map?.focusRegion(undefined, open);
+      if (!placeId) map?.renderer.focusRegion(undefined, open);
     }
-    if (placeId) map?.focusPlace(regionId, placeId, open && !scene);
+    if (placeId && (!scene || activeScene === scene)) map?.renderer.focusPlace(regionId, placeId, open && !scene);
   }
   if (layersChanged) {
+    if (!activeRegional) regionIndex.scrollTop = 0;
     renderRegions();
-    regionIndex.scrollTop = 0;
   } else if (regionChanged && !activeRegional) {
     renderRegionPreview();
   }
   updatePlaceSelection();
+  const id = placeId ? regionId + '/' + placeId : regionId;
+  if (map?.renderer.featurePoint(id)) map.setSelection({ namespace: 'pokeco', id });
 }
 
 function onDetailActivation(control: HTMLButtonElement, open: () => void): void {
@@ -497,7 +483,7 @@ function renderRegionPreview(): void {
     regionPreview.replaceChildren(regionDetail(selectedRegion));
   } else if (activeLayers === 'core') {
     const section = element('section', 'region-subsection');
-    section.append(element('h4', '', '地区地图'), ...REGIONAL_MAPS.map(regionalButton), ...scenes.map(sceneButton));
+    section.append(element('h4', '', '地区地图'), ...regionalMaps.map(regionalButton), ...scenes.map(sceneButton));
     regionPreview.replaceChildren(section);
   } else {
     regionPreview.replaceChildren();
@@ -528,20 +514,16 @@ async function loadMap(): Promise<void> {
   mapStatus.hidden = false;
   mapStatus.textContent = '正在载入地图…';
   try {
-    const atlasRequest = (atlas ? Promise.resolve(atlas) : fetchJson<Atlas>('./atlas.json')).then(data => {
-      atlas = data;
-      regionById = new Map(atlas.regions.map(region => [region.id, region]));
-      const regions = atlas.regions.filter(region => region.role === 'region');
-      byId('region-count').textContent = String(regions.length);
-      byId('location-count').textContent = String(regions.reduce((total, region) => total + region.locations.length, 0));
-      renderRegions();
-      return data;
-    });
-    const [data, terrain, geometry, tileScenes] = await Promise.all([
-      atlasRequest, fetchJson<Terrain>('./terrain.json'), fetchGeometry(), fetchJson<TileScene[]>('./scenes.json'),
-    ]);
-    scenes = tileScenes;
-    map = new AtlasMap(canvas, data, terrain, geometry, selectMapTarget, returnToOverview);
+    map = await attachAtlas(canvas, { client: atlasClient, target: selectMapTarget, back: returnToOverview });
+    atlas = map.data.atlas;
+    scenes = map.data.scenes;
+    regionalMaps = map.views.flatMap(item => item.view.kind === 'region'
+      ? [{ id: item.view.sheetId, title: item.names.zh + ' · 线路示意', edition: item.edition ?? '', regions: item.regions }]
+      : []);
+    regionById = new Map(atlas.regions.map(region => [region.id, region]));
+    const regions = atlas.regions.filter(region => region.role === 'region');
+    byId('region-count').textContent = String(regions.length);
+    byId('location-count').textContent = String(regions.reduce((total, region) => total + region.locations.length, 0));
     renderRegions();
     mapStatus.hidden = true;
     canvas.tabIndex = 0;
@@ -835,8 +817,8 @@ canvas.addEventListener('keydown', event => {
     }
   }
 });
-zoomIn.addEventListener('click', () => map?.zoomBy(1.25));
-zoomOut.addEventListener('click', () => map?.zoomBy(1 / 1.25));
+zoomIn.addEventListener('click', () => map?.renderer.zoomBy(1.25));
+zoomOut.addEventListener('click', () => map?.renderer.zoomBy(1 / 1.25));
 resetMap.addEventListener('click', returnToOverview);
 byId('dex-filters').addEventListener('submit', event => event.preventDefault());
 for (const control of [searchField, generationField, typeField]) {

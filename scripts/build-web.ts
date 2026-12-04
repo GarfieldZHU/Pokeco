@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { stripTypeScriptTypes } from 'node:module';
+import { copyFile, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { createRequire, stripTypeScriptTypes } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildAtlasCatalog, writeAtlasDiscovery } from './build-atlas-api.ts';
 import { writePokedex } from './build-pokedex.ts';
 import { publishWebRelease } from './web-release.ts';
 
@@ -30,13 +31,23 @@ try {
     await copyFile(new URL(source, root), join(assets, output));
   }
   await writeFile(join(assets, 'atlas.json'), atlas);
-  for (const module of ['main', 'map', 'map-gestures', 'regional', 'regional-terrain', 'scene']) {
-    const source = await readFile(new URL(`typescript/${module}.ts`, root), 'utf8');
+  await buildAtlasCatalog(assets, JSON.parse(atlas.toString()), JSON.parse(await readFile(join(assets, 'scenes.json'), 'utf8')));
+  const compiler = createRequire(import.meta.url).resolve('typescript/bin/tsc');
+  execFileSync(process.execPath, [compiler, '--declaration', '--emitDeclarationOnly', '--strict',
+    '--target', 'ES2022', '--module', 'ESNext', '--moduleResolution', 'Bundler',
+    '--lib', 'ES2024,DOM,DOM.Iterable', '--rootDir', 'typescript', '--outDir', join(assets, 'types'), 'typescript/api.ts',
+  ], { cwd, stdio: 'inherit' });
+  for (const file of (await readdir(new URL('typescript/', root))).filter(name => name.endsWith('.ts')).sort()) {
+    const module = file.slice(0, -3);
+    const source = await readFile(new URL(`typescript/${file}`, root), 'utf8');
     const output = stripTypeScriptTypes(source, { mode: 'strip' });
     await writeFile(join(assets, `${module}.js`), output);
   }
   const template = await readFile(new URL('web/index.html', root), 'utf8');
-  await publishWebRelease(assets, outputDir, template, process.env.GITHUB_SHA ?? null);
+  const assetRoot = await publishWebRelease(assets, outputDir, template, process.env.GITHUB_SHA ?? null);
+  await writeAtlasDiscovery(outputDir, assetRoot);
+  const example = await readFile(new URL('web/atlas-example.html', root), 'utf8');
+  await writeFile(join(outputDir, 'atlas-example.html'), example.replaceAll('__POKECO_ASSETS__', assetRoot));
   for (const [source, output] of [['LICENSE', 'LICENSE'], ['data/pokeapi/LICENSE.md', 'POKEAPI-LICENSE.md']]) {
     await copyFile(new URL(source, root), join(outputDir, output));
   }
