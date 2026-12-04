@@ -1,0 +1,54 @@
+# Atlas map architecture and implementation plan
+
+English | [中文](../zh_CN/docs/map-design.md) · [Public API design](api.md) · [Atlas expansion](atlas-expansion-plan.md)
+
+## Runtime boundaries
+
+The Demo and embeds share a map controller. TypeScript owns view state, camera, event dispatch, accessibility, loading and rendering. Rust compiles authored data and enforces references, geometry and traversable topology at build time. The Wasm geometry module has an independent versioned entry point for numeric calculations. Add runtime Wasm work when a measured bottleneck or an independent host needs the same computation. Canvas 2D remains the first renderer.
+
+The current Demo instantiates `AtlasMap` around a canvas. `main.ts` manages data loading, a fixed regional sheet list, map controls, and view selection. It has no published mount or dispose contract. P1 extracts a controller and a compiled view catalog from these components. The existing gesture, tile and rendering code remains a single implementation. A browser wrapper handles the Demo's navigation, search panel and routing. The map must work when a host mounts two instances, removes one, or mounts another in the same container after teardown.
+
+## Data and geometry for new maps
+
+| Entity | Required treatment in new contributions |
+| --- | --- |
+| Identity and provenance | Keep a stable feature ID and localized names, source, edition and coverage. Locate the feature separately in each published view. Stable identifiers survive moving the world's presentation layout. |
+| View and layers | Give each world, regional edition sheet or scene its own coordinate bounds and identity. Separate a visual layer such as terrain or route styling from a navigable floor or era with its own view. Record which map features are indexed but unmapped. |
+| Terrain and LOD | Keep authored vertices, terrain classes and ordered patches independent of the camera. Use a schematic overview, region-level places and route labels, then tiles and local details as space permits. Preserve independent shallow water, Dive water, inland basins and underwater terrain metadata where supported by the source. |
+| Connectivity | Record edge endpoints, travel mode, allowed direction, condition IDs and source. Store a geometry reference separately. Connect floors or views only through published endpoints. Add junctions only at documented connections. |
+| Extensions | Treat custom markers, lines, and zones as namespaced annotations. Built-in features and host annotations share world or view coordinates for rendering and hit testing. The edition graph and its source records remain owned by the atlas compiler. |
+
+The compiled manifest replaces hard-coded knowledge of which regional sheets exist. It points to the catalog and a per-view manifest of bounds, source and coverage, placements, terrain layers, chunk index and known transfers as these become available. Keep the authored formats and compiler output under Rust tests. Validate IDs, layer references and bounds once at build time and validate the relevant published schema at the loading boundary. When a feature moves in a later release, retain its ID. Record genuine removals, replacements or splits in coverage notes and add an alias only when the same identity survives.
+
+World and regional coordinates refer to an atlas layout. A travel distance or ETA can describe a single view's grid if the data supports it. Cross-view units and geographic distances require a published scale basis. Reuse PokéAPI identifiers as optional references to the encounter index with its own version and source. [Coverage matrix](region-coverage.md)
+
+## Loading, visibility and interaction
+
+- Load the world shell and geometry first. Load the compact catalog, regional sheet, local scene, and visible chunks on demand. Cache shared assets by release and view identity while keeping per-map camera and state isolated. A late, failed or cancelled view load cannot replace the last committed view. Release view-local requests and draw resources on navigation and teardown. A failed terrain chunk remains a visible coverage or loading gap over the schematic layer.
+- Draw terrain before transport and host annotations. Use deterministic ordering by layer, overlay group order, and feature order. Topmost eligible hits win, including for keyboard-equivalent selection. Data queries in P2 can return all matches independently of label collision or render visibility. A feature whose label is suppressed by zoom remains reachable through search. Hidden floors and eras stay out of active hit tests and visible rendered queries.
+- Pointer and keyboard commands use the same transitions. Single activation for selection, double-click or keyboard Enter for the published next view, and back returns to the prior view and camera. Existing gesture thresholds, pinch behavior and Escape remain available through the shared controller. Switching editions or opening a floor keeps selection only when that feature is represented in the destination. Requests and events use stable feature references so a host can keep an external sidebar synchronized.
+- Keep the existing compressed initial app, Wasm and map budget of 250 KiB. Measure against the terrain-cache target of 48 MiB and the p95 pan and zoom frame target of 33 ms at 360 × 800 CSS pixels and DPR 2 before raising complexity. Record loading time, largest decoded cache, and frame timings on desktop and a representative phone. Test CSS pixel transforms across zoom and display densities. [Expansion performance targets](atlas-expansion-plan.md#terrain-resolution-and-loading)
+
+## Higher-level capabilities
+
+| Capability | Proposed behavior | Milestone |
+| --- | --- | --- |
+| Layers, floors and editions | Discover compiled view layers, toggle terrain and route groups, filter by travel mode, and transition through a known entry or switch edition with a stable feature identity. The host can set an initial state and read changes. | P2 |
+| Spatial inspection | Query the active view over a bounds rectangle, inspect rendered features at a container pixel, and subscribe to viewport or hover changes. Give raw data queries their own named scope and report partial coverage. Add clustering or density hints only where the number of markers requires it. | P2 |
+| External annotation feeds | Extend atomic overlay replacement with stable diff updates, named icons or trusted marker presenters. Allow a registered per-view data provider in P3 with cancellation, validation, release identity and tile budgets. | P2–P3 |
+| Route planning | Calculate routes over verified edition edges, respecting travel modes, direction, unlocks and explicit departures or transfers. Expose result legs, transfers, sources, and coverage. Keep user annotations outside canonical routing. | P3 |
+
+P3 route requests take a source, destination, edition context, enabled modes, and known prerequisites. Results distinguish a verified path, a blocked path with known missing requirements, and no verified path in the available graph. Carry `complete` or `partial` graph coverage so incomplete research does not imply exclusion. Check features that have multiple entrances and preserve the direction across a transfer. Keep simple routing in the client or worker until measurements justify a Wasm batch ABI. Maintain tests for the Johto–Kanto crossing, the two levels of Hoenn Route 110, and the Route 126 descent and return.
+
+## Implementation plan
+
+P0 records the contract. P1 is the required integration release. P2 and P3 extend it with independently reviewable changes. Design and all implementation stages are tracked through [#2](https://github.com/GarfieldZHU/Pokeco/issues/2).
+
+| Phase | Deliverable | Acceptance gate |
+| --- | --- | --- |
+| P0 · Design | Public API contract, data boundaries, and implementation issues. | English and Chinese docs agree on public interfaces, coordinates, versioning, teardown, and coverage. |
+| P1 · Usable API ([#31](https://github.com/GarfieldZHU/Pokeco/issues/31)) | Version discovery and ESM/types; separate Wasm loader and ABI v1; headless search and view catalog; browser mount, camera, selection, basic overlays, and event subscriptions. | CI builds the docs example, checks the ABI and manifest, and renders the same regional view in the Demo and a host example under a subpath. Verify search, overlays, keyboard and touch behavior, 360 px layout, two instances, cancellation/teardown, and release mismatch handling. |
+| P2 · Advanced atlas | Add the iframe bridge, layer and edition controls, spatial queries, and overlay extension hooks. Pilot a surface-to-underwater switch with [#7](https://github.com/GarfieldZHU/Pokeco/issues/7). | Tests cover ignored unexpected iframe senders, keyboard-accessible overlays, hidden layer hit exclusion, coordinate parity for queries, and origin/return endpoint continuity across scenes. Report desktop and phone performance. |
+| P3 · Large maps and route planning | Evidence-aware route planning, extension data providers, optional worker or batch Wasm capabilities, and edition-scale navigation as the [map catalog](https://github.com/GarfieldZHU/Pokeco/issues/15) expands. | Verify route conditions, directions, layers and unknown coverage; benchmark larger editions and provider cancellation. Test backwards-compatible clients and version/capability negotiation from a pinned release. |
+
+Map data work can continue while the API is built. A new sheet intended for the P1 API needs stable IDs, edition and coverage metadata, and its own bounds. A navigable dive, cave or floor intended for P2 needs documented entry and return nodes. A route intended for P3 needs a verified graph edge and its conditions as well as a visible line. Update the [map expansion issue](https://github.com/GarfieldZHU/Pokeco/issues/15) and regional plan when a dataset advances one of these fixtures.

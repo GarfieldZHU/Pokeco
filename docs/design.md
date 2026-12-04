@@ -2,6 +2,8 @@
 
 English | [中文](../zh_CN/docs/design.md) · [Project README](../README.md)
 
+The browser SDK, standalone Wasm geometry, and embed contracts are in the [atlas API design](api.md). The [map design and implementation plan](map-design.md) connects those interfaces to regional content, custom overlays, layers, spatial queries, and routing.
+
 ## Product scope
 
 Pokéco is a browser-based atlas and Pokédex that can be embedded in a blog. The world overview leads to regions, towns, landmarks, and detailed maps. The Pokédex searches every species and form in the pinned upstream snapshot. The [coverage matrix](region-coverage.md) tracks core titles, DLC, spin-offs, and other works according to the available evidence.

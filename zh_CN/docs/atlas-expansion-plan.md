@@ -2,6 +2,8 @@
 
 [English](../../docs/atlas-expansion-plan.md) | 中文 · [设计](design.md) · [覆盖矩阵](region-coverage.md) · [追踪 Issue #15](https://github.com/GarfieldZHU/Pokeco/issues/15)
 
+可浏览视图、要素落点、宿主覆盖层及导航和寻路的验收条件见[地图 API 设计与实施计划](map-design.md)。
+
 ## 当前覆盖与目标
 
 扩建前的基线包含 9 个核心地区的示意布局、35 个地点和关都—城都边界的 4 条已核实连接。当时唯一一张格网详图为 160 × 96 格，只覆盖边界。下一阶段要建立可浏览的完整地区地图，以游戏版本为单位，收录所有有资料可查的城镇、有信息量的地图元素，以及完整的已核实通行网络。
