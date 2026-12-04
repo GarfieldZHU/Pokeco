@@ -184,7 +184,7 @@ impl RegionalLayout {
                 }
             }
             if let Some((_, cell)) = longest {
-                labels.insert(&way.feature, cell);
+                labels.entry(&way.feature).or_insert(cell);
             }
         }
         if let Some((key, _)) = overrides.into_iter().next() {

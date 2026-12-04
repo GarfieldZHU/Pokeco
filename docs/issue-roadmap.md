@@ -11,6 +11,7 @@ English | [中文](../zh_CN/docs/issue-roadmap.md)
 | P2 | [#35](https://github.com/GarfieldZHU/Pokeco/issues/35) | Edition-aware route planning with provenance and coverage |
 | P1 | [#3](https://github.com/GarfieldZHU/Pokeco/issues/3) | Kanto, Johto, and a sample cross-region route |
 | P1 | [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | [Detailed atlas expansion](atlas-expansion-plan.md) with complete regional inventories and road networks |
+| P1 | [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) | [HeartGold / SoulSilver Johto–Kanto detail and edition register](hgss-inventory.md) |
 | P1 | [#16](https://github.com/GarfieldZHU/Pokeco/issues/16) | [World overview geography review and regeneration](world-geography.md), first deliverable under #15 |
 | P1 | [#28](https://github.com/GarfieldZHU/Pokeco/issues/28) | [Emerald Hoenn surface atlas](hoenn-surface-plan.md), settlement and route coverage plus water terrain |
 | P1 | [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) | Hoenn underwater and Paldea Area Zero layers |

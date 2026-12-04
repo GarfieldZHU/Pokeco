@@ -1,6 +1,6 @@
 # HeartGold / SoulSilver regional inventory
 
-English | [中文](../zh_CN/docs/hgss-inventory.md) · [Expansion plan](atlas-expansion-plan.md) · [Issue #3](https://github.com/GarfieldZHU/Pokeco/issues/3)
+English | [中文](../zh_CN/docs/hgss-inventory.md) · [Expansion plan](atlas-expansion-plan.md) · [Map register](hgss-register.md) · [#39](https://github.com/GarfieldZHU/Pokeco/issues/39)
 
 The first regional map covers the shared geography of HeartGold and SoulSilver, PokéAPI version group 10 and versions 15 and 16. The [edition inventory](../data/world/editions/hgss.json) records places, topological access, and sources. The [border scene](../data/world/scenes.json) already maps a subset on a separate 160 × 96 grid.
 
@@ -11,7 +11,7 @@ The first regional map covers the shared geography of HeartGold and SoulSilver, 
 | Other features | Selected landmarks, terrain passages, and transfer facilities | Selected landmarks, terrain passages, and transfer facilities |
 | Terrain and fine access | Coastline, elevation, local streets, minor branches, and facility entrances await geometry and inventory review | Same scope as Johto |
 
-The inventory has 107 named features, including 47 numbered routes. Its 87 graph nodes and 103 segments form one connected component when direction and prerequisites are ignored for inspection. The counts include coarse representative stops and selected connectors. The audit of individual buildings, gates, route branches, one-way slopes, and unlock conditions is still open. [Official Johto guide](https://www.pokemon.jp/special/moyadoga/guide/world2.html) · [Official Kanto guide](https://www.pokemon.jp/special/moyadoga/guide/world1.html) · [Johto location index](https://bulbapedia.bulbagarden.net/wiki/Johto#Locations) · [Kanto location index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) · [Route index](https://bulbapedia.bulbagarden.net/wiki/List_of_routes)
+The regional map has 161 named features, including all 20 settlements and 47 standalone numbered routes. Its 159 nodes and 176 segments form a connected graph when checked without direction and prerequisites. The [map register](hgss-register.md) lists the evidence, ways, and exclusions for every feature. Another 17 cave interiors, facility subdivisions, and event areas are indexed. Minor entrances, local streets, building interiors, and floor-by-floor ways still need review and drawing.
 
 ## Edition decisions
 
@@ -37,14 +37,32 @@ Gold, Silver, and Crystal share much of the layout and require their own review 
 
 Rust validates inventory identity, citations, segment endpoints, transfer modes, and existing overview references before the static build. Tests verify the HGSS settlement and route counts, the Tohjo crossing, and separation of the rail and road at an overpass.
 
-## Regional pilot
+## Regional and local maps
 
 The 768 × 512 [regional layout](../data/world/regional-layouts/hgss.json) assigns original terrain contours, node positions, and segment overrides. The compiler joins the layout to the verified topology and emits `dist/regions/hgss.json`. Roads stay joined at shared nodes, and bends only control the drawing. The sheet shows the full numbered-route inventory and selected connectors. The coastline, relief, and road geometry are schematic.
 
 Double-click Johto or Kanto on the world overview to open the regional sheet. The sidebar offers local search and sources. Double-click a feature in the border scene inventory such as Tohjo Falls to open its local grid. Zoom out past the minimum or press Escape to return to the world. The regional sheet loads on demand and uses a viewport-sized canvas.
 
+## Additional edition checks
+
+| Feature | Implementation and evidence |
+| --- | --- |
+| Routes 35–36, National Park, and the Pokéathlon Dome | The park and dome use the shared gate from Route 35. A separate Cut shortcut leads to Route 36. The Sudowoodo junction and ruins approach have distinct nodes. [Route 35](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_35) · [Walkthrough part 7](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_7) |
+| Routes 45–46 | The main Route 45 descent goes south. Route 46 records the lower ledge direction and separate Dark Cave entry. [Route 45](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_45) · [Route 46](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_46) |
+| Routes 16–18 | The bicycle gates separate the cycling section from the walkable approaches. Route 17 crosses the sea. [Walkthrough part 22](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_22) |
+| Routes 41 and 47–48 | Four Whirl Islands approaches carry Surf and Whirlpool requirements. Route 47 plots the cliff approaches and the Surf and Rock Climb legs towards Embedded Tower. [Route 41](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_41) · [Walkthrough part 31](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_31) |
+| Kanto facilities | Map the short Indigo Plateau foot approach, Pal Park in Fuchsia, and the active Cinnabar Gym on Seafoam Islands. [Route 23](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_23) · [Pal Park](https://bulbapedia.bulbagarden.net/wiki/Pal_Park) · [Walkthrough part 27](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_27) |
+
+## Field-of-view scale
+
+Local maps use 16 logical pixels per cell. The zoom limit frames approximately 16 × 12 cells, with extra cells visible on the longer axis when the canvas differs in aspect ratio. The atlas uses the Nintendo DS top screen as a sizing reference and draws the terrain in its own projection. [Nintendo DS hardware documentation](https://www.sec.gov/Archives/edgar/vprr/0404/04045161.pdf#page=3)
+
+Double-click Route 29, Route 17, Seafoam Islands, or Route 47 from the regional sheet to see an original local grid. The existing border scene also opens at Tohjo Falls. The regional sheet shows an unfinished-detail message at close zoom. The world map shows the same message when an unsupported core region is selected and zoomed in.
+
+The first local scenes cover New Bark to Cherrygrove, Cycling Road, the Cinnabar–Seafoam waterways, and the Cianwood–Safari coast, alongside the existing border scene. Complete town streets, building interiors, cave floors, waterfalls, and minor branches remain open under [#39](https://github.com/GarfieldZHU/Pokeco/issues/39). [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) tracks expansion to later regions.
+
 ## Viewport terrain
 
 The build paints the same ordered terrain polygons onto a global cell grid, then writes 96 chunks of 64 × 64 cells. Every chunk stores row-major runs of terrain values. At four CSS pixels per cell, the browser fetches visible chunks with at most four requests in flight and aborts pending chunks that leave the viewport. The cache keeps up to 36 small raster surfaces. Roads paint in one pass over the terrain, so their topology and ends remain visible while tiles load. The regional outline fills the view during a load or error.
 
-The app, world map, and Wasm total about 37 KiB when compressed with gzip. The optional regional manifest is about 6 KiB and all 96 compressed terrain chunks total about 11 KiB. The decoded RGBA pixels of 36 cached 64 × 64 chunks total 576 KiB before browser-specific overhead. Coverage tests exercise tone continuity at tile boundaries and obsolete request cancellation. Frame timing on real desktop and phone hardware and detailed cartography review still need verification.
+The app, world map, and Wasm total about 37 KiB when compressed with gzip. The optional regional manifest is about 9.3 KiB and all 96 compressed terrain chunks total about 11.9 KiB. The decoded RGBA pixels of 36 cached 64 × 64 chunks total 576 KiB before browser-specific overhead. Coverage tests exercise tone continuity at tile boundaries and obsolete request cancellation. Frame timing on real desktop and phone hardware and detailed cartography review still need verification.

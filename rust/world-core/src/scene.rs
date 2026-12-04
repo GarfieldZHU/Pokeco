@@ -30,8 +30,10 @@ enum SceneLayer {
 #[serde(rename_all = "lowercase")]
 enum Terrain {
     Sea,
+    Shallows,
     Seabed,
     Grass,
+    Roof,
     Forest,
     Foothill,
     Cliff,
@@ -50,6 +52,8 @@ struct TerrainLayer {
 #[serde(rename_all = "lowercase")]
 enum RouteKind {
     Land,
+    Trail,
+    Bike,
     Underwater,
     Surf,
     Cave,
@@ -168,7 +172,10 @@ mod tests {
         let emerald =
             serde_json::from_str(include_str!("../../../data/world/editions/emerald.json"))
                 .unwrap();
-        validate_scenes(&atlas, &scenes, std::slice::from_ref(&emerald)).unwrap();
+        let hgss =
+            serde_json::from_str(include_str!("../../../data/world/editions/hgss.json")).unwrap();
+        let editions = [emerald, hgss];
+        validate_scenes(&atlas, &scenes, &editions).unwrap();
 
         let scene = &mut scenes[0];
         assert_eq!(scene.regions, ["johto", "kanto"]);
@@ -186,6 +193,6 @@ mod tests {
         }
 
         scene.routes[0].points[0][1] = 1;
-        assert!(validate_scenes(&atlas, &scenes, &[emerald]).is_err());
+        assert!(validate_scenes(&atlas, &scenes, &editions).is_err());
     }
 }

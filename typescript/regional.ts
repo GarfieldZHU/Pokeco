@@ -41,6 +41,10 @@ export function sheetPoint([x, y]: Point): Point {
   return [(x + 0.5) * CELL_PIXELS, (y + 0.5) * CELL_PIXELS];
 }
 
+export function regionalRouteWidth(mode: Mode, cellPixels: number): number {
+  return mode === 'walk' || mode === 'trail' || mode === 'bike' ? Math.max(2, cellPixels * 0.45) : 2;
+}
+
 function trace(path: Path2D, points: readonly Point[], mode: 'vertex' | 'center'): void {
   for (const [i, [x, y]] of points.entries()) {
     const projected: Point = mode === 'center' ? sheetPoint([x, y]) : [x * CELL_PIXELS, y * CELL_PIXELS];
@@ -86,12 +90,13 @@ export function createRegionalPainter(sheet: RegionalSheet, tiles: RegionalTerra
     if (show('routes')) for (const [mode, path] of routes) {
       if (!show('route:' + mode)) continue;
       const { ink, dash } = TRAIL[mode];
+      const width = regionalRouteWidth(mode, CELL_PIXELS * zoom) / zoom;
       ctx.strokeStyle = '#274849b0';
-      ctx.lineWidth = 4 / zoom;
+      ctx.lineWidth = width + 2 / zoom;
       ctx.setLineDash(dash.map(length => length / zoom));
       ctx.stroke(path);
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 2 / zoom;
+      ctx.lineWidth = width;
       ctx.stroke(path);
     }
     ctx.setLineDash([]);

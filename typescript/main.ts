@@ -58,6 +58,7 @@ const mapNav = byId('map-nav');
 const dexNav = byId('dex-nav');
 const canvas = byId<HTMLCanvasElement>('atlas-canvas');
 const mapStatus = byId('map-status');
+const mapWorkStatus = byId('map-work-status');
 const regionIndex = byId('region-index');
 const regionChoices = byId('region-choices');
 const regionPreview = byId('region-preview');
@@ -149,6 +150,17 @@ function renderLayerControls(): void {
   }
 }
 
+function renderMapCoverage(): void {
+  if (!map) return;
+  const { view, camera } = map.getState();
+  const renderer = map.renderer;
+  const nearFieldScale = camera.scale >= renderer.maxCameraScale * 0.64;
+  const needsDetail = view.kind === 'region' && nearFieldScale
+    || view.kind === 'world' && camera.scale >= 3 && selectedRegion?.role === 'region'
+      && !regionalMapFor(selectedRegion.id) && !sceneFor({ regionId: selectedRegion.id });
+  mapWorkStatus.hidden = !needsDetail;
+}
+
 function renderMapView(): void {
   if (!map) return;
   const current = map.currentData();
@@ -166,6 +178,7 @@ function renderMapView(): void {
   canvas.setAttribute('aria-label', record?.names.zh ?? '宝可梦世界示意地图');
   renderLayerControls();
   renderRegionPreview();
+  renderMapCoverage();
 }
 
 async function openScene(scene: TileScene, focus?: AtlasSelection): Promise<void> {
@@ -284,6 +297,7 @@ function selectMapTarget(target: AtlasSelection, open = false, moveCamera = true
   updatePlaceSelection();
   const id = placeId ? regionId + '/' + placeId : regionId;
   if (map?.renderer.featurePoint(id)) map.setSelection({ namespace: 'pokeco', id });
+  renderMapCoverage();
 }
 
 function onDetailActivation(control: HTMLButtonElement, open: () => void): void {
@@ -551,6 +565,7 @@ async function loadMap(): Promise<void> {
     byId('region-count').textContent = String(regions.length);
     byId('location-count').textContent = String(regions.reduce((total, region) => total + region.locations.length, 0));
     map.on('viewchange', renderMapView);
+    map.on('camerachange', renderMapCoverage);
     const parentOrigin = new URLSearchParams(location.search).get('parentOrigin');
     if (parentOrigin && window.parent !== window) {
       try {

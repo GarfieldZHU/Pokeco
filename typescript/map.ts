@@ -1,7 +1,7 @@
 import { CELL_PIXELS, renderTileScene, type TileScene } from './scene.js';
 import { RegionalTerrain } from './regional-terrain.js';
-import { createRegionalPainter, sheetPoint, type RegionalSheet } from './regional.js';
-import { interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type Camera, type Point } from './map-gestures.js';
+import { createRegionalPainter, regionalRouteWidth, sheetPoint, type RegionalSheet } from './regional.js';
+import { fieldViewScale, interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type Camera, type Point } from './map-gestures.js';
 import type { EventSource, FeatureRef } from './atlas-types.js';
 type Placement = readonly [number, number, number, number];
 
@@ -525,13 +525,16 @@ export class AtlasMap {
   get viewSize(): Point { return [...this.logicalSize]; }
   get viewportSize(): Point { return [...this.viewport]; }
   get fitScale(): number { return this.fit; }
+  get maxCameraScale(): number {
+    return this.detail ? fieldViewScale(this.viewport, this.fit, CELL_PIXELS) : 10;
+  }
   get mapCamera(): Camera { return { focus: [...this.focus], scale: this.scale }; }
   get cellScale(): number { return this.detail ? CELL_PIXELS : 1; }
 
   updateCamera(camera: Camera, animate: boolean, source: EventSource): void {
     this.source = source;
     this.interrupt();
-    this.moveTo({ ...camera, scale: Math.min(this.detail ? 24 : 10, Math.max(1, camera.scale)) }, animate);
+    this.moveTo(camera, animate);
   }
 
   redraw(): void { this.requestDraw(); }
@@ -680,7 +683,7 @@ export class AtlasMap {
     const currentTarget = this.transition?.to.scale ?? this.scale;
     this.moveTo({
       focus: place.point,
-      scale: Math.min(24, closer ? Math.max(scale, currentTarget) * 1.65 : scale),
+      scale: closer ? Math.max(scale, currentTarget) * 1.65 : scale,
     });
   }
 
@@ -741,11 +744,12 @@ export class AtlasMap {
     const sheet = this.detail?.regional ? this.cachedSheet?.sheet : undefined;
     if (sheet && this.shows('routes')) for (const segment of sheet.segments) {
       if (!this.shows('route:' + segment.mode)) continue;
+      const tolerance = Math.max(4, regionalRouteWidth(segment.mode, CELL_PIXELS * this.pixelsPerUnit) / 2 + 1);
       for (let index = 1; index < segment.points.length; index++) {
         const [x1, y1] = this.toScreen(sheetPoint(segment.points[index - 1]));
         const [x2, y2] = this.toScreen(sheetPoint(segment.points[index]));
-        if (point[0] >= Math.min(x1, x2) - 4 && point[0] <= Math.max(x1, x2) + 4
-          && point[1] >= Math.min(y1, y2) - 4 && point[1] <= Math.max(y1, y2) + 4) {
+        if (point[0] >= Math.min(x1, x2) - tolerance && point[0] <= Math.max(x1, x2) + tolerance
+          && point[1] >= Math.min(y1, y2) - tolerance && point[1] <= Math.max(y1, y2) + tolerance) {
           result.add(segment.feature);
           break;
         }
@@ -770,7 +774,8 @@ export class AtlasMap {
     ];
   }
 
-  private constrained({ focus, scale }: Camera): Camera {
+  private constrained({ focus, scale: requested }: Camera): Camera {
+    const scale = Math.min(this.maxCameraScale, Math.max(1, requested));
     const [width, height] = this.logicalSize;
     const zoom = this.fit * scale;
     const limitX = Math.max(width * 0.08, (width - this.viewport[0] / zoom) / 2 + width * 0.06);
@@ -785,7 +790,7 @@ export class AtlasMap {
   }
 
   private constrain(): void {
-    this.focus = this.constrained(this.camera).focus;
+    ({ focus: this.focus, scale: this.scale } = this.constrained(this.camera));
   }
 
   private zoomAt(before: Point, after: Point, factor: number, time: number): void {
@@ -794,7 +799,7 @@ export class AtlasMap {
       this.overview(this.source);
       return;
     }
-    const scale = Math.max(1, Math.min(this.detail ? 24 : 10, requested));
+    const scale = Math.max(1, Math.min(this.maxCameraScale, requested));
     if (scale === this.scale && before[0] === after[0] && before[1] === after[1]) return;
     this.moveTo(zoomCamera(this.camera, this.viewport, this.fit, before, after, scale), false);
   }
@@ -1105,7 +1110,7 @@ export class AtlasMap {
       this.selectTarget(tap.target, tap.double, screen);
     } else if (tap?.double) {
       if (this.detail) {
-        const scale = Math.min(24, this.scale * 1.65);
+        const scale = Math.min(this.maxCameraScale, this.scale * 1.65);
         this.moveTo(zoomCamera(this.camera, this.viewport, this.fit, screen, screen, scale));
       } else {
         this.overview("pointer");
