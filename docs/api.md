@@ -28,6 +28,8 @@ interface AtlasManifestV1 {
 
 An additive API change bumps the minor version. A breaking contract gets a new major discovery path. A receiver rejects an unsupported data schema or geometry ABI before activating the map. A capability identifies optional operations independently of the discovery version. Asset hashes identify builds, and the underlying HTML, JSON internals, and Canvas renderer are private. The public contracts are this API, the discovery format, and the versioned Wasm exports.
 
+API 1.2 advertises `continuous-world.v1`. The world camera draws published regional sheets at their world placement using the same coordinates as the world entries in the feature catalog. Zooming preserves `{ kind: 'world' }`. The regional views remain available for hosts that need sheet-cell coordinates. A release asset named `map-inventory.json` lists the snapshot's location and area IDs, including records that have no geometry.
+
 ## Data client and coordinate model (P1)
 
 ```ts

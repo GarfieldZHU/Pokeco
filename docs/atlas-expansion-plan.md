@@ -18,6 +18,41 @@ The original baseline had nine schematic core regions, 35 places across them, an
 
 Coverage is measured against a reviewed inventory per edition and feature class. Record every in-scope item as mapped, indexed with a documented geometry gap, or explicitly excluded with evidence. A region is complete once all in-scope items are mapped and the inventory and route graph pass review. The coverage report keeps unresolved items visible. Use a source-supported connection with schematic geometry when only adjacency is known, and label the geometry accordingly. Undocumented connections stay out of the verified network.
 
+## Continuous world map and source inventory
+
+Click a region to focus it, then continue zooming to see roads and the regional cell grid. The HeartGold / SoulSilver and Emerald sheets supply terrain, settlements, and mode-styled routes to the world camera. Johto and Kanto use one sheet and one coordinate transform across Mt. Silver and Tohjo Falls. Local scenes and changes of floor, such as Dive, open explicitly from their entrances.
+
+The build uses world placements from [layout.json](../data/world/layout.json). [world-sheets.json](../data/world/world-sheets.json) selects each published surface edition and defines any internal region pick boundaries in sheet cells. The sheet fits the width of its world placement with uniform scale and centered north–south alignment. Its [regional layouts](../data/world/regional-layouts/) own the ordered terrain polygons, water, node positions, and route geometry. The runtime uses the same vector outlines at every world zoom. Roads fade in by zoom, town labels take priority at regional scale, and the grid uses sheet cells. The smallest available cells set the world camera's field-of-view limit.
+
+The build publishes `map-inventory.json` under the release asset base. It preserves every location ID and area ID from the pinned PokéAPI snapshot, selected localized names when available, and region-level version groups. An overview marker is an explicit existing Pokéco association. Region-level version groups give research starting points for edition audits. A route graph requires separately sourced entrances, connections, directions, and geometry.
+
+| Core region | PokéAPI locations | PokéAPI areas | World surface map |
+| --- | ---: | ---: | --- |
+| Kanto | 96 | 159 | HeartGold / SoulSilver, shared with Johto |
+| Johto | 67 | 119 | HeartGold / SoulSilver, shared with Kanto |
+| Hoenn | 110 | 172 | Emerald |
+| Sinnoh | 128 | 165 | Schematic terrain, Platinum audit pending |
+| Unova | 122 | 167 | Schematic terrain, Black / White and sequels to audit by edition |
+| Kalos | 106 | 79 | Schematic terrain, X / Y audit pending |
+| Alola | 101 | 136 | Schematic terrain, Sun / Moon and Ultra versions to audit by edition |
+| Galar | 92 | 387 | Schematic terrain, Sword / Shield audit pending |
+| Paldea | 84 | 0 | Schematic terrain, Scarlet / Violet audit pending |
+
+Counts above come from the pinned snapshot and describe source records. Consult the [coverage matrix](region-coverage.md) for game references, DLC and other settings. Before promoting a region, compare its edition-specific inventory with the source, author original geography, and verify routes through entrances, joins, and map seams.
+
+### Desktop and narrow-screen timing
+
+A same-machine test used headless Chrome 158 on arm64 macOS and compared against `3bfaac2`. It sampled 118 frames after warm-up at 1024 × 680 CSS pixels (DPR 1) and 360 × 430 CSS pixels (DPR 2). The world workload panned at a fixed overview zoom. The Emerald workload panned around the same surface cells at 2.1–7.3 CSS pixels per cell in both renderers.
+
+| Measurement | Baseline | Continuous map |
+| --- | ---: | ---: |
+| World background RGBA buffer, excluding the display canvas | 40 MiB | 3.78 MiB |
+| Overview draw P95, desktop / narrow | 0.5 / 0.6 ms | 0.7 / 0.6 ms |
+| Emerald draw P95, desktop / narrow | 1.0 / 0.6 ms | 0.7 / 0.8 ms |
+| Frame interval P95 across both workloads | 16.7–16.8 ms | 16.7–16.8 ms |
+
+The continuous terrain bundle is 14.7 KiB gzipped. The viewport, texture tiles and browser compositor have their own buffers. These headless measurements cover this Mac.
+
 ## Spatial layers and road graph
 
 | Layer | Coordinates and authority |

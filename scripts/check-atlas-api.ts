@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { readTable } from './pokeapi-csv.ts';
 import type * as Api from '../typescript/api.ts';
 import type { AtlasManifestV1 } from '../typescript/atlas-types.ts';
 
@@ -63,3 +64,19 @@ try {
 } finally {
   globalThis.fetch = original;
 }
+
+const snapshot = new URL('../data/pokeapi/', import.meta.url);
+const inventory = JSON.parse(await readFile(new URL('map-inventory.json', releaseDir), 'utf8')) as {
+  source: { commit: string };
+  regions: { core: boolean; locations: { id: number; areas: { id: number }[] }[] }[];
+  unassignedLocations: { id: number; areas: { id: number }[] }[];
+};
+const dataset = JSON.parse(await readFile(new URL('manifest.json', snapshot), 'utf8'));
+const places = [...inventory.regions.flatMap(region => region.locations), ...inventory.unassignedLocations];
+const ids = (values: number[]) => values.sort((a, b) => a - b);
+assert.equal(inventory.source.commit, dataset.source_commit);
+assert.equal(inventory.regions.filter(region => region.core).length, 9);
+assert.deepEqual(ids(places.map(place => place.id)), ids((await readTable(snapshot, 'locations')).map(row => Number(row.id))));
+assert.deepEqual(ids(places.flatMap(place => place.areas.map(area => area.id))),
+  ids((await readTable(snapshot, 'location_areas')).map(row => Number(row.id))));
+console.log('Published map inventory contains every PokéAPI location and area from the pinned snapshot.');
