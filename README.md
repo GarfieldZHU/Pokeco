@@ -37,7 +37,7 @@ Run `pnpm run build` to generate the static site in `dist/`. You can deploy it u
 <iframe src="https://example.com/pokeco/" title="Pokéco world atlas" loading="lazy" style="width:100%;height:720px;border:0"></iframe>
 ```
 
-See the [atlas API design](docs/api.md) for the ESM and Wasm interfaces and the planned controlled iframe bridge. Open `atlas-example.html` after building to try an integration. See the [map implementation plan](docs/map-design.md) for delivery status.
+See the [atlas API design](docs/api.md) for the ESM and Wasm interfaces and the opt-in controlled iframe bridge. Open `atlas-example.html` after building to try an integration. See the [map implementation plan](docs/map-design.md) for delivery status.
 
 ```bash
 cargo test --locked --workspace

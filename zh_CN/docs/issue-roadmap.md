@@ -7,6 +7,8 @@
 | P0 | [#8](https://github.com/GarfieldZHU/Pokeco/issues/8) | 首次快照推送和 GitHub Actions 验证 |
 | P1 | [#2](https://github.com/GarfieldZHU/Pokeco/issues/2) | [图集 API](api.md)与[地图实施计划](map-design.md)，覆盖宿主、Wasm 和高阶功能 |
 | P1 | [#31](https://github.com/GarfieldZHU/Pokeco/issues/31) | 版本化 ESM、Wasm 几何、地图控制器、覆盖层和事件 |
+| P1 | [#33](https://github.com/GarfieldZHU/Pokeco/issues/33) | 地图图层、空间查询、可控 iframe 和丰缘换层 |
+| P2 | [#35](https://github.com/GarfieldZHU/Pokeco/issues/35) | 分版本路线规划、来源和覆盖范围 |
 | P1 | [#3](https://github.com/GarfieldZHU/Pokeco/issues/3) | 关都、城都与跨区通路样板 |
 | P1 | [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | [高细节地图扩建](atlas-expansion-plan.md)，按版本覆盖地区地物与完整路网 |
 | P1 | [#16](https://github.com/GarfieldZHU/Pokeco/issues/16) | [世界布局复核与总览重绘](world-geography.md)，#15 的首项交付 |

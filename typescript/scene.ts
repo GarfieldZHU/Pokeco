@@ -1,6 +1,6 @@
 type Cell = readonly [number, number];
-type Terrain = 'sea' | 'grass' | 'forest' | 'foothill' | 'cliff' | 'summit' | 'snow' | 'water';
-type Route = 'land' | 'surf' | 'cave';
+type Terrain = 'seabed' | 'sea' | 'grass' | 'forest' | 'foothill' | 'cliff' | 'summit' | 'snow' | 'water';
+type Route = 'land' | 'surf' | 'cave' | 'underwater';
 
 export interface TileScene {
   id: string;
@@ -9,6 +9,7 @@ export interface TileScene {
   edition: string;
   regions: readonly string[];
   size: Cell;
+  layer?: 'underwater';
   layers: ReadonlyArray<{ terrain: Terrain; polygon: readonly Cell[] }>;
   routes: ReadonlyArray<{ kind: Route; width: number; points: readonly Cell[] }>;
   places: ReadonlyArray<{ location: string; cell: Cell }>;
@@ -19,6 +20,7 @@ export const CELL_PIXELS = 16;
 
 const PALETTES: Record<Terrain, readonly [string, string, string]> = {
   sea: ['#245463', '#397583', '#529495'],
+  seabed: ['#244768', '#2d5577', '#3a678a'],
   water: ['#387988', '#6eb0a3', '#8cc4ad'],
   grass: ['#a5b876', '#91a769', '#cad38e'],
   forest: ['#708f5e', '#355b46', '#90aa6a'],
@@ -32,6 +34,7 @@ const ROUTE_INK: Record<Route, readonly [string, string]> = {
   land: ['#917a57', '#e4c28b'],
   surf: ['#387988', '#a8e2ce'],
   cave: ['#514c51', '#edc786'],
+  underwater: ['#1d354f', '#a8d7ec'],
 };
 
 function contains(polygon: readonly Cell[], x: number, y: number): boolean {
@@ -100,7 +103,7 @@ function drawRoute(ctx: CanvasRenderingContext2D, { kind, points, width }: TileS
   ctx.setLineDash([]);
 }
 
-export function renderTileScene(scene: TileScene): HTMLCanvasElement {
+export function renderTileScene(scene: TileScene, show: (layer: string) => boolean = () => true): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   const [columns, rows] = scene.size;
   canvas.width = columns * CELL_PIXELS;
@@ -110,13 +113,13 @@ export function renderTileScene(scene: TileScene): HTMLCanvasElement {
 
   const cells: Terrain[] = [];
   const layers = [...scene.layers].reverse();
-  for (let y = 0; y < rows; y += 1) {
+  if (show('terrain')) for (let y = 0; y < rows; y += 1) {
     for (let x = 0; x < columns; x += 1) {
       const terrain = layers.find(layer => contains(layer.polygon, x + 0.5, y + 0.5))?.terrain ?? 'sea';
       drawCell(ctx, terrain, x, y, cells[(y - 1) * columns + x]);
       cells.push(terrain);
     }
   }
-  for (const route of scene.routes) drawRoute(ctx, route);
+  for (const route of scene.routes) if (show('routes') && show('route:' + route.kind)) drawRoute(ctx, route);
   return canvas;
 }

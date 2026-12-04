@@ -31,7 +31,7 @@ try {
     await copyFile(new URL(source, root), join(assets, output));
   }
   await writeFile(join(assets, 'atlas.json'), atlas);
-  await buildAtlasCatalog(assets, JSON.parse(atlas.toString()), JSON.parse(await readFile(join(assets, 'scenes.json'), 'utf8')));
+  await buildAtlasCatalog(assets, JSON.parse(atlas.toString()), JSON.parse(await readFile(join(assets, 'scenes.json'), 'utf8')), new URL('data/world/', root));
   const compiler = createRequire(import.meta.url).resolve('typescript/bin/tsc');
   execFileSync(process.execPath, [compiler, '--declaration', '--emitDeclarationOnly', '--strict',
     '--target', 'ES2022', '--module', 'ESNext', '--moduleResolution', 'Bundler',

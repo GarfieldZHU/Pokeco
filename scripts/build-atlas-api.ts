@@ -1,23 +1,59 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Atlas } from '../typescript/map.ts';
+import type { Atlas, Terrain } from '../typescript/map.ts';
 import type { TileScene } from '../typescript/scene.ts';
 import type { RegionalSheet } from '../typescript/regional.ts';
-import type { AtlasFeature, AtlasManifestV1, Point, ViewMetadata, ViewRef } from '../typescript/atlas-types.ts';
+import type { AtlasFeature, AtlasLayer, AtlasManifestV1, AtlasTransfer, Bounds, Point, ViewMetadata, ViewRef } from '../typescript/atlas-types.ts';
 
-type PublishedView = ViewMetadata & { sheet?: string; tiles?: string };
+type PublishedView = ViewMetadata & { sheet?: string; tiles?: string; transfers?: AtlasTransfer[] };
 type Feature = Omit<AtlasFeature, 'placements' | 'sources'> & {
   placements: AtlasFeature['placements'][number][];
   sources: string[];
 };
 
-export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: readonly TileScene[]): Promise<void> {
+type Edition = {
+  id: string;
+  sources: Record<string, string>;
+  places: readonly { id: string; en: string; name: string; kind: string; source: string }[];
+  indexed?: readonly { id: string; en: string; name: string; source: string }[];
+  nodes: readonly { id: string; place?: string; layer?: string }[];
+  ways: readonly { feature: string; paths: readonly { mode: string; direction: string; nodes: readonly string[]; requires?: readonly string[] }[] }[];
+};
+type Endpoint = { view: ViewRef; feature: string; node: string };
+type Transfer = { id: string; editionId: string; edge: string; from: Endpoint; to: Endpoint; reverseId: string };
+
+const CORE_LAYERS: AtlasLayer[] = [
+  { id: 'terrain', names: { en: 'Terrain', zh: '地形' } },
+  { id: 'places', names: { en: 'Places', zh: '地点' } },
+  { id: 'routes', names: { en: 'Routes', zh: '线路' } },
+  { id: 'annotations', names: { en: 'Annotations', zh: '注记' } },
+];
+
+const MODE_NAMES: Record<string, [string, string]> = {
+  land: ['Land', '陆路'], walk: ['Walk', '步行'], trail: ['Mountain trail', '山路'], surf: ['Surf', '冲浪'],
+  bike: ['Cycle', '自行车'], cave: ['Cave', '洞内'], rail: ['Rail', '铁路'], ferry: ['Ferry', '渡船'],
+  portal: ['Portal', '传送'], air: ['Air', '空路'], cable_car: ['Cable car', '缆车'],
+  dive: ['Dive', '潜水'], underwater: ['Underwater', '水下'],
+};
+
+function mapLayers(modes: string[]): AtlasLayer[] {
+  return [...CORE_LAYERS, ...[...new Set(modes)].sort().map(mode => {
+    const [en, zh] = MODE_NAMES[mode] ?? [mode, mode];
+    return { id: 'route:' + mode, parent: 'routes', names: { en, zh } };
+  })];
+}
+
+const viewId = (view: ViewRef) => view.kind === 'world' ? 'world' : view.kind === 'region' ? view.sheetId : view.sceneId;
+const sameView = (a: ViewRef, b: ViewRef) => a.kind === b.kind && viewId(a) === viewId(b);
+
+export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: readonly TileScene[], worldDirectory: URL): Promise<void> {
   const world: ViewRef = { kind: 'world' };
   const views: PublishedView[] = [{
     view: world, names: { en: 'World atlas', zh: '世界总览' }, regions: atlas.regions.map(region => region.id),
-    bounds: [0, 0, ...atlas.logical_size], coverage: 'schematic',
+    bounds: [0, 0, ...atlas.logical_size], coverage: 'schematic', layers: mapLayers(atlas.links.map(link => link.kind)),
   }];
   const features = new Map<string, Feature>();
+  const terrain = JSON.parse(await readFile(join(assets, 'terrain.json'), 'utf8')) as Terrain;
   const regionNames = new Map(atlas.regions.map(region => [region.id, { en: region.en, zh: region.name }]));
   function record(id: string, en: string, zh: string, kind: string, source: string, coverage: string): Feature {
     const feature = features.get(id) ?? {
@@ -31,7 +67,8 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
     const root = record(region.id, region.en, region.name, region.role, region.source, region.coverage);
     if (region.placement) {
       const [x, y, w, h] = region.placement;
-      root.placements.push({ view: world, anchor: [x + w / 2, y + h / 2], bounds: [x, y, x + w, y + h] });
+      const [u, v] = terrain[region.id]?.label ?? [0.5, 0.5];
+      root.placements.push({ view: world, anchor: [x + w * u, y + h * v], bounds: [x, y, x + w, y + h] });
     }
     for (const location of region.locations) {
       const entry = record(region.id + '/' + location.id, location.en, location.name, location.kind, region.source, region.coverage);
@@ -41,9 +78,16 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
       }
     }
   }
+  const editionDirectory = new URL('editions/', worldDirectory);
+  const editions = await Promise.all((await readdir(editionDirectory)).filter(file => file.endsWith('.json')).sort().map(async file =>
+    JSON.parse(await readFile(new URL(file, editionDirectory), 'utf8')) as Edition));
+  for (const edition of editions) {
+    for (const place of edition.places) record(place.id, place.en, place.name, place.kind, edition.sources[place.source], 'catalogued');
+    for (const note of edition.indexed ?? []) record(note.id, note.en, note.name, 'landmark', edition.sources[note.source], 'catalogued');
+  }
   for (const scene of scenes) {
     const view: ViewRef = { kind: 'scene', sceneId: scene.id };
-    views.push({ view, edition: scene.edition, regions: scene.regions, names: { en: scene.en, zh: scene.name }, bounds: [0, 0, ...scene.size], coverage: 'schematic' });
+    views.push({ view, edition: scene.edition, regions: scene.regions, names: { en: scene.en, zh: scene.name }, bounds: [0, 0, ...scene.size], coverage: 'schematic', layer: scene.layer, layers: mapLayers(scene.routes.map(route => route.kind)) });
     for (const spot of scene.places) {
       const feature = features.get(spot.location);
       feature?.placements.push({ view, anchor: cellCenter(spot.cell) });
@@ -60,14 +104,54 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
       zh: sheet.regions.map(id => regionNames.get(id)?.zh ?? id).join('—'),
     };
     views.push({ view, edition: sheet.edition, regions: sheet.regions, names, bounds: [0, 0, ...sheet.size],
-      coverage: 'schematic', sheet: path, tiles: 'regions/' + sheetId + '/' });
+      coverage: 'schematic', layers: mapLayers([...sheet.segments.map(segment => segment.mode), ...(sheet.dive_points.length ? ['dive'] : [])]), sheet: path, tiles: 'regions/' + sheetId + '/' });
     for (const item of sheet.places) {
       const feature = record(item.id, item.en, item.name, item.kind, item.url, 'schematic');
-      feature.placements.push({ view, anchor: cellCenter(item.cell) });
+      const segments = sheet.segments.filter(segment => segment.feature === item.id);
+      const points = segments.flatMap(segment => segment.points.map(cellCenter));
+      if (points.length) points.push(cellCenter(item.cell));
+      const bounds: Bounds | undefined = points.length
+        ? [Math.min(...points.map(p => p[0])), Math.min(...points.map(p => p[1])),
+          Math.max(...points.map(p => p[0])), Math.max(...points.map(p => p[1]))] : undefined;
+      const layers = [...new Set(segments.map(segment => 'route:' + segment.mode))];
+      if (item.kind === 'connector' && sheet.dive_points.some(point => point[0] === item.cell[0] && point[1] === item.cell[1])) layers.push('route:dive');
+      feature.placements.push({ view, anchor: cellCenter(item.cell), bounds, layers: layers.length ? layers : ['places'] });
       if (item.overview && item.overview !== item.id) {
         features.get(item.overview)?.placements.push({ view, anchor: cellCenter(item.cell) });
       }
     }
+  }
+  const transfers = JSON.parse(await readFile(new URL('view-transfers.json', worldDirectory), 'utf8')) as Transfer[];
+  const ids = new Set<string>();
+  for (const transfer of transfers) {
+    const { id, reverseId, from, to } = transfer;
+    const edition = editions.find(item => item.id === transfer.editionId);
+    const way = edition?.ways.find(item => item.feature === transfer.edge);
+    const path = way?.paths.find(path => path.nodes.some((node, index) => index > 0
+      && ((node === to.node && path.nodes[index - 1] === from.node && path.direction !== 'unreviewed')
+        || (node === from.node && path.nodes[index - 1] === to.node && path.direction === 'both'))));
+    const sourceId = edition?.places.find(place => place.id === transfer.edge)?.source;
+    const source = sourceId && edition?.sources[sourceId];
+    const start = views.find(view => sameView(view.view, from.view));
+    const reverse = transfers.find(item => item.id === reverseId);
+    function endpointMatches(endpoint: Endpoint): boolean {
+      const node = edition?.nodes.find(item => item.id === endpoint.node);
+      const target = views.find(view => sameView(view.view, endpoint.view));
+      return Boolean(node && target
+        && (node.layer ?? 'surface') === (target.layer ?? 'surface')
+        && (node.place ?? transfer.edge) === endpoint.feature
+        && features.get(endpoint.feature)?.placements.some(spot => sameView(spot.view, endpoint.view)));
+    }
+    if (ids.has(id) || !start || path?.mode !== 'dive' || !source || !reverse || sameView(from.view, to.view)
+      || reverse.reverseId !== id || reverse.from.feature !== to.feature || reverse.to.feature !== from.feature
+      || !sameView(reverse.from.view, to.view) || !sameView(reverse.to.view, from.view)
+      || reverse.from.node !== to.node || reverse.to.node !== from.node || reverse.edge !== transfer.edge
+      || ![from, to].every(endpointMatches)) {
+      throw new Error('Invalid atlas transfer: ' + id);
+    }
+    ids.add(id);
+    const encode = (end: Endpoint) => ({ view: end.view, feature: { namespace: 'pokeco', id: end.feature } });
+    (start.transfers ??= []).push({ id, reverseId, from: encode(from), to: encode(to), mode: path.mode, requires: path.requires ?? [], source });
   }
   await Promise.all([
     writeFile(join(assets, 'views.json'), JSON.stringify(views)),
@@ -79,9 +163,9 @@ function cellCenter([x, y]: Point): Point { return [x + 0.5, y + 0.5]; }
 
 export async function writeAtlasDiscovery(directory: string, assetRoot: string): Promise<void> {
   const manifest: AtlasManifestV1 = {
-    apiVersion: '1.0.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
+    apiVersion: '1.1.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
     assetBase: '../../' + assetRoot + '/', entry: 'api.js', types: 'types/api.d.ts', wasm: 'world.wasm',
-    catalog: 'catalog.json', views: 'views.json', capabilities: ['overlays.v1', 'geometry.v1'],
+    catalog: 'catalog.json', views: 'views.json', capabilities: ['overlays.v1', 'geometry.v1', 'layers.v1', 'spatial.v1', 'transfers.v1', 'iframe.v1'],
   };
   const destination = join(directory, 'api', 'v1');
   await mkdir(destination, { recursive: true });

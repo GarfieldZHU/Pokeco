@@ -20,7 +20,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         &read_json(&directory.join("geography.json"))?,
     )?;
     let scenes: Vec<TileScene> = read_json(&directory.join("scenes.json"))?;
-    validate_scenes(&atlas, &scenes)?;
+    let mut editions = Vec::new();
     for file in fs::read_dir(directory.join("editions"))? {
         let path = file?.path();
         if path.extension().is_some_and(|ext| ext == "json") {
@@ -56,8 +56,10 @@ fn main() -> Result<(), Box<dyn Error>> {
                     }
                 }
             }
+            editions.push(edition);
         }
     }
+    validate_scenes(&atlas, &scenes, &editions)?;
     let terrain: BTreeMap<String, serde_json::Value> = read_json(&directory.join("terrain.json"))?;
     for region in atlas
         .regions

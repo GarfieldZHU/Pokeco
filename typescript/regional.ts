@@ -49,7 +49,7 @@ function trace(path: Path2D, points: readonly Point[], mode: 'vertex' | 'center'
   }
 }
 
-export function createRegionalPainter(sheet: RegionalSheet, tiles: RegionalTerrain):
+export function createRegionalPainter(sheet: RegionalSheet, tiles: RegionalTerrain, show: (layer: string) => boolean = () => true):
   (ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point) => void {
   const terrain = sheet.layers.map(({ terrain, polygon }) => {
     const path = new Path2D();
@@ -74,15 +74,17 @@ export function createRegionalPainter(sheet: RegionalSheet, tiles: RegionalTerra
     ctx.lineJoin = 'round';
     ctx.lineWidth = 1.6 / zoom;
     ctx.strokeStyle = '#203d4b55';
-    for (const { path, color } of terrain) {
+    if (show('terrain')) for (const { path, color } of terrain) {
       ctx.fillStyle = color;
       ctx.fill(path);
       ctx.stroke(path);
     }
 
-    tiles.paint(ctx, origin, viewport, zoom, CELL_PIXELS);
+    if (show('terrain')) tiles.paint(ctx, origin, viewport, zoom, CELL_PIXELS);
+    else tiles.close();
     ctx.lineCap = 'round';
-    for (const [mode, path] of routes) {
+    if (show('routes')) for (const [mode, path] of routes) {
+      if (!show('route:' + mode)) continue;
       const { ink, dash } = TRAIL[mode];
       ctx.strokeStyle = '#274849b0';
       ctx.lineWidth = 4 / zoom;
@@ -96,7 +98,7 @@ export function createRegionalPainter(sheet: RegionalSheet, tiles: RegionalTerra
     ctx.fillStyle = '#234169';
     ctx.strokeStyle = '#d3ecff';
     ctx.lineWidth = 1.7 / zoom;
-    for (const [x, y] of divePoints) {
+    if (show('routes') && show('route:dive')) for (const [x, y] of divePoints) {
       ctx.beginPath();
       ctx.arc(x, y, 5.5 / zoom, 0, 2 * Math.PI);
       ctx.fill();
