@@ -5,8 +5,8 @@
       "sha256": "1c04595dc662981c20956ae4251dfa7b62b475c345eddf98bc9b904cb2373f2c"
     },
     "csv/abilities.csv": {
-      "bytes": 7074,
-      "sha256": "74c3588ad48e08e54ff01f432899a4028c3e91508bbd53201df85e1f6b9e9ef3"
+      "bytes": 7096,
+      "sha256": "cdbb24eef35c25b60d0b8d11c444e5463b2265625db7dc4e81095ac12b3fdddc"
     },
     "csv/ability_changelog.csv": {
       "bytes": 469,
@@ -17,16 +17,16 @@
       "sha256": "a036a66d6de48bc13343072313f2dde76bf854f97543857e1ebb3d3ddae40062"
     },
     "csv/ability_flavor_text.csv": {
-      "bytes": 1763844,
-      "sha256": "f5bebb0ea00d89f99e6473928669234ec50cf885f5a03492864e1be8fa07b427"
+      "bytes": 1992642,
+      "sha256": "527871dd2b2aef36bfe8876cfb99799deeda5e350417e7dd5ce7a1ab0f94ed64"
     },
     "csv/ability_names.csv": {
-      "bytes": 65898,
-      "sha256": "ce749a480b4320847fcf5656adf7af3b49830ef13da84fd43de1df5adf19e6c5"
+      "bytes": 65918,
+      "sha256": "3ab56e90e939cc12fb3a351961fa43d7f65339fc812230f8e780af8c689f046c"
     },
     "csv/ability_prose.csv": {
-      "bytes": 268690,
-      "sha256": "8547ffe366f48145796e14ed1848042d838c7273340a84c107fac755367cbb22"
+      "bytes": 268850,
+      "sha256": "40dda934eedf3960eda87bc47698e4dd25a44b215cf8cb4e25bb5de0f0e7e69e"
     },
     "csv/berries.csv": {
       "bytes": 1986,
@@ -325,8 +325,8 @@
       "sha256": "94315af59d9079ec4913a4757320a646145bfb8ab08da887b3d2e4445f8d9fec"
     },
     "csv/item_flavor_text.csv": {
-      "bytes": 15058876,
-      "sha256": "046f7d32bb6838c0f41e3f897483e3afa0a19138224492f10d80e5d82f2aa5d3"
+      "bytes": 16932825,
+      "sha256": "579f933dabbf2605ef9b12afabec20b2a463daa99e8bfc98f5b8f5a1e42186a8"
     },
     "csv/item_fling_effect_prose.csv": {
       "bytes": 577,
@@ -409,8 +409,8 @@
       "sha256": "d6247c3cde2de4c8059ade38b571b1a8b0cc8bfc816f46c655ed79039c890445"
     },
     "csv/move_changelog.csv": {
-      "bytes": 3475,
-      "sha256": "86c1511f6a0e29dcc5a885c5b8f125ffd502afbec9f69c7f2b85a3e0e8b001f8"
+      "bytes": 3577,
+      "sha256": "e0cc6a1952c8080bbc3593b23a1e8edfd94aab05508470a3347fa6f5fce02088"
     },
     "csv/move_damage_class_prose.csv": {
       "bytes": 1415,
@@ -453,8 +453,8 @@
       "sha256": "ec2afa967cab868b6284ab8cea0e8f767c749851f2efe1ba4db48215e457a7b9"
     },
     "csv/move_flavor_text.csv": {
-      "bytes": 7759047,
-      "sha256": "de633840c49991a5a180453f311b1ce3c517fb70998f5e95be2bf4bf17dac63b"
+      "bytes": 9689833,
+      "sha256": "e15021374c7158037bd9d12fd5a48c81593c0ac3b25e53a39a0f83911c817946"
     },
     "csv/move_meta.csv": {
       "bytes": 20555,
@@ -549,8 +549,8 @@
       "sha256": "eb8a7f59134bf3763a0f3072a7794cb097413e6f6027c380a92dd8d63082ab80"
     },
     "csv/pokemon_abilities.csv": {
-      "bytes": 37224,
-      "sha256": "4a79ee53d386a8ad3a89657483ddfd31594e05a5d52400fe131e5e4dfd7ec04a"
+      "bytes": 37284,
+      "sha256": "ded19b969cc7ba6d34e391d9465b1071939f78c6d979817910eb0901e088439a"
     },
     "csv/pokemon_abilities_past.csv": {
       "bytes": 6271,
@@ -565,8 +565,8 @@
       "sha256": "02f0753b509eacc92eb7896e932f3e873d86697de6449491ecebb278b1e60c1a"
     },
     "csv/pokemon_dex_numbers.csv": {
-      "bytes": 80383,
-      "sha256": "b8fe3353eec2b0ba4fc37e07e94ffa9f33ce96a7f9856c643a18b3ad518cd393"
+      "bytes": 80636,
+      "sha256": "a4bf39df460f40a72af05c27c06b475783b21298692efb970ccf60b2eac1bd89"
     },
     "csv/pokemon_egg_groups.csv": {
       "bytes": 8141,
@@ -657,8 +657,8 @@
       "sha256": "02c7be59e0d5047b87aa07888341061b4a2672f8990e9b2d18c6e8a2a7479639"
     },
     "csv/pokemon_species_flavor_text.csv": {
-      "bytes": 13075534,
-      "sha256": "4163e88789ca934ba55905b36d19ff05bd93bd94c2b1b840ba5ce210fbf99886"
+      "bytes": 18705903,
+      "sha256": "6596b90c05d67f044a9f19faee2258571d87e3933afe11091d498356ced9ac2d"
     },
     "csv/pokemon_species_names.csv": {
       "bytes": 414652,
@@ -674,7 +674,7 @@
     },
     "csv/pokemon_stats_past.csv": {
       "bytes": 3046,
-      "sha256": "0a074d9581369c1df13d8d4f4015fd7215b896c5dfb58107f3b529f7156950d2"
+      "sha256": "b1b1d69c9569fa7b79a893c8173a6f94ac114f64408a504d534302e70e96e36e"
     },
     "csv/pokemon_types.csv": {
       "bytes": 19058,
@@ -754,6 +754,6 @@
     }
   },
   "source_branch": "master",
-  "source_commit": "de6760be38b60a3024f1d9054330ff265f0dc619",
+  "source_commit": "5787c890a4d0650e4c624bf1d17e5e7286b4500c",
   "source_repository": "https://github.com/PokeAPI/pokeapi"
 }
