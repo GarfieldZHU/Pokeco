@@ -180,7 +180,12 @@ function renderMapView(): void {
   const current = map.currentData();
   activeRegional = current.kind === 'region' ? current.sheet : undefined;
   activeScene = current.kind === 'scene' ? current.scene : undefined;
-  const key = map.getState().view;
+  const { view: key, selection } = map.getState();
+  if (key.kind === 'world' && selection?.namespace === 'pokeco') {
+    const [regionId, placeId] = selection.id.split('/');
+    selectedRegion = regionById.get(regionId);
+    selectedPlaceId = placeId;
+  }
   const record = map.views.find(item => viewKey(item.view) === viewKey(key));
   frameTitle.textContent = current.kind === 'world' ? (mapRegion()?.name ?? '') : (record?.names.zh ?? '');
   worldLegend.hidden = current.kind !== 'world';

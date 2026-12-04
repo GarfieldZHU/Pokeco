@@ -130,11 +130,9 @@ export class MapController implements AtlasController {
       if (back) this.history.pop();
       else this.history.push(previous);
       this.viewData = data;
-      if (back) this.updateCamera(back.camera, false, source);
-      if (select) {
-        const center = this.anchor(select);
-        if (center) this.updateCamera({ center, scale: 2.4 }, false, source);
-      }
+      const center = select && this.anchor(select);
+      if (center) this.updateCamera({ center, scale: back?.camera.scale ?? 2.4 }, false, source);
+      else if (back) this.updateCamera(back.camera, false, source);
       this.viewCommitted(previous, select ?? (back ? back.selection : previous.selection), source);
       return data;
     } finally {
@@ -386,7 +384,14 @@ export class MapController implements AtlasController {
     this.assertLive();
     const transfer = this.availableTransfers().find(item => item.id === id);
     if (!transfer) throw new AtlasError('NOT_FOUND', 'Transfer is unavailable in the current view');
-    await this.navigate(transfer.to.view, options, source, undefined, transfer.to.feature);
+    const { view, feature } = transfer.to;
+    const previous = this.history.at(-1);
+    if (previous?.view.kind === 'world' && view.kind === 'region'
+      && this.data.worldSheets.some(sheet => sheet.id === view.sheetId)) {
+      await this.navigate(previous.view, options, source, previous, feature);
+      return;
+    }
+    await this.navigate(view, options, source, undefined, feature);
   }
 
   private overlaysChanged(): void {

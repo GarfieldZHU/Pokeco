@@ -53,6 +53,10 @@ A same-machine test used headless Chrome 158 on arm64 macOS and compared against
 
 The continuous terrain bundle is 14.7 KiB gzipped. The viewport, texture tiles and browser compositor have their own buffers. These headless measurements cover this Mac.
 
+### Demo verification
+
+The default-branch [Pages deployment](https://github.com/GarfieldZHU/Pokeco/actions/runs/47371337472) served commit `32e5dd9` in `release.json`. Browser checks at 1366 and 360 CSS pixels covered continuous zoom, keyboard navigation, Route 27 across the Johto–Kanto boundary, local scenes, the Eevee profile, and the SDK example under `/Pokeco/`. The Demo check found that surfacing from Hoenn switched to the standalone sheet. The follow-up build passed browser checks at both widths for restoring the world view and its zoom at the Route 126 and Sootopolis exits.
+
 ## Spatial layers and road graph
 
 | Layer | Coordinates and authority |
