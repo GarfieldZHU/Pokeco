@@ -30,7 +30,13 @@ try {
   const geometry = await loadGeometry({ wasmUrl: new URL(manifest.wasm, assets) });
   assert.equal(geometry.project_axis(10, 100, 0.42), 52);
   assert.equal(geometry.snapped(-0.5, 1), -1);
-  assert.equal((await loadGeometry({ wasmBytes: new Uint8Array(await readFile(new URL(manifest.wasm, releaseDir))) })).snapped(5.9, 2), 6);
+  const wasmBytes = new Uint8Array(await readFile(new URL(manifest.wasm, releaseDir)));
+  assert.equal((await loadGeometry({ wasmBytes })).snapped(5.9, 2), 6);
+  const rawModule = await WebAssembly.compile(wasmBytes);
+  assert.deepEqual(WebAssembly.Module.imports(rawModule), []);
+  const raw = (await WebAssembly.instantiate(rawModule)).exports;
+  assert.equal((raw.pokeco_abi_version as () => number)(), 1);
+  assert.equal((raw.project_axis as (origin: number, extent: number, local: number) => number)(10, 100, 0.42), 52);
   const view = { kind: 'region', sheetId: 'emerald' } as const;
   assert.deepEqual((await client.getView(view)).bounds, [0, 0, 896, 576]);
   assert.ok((await client.listViews()).some(item => item.view.kind === 'scene'));

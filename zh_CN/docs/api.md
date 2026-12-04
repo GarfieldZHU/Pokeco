@@ -2,17 +2,9 @@
 
 [English](../../docs/api.md) | 中文 · [地图设计](map-design.md) · [追踪 Issue #2](https://github.com/GarfieldZHU/Pokeco/issues/2)
 
-## 可用状态与集成方式
+## 从这里开始
 
-静态构建包含 Demo、普通 iframe 和 P1 SDK。构建后可打开 `atlas-example.html`，查看使用真实地区图的宿主示例。[实施计划](map-design.md#实施计划)追踪高阶能力。
-
-| 使用方 | 入口 | 典型用法 |
-| --- | --- | --- |
-| 博客或 CMS | 普通 iframe 已可用，P2 增加可控 iframe 消息桥 | 展示可浏览地图，随后支持与宿主同步地点选择及视图变化 |
-| 浏览器应用 | P1 发布 ESM 和 TypeScript 声明 | 挂载与 Demo 共用的地图控制器，调整相机、加覆盖层并订阅事件 |
-| 无界面的 JavaScript 或 Wasm 宿主 | P1 发布图集数据客户端或 Wasm 数值模块 | 在无 DOM 时查询地图与地点，或不加载图集即可调用同一套几何函数 |
-
-普通 iframe 加载站点 URL，沿用已有的 hash 路由。应提供可读的标题和足够高度。ESM 使用方可把同一发布版部署到任意子路径。跨域直接加载模块、Wasm 或 JSON 时，资源服务器需配置 CORS。普通 iframe 在地图站点自身的源中运行。
+[接入指南](integration.md)介绍 iframe、浏览器 SDK、无界面 JavaScript 与独立 Wasm。[自定义指南](customization.md)包含覆盖层、事件、图层和 iframe 消息桥示例。本页为 API 契约与版本化能力参考。
 
 ## 发现与版本兼容
 
@@ -93,34 +85,6 @@ type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds };
 | `featureactivate` | 双击或按 Enter 等语义激活时发送 `{ feature, point? }`。宿主可观察激活，导航由控制器配置决定。 |
 | `error` | 地形请求等后台失败发送 `{ code, message, recoverable }`，命令失败已通过其调用结果返回 |
 
-### P1 接入示例
-
-下方示例假设宿主页面与发布资产在同一路径下。固定发布版或使用构建工具时，也可直接引入 ESM 并传入配套清单。
-
-```js
-const manifestUrl = new URL('./api/v1/manifest.json', document.baseURI);
-const response = await fetch(manifestUrl);
-if (!response.ok) throw new Error('Pokéco discovery failed');
-const manifest = await response.json();
-const assetBase = new URL(manifest.assetBase, manifestUrl);
-const { createAtlasClient, mountAtlas } = await import(new URL(manifest.entry, assetBase).href);
-
-const client = await createAtlasClient({ manifestUrl, manifest });
-const view = { kind: 'region', sheetId: 'emerald' };
-const map = await mountAtlas(document.querySelector('#atlas'), { client, initialView: view });
-map.setOverlay({
-  id: 'blog',
-  view,
-  features: [{ id: 'note', label: 'Trip note', geometry: { type: 'Point', coordinates: [370, 350] }, interactive: true }],
-});
-const unsubscribe = map.on('selectionchange', ({ payload }) => {
-  document.querySelector('#selection').textContent = payload.selection?.id ?? '';
-});
-// 卸载时执行 unsubscribe(); map.destroy(); client.dispose();
-```
-
-宿主只从自己信任的部署引入模块。使用远程 iframe 时，通过消息桥控制地图，父页面不需要加载地图模块。
-
 ## 独立 Wasm 几何（P1）
 
 ESM 发布从 URL 加载的 `loadGeometry({ wasmUrl, signal? })` 和接收内存字节的 `loadGeometry({ wasmBytes, signal? })`。两种形式均无需 DOM，返回带类型的数值导出。直接使用 Wasm 的宿主可实例化同一模块并在调用前校验 `pokeco_abi_version()`。响应条件合适时优先流式编译，其余情况用字节缓冲加载。[WebAssembly 加载](https://developer.mozilla.org/en-US/docs/WebAssembly/Guides/Loading_and_running)
@@ -152,16 +116,7 @@ API 1.1 声明 `layers.v1`、`spatial.v1`、`transfers.v1` 和 `iframe.v1` 能�
 
 在嵌入 URL 中加入 `parentOrigin` 显式启用。源须准确匹配，省略路径与末尾斜杠。子页面校验指定的源和父窗口，宿主校验 iframe 的源和内容窗口。消息桥使用版本握手、消息大小上限、允许的命令及会话内请求 ID。用 `destroy()` 清理，iframe 导航后重新连接。未启用时可继续使用普通 iframe。[Window.postMessage](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage)
 
-```js
-const frame = await attachAtlasFrame(document.querySelector('#atlas-frame'), { origin: 'https://garfieldzhu.github.io' });
-await frame.request('setView', { kind: 'region', sheetId: 'emerald' });
-const unsubscribe = frame.on('selectionchange', ({ payload }) => {
-  document.querySelector('#selection').textContent = payload.selection?.id ?? '';
-});
-// 卸载时执行 unsubscribe(); frame.destroy();
-```
-
-iframe 的 `src` 指向 Pokéco 部署并带上 `?parentOrigin=<编码后的宿主源>#map`。父页面从可信发布版引入 `attachAtlasFrame`。跨页请求接收可结构化克隆的数据。相机事件提供提交后的 `cameraidle`，适合宿主同步。
+见[完整父页面示例](customization.md#在宿主中控制-iframe)。跨页请求使用可结构化克隆的数据，消息桥提供 `cameraidle` 供宿主同步。
 
 ## 后续 API（P3）
 

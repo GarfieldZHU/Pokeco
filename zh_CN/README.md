@@ -37,7 +37,7 @@ Node.js 24 直接运行 TypeScript 脚本和测试。构建去掉浏览器源码
 <iframe src="https://example.com/pokeco/" title="Pokéco 宝可梦世界图集" loading="lazy" style="width:100%;height:720px;border:0"></iframe>
 ```
 
-ESM、Wasm 与可显式启用的 iframe 消息桥 接口见[图集 API 文档](docs/api.md)。构建后打开 `atlas-example.html` 可体验集成示例。实施阶段见[地图实施计划](docs/map-design.md)。
+查看 [Web 与 Wasm 接入指南](docs/integration.md)、[地图自定义指南](docs/customization.md)或 [API 参考](docs/api.md)。构建后可打开 `atlas-example.html` 体验接入示例。
 
 ```bash
 cargo test --locked --workspace
@@ -56,6 +56,8 @@ pnpm run test:map
 
 ## 文档
 
+- [GitHub Wiki](https://github.com/GarfieldZHU/Pokeco/wiki)
+- [接入 Pokéco](docs/integration.md) · [自定义地图](docs/customization.md) · [API 参考](docs/api.md)
 - [图集设计与交付计划](docs/design.md)
 - [地区与作品覆盖矩阵](docs/region-coverage.md)
 - [世界地图布局与地理证据](docs/world-geography.md)

@@ -2,17 +2,9 @@
 
 English | [中文](../zh_CN/docs/api.md) · [Map design](map-design.md) · [Tracking issue #2](https://github.com/GarfieldZHU/Pokeco/issues/2)
 
-## Availability and integration
+## Where to start
 
-The static build includes the Demo, plain iframe embed and P1 SDK. Build the project and open `atlas-example.html` for a host example using a real regional sheet. The [implementation plan](map-design.md#implementation-plan) tracks advanced capabilities.
-
-| Integrator | Entry point | Typical use |
-| --- | --- | --- |
-| Blog or CMS | Plain iframe today, controlled iframe bridge in P2 | Display a browsable map, then synchronize selected places or view changes with the host page |
-| Browser app | Exported ESM and TypeScript declarations in P1 | Mount the same map controller as the Demo, drive its camera, add overlays, and listen for changes |
-| Headless JavaScript or Wasm host | Atlas data client or numeric Wasm geometry in P1 | Read map metadata and search places without a DOM, or call the same geometry functions without loading an atlas |
-
-A plain iframe loads the site URL with the existing hash routes. Give it a descriptive title and enough height for navigation. An ESM consumer can self-host the release under any subpath. A cross-origin ESM or direct data consumer needs CORS for the modules, Wasm and JSON it requests. The plain iframe runs on the map's own origin.
+Use the [integration guide](integration.md) for iframe, browser SDK, headless JavaScript, and standalone Wasm setup. Use the [customization guide](customization.md) for overlays, events, filters, and controlled iframe examples. This page documents the API contracts and versioned capabilities.
 
 ## Discovery and compatibility
 
@@ -93,34 +85,6 @@ Listeners receive a typed envelope with per-instance monotonic `sequence`, the c
 | `featureactivate` | `{ feature, point? }` for semantic activation such as double-click or keyboard Enter. A host can observe activation. The configured controller behavior determines navigation. |
 | `error` | `{ code, message, recoverable }` for background failures such as terrain requests; rejected commands already report failure to their caller |
 
-### Example using the P1 API
-
-The following host example assumes the release is served under the same subpath as the host document. In a bundler or pinned deployment, the host can import the ESM directly and pass its matching manifest.
-
-```js
-const manifestUrl = new URL('./api/v1/manifest.json', document.baseURI);
-const response = await fetch(manifestUrl);
-if (!response.ok) throw new Error('Pokéco discovery failed');
-const manifest = await response.json();
-const assetBase = new URL(manifest.assetBase, manifestUrl);
-const { createAtlasClient, mountAtlas } = await import(new URL(manifest.entry, assetBase).href);
-
-const client = await createAtlasClient({ manifestUrl, manifest });
-const view = { kind: 'region', sheetId: 'emerald' };
-const map = await mountAtlas(document.querySelector('#atlas'), { client, initialView: view });
-map.setOverlay({
-  id: 'blog',
-  view,
-  features: [{ id: 'note', label: 'Trip note', geometry: { type: 'Point', coordinates: [370, 350] }, interactive: true }],
-});
-const unsubscribe = map.on('selectionchange', ({ payload }) => {
-  document.querySelector('#selection').textContent = payload.selection?.id ?? '';
-});
-// On unmount: unsubscribe(); map.destroy(); client.dispose();
-```
-
-Only import modules from a deployment trusted by the host. With a remote iframe, use the message bridge instead of loading executable map modules into the parent page.
-
 ## Standalone WebAssembly geometry (P1)
 
 Publish `loadGeometry({ wasmUrl, signal? })` and the in-memory form `loadGeometry({ wasmBytes, signal? })` in the ESM entry point. The loader has no DOM dependency and returns the typed numeric exports. A direct Wasm consumer can instantiate the same module and validate `pokeco_abi_version()` before calling it. Stream compilation when the response supports it and use byte-buffer loading where necessary. [WebAssembly loading](https://developer.mozilla.org/en-US/docs/WebAssembly/Guides/Loading_and_running)
@@ -152,16 +116,7 @@ The Emerald pilot supports descent at Route 126, a schematic Sootopolis approach
 
 Opt in with the `parentOrigin` query parameter on the map URL. Use an exact origin without a path or trailing slash. The child checks the configured origin and parent window, while the host checks the iframe origin and content window. The bridge uses a versioned handshake, bounded payloads, an allowlist and per-session request IDs. Detach with `destroy()`; reattach after navigating the frame. Plain iframes continue to work when no parent origin is configured. [Window.postMessage](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage)
 
-```js
-const frame = await attachAtlasFrame(document.querySelector('#atlas-frame'), { origin: 'https://garfieldzhu.github.io' });
-await frame.request('setView', { kind: 'region', sheetId: 'emerald' });
-const unsubscribe = frame.on('selectionchange', ({ payload }) => {
-  document.querySelector('#selection').textContent = payload.selection?.id ?? '';
-});
-// On unmount: unsubscribe(); frame.destroy();
-```
-
-Set the iframe `src` to the Pokéco deployment with `?parentOrigin=<your-encoded-origin>#map`. Import `attachAtlasFrame` from a trusted release in the parent. Frame requests take structured-clone data instead of in-process handles such as `AbortSignal`. In particular, the bridge exposes the committed `cameraidle` event instead of per-frame camera traffic.
+See [the complete parent-page example](customization.md#control-an-iframe-from-the-host). Frame requests take structured-clone data. The bridge exposes `cameraidle` for host synchronization.
 
 ## Future API (P3)
 
