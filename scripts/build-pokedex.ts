@@ -34,7 +34,7 @@ function groupBy(rows: CsvRow[], key: string): Map<string, CsvRow[]> {
   return Map.groupBy(rows, row => row[key]);
 }
 
-export async function writePokedex(snapshot: URL, output: URL): Promise<void> {
+export async function writePokedex(snapshot: URL, output: URL | string): Promise<void> {
   const tables = ['languages', 'pokemon_species_names', 'types', 'pokemon_types', 'pokemon', 'pokemon_forms', 'pokemon_species'];
   const [manifest, languages, names, types, pokemonTypes, pokemon, forms, species] = await Promise.all([
     readFile(new URL('manifest.json', snapshot), 'utf8'),

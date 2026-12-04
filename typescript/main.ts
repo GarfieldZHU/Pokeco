@@ -19,7 +19,7 @@ const REGION_ORDER = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'al
 const LAYER_GROUPS = {
   inset: '局部图层', era: '历史时期', portal: '异空间', work: '作品与其他地区', announced: '已公布舞台',
 };
-const REGIONAL_PILOT = { regions: ['johto', 'kanto'], title: '城都—关都 · 线路示意', url: './regions/hgss.json', tiles: './regions/hgss/' };
+const REGIONAL_PILOT = { regions: ['johto', 'kanto'], title: '城都—关都 · 线路示意', url: './regions/hgss.json', tiles: new URL('./regions/hgss/', import.meta.url).href };
 const PLACE_KINDS: Record<string, string> = { city: '城市', town: '城镇', route: '道路', landmark: '地标', waterfall: '瀑布', settlement: '城镇', facility: '设施', connector: '通道', transport: '换乘' };
 const CONNECTION_KINDS: Record<string, string> = {
   land: '陆路', surf: '冲浪', cave: '洞内通道', ferry: '水路', air: '空路', portal: '传送',
@@ -54,7 +54,7 @@ function sourceLink(url: string, label: string): HTMLAnchorElement {
 }
 
 async function fetchAsset(url: string): Promise<Response> {
-  const response = await fetch(url);
+  const response = await fetch(new URL(url, import.meta.url));
   if (!response.ok) throw new Error(`Could not load ${url}: ${response.status}`);
   return response;
 }
@@ -428,6 +428,8 @@ function regionalIndex(sheet: RegionalSheet): HTMLElement {
   const places = [...sheet.places].sort((a, b) => (
     Number(b.kind === 'settlement') - Number(a.kind === 'settlement') || a.en.localeCompare(b.en, 'en', { numeric: true })
   ));
+  const status = element('p', 'region-search-status');
+  status.setAttribute('role', 'status');
   const list = element('ul', 'region-list');
   const renderPlaces = () => {
     const query = search.value.trim().toLowerCase();
@@ -450,9 +452,11 @@ function regionalIndex(sheet: RegionalSheet): HTMLElement {
       row.append(button, source);
       rows.append(row);
     }
+    const count = rows.childElementCount;
     list.replaceChildren(rows);
+    status.textContent = count ? `找到 ${count} 个地点` : '未找到匹配的地点';
   };
-  section.append(search, list);
+  section.append(search, status, list);
   search.addEventListener('input', renderPlaces);
   renderPlaces();
   return section;
