@@ -47,7 +47,7 @@ pnpm run test:map
 
 | 路径 | 内容 |
 | --- | --- |
-| `rust/cli/` 和 `rust/world-core/` | CLI 入口、图集几何、数据校验和 WebAssembly，共用根目录的 `Cargo.toml` 和 `Cargo.lock` |
+| `rust/world-core/` | 图集几何、数据校验、浏览器 WebAssembly 和原生 `build-atlas` 构建工具 |
 | `typescript/` | 浏览器应用与地图渲染 |
 | `web/` | 静态站点的 HTML 与 CSS |
 | `scripts/` | PokéAPI 快照同步、图鉴索引生成、站点构建与本地预览 |
