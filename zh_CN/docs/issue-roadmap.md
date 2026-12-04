@@ -11,6 +11,7 @@
 | P2 | [#35](https://github.com/GarfieldZHU/Pokeco/issues/35) | 分版本路线规划、来源和覆盖范围 |
 | P1 | [#3](https://github.com/GarfieldZHU/Pokeco/issues/3) | 关都、城都与跨区通路样板 |
 | P1 | [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | [高细节地图扩建](atlas-expansion-plan.md)，按版本覆盖地区地物与完整路网 |
+| P1 | [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) | [《心金／魂银》关都—城都详图和版本地理登记](hgss-inventory.md) |
 | P1 | [#16](https://github.com/GarfieldZHU/Pokeco/issues/16) | [世界布局复核与总览重绘](world-geography.md)，#15 的首项交付 |
 | P1 | [#28](https://github.com/GarfieldZHU/Pokeco/issues/28) | [《绿宝石》丰缘水面地图](hoenn-surface-plan.md)，城镇、路网与水域地形 |
 | P1 | [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) | 丰缘水下和帕底亚第零区图层 |

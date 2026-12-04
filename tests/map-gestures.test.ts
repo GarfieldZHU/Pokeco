@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type Camera, type Point } from '../typescript/map-gestures.ts';
+import { fieldViewScale, interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type Camera, type Point } from '../typescript/map-gestures.ts';
 
 test('rapid taps open the first target after the focus animation moves it', () => {
   const gestures = new MapGestures<string>();
@@ -99,4 +99,18 @@ test('camera easing starts and ends at exact frames with bounded monotone zoom',
   assert.ok(middle.focus[0] > 10 && middle.focus[0] < 50);
   assert.ok(middle.scale > 1 && middle.scale < 8);
   assert.deepEqual(interpolateCamera(start, end, 1.2), end);
+});
+
+test('field view limits magnification across device sizes and regional or local grids', () => {
+  for (const viewport of [[360, 380], [1200, 620], [500, 270]] as const) {
+    for (const [columns, rows] of [[768, 512], [96, 128]]) {
+      const tileSize = 16;
+      const fit = Math.min(viewport[0] / columns / tileSize, viewport[1] / rows / tileSize);
+      const max = fieldViewScale(viewport, fit, tileSize);
+      const cell = fit * max * tileSize;
+      assert.ok(viewport[0] / cell >= 16 - 0.000001);
+      assert.ok(viewport[1] / cell >= 12 - 0.000001);
+      assert.ok(Math.min(Math.abs(viewport[0] / cell - 16), Math.abs(viewport[1] / cell - 12)) < 0.000001);
+    }
+  }
 });

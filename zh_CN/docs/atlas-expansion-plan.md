@@ -60,3 +60,5 @@ CI 用 Rust 校验源路网与构建产物。回归样例应包含跨分块道�
 - [手工地图配置](https://github.com/GarfieldZHU/alohayo-world/blob/bd1c8e1bcffdc98984e72db0e908a81dea2da44e/docs/config/MAPS.md) 说明按序应用地形补丁、维护稳定地标 ID 和传送入口。
 - [道路模块](https://github.com/GarfieldZHU/alohayo-world/blob/bd1c8e1bcffdc98984e72db0e908a81dea2da44e/docs/modules/ROADS.md) 与 [交通配置实现](https://github.com/GarfieldZHU/alohayo-world/blob/bd1c8e1bcffdc98984e72db0e908a81dea2da44e/packages/map/src/transport.ts) 区分路网、交通设施、通行和绘制。地形寻路仅为已核实的连接提供待审核的走线建议。
 - [Pokéco 地区覆盖矩阵](region-coverage.md) 汇总版本资料与盘点入口。
+
+[关都—城都细化](hgss-inventory.md)由 [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) 追踪，[地图数据登记表](hgss-register.md)按版本记录证据、连接、条件和施工范围。

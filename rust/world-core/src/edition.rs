@@ -268,13 +268,22 @@ impl RegionalEdition {
         let mut used = HashSet::new();
         let mut mapped = HashSet::new();
         for way in &self.ways {
-            if !places
+            let place = places
                 .get(way.feature.as_str())
-                .is_some_and(|p| p.kind.is_way())
-                || !mapped.insert(way.feature.as_str())
-                || way.paths.is_empty()
-            {
+                .ok_or_else(|| format!("unknown way: {}", way.feature))?;
+            if !mapped.insert(way.feature.as_str()) || way.paths.is_empty() {
                 return Err(format!("invalid way: {}", way.feature));
+            }
+            if !place.kind.is_way()
+                && !way.paths.iter().all(|path| {
+                    path.nodes.iter().any(|id| {
+                        nodes
+                            .get(id.as_str())
+                            .is_some_and(|node| node.place.as_ref() == Some(&way.feature))
+                    })
+                })
+            {
+                return Err(format!("access path misses its feature: {}", way.feature));
             }
             let mut segments = HashSet::new();
             for path in &way.paths {
@@ -450,6 +459,42 @@ mod tests {
             .ways
             .retain(|way| way.feature != "kanto/tohjo-passage");
         assert!(!connected(&edition, "johto/new-bark-town").contains("kanto/league-reception-gate"));
+    }
+
+    #[test]
+    fn hgss_separates_cycling_gates_mountain_descent_and_island_entries() {
+        let edition = hgss();
+        let paths = |id| {
+            &edition
+                .ways
+                .iter()
+                .find(|way| way.feature == id)
+                .unwrap()
+                .paths
+        };
+        assert_eq!(paths("johto/route-45")[0].direction, Direction::Forward);
+        assert_eq!(paths("johto/route-45")[0].mode, Mode::Trail);
+        assert!(paths("kanto/route-16")
+            .iter()
+            .any(|p| p.mode == Mode::Walk && p.requires.is_empty()));
+        assert_eq!(paths("kanto/route-17")[0].requires, ["bicycle"]);
+        let entries: HashSet<_> = paths("johto/route-41")
+            .iter()
+            .filter(|p| p.requires.iter().any(|id| id == "whirlpool"))
+            .filter_map(|p| {
+                p.nodes
+                    .last()
+                    .and_then(|id| id.strip_prefix("johto/whirl-islands/"))
+            })
+            .collect();
+        assert_eq!(entries, HashSet::from(["nw", "ne", "sw", "se"]));
+        assert!(paths("johto/route-47").iter().any(|p| p
+            .nodes
+            .last()
+            .is_some_and(|id| id == "johto/embedded-tower")
+            && p.requires == ["rock-climb"]));
+        assert_eq!(paths("johto/route-35")[1].requires, ["cut"]);
+        assert_eq!(paths("kanto/league-approach")[0].mode, Mode::Walk);
     }
 
     #[test]

@@ -86,12 +86,14 @@ export function createRegionalPainter(sheet: RegionalSheet, tiles: RegionalTerra
     if (show('routes')) for (const [mode, path] of routes) {
       if (!show('route:' + mode)) continue;
       const { ink, dash } = TRAIL[mode];
+      const road = mode === 'walk' || mode === 'trail' || mode === 'bike';
+      const width = road ? Math.max(2 / zoom, CELL_PIXELS * 0.45) : 2 / zoom;
       ctx.strokeStyle = '#274849b0';
-      ctx.lineWidth = 4 / zoom;
+      ctx.lineWidth = width + 2 / zoom;
       ctx.setLineDash(dash.map(length => length / zoom));
       ctx.stroke(path);
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 2 / zoom;
+      ctx.lineWidth = width;
       ctx.stroke(path);
     }
     ctx.setLineDash([]);

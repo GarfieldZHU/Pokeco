@@ -60,3 +60,5 @@ Use alohayo-world as an engineering reference for authored overlays, terrain lay
 - [Authored map configuration](https://github.com/GarfieldZHU/alohayo-world/blob/bd1c8e1bcffdc98984e72db0e908a81dea2da44e/docs/config/MAPS.md) covers ordered terrain patches, stable landmark IDs and portals.
 - [Roads module](https://github.com/GarfieldZHU/alohayo-world/blob/bd1c8e1bcffdc98984e72db0e908a81dea2da44e/docs/modules/ROADS.md) and [transport profiles](https://github.com/GarfieldZHU/alohayo-world/blob/bd1c8e1bcffdc98984e72db0e908a81dea2da44e/packages/map/src/transport.ts) separate the graph, structures, traversal and rendering. Use terrain-aware routing only to propose draft geometry for a verified edge, subject to review.
 - [Pokéco region coverage matrix](region-coverage.md) links edition references and has the source inventory starting points.
+
+[The Johto–Kanto detail milestone](hgss-inventory.md) is tracked in [#39](https://github.com/GarfieldZHU/Pokeco/issues/39). Its [map register](hgss-register.md) records edition evidence, connectivity, conditions, and unfinished areas.

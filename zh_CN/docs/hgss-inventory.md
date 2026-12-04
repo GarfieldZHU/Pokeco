@@ -1,6 +1,6 @@
 # 《心金／魂银》地区清单
 
-[English](../../docs/hgss-inventory.md) | 中文 · [扩建计划](atlas-expansion-plan.md) · [Issue #3](https://github.com/GarfieldZHU/Pokeco/issues/3)
+[English](../../docs/hgss-inventory.md) | 中文 · [扩建计划](atlas-expansion-plan.md) · [地理登记表](hgss-register.md) · [#39](https://github.com/GarfieldZHU/Pokeco/issues/39)
 
 首个地区地图以《心金／魂银》共有的地理为基线，对应 PokéAPI 版本组 10、版本 15 和 16。[版本清单](../../data/world/editions/hgss.json)记录地点、通路关系与来源。现有[边界详图](../../data/world/scenes.json)以独立的 160 × 96 格绘制了其中一部分。
 
@@ -11,7 +11,7 @@
 | 其他要素 | 部分地标、地形通道与换乘设施 | 部分地标、地形通道与换乘设施 |
 | 地形与细部入口 | 海岸、地形高差、城镇街道、细支路及设施入口仍待绘制与核对 | 与城都相同 |
 
-清单含 107 个命名要素，其中 47 条为编号道路。忽略方向和解锁条件检查连通性时，87 个节点和 103 个分段构成一张连通图。节点包括用于地区级表达的代表点及已核对的部分连接。建筑、门楼、路线支路、单向坡道和解锁细节仍待逐项核对。[城都官方指南](https://www.pokemon.jp/special/moyadoga/guide/world2.html) · [关都官方指南](https://www.pokemon.jp/special/moyadoga/guide/world1.html) · [城都地点索引](https://bulbapedia.bulbagarden.net/wiki/Johto#Locations) · [关都地点索引](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) · [道路索引](https://bulbapedia.bulbagarden.net/wiki/List_of_routes)
+现有地图含 161 个命名要素，其中包括全部 20 个城镇及 47 条独立编号道路。159 个节点、176 个分段在忽略方向和通行条件时组成连通图。逐项来源、接入方式及例外见[地图数据登记表](hgss-register.md)。另有 17 个洞窟内部、场馆分区或活动区域已登记。次要入口、街道、建筑室内和逐楼层路网仍需核实与绘制。
 
 ## 版本处理
 
@@ -37,11 +37,29 @@
 
 Rust 在静态构建前校验记录标识、来源、分段端点、换乘方式及现有总览引用。测试核对《心金／魂银》城镇和道路数量、都城瀑布穿行，以及立体交叉处铁路与道路的独立性。
 
-## 地区地图试点
+## 地区与局部地图
 
 768 × 512 格的[地区布局](../../data/world/regional-layouts/hgss.json)独立定义原创地形轮廓、节点位置和路径拐点。构建器将布局与核对过的通路拓扑结合，输出 `dist/regions/hgss.json`。道路在共享节点衔接，拐点仅用于绘制。试点绘制全部编号道路及已核对的部分连接，海岸、山势和道路形状均为示意。
 
 在世界总览双击城都或关都可进入地区地图。侧栏可以搜索地点、查看来源。双击都城瀑布等收录在边界详图中的地点，可以进入局部格网。缩到最小后继续缩小或按 Escape 可返回世界总览。地区地图按需加载，画布尺寸随视窗调整。
+
+## 版本核查补充
+
+| 要素 | 实现与依据 |
+| --- | --- |
+| 35—36 号道路、自然公园和全能竞技赛会场 | 公园和会场共用 35 号道路的关口。捷径另连 36 号道路，须用居合斩。树才怪所在路口和遗迹入口分别记录。 [35 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_35) · [流程第 7 段](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_7) |
+| 45—46 号道路 | 45 号道路的主下坡只能南行。46 号道路下段记录落差方向，并保留黑暗穴的独立入口。 [45 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_45) · [46 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_46) |
+| 16—18 号道路 | 关口之间要求自行车，城镇侧的外部路段可步行。17 号道路以跨海自行车道绘制。 [流程第 22 段](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_22) |
+| 41、47—48 号道路 | 四座漩涡列岛各有入口，注明冲浪与潮旋。47 号道路线保留阶地、断崖洞窟与埋没之塔的冲浪和攀岩段。 [41 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_41) · [流程第 31 段](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_31) |
+| 关都设施版本 | 石英高原保留冠军之路北口到联盟的步道；浅红市绘制伙伴公园；红莲道馆的有效入口位于双子岛。 [23 号道路](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_23) · [伙伴公园](https://bulbapedia.bulbagarden.net/wiki/Pal_Park) · [流程第 27 段](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_27) |
+
+## 游戏视野尺度
+
+详图以 16 像素为逻辑格宽，缩放上限以约 16 × 12 格框定。宽屏或竖屏额外空间保留更多可见格。它是以 Nintendo DS 上屏分辨率为参考的图集尺度，三维视角和地形均采用 Pokéco 自己的呈现方式。[Nintendo DS 硬件资料](https://www.sec.gov/Archives/edgar/vprr/0404/04045161.pdf#page=3)
+
+从地区图双击 29 号道路、17 号道路、双子岛或 47 号道路，可以进入原创局部格网。城都—关都边界详图仍可从都城瀑布进入。大比例查看地区图时显示「局部详图施工中」。暂无地区图的其他核心地区放大后也显示同样的提示。
+
+目前的详细场景覆盖若叶镇至吉花市、自行车道、红莲岛与双子岛水路、湛蓝市至狩猎地带，以及既有边界图。完整的城镇街道、建筑室内、洞穴分层、瀑布和次要支线仍由 [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) 追踪；其他地区按 [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) 逐一展开。
 
 ## 视窗地形
 

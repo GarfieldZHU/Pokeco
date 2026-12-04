@@ -1,6 +1,14 @@
 export type Point = readonly [number, number];
 export type Camera = { focus: Point; scale: number };
 
+export const FIELD_VIEW_CELLS: Point = [16, 12];
+
+export function fieldViewScale(viewport: Point, fit: number, cellPixels: number): number {
+  const [columns, rows] = FIELD_VIEW_CELLS;
+  const pixelsPerCell = Math.min(viewport[0] / columns, viewport[1] / rows);
+  return Math.max(1, pixelsPerCell / (fit * cellPixels));
+}
+
 export function zoomCamera(
   camera: Camera, viewport: Point, fit: number, before: Point, after: Point, scale: number,
 ): Camera {

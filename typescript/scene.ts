@@ -1,6 +1,6 @@
 type Cell = readonly [number, number];
-type Terrain = 'seabed' | 'sea' | 'grass' | 'forest' | 'foothill' | 'cliff' | 'summit' | 'snow' | 'water';
-type Route = 'land' | 'surf' | 'cave' | 'underwater';
+type Terrain = 'seabed' | 'sea' | 'shallows' | 'grass' | 'roof' | 'forest' | 'foothill' | 'cliff' | 'summit' | 'snow' | 'water';
+type Route = 'land' | 'trail' | 'bike' | 'surf' | 'cave' | 'underwater';
 
 export interface TileScene {
   id: string;
@@ -20,9 +20,11 @@ export const CELL_PIXELS = 16;
 
 const PALETTES: Record<Terrain, readonly [string, string, string]> = {
   sea: ['#245463', '#397583', '#529495'],
+  shallows: ['#59a4a4', '#81c6b2', '#a8dbbe'],
   seabed: ['#244768', '#2d5577', '#3a678a'],
   water: ['#387988', '#6eb0a3', '#8cc4ad'],
   grass: ['#a5b876', '#91a769', '#cad38e'],
+  roof: ['#985b52', '#704849', '#d08672'],
   forest: ['#708f5e', '#355b46', '#90aa6a'],
   foothill: ['#a7a374', '#83855e', '#c6bc89'],
   cliff: ['#948368', '#615849', '#b6a787'],
@@ -32,6 +34,8 @@ const PALETTES: Record<Terrain, readonly [string, string, string]> = {
 
 const ROUTE_INK: Record<Route, readonly [string, string]> = {
   land: ['#917a57', '#e4c28b'],
+  trail: ['#846a4e', '#e8b978'],
+  bike: ['#675454', '#f2a99a'],
   surf: ['#387988', '#a8e2ce'],
   cave: ['#514c51', '#edc786'],
   underwater: ['#1d354f', '#a8d7ec'],
@@ -58,7 +62,11 @@ function drawCell(
   ctx.fillStyle = base;
   ctx.fillRect(x, y, CELL_PIXELS, CELL_PIXELS);
   ctx.fillStyle = shade;
-  if (terrain === 'forest') {
+  if (terrain === 'roof') {
+    ctx.fillRect(x, y + 10, 16, 6);
+    ctx.fillStyle = light;
+    ctx.fillRect(x, y + 1, 16, 3);
+  } else if (terrain === 'forest') {
     ctx.fillRect(x + 7, y + 10, 3, 5);
     ctx.fillRect(x + 2, y + 7, 12, 5);
     ctx.fillRect(x + 4, y + 4, 8, 4);
@@ -95,10 +103,11 @@ function drawRoute(ctx: CanvasRenderingContext2D, { kind, points, width }: TileS
     ctx.lineWidth = cellWidth;
     ctx.stroke();
   }
-  ctx.setLineDash(kind === 'land' ? [] : [5, 7]);
-  ctx.lineCap = kind === 'land' ? 'square' : 'butt';
+  const solid = kind === 'land' || kind === 'trail';
+  ctx.setLineDash(solid ? [] : [5, 7]);
+  ctx.lineCap = solid ? 'square' : 'butt';
   ctx.strokeStyle = accent;
-  ctx.lineWidth = kind === 'land' ? cellWidth - 6 : 3;
+  ctx.lineWidth = solid ? cellWidth - 6 : 3;
   ctx.stroke();
   ctx.setLineDash([]);
 }
