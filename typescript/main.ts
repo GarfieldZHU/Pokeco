@@ -24,6 +24,19 @@ const PLACE_KINDS: Record<string, string> = { city: '城市', town: '城镇', ro
 const CONNECTION_KINDS: Record<string, string> = {
   land: '陆路', surf: '冲浪', cave: '洞内通道', ferry: '水路', air: '空路', portal: '传送',
 };
+const REGIONAL_MAPS = [
+  { ...REGIONAL_PILOT, id: 'hgss', edition: 'HeartGold / SoulSilver' },
+  {
+    id: 'emerald', regions: ['hoenn'], title: '丰缘 · 地区地图', edition: 'Emerald',
+    url: './regions/emerald.json', tiles: './regions/emerald/',
+  },
+] as const;
+type RegionalMap = typeof REGIONAL_MAPS[number];
+
+function regionalMapFor(regionId: string): RegionalMap | undefined {
+  return REGIONAL_MAPS.find(({ regions }) => regions.some(id => id === regionId));
+}
+
 const POKEMON_TYPES: Record<string, string> = {
   normal: '一般', fire: '火', water: '水', electric: '电', grass: '草', ice: '冰', fighting: '格斗',
   poison: '毒', ground: '地面', flying: '飞行', psychic: '超能力', bug: '虫', rock: '岩石', ghost: '幽灵',
@@ -115,7 +128,7 @@ let selectedRegion: Region | undefined;
 let selectedPlaceId: string | undefined;
 let activeScene: TileScene | undefined;
 let activeRegional: RegionalSheet | undefined;
-let regionalCache: Promise<RegionalSheet> | undefined;
+const regionalCache = new Map<string, Promise<RegionalSheet>>();
 let regionalRequest: object | undefined;
 let activeLayers: 'core' | 'extra' = 'core';
 let pokedex: Pokedex | undefined;
@@ -169,45 +182,52 @@ function openScene(scene: TileScene): void {
   canvas.focus({ preventScroll: true });
 }
 
-async function openRegional(): Promise<void> {
+async function openRegional(edition: RegionalMap): Promise<void> {
   if (!map || activeRegional) return;
   const request = {};
   regionalRequest = request;
   mapStatus.hidden = false;
   mapStatus.textContent = '正在载入地区地图…';
   try {
-    regionalCache ??= fetchJson<RegionalSheet>(REGIONAL_PILOT.url).catch(error => {
-      regionalCache = undefined;
-      throw error;
-    });
-    const sheet = await regionalCache;
+    let pending = regionalCache.get(edition.id);
+    if (!pending) {
+      pending = fetchJson<RegionalSheet>(edition.url).catch(error => {
+        regionalCache.delete(edition.id);
+        throw error;
+      });
+      regionalCache.set(edition.id, pending);
+    }
+    const sheet = await pending;
     if (regionalRequest !== request) return;
     activeScene = undefined;
     activeRegional = sheet;
     selectedPlaceId = undefined;
-    map.openRegional(sheet, REGIONAL_PILOT.tiles);
-    frameTitle.textContent = REGIONAL_PILOT.title;
+    map.openRegional(sheet, new URL(edition.tiles, import.meta.url).href);
+    frameTitle.textContent = edition.title;
     worldLegend.hidden = true;
     sceneLegend.hidden = true;
     regionalLegend.hidden = false;
-    canvas.setAttribute('aria-label', `${REGIONAL_PILOT.title}，${sheet.edition}。可用旁边的地点搜索定位。`);
+    for (const item of regionalLegend.querySelectorAll<HTMLElement>('[data-regional-legend]')) {
+      item.hidden = item.dataset.regionalLegend !== edition.id;
+    }
+    canvas.setAttribute('aria-label', `${edition.title}，${sheet.edition}。可用旁边的地点搜索定位。`);
     cancelRegionalRequest();
     renderRegionPreview();
     canvas.focus({ preventScroll: true });
   } catch (error) {
     if (regionalRequest !== request) return;
     console.error(error);
-    loadingError(mapStatus, '地区地图载入失败。', openRegional);
+    loadingError(mapStatus, '地区地图载入失败。', () => openRegional(edition));
   }
 }
 
-function regionalButton(): HTMLButtonElement {
+function regionalButton(edition: RegionalMap): HTMLButtonElement {
   const button = element('button', 'region-choice scene-choice');
   button.type = 'button';
   button.disabled = !map;
-  button.append(element('strong', '', REGIONAL_PILOT.title), element('small', '', 'HeartGold / SoulSilver'));
+  button.append(element('strong', '', edition.title), element('small', '', edition.edition));
   button.addEventListener('click', () => {
-    void openRegional();
+    void openRegional(edition);
     if (narrowLayout.matches) canvas.scrollIntoView({ block: 'nearest' });
   });
   return button;
@@ -246,12 +266,13 @@ function selectMapTarget(target: AtlasSelection, open = false, moveCamera = true
   const layer = region.role === 'region' ? 'core' : 'extra';
   const layersChanged = activeLayers !== layer;
   const scene = open ? sceneFor(target) : undefined;
+  const edition = open && !placeId ? regionalMapFor(regionId) : undefined;
   selectedRegion = region;
   selectedPlaceId = placeId;
   activeLayers = layer;
   if (moveCamera) {
-    if (open && !placeId && REGIONAL_PILOT.regions.includes(regionId)) {
-      void openRegional();
+    if (edition) {
+      void openRegional(edition);
     } else if (scene && activeScene !== scene) {
       openScene(scene);
     } else if (!activeRegional && (!activeScene || (placeId && !activeScene.places.some(place => place.location === `${regionId}/${placeId}`)))) {
@@ -295,7 +316,7 @@ function regionButton(region: Region): HTMLButtonElement {
   button.setAttribute('aria-controls', 'region-preview');
   button.append(element('strong', '', region.name), element('small', '', region.en));
   button.addEventListener('click', () => selectMapTarget({ regionId: region.id }, false, false));
-  if (sceneFor({ regionId: region.id }) || REGIONAL_PILOT.regions.includes(region.id)) onDetailActivation(button, () => {
+  if (sceneFor({ regionId: region.id }) || regionalMapFor(region.id)) onDetailActivation(button, () => {
     selectMapTarget({ regionId: region.id }, true);
     canvas.scrollIntoView({ block: 'nearest' });
   });
@@ -344,7 +365,8 @@ function regionDetail(region: Region): HTMLElement {
     }
     const places = element('div', 'region-subsection');
     places.append(element('h4', '', '已绘地点'), list);
-    if (REGIONAL_PILOT.regions.includes(region.id)) card.append(regionalButton());
+    const edition = regionalMapFor(region.id);
+    if (edition) card.append(regionalButton(edition));
     for (const scene of scenes.filter(candidate => candidate.regions.includes(region.id))) {
       card.append(sceneButton(scene));
     }
@@ -473,9 +495,9 @@ function renderRegionPreview(): void {
     regionIndex.scrollTop = 0;
   } else if (selectedRegion) {
     regionPreview.replaceChildren(regionDetail(selectedRegion));
-  } else if (activeLayers === 'core' && scenes.length) {
+  } else if (activeLayers === 'core') {
     const section = element('section', 'region-subsection');
-    section.append(element('h4', '', '地区地图'), regionalButton(), ...scenes.map(sceneButton));
+    section.append(element('h4', '', '地区地图'), ...REGIONAL_MAPS.map(regionalButton), ...scenes.map(sceneButton));
     regionPreview.replaceChildren(section);
   } else {
     regionPreview.replaceChildren();
@@ -807,7 +829,7 @@ extraLayers.addEventListener('click', () => setLayers('extra'));
 canvas.addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.repeat && !activeScene && selectedRegion) {
     const target = { regionId: selectedRegion.id, placeId: selectedPlaceId };
-    if (sceneFor(target) || (!target.placeId && REGIONAL_PILOT.regions.includes(target.regionId))) {
+    if (sceneFor(target) || (!target.placeId && regionalMapFor(target.regionId))) {
       event.preventDefault();
       selectMapTarget(target, true);
     }

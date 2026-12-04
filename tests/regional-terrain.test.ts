@@ -19,8 +19,19 @@ test('terrain runs decode with world coordinates and reject corrupt data', () =>
   assert.equal(first[3], 255);
   assert.throws(() => decodeTerrain({ size: [1, 2], runs: [[3, 1]] }, 64, [1, 2], [0, 0]), /invalid terrain run/i);
   assert.throws(() => decodeTerrain({ size: [1, 2], runs: [[1, 1]] }, 64, [1, 2], [0, 0]), /incomplete/i);
-  assert.throws(() => decodeTerrain({ size: [1, 2], runs: [[2, 5]] }, 64, [1, 2], [0, 0]), /invalid terrain run/i);
+  assert.throws(() => decodeTerrain({ size: [1, 2], runs: [[2, 99]] }, 64, [1, 2], [0, 0]), /invalid terrain run/i);
   assert.throws(() => decodeTerrain({ size: [1, 3], runs: [[3, 1]] }, 64, [1, 2], [0, 0]), /invalid terrain tile size/i);
+});
+
+test('open sea, coastal shallows, dive water and enclosed basins stay distinct in detail tiles', () => {
+  const textures = [0, 5, 6, 7, 8];
+  const baseColors = [[47, 92, 113], [93, 172, 163], [35, 65, 105], [62, 130, 151], [93, 161, 176]];
+  for (const [i, texture] of textures.entries()) {
+    const pixel = Array.from(decodeTerrain({ size: [1, 1], runs: [[1, texture]] }, 64, [1, 1], [0, 0]));
+    const variation = baseColors[i][0] - pixel[0];
+    assert.ok(variation >= 0 && variation <= 7);
+    assert.deepEqual(pixel, [...baseColors[i].map(channel => channel - variation), 255]);
+  }
 });
 
 test('panning aborts tiles from the old viewport and closing aborts the new request', t => {

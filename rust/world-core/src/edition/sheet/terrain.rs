@@ -1,4 +1,4 @@
-use super::{Cell, RegionalLayer, RegionalLayout, Surface};
+use super::{Cell, RegionalLayer, RegionalLayout};
 use serde::Serialize;
 
 pub(super) const CHUNK_SIZE: u16 = 64;
@@ -30,12 +30,7 @@ fn paint(cells: &mut [u16], width: u16, layer: &RegionalLayer) {
     for &[x, y] in &layer.polygon {
         (left, top, right, bottom) = (left.min(x), top.min(y), right.max(x), bottom.max(y));
     }
-    let tile = match layer.terrain {
-        Surface::Land => 1,
-        Surface::Forest => 2,
-        Surface::Mountain => 3,
-        Surface::Water => 4,
-    };
+    let tile = layer.terrain as u16;
     for y in top..bottom {
         for x in left..right {
             if inside(&layer.polygon, x, y) {
@@ -81,6 +76,7 @@ impl RegionalLayout {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::edition::sheet::Surface;
 
     fn tile(chunk: &TerrainChunk, x: u16, y: u16) -> u16 {
         let index: u16 = y * chunk.size[0] + x;
@@ -127,5 +123,36 @@ mod tests {
                 chunk.size[0] * chunk.size[1]
             );
         }
+    }
+
+    #[test]
+    fn emerald_dive_anchors_are_deep_water_and_inland_basins_stay_distinct() {
+        let layout: RegionalLayout = serde_json::from_str(include_str!(
+            "../../../../../data/world/regional-layouts/emerald.json"
+        ))
+        .unwrap();
+        let chunks = layout.terrain_chunks();
+        let sample = |[x, y]: Cell| {
+            let key = [x / CHUNK_SIZE, y / CHUNK_SIZE];
+            let (_, chunk) = chunks.iter().find(|(id, _)| *id == key).unwrap();
+            tile(chunk, x % CHUNK_SIZE, y % CHUNK_SIZE)
+        };
+        for number in [124, 126, 127, 128, 134] {
+            let id = format!("hoenn/route-{number}/dive-entry");
+            assert_eq!(sample(layout.nodes[&id]), Surface::DeepSea as u16, "{id}");
+        }
+        assert_eq!(
+            sample(layout.nodes["hoenn/sootopolis-city"]),
+            Surface::Lagoon as u16
+        );
+        assert_eq!(
+            sample(layout.nodes["hoenn/scorched-slab"]),
+            Surface::Lake as u16
+        );
+        assert_eq!(
+            sample(layout.nodes["hoenn/pacifidlog-town"]),
+            Surface::Shallows as u16
+        );
+        assert_eq!(sample([20, 20]), Surface::Ocean as u16);
     }
 }

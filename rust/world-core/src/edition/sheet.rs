@@ -24,13 +24,19 @@ struct RegionalLayer {
     polygon: Vec<Cell>,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Clone, Copy, Deserialize, Serialize)]
+#[repr(u16)]
 #[serde(rename_all = "snake_case")]
 enum Surface {
-    Land,
-    Forest,
-    Mountain,
-    Water,
+    Ocean = 0,
+    Land = 1,
+    Forest = 2,
+    Mountain = 3,
+    Water = 4,
+    Shallows = 5,
+    DeepSea = 6,
+    Lake = 7,
+    Lagoon = 8,
 }
 
 #[derive(Debug, Deserialize)]
@@ -51,6 +57,7 @@ pub struct RegionalSheet<'a> {
     layers: &'a [RegionalLayer],
     places: Vec<RegionalPlace<'a>>,
     segments: Vec<RegionalSegment<'a>>,
+    dive_points: Vec<Cell>,
     #[serde(skip)]
     layout: &'a RegionalLayout,
 }
@@ -109,10 +116,10 @@ impl RegionalLayout {
         {
             return Err(format!("invalid regional sheet: {}", edition.id));
         }
-        if self.nodes.len() != edition.nodes.len()
-            || edition
-                .nodes
-                .iter()
+        let surface_nodes = edition.nodes.iter().filter(|node| node.layer.is_surface());
+        if self.nodes.len() != surface_nodes.clone().count()
+            || surface_nodes
+                .clone()
                 .any(|node| self.nodes.get(&node.id).is_none_or(|&cell| !inside(cell)))
         {
             return Err(format!("invalid node positions: {}", edition.id));
@@ -126,8 +133,9 @@ impl RegionalLayout {
         }
 
         let mut segments = Vec::new();
+        let mut dive_points = Vec::new();
         let mut labels = HashMap::new();
-        for node in &edition.nodes {
+        for node in surface_nodes {
             if let Some(place) = &node.place {
                 labels.entry(place.as_str()).or_insert(self.nodes[&node.id]);
             }
@@ -137,8 +145,15 @@ impl RegionalLayout {
             for path in &way.paths {
                 for pair in path.nodes.windows(2) {
                     let (a, b) = (pair[0].as_str(), pair[1].as_str());
-                    let from = self.nodes[a];
-                    let to = self.nodes[b];
+                    let (from, to) = match (self.nodes.get(a), self.nodes.get(b)) {
+                        (Some(&from), Some(&to)) => (from, to),
+                        (Some(&cell), None) | (None, Some(&cell)) if path.mode == Mode::Dive => {
+                            dive_points.push(cell);
+                            labels.entry(way.feature.as_str()).or_insert(cell);
+                            continue;
+                        }
+                        _ => continue,
+                    };
                     let points = match overrides.remove(&(way.feature.as_str(), a, b)) {
                         Some(via) => std::iter::once(from)
                             .chain(via.iter().copied())
@@ -179,17 +194,15 @@ impl RegionalLayout {
         let places = edition
             .places
             .iter()
-            .map(|place| {
-                let cell = labels
-                    .get(place.id.as_str())
-                    .ok_or_else(|| format!("missing position: {}", place.id))?;
-                Ok(RegionalPlace {
+            .filter_map(|place| {
+                let cell = labels.get(place.id.as_str())?;
+                Some(RegionalPlace {
                     place,
                     cell: *cell,
                     url: &edition.sources[&place.source],
                 })
             })
-            .collect::<Result<_, String>>()?;
+            .collect();
         Ok(RegionalSheet {
             size: self.size,
             chunk_size: CHUNK_SIZE,
@@ -198,6 +211,7 @@ impl RegionalLayout {
             layers: &self.layers,
             places,
             segments,
+            dive_points,
             layout: self,
         })
     }
@@ -216,6 +230,45 @@ mod tests {
         ))
         .unwrap();
         (edition, layout)
+    }
+
+    #[test]
+    fn emerald_sheet_renders_all_settlements_and_routes_without_subsea_paths() {
+        let edition: RegionalEdition =
+            serde_json::from_str(include_str!("../../../../data/world/editions/emerald.json"))
+                .unwrap();
+        let layout: RegionalLayout = serde_json::from_str(include_str!(
+            "../../../../data/world/regional-layouts/emerald.json"
+        ))
+        .unwrap();
+        edition.validate(&crate::layout::bundled_atlas()).unwrap();
+        let sheet = layout.compile(&edition).unwrap();
+        assert_eq!(sheet.size, [896, 576]);
+        assert_eq!(
+            sheet
+                .places
+                .iter()
+                .filter(|item| item.place.kind == super::super::PlaceKind::Settlement)
+                .count(),
+            16
+        );
+        for number in 101..=134 {
+            let id = format!("hoenn/route-{number}");
+            assert!(sheet.places.iter().any(|item| item.place.id == id));
+            assert!(sheet.segments.iter().any(|segment| segment.feature == id));
+        }
+        assert_eq!(sheet.dive_points.len(), 7);
+        assert!(sheet
+            .dive_points
+            .contains(&layout.nodes["hoenn/route-126/dive-entry"]));
+        assert!(!sheet
+            .segments
+            .iter()
+            .any(|segment| matches!(segment.mode, Mode::Dive | Mode::Underwater)));
+        assert!(!sheet
+            .places
+            .iter()
+            .any(|item| item.place.id == "hoenn/route-126-underwater"));
     }
 
     #[test]
