@@ -23,7 +23,9 @@ createServer(async (request, response) => {
 
   const path = (request.url ?? '').split('?')[0];
   const name = path === '/' ? 'index.html' : path.slice(1);
-  if ((path !== '/' && !/^\/(?:[\w.-]+|regions\/[\w-]+(?:\.json|\/[0-9]+-[0-9]+\.json))$/.test(path)) || name === '.' || name === '..') {
+  const assetPath = path.replace(/^\/assets\/[0-9a-f]{24}\//, '/');
+  if (assetPath !== '/' && (!/^\/(?:[\w.-]+|regions\/[\w-]+(?:\.json|\/[0-9]+-[0-9]+\.json))$/.test(assetPath)
+    || assetPath === '/.' || assetPath === '/..')) {
     response.writeHead(404).end();
     return;
   }

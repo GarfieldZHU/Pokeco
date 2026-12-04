@@ -11,6 +11,8 @@ Pokéco is a fan-made Pokémon atlas and Pokédex for browsers and blog embeds. 
 
 **[Open the Pokéco demo](https://garfieldzhu.github.io/Pokeco/)**
 
+The `CI` workflow publishes successful default-branch builds to the Demo. It can also be run manually for the default branch. The deployed `release.json` records the commit and the asset directory used by the page.
+
 ## Run locally
 
 The build uses Rust 1.100+, Node.js 24+, and pnpm 12.3.4. Snapshot restore and refresh use `bsdtar` (libarchive). It ships with macOS and is available as `libarchive-tools` on Ubuntu. On Windows the script uses the built-in `tar.exe`.

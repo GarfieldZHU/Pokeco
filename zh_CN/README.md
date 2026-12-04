@@ -11,6 +11,8 @@ Pokéco 是一个可在浏览器访问、也可嵌入博客的宝可梦世界图
 
 **[打开 Pokéco 演示](https://garfieldzhu.github.io/Pokeco/)**
 
+默认分支 CI 通过后会自动发布 Demo，也可手动运行默认分支的 `CI`。线上 `release.json` 记录发布提交和页面使用的资源目录。
+
 ## 本地运行
 
 构建需要 Rust 1.100+、Node.js 24+ 和 pnpm 12.3.4。恢复或更新快照需要 `bsdtar`（libarchive）。macOS 自带该工具，Ubuntu 使用 `libarchive-tools` 软件包，Windows 使用系统自带的 `tar.exe`。
