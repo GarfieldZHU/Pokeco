@@ -1,9 +1,8 @@
 import type { Point } from './map-gestures.js';
 import { CELL_PIXELS } from './scene.js';
-import type { RegionalTerrain } from './regional-terrain.js';
+import { surfaceColor, type RegionalTerrain, type Surface } from './regional-terrain.js';
 
-type Surface = 'land' | 'forest' | 'mountain' | 'water';
-type Mode = 'walk' | 'bike' | 'surf' | 'cave' | 'rail' | 'ferry' | 'dive' | 'underwater' | 'portal';
+type Mode = 'walk' | 'trail' | 'bike' | 'surf' | 'cave' | 'rail' | 'cable_car' | 'ferry' | 'portal';
 
 export interface RegionalPlace {
   id: string;
@@ -23,24 +22,18 @@ export interface RegionalSheet {
   layers: ReadonlyArray<{ terrain: Surface; polygon: readonly Point[] }>;
   places: readonly RegionalPlace[];
   segments: ReadonlyArray<{ feature: string; mode: Mode; points: readonly Point[] }>;
+  dive_points: readonly Point[];
 }
-
-const SURFACE: Record<Surface, readonly [string, string]> = {
-  land: ['#aebd8b', '#607f6c'],
-  forest: ['#77946e', '#58795d'],
-  mountain: ['#a4987b', '#81745b'],
-  water: ['#4c8588', '#3c7177'],
-};
 
 const TRAIL: Record<Mode, { ink: string; dash: number[] }> = {
   walk: { ink: '#f6deb0', dash: [] },
-  bike: { ink: '#d49760', dash: [] },
+  trail: { ink: '#f6ad64', dash: [] },
+  bike: { ink: '#f2a99a', dash: [5, 2] },
   surf: { ink: '#aadfd4', dash: [4, 4] },
   cave: { ink: '#513e43', dash: [3, 3] },
   rail: { ink: '#334e6e', dash: [7, 4, 2, 4] },
+  cable_car: { ink: '#dec8f6', dash: [4, 3] },
   ferry: { ink: '#8accdd', dash: [9, 5] },
-  dive: { ink: '#3974a0', dash: [4, 4] },
-  underwater: { ink: '#547caa', dash: [3, 3] },
   portal: { ink: '#9976b4', dash: [3, 4] },
 };
 
@@ -62,7 +55,7 @@ export function createRegionalPainter(sheet: RegionalSheet, tiles: RegionalTerra
     const path = new Path2D();
     trace(path, polygon, 'vertex');
     path.closePath();
-    return { path, palette: SURFACE[terrain] };
+    return { path, color: surfaceColor(terrain) };
   });
   const routes = new Map<Mode, Path2D>();
   for (const segment of sheet.segments) {
@@ -70,17 +63,20 @@ export function createRegionalPainter(sheet: RegionalSheet, tiles: RegionalTerra
     trace(path, segment.points, 'center');
     routes.set(segment.mode, path);
   }
+  const divePoints = (sheet.dive_points ?? []).map(sheetPoint);
 
   return (ctx, origin, zoom, viewport) => {
     ctx.save();
     ctx.translate(...origin);
     ctx.scale(zoom, zoom);
+    ctx.fillStyle = surfaceColor('ocean');
+    ctx.fillRect(0, 0, sheet.size[0] * CELL_PIXELS, sheet.size[1] * CELL_PIXELS);
     ctx.lineJoin = 'round';
     ctx.lineWidth = 1.6 / zoom;
-    for (const { path, palette: [color, edge] } of terrain) {
+    ctx.strokeStyle = '#203d4b55';
+    for (const { path, color } of terrain) {
       ctx.fillStyle = color;
       ctx.fill(path);
-      ctx.strokeStyle = edge;
       ctx.stroke(path);
     }
 
@@ -95,6 +91,16 @@ export function createRegionalPainter(sheet: RegionalSheet, tiles: RegionalTerra
       ctx.strokeStyle = ink;
       ctx.lineWidth = 2 / zoom;
       ctx.stroke(path);
+    }
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#234169';
+    ctx.strokeStyle = '#d3ecff';
+    ctx.lineWidth = 1.7 / zoom;
+    for (const [x, y] of divePoints) {
+      ctx.beginPath();
+      ctx.arc(x, y, 5.5 / zoom, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
     }
     ctx.restore();
   };

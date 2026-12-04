@@ -6,9 +6,21 @@ type TileEntry =
   | { state: 'ready'; image: HTMLCanvasElement }
   | { state: 'failed' };
 
-const COLOR = [
-  [34, 72, 74], [174, 189, 139], [119, 148, 110], [164, 152, 123], [76, 133, 136],
+// Keep the IDs aligned with Rust's Surface discriminants.
+const TILES = [
+  ['ocean', [47, 92, 113]],
+  ['land', [174, 189, 139]],
+  ['forest', [119, 148, 110]],
+  ['mountain', [164, 152, 123]],
+  ['water', [75, 136, 152]],
+  ['shallows', [93, 172, 163]],
+  ['deep_sea', [35, 65, 105]],
+  ['lake', [62, 130, 151]],
+  ['lagoon', [93, 161, 176]],
 ] as const;
+export type Surface = typeof TILES[number][0];
+const SURFACE_COLORS = new Map(TILES.map(([surface, rgb]) => [surface, `rgb(${rgb.join(',')})`]));
+export const surfaceColor = (surface: Surface): string => SURFACE_COLORS.get(surface)!;
 const CACHE_LIMIT = 36;
 const CONCURRENCY = 4;
 const DETAIL_PIXELS_PER_CELL = 4;
@@ -34,7 +46,7 @@ export function decodeTerrain(tile: Tile, chunkSize: number, expected: Point, or
   const rgba = new Uint8ClampedArray(width * height * 4);
   let cell = 0;
   for (const [length, texture] of tile.runs) {
-    const color = COLOR[texture];
+    const color = TILES[texture]?.[1];
     if (!Number.isInteger(length) || length < 1 || cell + length > width * height || !color) {
       throw new Error('Invalid terrain run');
     }

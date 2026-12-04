@@ -120,10 +120,12 @@ struct Path {
 #[serde(rename_all = "snake_case")]
 enum Mode {
     Walk,
+    Trail,
     Bike,
     Surf,
     Cave,
     Rail,
+    CableCar,
     Ferry,
     Dive,
     Underwater,
@@ -286,8 +288,8 @@ impl RegionalEdition {
                         .get(id.as_str())
                         .ok_or_else(|| format!("unresolved node: {id}"))?;
                     match path.mode {
-                        Mode::Rail if node.kind != NodeKind::Station => {
-                            return Err(format!("rail requires a station: {id}"))
+                        Mode::Rail | Mode::CableCar if node.kind != NodeKind::Station => {
+                            return Err(format!("rail or cable car requires a station: {id}"))
                         }
                         Mode::Ferry if node.kind != NodeKind::Port => {
                             return Err(format!("ferry requires a port: {id}"))
@@ -308,7 +310,12 @@ impl RegionalEdition {
                         Mode::Underwater => {
                             matches!(layers, [NodeLayer::Underwater, NodeLayer::Underwater])
                         }
-                        Mode::Walk | Mode::Bike | Mode::Rail | Mode::Ferry => {
+                        Mode::Walk
+                        | Mode::Trail
+                        | Mode::Bike
+                        | Mode::Rail
+                        | Mode::CableCar
+                        | Mode::Ferry => {
                             layers.iter().all(|layer| **layer != NodeLayer::Underwater)
                         }
                         Mode::Surf => layers.iter().all(|layer| **layer == NodeLayer::Surface),
@@ -523,6 +530,42 @@ mod tests {
             .validate(&crate::layout::bundled_atlas())
             .unwrap_err()
             .contains("incompatible traversal layer"));
+    }
+
+    #[test]
+    fn emerald_cycle_deck_has_gate_access_and_jagged_pass_has_directional_access() {
+        let edition = emerald();
+        let way = |id| edition.ways.iter().find(|way| way.feature == id).unwrap();
+        let road = way("hoenn/route-110");
+        let deck = way("hoenn/seaside-cycling-road");
+        let cycle = deck
+            .paths
+            .iter()
+            .find(|path| path.mode == Mode::Bike)
+            .unwrap();
+        assert_eq!(
+            cycle.nodes,
+            ["hoenn/cycling-south-gate", "hoenn/cycling-north-gate"]
+        );
+        assert_eq!(cycle.requires, ["bicycle"]);
+        assert!(road.paths.iter().all(|path| path.mode == Mode::Walk
+            && path.nodes.iter().all(|node| !cycle.nodes.contains(node))));
+        for (junction, gate) in [
+            ("r110-south", &cycle.nodes[0]),
+            ("r110-north", &cycle.nodes[1]),
+        ] {
+            assert!(deck.paths.iter().any(|path| path.mode == Mode::Walk
+                && path.nodes.contains(gate)
+                && path.nodes.contains(&format!("hoenn/{junction}"))));
+        }
+        let pass = way("hoenn/jagged-pass");
+        assert!(pass.paths.iter().any(|path| path.mode == Mode::Trail
+            && path.direction == Direction::Forward
+            && path.nodes == ["hoenn/mt-chimney", "hoenn/r112-pass"]));
+        assert!(pass.paths.iter().any(|path| path.mode == Mode::Bike
+            && path.direction == Direction::Forward
+            && path.requires == ["acro-bike"]
+            && path.nodes == ["hoenn/r112-pass", "hoenn/mt-chimney"]));
     }
 
     #[test]
