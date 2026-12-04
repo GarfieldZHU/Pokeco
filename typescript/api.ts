@@ -1,12 +1,14 @@
 import { attachAtlas, type MountOptions } from './atlas-controller.js';
 import { AtlasError, type AtlasController } from './atlas-types.js';
+export { attachAtlasFrame } from './atlas-frame.js';
+export type { AtlasFrame } from './atlas-frame.js';
 export { createAtlasClient, loadGeometry } from './atlas-client.js';
 export type { AtlasClient } from './atlas-client.js';
 export type { MountOptions } from './atlas-controller.js';
 export { AtlasError } from './atlas-types.js';
-export type { AtlasController, AtlasErrorCode, AtlasEvent, AtlasEventPayloads, AtlasFeature, AtlasManifestV1, AtlasState,
+export type { AtlasController, AtlasErrorCode, AtlasEvent, AtlasEventPayloads, AtlasFeature, AtlasLayer, AtlasManifestV1, AtlasState, AtlasTransfer,
   Bounds, Camera, EventSource, FeaturePlacement, FeatureRef, Overlay, OverlayFeature, OverlayGeometry,
-  Point, RequestOptions, ViewMetadata, ViewRef } from './atlas-types.js';
+  OverlayPatch, Point, RequestOptions, SpatialQuery, SpatialResult, ViewMetadata, ViewRef } from './atlas-types.js';
 
 export async function mountAtlas(container: HTMLElement, options: MountOptions): Promise<AtlasController> {
   if (!container?.ownerDocument) throw new AtlasError('INVALID_ARGUMENT', 'A map container is required');

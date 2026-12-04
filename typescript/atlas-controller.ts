@@ -2,8 +2,8 @@ import { AtlasMap, type AtlasSelection, type MapTarget } from './map.js';
 import { drawOverlay, hitOverlay, isPoint, orderedOverlays, overlayAnchor, sameFeature, validateOverlay } from './atlas-overlays.js';
 import { AtlasError, viewKey } from './atlas-types.js';
 import { checkAbort, type AtlasClient, type ViewData } from './atlas-client.js';
-import type { AtlasController, AtlasEvent, AtlasEventPayloads, AtlasState, Bounds, Camera,
-  EventSource, FeatureRef, Overlay, Point, RequestOptions, ViewMetadata, ViewRef } from './atlas-types.js';
+import type { AtlasController, AtlasEvent, AtlasEventPayloads, AtlasLayer, AtlasState, Bounds, Camera,
+  EventSource, FeatureRef, Overlay, OverlayPatch, Point, RequestOptions, ViewMetadata, ViewRef } from './atlas-types.js';
 
 export type MountOptions = RequestOptions & {
   client: AtlasClient;
@@ -48,6 +48,7 @@ export class MapController implements AtlasController {
   private readonly lifecycle = new AbortController();
   private readonly listeners = new Map<EventName, Set<Listener>>();
   private readonly overlays = new Map<string, Overlay>();
+  private readonly hidden = new Map<string, Set<string>>();
   private readonly history: AtlasState[] = [];
   private readonly queue: (() => void)[] = [];
   private view: ViewRef = WORLD;
@@ -73,6 +74,7 @@ export class MapController implements AtlasController {
         hit: point => this.overlayAt(point),
         frame: (moving, source) => this.cameraFrame(moving, source),
         error: (error, source) => this.backgroundError(error, source),
+        show: layer => this.shows(layer),
       });
     canvas.tabIndex = 0;
     canvas.addEventListener('keydown', event => {
@@ -83,6 +85,8 @@ export class MapController implements AtlasController {
     }, { signal: this.lifecycle.signal });
     this.syncControls();
   }
+
+  currentData(): ViewData { return this.viewData; }
 
   getState(): AtlasState {
     this.assertLive();
@@ -95,13 +99,14 @@ export class MapController implements AtlasController {
     return this.navigate(view, options).then(() => {});
   }
 
-  async navigate(view: ViewRef, { signal }: RequestOptions = {}, source: EventSource = 'api', back?: AtlasState): Promise<ViewData> {
+  async navigate(view: ViewRef, { signal }: RequestOptions = {}, source: EventSource = 'api', back?: AtlasState, select?: FeatureRef): Promise<ViewData> {
     this.assertLive();
     if (this.dispatching) {
-      return new Promise((resolve, reject) => this.queue.push(() => this.navigate(view, { signal }, source, back).then(resolve, reject)));
+      return new Promise((resolve, reject) => this.queue.push(() => this.navigate(view, { signal }, source, back, select).then(resolve, reject)));
     }
     checkAbort(signal);
     const key = viewKey(view);
+    view = { ...view };
     this.cancelPending();
     if (key === viewKey(this.view)) return this.viewData;
     const request = new AbortController();
@@ -112,15 +117,24 @@ export class MapController implements AtlasController {
       checkAbort(cancel);
       this.assertLive();
       const previous = this.getState();
-      if (data.kind === 'world') this.renderer.closeScene();
-      else if (data.kind === 'region') this.renderer.openRegional(data.sheet, data.tiles);
-      else this.renderer.openScene(data.scene);
+      this.view = { ...view };
+      try {
+        if (data.kind === 'world') this.renderer.closeScene();
+        else if (data.kind === 'region') this.renderer.openRegional(data.sheet, data.tiles);
+        else this.renderer.openScene(data.scene, data.features);
+      } catch (error) {
+        this.view = previous.view;
+        throw error;
+      }
       if (back) this.history.pop();
       else this.history.push(previous);
-      this.view = { ...view };
       this.viewData = data;
       if (back) this.updateCamera(back.camera, false, source);
-      this.viewCommitted(previous, back ? back.selection : previous.selection, source);
+      if (select) {
+        const center = this.anchor(select);
+        if (center) this.updateCamera({ center, scale: 2.4 }, false, source);
+      }
+      this.viewCommitted(previous, select ?? (back ? back.selection : previous.selection), source);
       return data;
     } finally {
       if (this.pending === request) this.pending = undefined;
@@ -211,7 +225,7 @@ export class MapController implements AtlasController {
       return point && [point[0] / unit, point[1] / unit];
     }
     const group = this.overlays.get(ref.namespace);
-    if (group && viewKey(group.view) === viewKey(this.view)) {
+    if (group && this.shows('annotations') && viewKey(group.view) === viewKey(this.view)) {
       const feature = group.features.find(item => item.id === ref.id);
       if (feature) return overlayAnchor(feature);
     }
@@ -256,8 +270,14 @@ export class MapController implements AtlasController {
       return;
     }
     if (!open || this.options.activation === 'notify') return;
+    const transfer = this.views.find(item => viewKey(item.view) === viewKey(this.view))?.transfers
+      ?.find(item => sameFeature(item.from.feature, ref));
+    if (transfer && this.shows('routes') && this.shows('route:' + transfer.mode)) {
+      void this.followTransfer(transfer.id, {}, source).catch(error => this.backgroundError(error, source));
+      return;
+    }
     const [region] = ref.id.split('/');
-    const scene = this.data.scenes.find(item => item.places.some(place => place.location === ref.id));
+    const scene = this.data.scenes.find(item => item.layer !== 'underwater' && item.places.some(place => place.location === ref.id));
     const regional = this.views.find(item => item.view.kind === 'region' && item.regions.includes(region));
     const next = ref.namespace === 'pokeco' && (scene && this.view.kind !== 'scene'
       ? { kind: 'scene' as const, sceneId: scene.id }
@@ -289,6 +309,72 @@ export class MapController implements AtlasController {
     });
   }
 
+  updateOverlay(id: string, patch: OverlayPatch): void {
+    this.assertLive();
+    const original = this.overlays.get(id);
+    if (!original) throw new AtlasError('NOT_FOUND', 'Unknown overlay group');
+    if (!patch || (patch.remove !== undefined && (!Array.isArray(patch.remove) || patch.remove.some(id => typeof id !== 'string')))
+      || (patch.upsert !== undefined && (!Array.isArray(patch.upsert) || new Set(patch.upsert.map(item => item?.id)).size !== patch.upsert.length))) {
+      throw new AtlasError('INVALID_ARGUMENT', 'Invalid overlay patch');
+    }
+    const features = new Map(original.features.map(item => [item.id, item]));
+    for (const key of patch.remove ?? []) features.delete(key);
+    for (const item of patch.upsert ?? []) {
+      if (!item?.id) throw new AtlasError('INVALID_ARGUMENT', 'Invalid overlay feature');
+      features.set(item.id, item);
+    }
+    this.setOverlay({ ...original, features: [...features.values()] });
+  }
+
+  listLayers(view = this.view): readonly AtlasLayer[] {
+    this.assertLive();
+    const record = this.views.find(item => viewKey(item.view) === viewKey(view));
+    if (!record) throw new AtlasError('NOT_FOUND', 'Unknown atlas view');
+    const hidden = this.hidden.get(viewKey(view));
+    return (record.layers ?? []).map(layer => ({ ...structuredClone(layer), visible: !hidden?.has(layer.id) }));
+  }
+
+  private shows(id: string): boolean {
+    return !this.hidden.get(viewKey(this.view))?.has(id);
+  }
+
+  setLayerVisibility(id: string, visible: boolean): void {
+    this.assertLive();
+    if (typeof visible !== 'boolean' || !this.listLayers().some(layer => layer.id === id)) {
+      throw new AtlasError('INVALID_ARGUMENT', 'Unknown layer or invalid visibility');
+    }
+    const view = viewKey(this.view);
+    this.change(() => {
+      const layers = this.hidden.get(view) ?? new Set<string>();
+      if (visible === !layers.has(id)) return;
+      if (visible) layers.delete(id);
+      else layers.add(id);
+      this.hidden.set(view, layers);
+      if (view === viewKey(this.view)) {
+        if (this.selection && !this.anchor(this.selection)) this.applySelection(null, 'api');
+        this.syncControls();
+        this.renderer.redraw();
+        this.emit('layerchange', { layerId: id, visible }, 'api');
+      }
+    });
+  }
+
+  queryRenderedFeatures(screenPoint: Point): readonly FeatureRef[] {
+    this.assertLive();
+    if (!isPoint(screenPoint)) throw new AtlasError('INVALID_ARGUMENT', 'Expected a finite screen point');
+    const [w, h] = this.renderer.viewportSize;
+    if (screenPoint[0] < 0 || screenPoint[1] < 0 || screenPoint[0] > w || screenPoint[1] > h) return [];
+    return [...this.overlayHits(screenPoint),
+      ...this.renderer.renderedBaseFeatures(screenPoint).map(id => ({ namespace: 'pokeco', id }))];
+  }
+
+  async followTransfer(id: string, options: RequestOptions = {}, source: EventSource = 'api'): Promise<void> {
+    this.assertLive();
+    const transfer = this.views.find(item => viewKey(item.view) === viewKey(this.view))?.transfers?.find(item => item.id === id);
+    if (!transfer) throw new AtlasError('NOT_FOUND', 'Transfer is unavailable in the current view');
+    await this.navigate(transfer.to.view, options, source, undefined, transfer.to.feature);
+  }
+
   private overlaysChanged(): void {
     if (this.selection && !this.anchor(this.selection)) this.applySelection(null, 'api');
     this.syncControls();
@@ -296,7 +382,7 @@ export class MapController implements AtlasController {
   }
 
   private activeOverlays(): Overlay[] {
-    return orderedOverlays(this.overlays.values(), viewKey(this.view));
+    return this.shows('annotations') ? orderedOverlays(this.overlays.values(), viewKey(this.view)) : [];
   }
 
   private drawOverlays(ctx: CanvasRenderingContext2D): void {
@@ -305,10 +391,11 @@ export class MapController implements AtlasController {
     }
   }
 
-  private overlayAt(point: Point): FeatureRef | undefined {
-    for (const group of this.activeOverlays().reverse()) {
-      const feature = group.features.findLast(item => hitOverlay(item, point, target => this.project(target)));
-      if (feature) return { namespace: group.id, id: feature.id };
+  private overlayAt(point: Point): FeatureRef | undefined { return this.overlayHits(point).next().value; }
+
+  private *overlayHits(point: Point): Generator<FeatureRef> {
+    for (const group of this.activeOverlays().reverse()) for (const feature of [...group.features].reverse()) {
+      if (hitOverlay(feature, point, target => this.project(target))) yield { namespace: group.id, id: feature.id };
     }
   }
 
@@ -330,14 +417,16 @@ export class MapController implements AtlasController {
         for (const place of region.locations) add(region.id + '/' + place.id, place[locale]);
       }
     } else if (this.viewData.kind === 'region') {
-      for (const place of this.viewData.sheet.places) add(place.id, place[locale]);
+      for (const place of this.viewData.sheet.places) if (this.renderer.featurePoint(place.id)) add(place.id, place[locale]);
     } else {
       for (const place of this.viewData.scene.places) {
         const [region, id] = place.location.split('/');
-        const record = this.data.atlas.regions.find(item => item.id === region)?.locations.find(item => item.id === id);
+        const record = this.viewData.features.get(place.location)
+          ?? this.data.atlas.regions.find(item => item.id === region)?.locations.find(item => item.id === id);
         add(place.location, record?.[locale] ?? place.location);
       }
     }
+    if (!this.shows('places')) features.length = 0;
     for (const group of this.activeOverlays()) for (const feature of group.features) {
       if (feature.interactive) features.push({ ref: { namespace: group.id, id: feature.id }, label: feature.label! });
     }

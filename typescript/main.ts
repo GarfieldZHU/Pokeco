@@ -1,7 +1,8 @@
 import type { Atlas, AtlasSelection, Region } from './map.js';
 import { createBundledClient } from './atlas-client.js';
 import { attachAtlas, type MapController } from './atlas-controller.js';
-import { AtlasError } from './atlas-types.js';
+import { AtlasError, viewKey } from './atlas-types.js';
+import { exposeAtlasFrame } from './atlas-frame.js';
 import type { TileScene } from './scene.js';
 import type { RegionalSheet } from './regional.js';
 
@@ -91,6 +92,7 @@ const frameTitle = byId('map-focus-title');
 const worldLegend = byId('world-legend');
 const sceneLegend = byId('scene-legend');
 const regionalLegend = byId('regional-legend');
+const layersPanel = byId('view-layers');
 const searchField = byId<HTMLInputElement>('dex-search');
 const generationField = byId<HTMLSelectElement>('dex-generation');
 const typeField = byId<HTMLSelectElement>('dex-type');
@@ -150,58 +152,77 @@ function drawRegionSelection(): void {
     : '宝可梦世界示意地图。可用旁边的地区索引选择地区。');
 }
 
+function renderLayerControls(): void {
+  if (!map) return;
+  const layers = map.listLayers();
+  layersPanel.replaceChildren(element('legend', '', '图层'));
+  for (const layer of layers) {
+    const label = element('label', layer.parent ? 'sub-layer' : '');
+    const checkbox = element('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = layer.visible !== false;
+    checkbox.addEventListener('change', () => map?.setLayerVisibility(layer.id, checkbox.checked));
+    label.append(checkbox, document.createTextNode(layer.names.zh));
+    layersPanel.append(label);
+  }
+}
+
+function renderMapView(): void {
+  if (!map) return;
+  const current = map.currentData();
+  activeRegional = current.kind === 'region' ? current.sheet : undefined;
+  activeScene = current.kind === 'scene' ? current.scene : undefined;
+  const key = map.getState().view;
+  const record = map.views.find(item => viewKey(item.view) === viewKey(key));
+  frameTitle.textContent = current.kind === 'world' ? (mapRegion()?.name ?? '') : (record?.names.zh ?? '');
+  worldLegend.hidden = current.kind !== 'world';
+  sceneLegend.hidden = current.kind !== 'scene';
+  regionalLegend.hidden = current.kind !== 'region';
+  if (key.kind === 'region') for (const item of regionalLegend.querySelectorAll<HTMLElement>('[data-regional-legend]')) {
+    item.hidden = item.dataset.regionalLegend !== key.sheetId;
+  }
+  canvas.setAttribute('aria-label', record?.names.zh ?? '宝可梦世界示意地图');
+  renderLayerControls();
+  renderRegionPreview();
+}
+
 async function openScene(scene: TileScene, focus?: AtlasSelection): Promise<void> {
   if (!map) return;
   cancelRegionalRequest();
-  const fromRegional = Boolean(activeRegional);
   try {
     await map.setView({ kind: 'scene', sceneId: scene.id });
+    if (focus?.placeId) map.renderer.focusPlace(focus.regionId, focus.placeId);
+    canvas.focus({ preventScroll: true });
   } catch (error) {
     if (error instanceof AtlasError && error.code === 'ABORTED') return;
     loadingError(mapStatus, '详图载入失败。', () => openScene(scene, focus));
-    return;
   }
-  if (focus?.placeId) map.renderer.focusPlace(focus.regionId, focus.placeId);
-  activeScene = scene;
-  activeRegional = undefined;
-  frameTitle.textContent = scene.name;
-  worldLegend.hidden = true;
-  sceneLegend.hidden = false;
-  regionalLegend.hidden = true;
-  if (fromRegional) renderRegionPreview();
-  canvas.setAttribute('aria-label', `${scene.name}的格网详图，${scene.en}。`);
-  canvas.focus({ preventScroll: true });
 }
 
 async function openRegional(edition: RegionalMap): Promise<void> {
-  if (!map || activeRegional) return;
+  if (!map) return;
   const request = {};
   regionalRequest = request;
   mapStatus.hidden = false;
   mapStatus.textContent = '正在载入地区地图…';
   try {
-    const view = await map.navigate({ kind: 'region', sheetId: edition.id });
-    if (regionalRequest !== request || view.kind !== 'region') return;
-    const { sheet } = view;
-    activeScene = undefined;
-    activeRegional = sheet;
+    await map.setView({ kind: 'region', sheetId: edition.id });
+    if (regionalRequest !== request) return;
     selectedPlaceId = undefined;
-    frameTitle.textContent = edition.title;
-    worldLegend.hidden = true;
-    sceneLegend.hidden = true;
-    regionalLegend.hidden = false;
-    for (const item of regionalLegend.querySelectorAll<HTMLElement>('[data-regional-legend]')) {
-      item.hidden = item.dataset.regionalLegend !== edition.id;
-    }
-    canvas.setAttribute('aria-label', `${edition.title}，${sheet.edition}。可用旁边的地点搜索定位。`);
     cancelRegionalRequest();
-    renderRegionPreview();
     canvas.focus({ preventScroll: true });
   } catch (error) {
     if (regionalRequest !== request) return;
-    console.error(error);
+    if (error instanceof AtlasError && error.code === 'ABORTED') return;
     loadingError(mapStatus, '地区地图载入失败。', () => openRegional(edition));
   }
+}
+
+function transferFor(target: AtlasSelection) {
+  if (!map || !target.placeId) return;
+  const key = viewKey(map.getState().view);
+  const ref = target.regionId + '/' + target.placeId;
+  return map.views.find(view => viewKey(view.view) === key)?.transfers?.find(transfer => transfer.from.feature.id === ref);
 }
 
 function regionalButton(edition: RegionalMap): HTMLButtonElement {
@@ -237,9 +258,9 @@ function returnToOverview(): void {
 }
 
 function sceneFor({ regionId, placeId }: AtlasSelection): TileScene | undefined {
-  return scenes.find(scene => placeId
-    ? scene.places.some(place => place.location === `${regionId}/${placeId}`)
-    : scene.regions.includes(regionId));
+  return scenes.find(scene => scene.layer !== 'underwater' && (placeId
+    ? scene.places.some(place => place.location === regionId + '/' + placeId)
+    : scene.regions.includes(regionId)));
 }
 
 function selectMapTarget(target: AtlasSelection, open = false, moveCamera = true): void {
@@ -249,6 +270,13 @@ function selectMapTarget(target: AtlasSelection, open = false, moveCamera = true
   const regionChanged = selectedRegion !== region;
   const layer = region.role === 'region' ? 'core' : 'extra';
   const layersChanged = activeLayers !== layer;
+  const transfer = open ? transferFor(target) : undefined;
+  if (transfer && map) {
+    void map.followTransfer(transfer.id).then(() => canvas.focus({ preventScroll: true }), error => {
+      if (!(error instanceof AtlasError && error.code === 'ABORTED')) loadingError(mapStatus, '地图转场失败。', () => selectMapTarget(target, true));
+    });
+    return;
+  }
   const scene = open ? sceneFor(target) : undefined;
   const edition = open && !placeId ? regionalMapFor(regionId) : undefined;
   selectedRegion = region;
@@ -291,7 +319,7 @@ function bindMapRow(button: HTMLButtonElement, target: AtlasSelection): void {
     selectMapTarget(target);
     if (narrowLayout.matches) canvas.scrollIntoView({ block: 'nearest' });
   });
-  if (sceneFor(target)) onDetailActivation(button, () => selectMapTarget(target, true));
+  if (transferFor(target) || sceneFor(target)) onDetailActivation(button, () => selectMapTarget(target, true));
 }
 
 function regionButton(region: Region): HTMLButtonElement {
@@ -353,7 +381,7 @@ function regionDetail(region: Region): HTMLElement {
     places.append(element('h4', '', '已绘地点'), list);
     const edition = regionalMapFor(region.id);
     if (edition) card.append(regionalButton(edition));
-    for (const scene of scenes.filter(candidate => candidate.regions.includes(region.id))) {
+    for (const scene of scenes.filter(candidate => candidate.layer !== 'underwater' && candidate.regions.includes(region.id))) {
       card.append(sceneButton(scene));
     }
     card.append(places);
@@ -474,16 +502,32 @@ function renderRegionPreview(): void {
   for (const button of regionChoices.querySelectorAll<HTMLButtonElement>('button[data-region]')) {
     button.setAttribute('aria-pressed', String(button.dataset.region === selectedRegion?.id));
   }
-  regionChoices.hidden = Boolean(activeRegional);
-  regionLayers.hidden = Boolean(activeRegional);
+  const underwater = activeScene?.layer === 'underwater';
+  regionChoices.hidden = Boolean(activeRegional || underwater);
+  regionLayers.hidden = Boolean(activeRegional || underwater);
   if (activeRegional) {
     regionPreview.replaceChildren(regionalIndex(activeRegional));
     regionIndex.scrollTop = 0;
+  } else if (underwater && map) {
+    const data = map.currentData();
+    if (data.kind === 'scene') {
+      const list = element('ul', 'region-list');
+      for (const [id, record] of data.features) {
+        const [regionId, placeId] = id.split('/');
+        const row = element('li');
+        const button = element('button', 'place-choice', record.name);
+        button.type = 'button';
+        bindMapRow(button, { regionId, placeId });
+        row.append(button);
+        list.append(row);
+      }
+      regionPreview.replaceChildren(list);
+    }
   } else if (selectedRegion) {
     regionPreview.replaceChildren(regionDetail(selectedRegion));
   } else if (activeLayers === 'core') {
     const section = element('section', 'region-subsection');
-    section.append(element('h4', '', '地区地图'), ...regionalMaps.map(regionalButton), ...scenes.map(sceneButton));
+    section.append(element('h4', '', '地区地图'), ...regionalMaps.map(regionalButton), ...scenes.filter(scene => scene.layer !== 'underwater').map(sceneButton));
     regionPreview.replaceChildren(section);
   } else {
     regionPreview.replaceChildren();
@@ -524,6 +568,15 @@ async function loadMap(): Promise<void> {
     const regions = atlas.regions.filter(region => region.role === 'region');
     byId('region-count').textContent = String(regions.length);
     byId('location-count').textContent = String(regions.reduce((total, region) => total + region.locations.length, 0));
+    map.on('viewchange', renderMapView);
+    const parentOrigin = new URLSearchParams(location.search).get('parentOrigin');
+    if (parentOrigin && window.parent !== window) {
+      try {
+        const closeBridge = exposeAtlasFrame(map, parentOrigin);
+        window.addEventListener('pagehide', event => { if (!event.persisted) closeBridge(); });
+      } catch (error) { console.error(error); }
+    }
+    renderLayerControls();
     renderRegions();
     mapStatus.hidden = true;
     canvas.tabIndex = 0;
@@ -809,9 +862,9 @@ function updateView(): void {
 coreLayers.addEventListener('click', () => setLayers('core'));
 extraLayers.addEventListener('click', () => setLayers('extra'));
 canvas.addEventListener('keydown', event => {
-  if (event.key === 'Enter' && !event.repeat && !activeScene && selectedRegion) {
+  if (event.key === 'Enter' && !event.repeat && selectedRegion) {
     const target = { regionId: selectedRegion.id, placeId: selectedPlaceId };
-    if (sceneFor(target) || (!target.placeId && regionalMapFor(target.regionId))) {
+    if (transferFor(target) || sceneFor(target) || (!target.placeId && regionalMapFor(target.regionId))) {
       event.preventDefault();
       selectMapTarget(target, true);
     }

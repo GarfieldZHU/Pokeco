@@ -133,18 +133,36 @@ Publish `loadGeometry({ wasmUrl, signal? })` and the in-memory form `loadGeometr
 
 ABI v1 requires no host-managed buffers. It contains no DOM or network assumptions. Higher-throughput batch geometry, indexing and route search can use an explicitly versioned capability after profiling. A buffer ABI must specify layout, bounds and ownership, allocator pairing, status codes, and the effect of memory growth before publication. The JavaScript client remains usable without mastering the buffer ABI.
 
-## Controlled iframes and advanced API phases
+## Advanced map API (P2)
 
-P2 adds `attachAtlasFrame(iframe, { origin })` in the parent and an opt-in child bridge with a fixed set of structured-clone commands. Configure an exact parent origin and verify both sender origin and window identity in both directions. Use a versioned handshake to discover enabled commands and per-session correlation IDs for request and reply pairs. A frame navigation or disposal invalidates the session. Validate operation payloads and sizes before dispatch. Controllers in the parent and child share API result, error and event meanings. A basic iframe keeps working without the bridge configuration. [Window.postMessage](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage)
+API 1.1 advertises `layers.v1`, `spatial.v1`, `transfers.v1` and `iframe.v1`. Hosts can keep using the 1.0 contracts and check capabilities before using these additions.
 
-The following method shapes are provisional. Capabilities must be advertised and negotiated before they are used.
+| Interface | Behavior |
+| --- | --- |
+| `client.listViews({ regionId?, edition?, signal? })` | Filter the published views, then open a selected edition or scene with `setView`. |
+| `map.listLayers(view?)`, `map.setLayerVisibility(layerId, visible)` | Read and toggle per-instance, per-view layers. Route modes use IDs such as `route:bike`; the route group controls all modes. Toggle events use `layerchange`. |
+| `client.queryFeatures({ view, bounds, kinds?, layerIds?, limit?, signal? })` | Intersect source feature placement bounds with the requested view rectangle. Return `{ items, coverage, truncated }`. This query includes indexed geometry independent of render visibility. |
+| `map.queryRenderedFeatures(screenPoint)` | Inspect current, visible elements at a container-relative CSS pixel. Interactive overlays are returned in order from topmost, then built-in markers, regions and named regional route strokes. |
+| `map.updateOverlay(groupId, { upsert?, remove? })` | Update an existing group by ID using the same validation and atomic commit as replacement. |
+| `map.followTransfer(id, { signal? })` | Navigate from an explicit transfer in the current view and focus its destination anchor. Discover transfers via `getView(view).transfers`. Each link has a reverse ID, source, travel mode and game requirements; browsing a map leaves those requirements as reference metadata. |
 
-| Phase | Candidate interface | Boundary |
-| --- | --- | --- |
-| P2 | `listLayers(view)`, `setLayerVisibility(layerId, visible)` | Read the view’s layer metadata and change visibility for one map instance. |
-| P2 | `queryFeatures({ view, bounds, kinds?, signal? })`, `queryRenderedFeatures(screenPoint)` | Query reported data coverage or hit-test the currently painted view. |
-| P2 | `updateOverlay(groupId, { upsert, remove })` | Atomically update a host overlay by stable feature ID. |
-| P3 | `planRoute({ edition, from, to, modes, prerequisites, signal? })` | Query the edition graph with no controller dependency. Return legs, transfers, sources and coverage. |
-| P3 | `loadChunk({ releaseId, view, layerId, key, signal })` provider hook | Resolve a bounded supplemental layer chunk. Data providers get cancellation and a validated release and view context. |
+The Emerald pilot supports descent at Route 126, a schematic Sootopolis approach, and explicit exits at both ends. See [Hoenn detail #7](https://github.com/GarfieldZHU/Pokeco/issues/7) for the remaining seabed areas and scene work.
 
-The [map design](map-design.md) defines the capabilities, content requirements, and delivery gates. Pokédex and encounter query contracts are tracked separately under [#6](https://github.com/GarfieldZHU/Pokeco/issues/6).
+### Controlled iframe
+
+Opt in with the `parentOrigin` query parameter on the map URL. Use an exact origin without a path or trailing slash. The child checks the configured origin and parent window, while the host checks the iframe origin and content window. The bridge uses a versioned handshake, bounded payloads, an allowlist and per-session request IDs. Detach with `destroy()`; reattach after navigating the frame. Plain iframes continue to work when no parent origin is configured. [Window.postMessage](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage)
+
+```js
+const frame = await attachAtlasFrame(document.querySelector('#atlas-frame'), { origin: 'https://garfieldzhu.github.io' });
+await frame.request('setView', { kind: 'region', sheetId: 'emerald' });
+const unsubscribe = frame.on('selectionchange', ({ payload }) => {
+  document.querySelector('#selection').textContent = payload.selection?.id ?? '';
+});
+// On unmount: unsubscribe(); frame.destroy();
+```
+
+Set the iframe `src` to the Pokéco deployment with `?parentOrigin=<your-encoded-origin>#map`. Import `attachAtlasFrame` from a trusted release in the parent. Frame requests take structured-clone data instead of in-process handles such as `AbortSignal`. In particular, the bridge exposes the committed `cameraidle` event instead of per-frame camera traffic.
+
+## Future API (P3)
+
+[Route planning #35](https://github.com/GarfieldZHU/Pokeco/issues/35) tracks `planRoute({ edition, from, to, modes, prerequisites, signal? })`. It will query the edition graph and return legs, verified transfers, sources and coverage. A future `loadChunk({ releaseId, view, layerId, key, signal })` hook can extend the atlas with bounded supplemental data. See the [map plan](map-design.md) for performance and compatibility gates. Pokédex encounters are tracked in [#6](https://github.com/GarfieldZHU/Pokeco/issues/6).

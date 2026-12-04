@@ -41,5 +41,28 @@
       "https://bulbapedia.bulbagarden.net/wiki/Tohjo_Falls",
       "https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_26"
     ]
+  },
+  {
+    "id": "hoenn-route-126-seabed",
+    "name": "126号道路水下 · 琉璃市通道",
+    "en": "Route 126 seabed · Sootopolis approach",
+    "edition": "Emerald",
+    "regions": ["hoenn"],
+    "size": [96,64],
+    "layer": "underwater",
+    "layers": [
+      {"terrain":"seabed","polygon":[[0,0],[96,0],[96,64],[0,64]]},
+      {"terrain":"cliff","polygon":[[61,0],[96,0],[96,64],[75,64],[75,50],[71,39],[78,24],[67,16]]},
+      {"terrain":"water","polygon":[[7,32],[21,28],[39,29],[46,36],[45,45],[34,48],[14,45]]},
+      {"terrain":"water","polygon":[[50,19],[61,16],[72,18],[80,23],[79,31],[66,34],[51,31]]}
+    ],
+    "routes": [
+      {"kind":"underwater","width":3,"points":[[20,38],[50,38],[50,25],[73,25]]}
+    ],
+    "places": [
+      {"location":"hoenn/route-126-underwater","cell":[20,38]},
+      {"location":"hoenn/sootopolis-city","cell":[73,25]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Underwater#Locations","https://bulbapedia.bulbagarden.net/wiki/Sootopolis_City"]
   }
 ]

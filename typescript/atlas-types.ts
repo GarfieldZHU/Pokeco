@@ -7,7 +7,7 @@ export type ViewRef =
 
 export type FeatureRef = { namespace: string; id: string };
 export type Camera = { center: Point; scale: number };
-export type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds };
+export type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds; layers?: readonly string[] };
 export type AtlasFeature = {
   ref: FeatureRef;
   names: Readonly<{ en: string; zh: string }>;
@@ -24,7 +24,26 @@ export type ViewMetadata = {
   regions: readonly string[];
   edition?: string;
   coverage: string;
+  layer?: 'underwater';
+  layers?: readonly AtlasLayer[];
+  transfers?: readonly AtlasTransfer[];
 };
+
+export type AtlasLayer = { id: string; parent?: string; visible?: boolean; names: Readonly<{ en: string; zh: string }> };
+export type AtlasTransfer = {
+  id: string;
+  reverseId: string;
+  from: { view: ViewRef; feature: FeatureRef };
+  to: { view: ViewRef; feature: FeatureRef };
+  mode: string;
+  requires: readonly string[];
+  source: string;
+};
+export type SpatialQuery = RequestOptions & {
+  view: ViewRef; bounds: Bounds; kinds?: readonly string[]; layerIds?: readonly string[]; limit?: number;
+};
+export type SpatialResult = { items: AtlasFeature[]; coverage: string; truncated: boolean };
+export type OverlayPatch = { upsert?: readonly OverlayFeature[]; remove?: readonly string[] };
 
 export interface AtlasManifestV1 {
   apiVersion: string;
@@ -76,6 +95,7 @@ export type AtlasEventPayloads = {
   camerachange: { camera: Camera };
   cameraidle: { camera: Camera };
   selectionchange: { selection: FeatureRef | null; previousSelection: FeatureRef | null };
+  layerchange: { layerId: string; visible: boolean };
   featureactivate: { feature: FeatureRef; point?: Point };
   error: { code: AtlasErrorCode; message: string; recoverable: boolean };
 };
@@ -101,6 +121,11 @@ export interface AtlasController {
   setSelection(ref: FeatureRef | null): void;
   setOverlay(overlay: Overlay): void;
   removeOverlay(id: string): void;
+  updateOverlay(id: string, patch: OverlayPatch): void;
+  listLayers(view?: ViewRef): readonly AtlasLayer[];
+  setLayerVisibility(id: string, visible: boolean): void;
+  queryRenderedFeatures(screenPoint: Point): readonly FeatureRef[];
+  followTransfer(id: string, options?: RequestOptions): Promise<void>;
   on<K extends keyof AtlasEventPayloads>(type: K, listener: (event: AtlasEvent<K>) => void): () => void;
   destroy(): void;
 }

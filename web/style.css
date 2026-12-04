@@ -216,3 +216,7 @@ input[type='search'] { padding-inline-start: 36px; }
   .dex-detail { position: static; grid-row: 1; max-height: none; overflow: visible; padding: 13px; }
   .pokemon-result { grid-template-columns: 52px minmax(0, 1fr) minmax(0, auto); gap: 6px; }
 }
+
+.view-layers { margin: .6rem 0 0; padding: .35rem 0; border: 0; display: grid; grid-template-columns: 1fr 1fr; font-size: .78rem; gap: .15rem .45rem; }
+.view-layers label { display: flex; gap: .25rem; align-items: center; }
+.view-layers .sub-layer { color: var(--muted); }

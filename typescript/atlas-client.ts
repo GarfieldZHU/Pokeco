@@ -1,5 +1,5 @@
 import { AtlasError, viewKey } from './atlas-types.js';
-import type { AtlasFeature, AtlasManifestV1, FeatureRef, RequestOptions, ViewMetadata, ViewRef } from './atlas-types.js';
+import type { AtlasFeature, AtlasManifestV1, FeatureRef, RequestOptions, SpatialQuery, SpatialResult, ViewMetadata, ViewRef } from './atlas-types.js';
 import type { Atlas, Geometry, Terrain } from './map.js';
 import type { RegionalSheet } from './regional.js';
 import type { TileScene } from './scene.js';
@@ -12,7 +12,7 @@ type Request = { controller: AbortController; promise: Promise<unknown>; users: 
 export type ViewData =
   | { kind: 'world' }
   | { kind: 'region'; sheet: RegionalSheet; tiles: string }
-  | { kind: 'scene'; scene: TileScene };
+  | { kind: 'scene'; scene: TileScene; features: ReadonlyMap<string, { name: string; en: string; kind: string }> };
 
 export function checkAbort(signal?: AbortSignal): void {
   if (signal?.aborted) throw new AtlasError('ABORTED', 'The atlas operation was cancelled');
@@ -164,8 +164,9 @@ export class AtlasClient {
     return data;
   }
 
-  async listViews({ signal }: RequestOptions = {}): Promise<readonly ViewMetadata[]> {
-    return structuredClone(await this.views(signal));
+  async listViews({ regionId, edition, signal }: RequestOptions & { regionId?: string; edition?: string } = {}): Promise<readonly ViewMetadata[]> {
+    return structuredClone((await this.views(signal)).filter(view => (!regionId || view.regions.includes(regionId))
+      && (!edition || view.edition === edition)));
   }
 
   private async published(view: ViewRef, signal?: AbortSignal): Promise<PublishedView> {
@@ -228,6 +229,24 @@ export class AtlasClient {
     };
   }
 
+  async queryFeatures({ view, bounds, kinds, layerIds, limit = 100, signal }: SpatialQuery): Promise<SpatialResult> {
+    if (!Array.isArray(bounds) || bounds.length !== 4 || !bounds.every(Number.isFinite)
+      || bounds[0] > bounds[2] || bounds[1] > bounds[3] || !Number.isInteger(limit) || limit < 1 || limit > 1000
+      || (kinds !== undefined && !Array.isArray(kinds)) || (layerIds !== undefined && !Array.isArray(layerIds))) {
+      throw new AtlasError('INVALID_ARGUMENT', 'Invalid atlas spatial query');
+    }
+    const key = viewKey(view);
+    const [metadata, features] = await Promise.all([this.published(view, signal), this.catalog(signal)]);
+    const [left, top, right, bottom] = bounds;
+    const items = features.filter(feature => (!kinds || kinds.includes(feature.kind)) && feature.placements.some(placement => {
+      if (viewKey(placement.view) !== key || (layerIds && !layerIds.some(layer => (placement.layers ?? ['places']).includes(layer)))) return false;
+      const [x, y] = placement.anchor;
+      const [minX, minY, maxX, maxY] = placement.bounds ?? [x, y, x, y];
+      return minX <= right && minY <= bottom && maxX >= left && maxY >= top;
+    }));
+    return { items: structuredClone(items.slice(0, limit)), coverage: metadata.coverage, truncated: items.length > limit };
+  }
+
   async rendererAssets(signal?: AbortSignal): Promise<{ atlas: Atlas; terrain: Terrain; geometry: Geometry; scenes: readonly TileScene[] }> {
     const [atlas, terrain, geometry, scenes] = await Promise.all([
       this.read<Atlas>('atlas.json', signal),
@@ -253,7 +272,12 @@ export class AtlasClient {
     }
     if (view.kind === 'scene') {
       const scene = (await this.read<readonly TileScene[]>('scenes.json', signal)).find(item => item.id === view.sceneId);
-      if (scene) return { kind: 'scene', scene };
+      if (scene) {
+        const catalog = await this.catalog(signal);
+        const features = new Map(catalog.filter(item => scene.places.some(place => place.location === item.ref.id))
+          .map(item => [item.ref.id, { name: item.names.zh, en: item.names.en, kind: item.kind }]));
+        return { kind: 'scene', scene, features };
+      }
     }
     throw new AtlasError('NOT_FOUND', 'The view has no published map data');
   }

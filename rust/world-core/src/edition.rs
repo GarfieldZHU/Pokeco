@@ -164,6 +164,10 @@ fn labeled(en: &str, name: &str) -> bool {
 }
 
 impl RegionalEdition {
+    pub(crate) fn place_ids(&self) -> impl Iterator<Item = &str> {
+        self.places.iter().map(|place| place.id.as_str())
+    }
+
     pub fn validate(&self, atlas: &Atlas) -> Result<(), String> {
         let regions: HashSet<_> = self.regions.iter().map(String::as_str).collect();
         if self.schema_version != 1

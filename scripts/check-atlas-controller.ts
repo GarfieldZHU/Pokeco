@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import type * as Api from '../typescript/api.ts';
+import type { AtlasManifestV1, AtlasTransfer, ViewRef } from '../typescript/atlas-types.ts';
+
+const root = new URL('../dist/', import.meta.url);
+const manifest: AtlasManifestV1 = JSON.parse(await readFile(new URL('api/v1/manifest.json', root), 'utf8'));
+const manifestUrl = new URL('https://atlas.test/Pokeco/api/v1/manifest.json');
+const remote = new URL(manifest.assetBase, manifestUrl);
+const assets = new URL('assets/' + manifest.releaseId + '/', root);
+const { createAtlasClient, mountAtlas, attachAtlasFrame } = await import(new URL(manifest.entry, assets).href) as typeof Api;
+const { atlasFrameMessage, exactFrameOrigin, exposeAtlasFrame } = await import(new URL('atlas-frame.js', assets).href);
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async url => {
+  const href = String(url);
+  assert.ok(href.startsWith(remote.href));
+  const file = href.slice(remote.href.length);
+  return new Response(new Uint8Array(await readFile(new URL(file, assets))));
+};
+
+const noop = () => {};
+const context = new Proxy({
+  createLinearGradient: () => ({ addColorStop: noop }),
+  createRadialGradient: () => ({ addColorStop: noop }),
+  measureText: (text: string) => ({ width: text.length * 8 }),
+  isPointInPath: () => false,
+}, { get: (obj, key) => Reflect.get(obj, key) ?? noop, set: Reflect.set });
+class ElementStub extends EventTarget {
+  readonly ownerDocument = documentStub;
+  readonly dataset: Record<string, string> = {};
+  readonly style: Record<string, string> = {};
+  readonly children: ElementStub[] = [];
+  parent: ElementStub | undefined;
+  textContent = '';
+  value = '';
+  setAttribute() {}
+  setPointerCapture() {}
+  hasPointerCapture() { return false; }
+  getBoundingClientRect() { return { width: 360, height: 430 }; }
+  getContext() { return context; }
+  append(...children: ElementStub[]) {
+    for (const child of children) child.parent = this;
+    this.children.push(...children);
+  }
+  replaceChildren(...children: ElementStub[]) {
+    this.children.length = 0;
+    this.append(...children);
+  }
+  remove() {
+    if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1);
+  }
+}
+const documentStub = { createElement: () => new ElementStub() };
+const windowStub = Object.assign(new EventTarget(), { matchMedia: () => ({ matches: true }), devicePixelRatio: 2 });
+Object.assign(globalThis, {
+  document: documentStub, window: windowStub,
+  ResizeObserver: class { observe() {} disconnect() {} },
+  Path2D: class { moveTo() {} lineTo() {} closePath() {} arc() {} rect() {} roundRect() {} },
+});
+let frameId = 0;
+const frames = new Map<number, (time: number) => void>();
+globalThis.requestAnimationFrame = callback => { frames.set(++frameId, callback); return frameId; };
+globalThis.cancelAnimationFrame = id => { frames.delete(id); };
+function render() {
+  const callbacks = [...frames.values()];
+  frames.clear();
+  for (const callback of callbacks) callback(performance.now());
+}
+
+const client = await createAtlasClient({ manifestUrl, manifest });
+const container = new ElementStub();
+const otherContainer = new ElementStub();
+const map = await mountAtlas(container as unknown as HTMLElement, { client, activation: 'notify', locale: 'en' });
+const second = await mountAtlas(otherContainer as unknown as HTMLElement, { client });
+const surface: ViewRef = { kind: 'region', sheetId: 'emerald' };
+try {
+  const events: string[] = [];
+  const stop = map.on('viewchange', ({ view }) => events.push(view.kind));
+  const cancelled = assert.rejects(map.setView({ kind: 'region', sheetId: 'hgss' }), { code: 'ABORTED' });
+  await map.setView(surface);
+  await cancelled;
+  assert.deepEqual(events, ['region']);
+  assert.deepEqual(second.getState().view, { kind: 'world' });
+
+  const group = { id: 'test', view: surface, features: [{
+    id: 'note', label: 'Test point', interactive: true,
+    geometry: { type: 'Point' as const, coordinates: [370, 350] as const },
+  }] };
+  const note = { namespace: 'test', id: 'note' };
+  map.setOverlay(group);
+  map.setCamera({ center: [370, 350], scale: 2 }, { animate: false });
+  render();
+  const screen = map.project([370, 350]);
+  assert.deepEqual(map.unproject(screen), [370, 350]);
+  assert.deepEqual(map.queryRenderedFeatures(screen)[0], note);
+  map.setSelection(note);
+  assert.deepEqual(map.getState().selection, note);
+  let keyboardActivation = false;
+  const off = map.on('featureactivate', event => { keyboardActivation = event.source === 'keyboard'; });
+  const canvas = container.children[0].children[0];
+  canvas.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Enter', repeat: false }));
+  off();
+  assert.equal(keyboardActivation, true);
+  map.setLayerVisibility('annotations', false);
+  assert.equal(map.queryRenderedFeatures(screen).some(item => item.namespace === 'test'), false);
+  assert.equal(map.getState().selection, null);
+  map.setLayerVisibility('annotations', true);
+  assert.throws(() => map.updateOverlay('test', { upsert: [{ ...group.features[0], geometry: { type: 'Point', coordinates: [9999, 0] } }] }),
+    { code: 'INVALID_ARGUMENT' });
+  assert.deepEqual(map.queryRenderedFeatures(screen)[0], note);
+  map.updateOverlay('test', { remove: ['note'] });
+  assert.equal(map.queryRenderedFeatures(screen).some(item => item.namespace === 'test'), false);
+
+  const cycle = await client.queryFeatures({ view: surface, bounds: [350, 245, 420, 350], layerIds: ['route:bike'] });
+  assert.ok(cycle.items.some(item => item.ref.id === 'hoenn/seaside-cycling-road'));
+  const cyclePath = map.project([399.5, 300.5]);
+  const cyclingRoad = () => map.queryRenderedFeatures(cyclePath).some(item => item.id === 'hoenn/seaside-cycling-road');
+  assert.equal(cyclingRoad(), true);
+  map.setLayerVisibility('route:bike', false);
+  assert.equal(cyclingRoad(), false);
+  map.setLayerVisibility('route:bike', true);
+
+  const metadata = await client.getView(surface);
+  const dive: AtlasTransfer = metadata.transfers!.find(item => item.id === 'route-126-down')!;
+  assert.deepEqual(dive.requires, ['surf', 'dive']);
+  await map.followTransfer(dive.id);
+  assert.deepEqual(map.getState().view, dive.to.view);
+  assert.deepEqual(map.getState().selection, dive.to.feature);
+  await map.followTransfer(dive.reverseId);
+  assert.deepEqual(map.getState().view, surface);
+  assert.deepEqual(map.getState().selection, dive.from.feature);
+  assert.equal((await client.getView(dive.to.view)).layer, 'underwater');
+  stop();
+
+  const sender = {} as Window;
+  const origin = exactFrameOrigin('https://example.test');
+  const event = { origin, source: sender, data: { channel: 'pokeco-atlas', version: 1, session: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', kind: 'hello' } };
+  const message = (changes: Partial<MessageEvent>) => atlasFrameMessage({ ...event, ...changes } as MessageEvent, origin, sender);
+  assert.equal(message({})?.kind, 'hello');
+  assert.equal(message({ origin: 'https://another.test' }), undefined);
+  assert.equal(message({ source: {} as Window }), undefined);
+  assert.equal(message({ data: { ...event.data, version: 2 } }), undefined);
+  assert.throws(() => exactFrameOrigin('*'), { code: 'INVALID_ARGUMENT' });
+
+  const parentWindow = new EventTarget();
+  const childWindow = new EventTarget();
+  const childOrigin = 'https://atlas.test';
+  const makeMessage = (data: unknown, origin: string, source: object) => Object.assign(new Event('message'), { data, origin, source });
+  const childProxy = { postMessage(data: unknown, target: string) {
+    assert.equal(target, childOrigin);
+    queueMicrotask(() => childWindow.dispatchEvent(makeMessage(data, origin, parentProxy)));
+  } };
+  const parentProxy = { postMessage(data: unknown, target: string) {
+    assert.equal(target, origin);
+    queueMicrotask(() => parentWindow.dispatchEvent(makeMessage(data, childOrigin, childProxy)));
+  } };
+  const iframe = Object.assign(new EventTarget(), { contentWindow: childProxy }) as unknown as HTMLIFrameElement;
+  Object.assign(globalThis, { window: Object.assign(childWindow, { parent: parentProxy }) });
+  const close = exposeAtlasFrame(map, origin);
+  Object.assign(globalThis, { window: parentWindow });
+  const frame = await attachAtlasFrame(iframe, { origin: childOrigin });
+  try {
+    assert.deepEqual((await frame.request('getState')).view, surface);
+    await frame.request('followTransfer', 'route-126-down');
+    assert.deepEqual((await frame.request('getState')).view, dive.to.view);
+    await assert.rejects(frame.request('followTransfer', 'not-a-transfer'), { code: 'NOT_FOUND' });
+    await frame.request('followTransfer', 'route-126-up');
+    assert.deepEqual((await frame.request('getState')).view, surface);
+  } finally {
+    frame.destroy();
+    close();
+    Object.assign(globalThis, { window: windowStub });
+  }
+
+} finally {
+  map.destroy();
+  assert.equal(container.children.length, 0);
+  assert.throws(() => map.getState(), { code: 'DISPOSED' });
+  assert.deepEqual(second.getState().view, { kind: 'world' });
+  second.destroy();
+  assert.equal(frames.size, 0);
+  client.dispose();
+  globalThis.fetch = originalFetch;
+}
+console.log('Verified two mounted controllers at 360 CSS px with DOM stubs, events, overlays, spatial queries, Hoenn Dive round trip, and iframe envelope validation.');

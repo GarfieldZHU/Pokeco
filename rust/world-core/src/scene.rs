@@ -1,4 +1,4 @@
-use crate::Atlas;
+use crate::{Atlas, RegionalEdition};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
@@ -12,16 +12,25 @@ pub struct TileScene {
     edition: String,
     regions: Vec<String>,
     size: Cell,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    layer: Option<SceneLayer>,
     layers: Vec<TerrainLayer>,
     routes: Vec<Route>,
     places: Vec<Place>,
     sources: Vec<String>,
 }
 
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+enum SceneLayer {
+    Underwater,
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum Terrain {
     Sea,
+    Seabed,
     Grass,
     Forest,
     Foothill,
@@ -41,6 +50,7 @@ struct TerrainLayer {
 #[serde(rename_all = "lowercase")]
 enum RouteKind {
     Land,
+    Underwater,
     Surf,
     Cave,
 }
@@ -58,7 +68,11 @@ struct Place {
     cell: Cell,
 }
 
-pub fn validate_scenes(atlas: &Atlas, scenes: &[TileScene]) -> Result<(), String> {
+pub fn validate_scenes(
+    atlas: &Atlas,
+    scenes: &[TileScene],
+    editions: &[RegionalEdition],
+) -> Result<(), String> {
     let mut scene_ids = HashSet::new();
     for scene in scenes {
         let [columns, rows] = scene.size;
@@ -98,6 +112,18 @@ pub fn validate_scenes(atlas: &Atlas, scenes: &[TileScene]) -> Result<(), String
             return Err(format!("missing scene regions: {}", scene.id));
         }
 
+        for edition in editions {
+            for id in edition.place_ids() {
+                if scene
+                    .regions
+                    .iter()
+                    .any(|region| id.split('/').next() == Some(region.as_str()))
+                {
+                    locations.insert(id.to_owned());
+                }
+            }
+        }
+
         if scene.layers.iter().any(|layer| {
             layer.polygon.len() < 3 || layer.polygon.iter().any(|&[x, y]| x > columns || y > rows)
         }) {
@@ -106,7 +132,9 @@ pub fn validate_scenes(atlas: &Atlas, scenes: &[TileScene]) -> Result<(), String
 
         let inside = |[x, y]: Cell| x < columns && y < rows;
         if scene.routes.iter().any(|route| {
-            !(1..=9).contains(&route.width)
+            matches!(route.kind, RouteKind::Underwater)
+                != (scene.layer == Some(SceneLayer::Underwater))
+                || !(1..=9).contains(&route.width)
                 || route.width % 2 == 0
                 || route.points.len() < 2
                 || route.points.iter().any(|&point| !inside(point))
@@ -137,7 +165,10 @@ mod tests {
         let atlas = crate::layout::bundled_atlas();
         let mut scenes: Vec<TileScene> =
             serde_json::from_str(include_str!("../../../data/world/scenes.json")).unwrap();
-        validate_scenes(&atlas, &scenes).unwrap();
+        let emerald =
+            serde_json::from_str(include_str!("../../../data/world/editions/emerald.json"))
+                .unwrap();
+        validate_scenes(&atlas, &scenes, std::slice::from_ref(&emerald)).unwrap();
 
         let scene = &mut scenes[0];
         assert_eq!(scene.regions, ["johto", "kanto"]);
@@ -155,6 +186,6 @@ mod tests {
         }
 
         scene.routes[0].points[0][1] = 1;
-        assert!(validate_scenes(&atlas, &scenes).is_err());
+        assert!(validate_scenes(&atlas, &scenes, &[emerald]).is_err());
     }
 }

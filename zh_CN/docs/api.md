@@ -133,18 +133,36 @@ ESM 发布从 URL 加载的 `loadGeometry({ wasmUrl, signal? })` 和接收内存
 
 ABI v1 无需宿主管理内存缓冲，无 DOM 或网络前提。经性能评估后，可按版本增加批量几何、索引或路线搜索能力。任何缓冲区 ABI 发布前须明确内存布局、边界、所有权、分配与释放配对、状态码及内存增长的影响。JavaScript 客户端继续提供可独立使用的高阶接口。
 
-## 可控 iframe 与后续 API
+## 高阶地图 API（P2）
 
-P2 在父页面提供 `attachAtlasFrame(iframe, { origin })`，子页面显式启用消息桥。命令限于预先定义且可结构化克隆的数据。配置精确的父页面源，双向校验源和发件窗口身份。通过带版本的握手发现可用命令，请求和响应按会话内 ID 配对。iframe 导航或销毁后结束会话。校验消息形状和大小后再执行。父子页面沿用同一套结果、错误和事件含义。普通 iframe 无需启用消息桥。[Window.postMessage](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage)
+API 1.1 声明 `layers.v1`、`spatial.v1`、`transfers.v1` 和 `iframe.v1` 能力。宿主可继续使用 1.0 契约，并在使用新增接口前检查能力。
 
-以下方法签名暂定，使用前须确认发布版声明并协商相应能力。
+| 接口 | 行为 |
+| --- | --- |
+| `client.listViews({ regionId?, edition?, signal? })` | 筛选已发布的视图，再通过 `setView` 打开目标版本或场景。 |
+| `map.listLayers(view?)`、`map.setLayerVisibility(layerId, visible)` | 读取及切换当前实例在指定视图中的图层。交通方式使用 `route:bike` 等 ID。线路组控制所有方式，变化触发 `layerchange`。 |
+| `client.queryFeatures({ view, bounds, kinds?, layerIds?, limit?, signal? })` | 按视图矩形与要素落图范围相交查询，返回 `{ items, coverage, truncated }`。数据查询不受渲染可见性影响。 |
+| `map.queryRenderedFeatures(screenPoint)` | 命中当前视图中指定容器 CSS 像素位置的可见要素。先按从前到后返回交互覆盖层，再返回内置标记、地区及有名称的地区路段。 |
+| `map.updateOverlay(groupId, { upsert?, remove? })` | 以稳定 ID 增量更新现有组，沿用原子替换和数据校验。 |
+| `map.followTransfer(id, { signal? })` | 从当前视图的明确端点转场，并聚焦目标锚点。通过 `getView(view).transfers` 读取可用转换。每项提供反向 ID、来源、通行方式和游戏条件，浏览地图时通行条件供查阅。 |
 
-| 阶段 | 候选接口 | 边界 |
-| --- | --- | --- |
-| P2 | `listLayers(view)`、`setLayerVisibility(layerId, visible)` | 读取视图图层信息，修改单个地图实例的可见性。 |
-| P2 | `queryFeatures({ view, bounds, kinds?, signal? })`、`queryRenderedFeatures(screenPoint)` | 查询已公开的空间数据覆盖，或命中当前绘制的要素。 |
-| P2 | `updateOverlay(groupId, { upsert, remove })` | 按稳定要素 ID 原子更新宿主覆盖层。 |
-| P3 | `planRoute({ edition, from, to, modes, prerequisites, signal? })` | 无需控制器即可查询版本路网，返回分段、换乘、来源与覆盖状态。 |
-| P3 | `loadChunk({ releaseId, view, layerId, key, signal })` 提供器钩子 | 加载受范围及大小约束的扩展图层分块，提供取消及已校验的发布版和视图上下文。 |
+《绿宝石》试点支持从 126 号道路进入水下，经过琉璃市通道的示意场景，或从两端的明确入口返回。其余海底区域和详情由 [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) 继续追踪。
 
-各项能力所需的地图数据和验收门槛见[地图设计](map-design.md)。图鉴与遭遇查询由 [#6](https://github.com/GarfieldZHU/Pokeco/issues/6) 单独追踪。
+### 可控 iframe
+
+在嵌入 URL 中加入 `parentOrigin` 显式启用。源须准确匹配，省略路径与末尾斜杠。子页面校验指定的源和父窗口，宿主校验 iframe 的源和内容窗口。消息桥使用版本握手、消息大小上限、允许的命令及会话内请求 ID。用 `destroy()` 清理，iframe 导航后重新连接。未启用时可继续使用普通 iframe。[Window.postMessage](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage)
+
+```js
+const frame = await attachAtlasFrame(document.querySelector('#atlas-frame'), { origin: 'https://garfieldzhu.github.io' });
+await frame.request('setView', { kind: 'region', sheetId: 'emerald' });
+const unsubscribe = frame.on('selectionchange', ({ payload }) => {
+  document.querySelector('#selection').textContent = payload.selection?.id ?? '';
+});
+// 卸载时执行 unsubscribe(); frame.destroy();
+```
+
+iframe 的 `src` 指向 Pokéco 部署并带上 `?parentOrigin=<编码后的宿主源>#map`。父页面从可信发布版引入 `attachAtlasFrame`。跨页请求接收可结构化克隆的数据。相机事件提供提交后的 `cameraidle`，适合宿主同步。
+
+## 后续 API（P3）
+
+[路线规划 #35](https://github.com/GarfieldZHU/Pokeco/issues/35) 追踪 `planRoute({ edition, from, to, modes, prerequisites, signal? })`，按版本路网返回分段、已核实的转换、来源和覆盖状态。后续可通过 `loadChunk({ releaseId, view, layerId, key, signal })` 提供受大小和范围约束的外部补充数据。见[地图实施计划](map-design.md)的性能与兼容门槛。图鉴遭遇由 [#6](https://github.com/GarfieldZHU/Pokeco/issues/6) 追踪。
