@@ -3,6 +3,7 @@ import type { AtlasFeature, AtlasManifestV1, FeatureRef, RequestOptions, Spatial
 import type { Atlas, Geometry, Terrain } from './map.js';
 import type { RegionalSheet } from './regional.js';
 import type { TileScene } from './scene.js';
+import type { WorldSheetData } from './world-sheets.js';
 
 type PublishedView = ViewMetadata & { sheet?: string; tiles?: string };
 type Discovery = { manifestUrl: URL; manifest?: AtlasManifestV1 };
@@ -92,26 +93,28 @@ export async function createAtlasClient({ manifestUrl, manifest }: Discovery, { 
   }
   const base = new URL(release.assetBase, manifestUrl);
   for (const path of [release.entry, release.types, release.wasm, release.catalog, release.views]) assetUrl(base, path);
-  return new AtlasClient(base, release, release.releaseId);
+  return new AtlasClient(base, release, release.releaseId, release.capabilities.includes('continuous-world.v1'));
 }
 
 // The Demo is already loaded from a pinned bundle and uses its own module URL as the base.
 export function createBundledClient(): AtlasClient {
   const base = new URL('./', import.meta.url);
-  return new AtlasClient(base, paths, base.pathname.split('/').at(-2) ?? '');
+  return new AtlasClient(base, paths, base.pathname.split('/').at(-2) ?? '', true);
 }
 
 export class AtlasClient {
   readonly releaseId: string;
   private readonly base: URL;
   private readonly paths: typeof paths;
+  private readonly continuousWorld: boolean;
   private requests = new Map<string, Request>();
   private disposed = false;
 
-  constructor(base: URL, resourcePaths: typeof paths, releaseId: string) {
+  constructor(base: URL, resourcePaths: typeof paths, releaseId: string, continuousWorld = false) {
     this.base = new URL(base);
     this.paths = { views: resourcePaths.views, catalog: resourcePaths.catalog, wasm: resourcePaths.wasm };
     this.releaseId = releaseId;
+    this.continuousWorld = continuousWorld;
   }
 
   private async request<T>(key: string, load: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<T> {
@@ -247,17 +250,21 @@ export class AtlasClient {
     return { items: structuredClone(items.slice(0, limit)), coverage: metadata.coverage, truncated: items.length > limit };
   }
 
-  async rendererAssets(signal?: AbortSignal): Promise<{ atlas: Atlas; terrain: Terrain; geometry: Geometry; scenes: readonly TileScene[] }> {
-    const [atlas, terrain, geometry, scenes] = await Promise.all([
+  async rendererAssets(signal?: AbortSignal): Promise<{
+    atlas: Atlas; terrain: Terrain; geometry: Geometry;
+    scenes: readonly TileScene[]; worldSheets: readonly WorldSheetData[];
+  }> {
+    const [atlas, terrain, geometry, scenes, worldSheets] = await Promise.all([
       this.read<Atlas>('atlas.json', signal),
       this.read<Terrain>('terrain.json', signal),
       this.request(this.paths.wasm, cancel => loadGeometry({ wasmUrl: assetUrl(this.base, this.paths.wasm), signal: cancel }), signal),
       this.read<readonly TileScene[]>('scenes.json', signal),
+      this.continuousWorld ? this.read<readonly WorldSheetData[]>('world-sheets.json', signal) : [],
     ]);
-    if (atlas?.schema_version !== 1 || !Array.isArray(atlas.regions) || !Array.isArray(scenes)) {
+    if (atlas?.schema_version !== 1 || !Array.isArray(atlas.regions) || !Array.isArray(scenes) || !Array.isArray(worldSheets)) {
       throw new AtlasError('INCOMPATIBLE_VERSION', 'The compiled map schema is incompatible');
     }
-    return { atlas, terrain, geometry, scenes };
+    return { atlas, terrain, geometry, scenes, worldSheets };
   }
 
   async loadView(view: ViewRef, signal?: AbortSignal): Promise<ViewData> {

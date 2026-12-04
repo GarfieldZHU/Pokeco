@@ -2,6 +2,7 @@ import { CELL_PIXELS, renderTileScene, type TileScene } from './scene.js';
 import { RegionalTerrain } from './regional-terrain.js';
 import { createRegionalPainter, regionalRouteWidth, sheetPoint, type RegionalSheet } from './regional.js';
 import { fieldViewScale, interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type Camera, type Point } from './map-gestures.js';
+import { prepareWorldSheet, type WorldSheetData } from './world-sheets.js';
 import type { EventSource, FeatureRef } from './atlas-types.js';
 type Placement = readonly [number, number, number, number];
 
@@ -86,6 +87,7 @@ type RenderHooks = {
   frame?(moving: boolean, source: EventSource): void;
   error?(error: unknown, source: EventSource): void;
   show?(layer: string): boolean;
+  worldSheets?: readonly WorldSheetData[];
 };
 
 interface PlottedRegion {
@@ -413,6 +415,9 @@ export class AtlasMap {
   private readonly backingScale: number;
   private readonly worldSize: Point;
   private readonly links: Atlas['links'];
+  private readonly worldSheets: (ReturnType<typeof prepareWorldSheet> & { locations: PlottedLocation[] })[];
+  private readonly detailedRegions: ReadonlySet<string>;
+  private readonly smallestWorldCell: number;
   private readonly locations = new Map<string, PlottedLocation>();
   private detail: DetailMap | undefined;
   private cachedScene: { scene: TileScene; detail: DetailMap } | undefined;
@@ -452,13 +457,22 @@ export class AtlasMap {
     this.ctx = context;
     this.background = background;
     this.worldSize = atlas.logical_size;
-    this.links = atlas.links;
+    const worldSheets = (hooks.worldSheets ?? []).map(data => prepareWorldSheet(data, atlas.regions, layer => this.shows(layer)));
+    const detailedRegions = new Set(worldSheets.flatMap(({ sheet }) => [...sheet.regions]));
+    this.detailedRegions = detailedRegions;
+    this.smallestWorldCell = Math.min(...worldSheets.map(sheet => sheet.cell));
+    this.links = atlas.links.filter(({ from, to }) => !worldSheets.some(({ sheet }) =>
+      sheet.regions.includes(from.split('/')[0]) && sheet.regions.includes(to.split('/')[0])));
+    this.worldSheets = worldSheets.map(world => ({
+      ...world,
+      locations: this.regionalLocations(world.sheet, ([x, y]) => world.project([x + 0.5, y + 0.5])),
+    }));
     this.selectTarget = selectTarget;
     this.overview = overview;
     this.hooks = hooks;
     const [width, height] = this.logicalSize;
     this.focus = [width / 2, height / 2];
-    const scale = Math.min(BACKING_SCALE, MAX_BACKGROUND_EDGE / Math.max(width, height));
+    const scale = Math.min(this.worldSheets.length ? 0.875 : BACKING_SCALE, MAX_BACKGROUND_EDGE / Math.max(width, height));
     background.width = Math.max(1, Math.floor(width * scale));
     background.height = Math.max(1, Math.floor(height * scale));
     this.backingScale = Math.min(background.width / width, background.height / height);
@@ -472,7 +486,7 @@ export class AtlasMap {
       const placement = region.placement;
       if (!placement || !shape) continue;
       const path = new Path2D();
-      for (const polygon of shape.polygons) {
+      if (!detailedRegions.has(region.id)) for (const polygon of shape.polygons) {
         stepPath(path, polygon.map(point => project(geometry, placement, point)), geometry, 0.5);
       }
       const plotted = {
@@ -484,7 +498,7 @@ export class AtlasMap {
         })),
       };
       this.regions.push(plotted);
-      terrainLayers.push({ region: plotted, shape, placement });
+      if (!detailedRegions.has(region.id)) terrainLayers.push({ region: plotted, shape, placement });
       for (const location of plotted.locations) {
         this.locations.set(location.key, location);
       }
@@ -493,7 +507,16 @@ export class AtlasMap {
       for (const { path } of this.regions) stroke(underlay, path, coast, [11, 7, 4, 1.5][index]);
     }
     for (const { region, shape, placement } of terrainLayers) drawLand(underlay, region, shape, placement, geometry);
-    for (const ridge of atlas.ridges ?? []) drawRidge(underlay, ridge, geometry);
+    for (const ridge of atlas.ridges ?? []) {
+      if (!worldSheets.some(({ sheet }) => ridge.regions.every(id => sheet.regions.includes(id)))) drawRidge(underlay, ridge, geometry);
+    }
+    for (const world of this.worldSheets) {
+      for (const place of world.locations) this.locations.set(place.key, place);
+      for (const { id, overview } of world.sheet.places) {
+        const place = this.locations.get(id);
+        if (overview && place) this.locations.set(overview, place);
+      }
+    }
 
     const { signal } = this.lifecycle;
     canvas.addEventListener("wheel", this.onWheel, { passive: false, signal });
@@ -526,7 +549,8 @@ export class AtlasMap {
   get viewportSize(): Point { return [...this.viewport]; }
   get fitScale(): number { return this.fit; }
   get maxCameraScale(): number {
-    return this.detail ? fieldViewScale(this.viewport, this.fit, CELL_PIXELS) : 10;
+    if (this.detail) return fieldViewScale(this.viewport, this.fit, CELL_PIXELS);
+    return this.worldSheets.length ? fieldViewScale(this.viewport, this.fit, this.smallestWorldCell) : 10;
   }
   get mapCamera(): Camera { return { focus: [...this.focus], scale: this.scale }; }
   get cellScale(): number { return this.detail ? CELL_PIXELS : 1; }
@@ -541,7 +565,9 @@ export class AtlasMap {
 
   featurePoint(id: string): Point | undefined {
     if (this.detail) return this.detail.locations.find(place => place.key === id && this.placeVisible(place))?.point;
-    return this.locations.get(id)?.point ?? this.regions.find(region => region.record.id === id)?.label;
+    const place = this.locations.get(id);
+    if (place) return this.placeVisible(place) ? place.point : undefined;
+    return this.regions.find(region => region.record.id === id)?.label;
   }
 
   markFeature(id: string | null): void {
@@ -579,32 +605,36 @@ export class AtlasMap {
     this.openDetail(this.cachedScene.detail);
   }
 
+  private regionalLocations(sheet: RegionalSheet, projectCell = sheetPoint): PlottedLocation[] {
+    const anchors = new Map(sheet.places.map(place => [place.id, place.cell]));
+    const modes = new Map<string, Set<string>>();
+    for (const segment of sheet.segments) {
+      const anchor = anchors.get(segment.feature);
+      if (!anchor) continue;
+      const [x, y] = anchor;
+      const atLabel = segment.points.slice(1).some(([endX, endY], index) => {
+        const [startX, startY] = segment.points[index];
+        return x >= Math.min(startX, endX) && x <= Math.max(startX, endX)
+          && y >= Math.min(startY, endY) && y <= Math.max(startY, endY);
+      });
+      if (atLabel) {
+        const layers = modes.get(segment.feature) ?? new Set<string>();
+        modes.set(segment.feature, layers.add('route:' + segment.mode));
+      }
+    }
+    return sheet.places.map(place => ({
+      key: place.id,
+      record: { ...place, kind: place.kind === "settlement" ? "town" : place.kind },
+      point: projectCell(place.cell),
+      layers: modes.has(place.id) ? [...modes.get(place.id)!]
+        : sheet.dive_points?.some(([x, y]) => x === place.cell[0] && y === place.cell[1]) && place.kind === 'connector'
+          ? ['route:dive'] : undefined,
+    }));
+  }
+
   openRegional(sheet: RegionalSheet, chunkBase: string): void {
     if (this.cachedSheet?.sheet !== sheet) {
-      const anchors = new Map(sheet.places.map(place => [place.id, place.cell]));
-      const modes = new Map<string, Set<string>>();
-      for (const segment of sheet.segments) {
-        const anchor = anchors.get(segment.feature);
-        if (!anchor) continue;
-        const [x, y] = anchor;
-        const atLabel = segment.points.slice(1).some(([endX, endY], index) => {
-          const [startX, startY] = segment.points[index];
-          return x >= Math.min(startX, endX) && x <= Math.max(startX, endX)
-            && y >= Math.min(startY, endY) && y <= Math.max(startY, endY);
-        });
-        if (atLabel) {
-          const layers = modes.get(segment.feature) ?? new Set<string>();
-          modes.set(segment.feature, layers.add('route:' + segment.mode));
-        }
-      }
-      const locations = sheet.places.map(place => ({
-        key: place.id,
-        record: { ...place, kind: place.kind === "settlement" ? "town" : place.kind },
-        point: sheetPoint(place.cell),
-        layers: modes.has(place.id) ? [...modes.get(place.id)!]
-          : sheet.dive_points?.some(([x, y]) => x === place.cell[0] && y === place.cell[1]) && place.kind === 'connector'
-            ? ['route:dive'] : undefined,
-      }));
+      const locations = this.regionalLocations(sheet);
       const tiles = new RegionalTerrain(sheet.size, sheet.chunk_size, chunkBase, () => this.requestDraw(),
         error => this.hooks.error?.(error, this.source));
       this.cachedSheet = { sheet, detail: {
@@ -656,6 +686,28 @@ export class AtlasMap {
     this.zoomAt(anchor, anchor, factor, performance.now());
   }
 
+  focusWorldSheet(id: string): boolean {
+    const sheet = this.worldSheets.find(sheet => sheet.id === id);
+    if (!sheet || this.detail) return false;
+    const [x, y] = sheet.origin;
+    const width = sheet.end[0] - x;
+    const height = sheet.end[1] - y;
+    const scale = Math.min(this.viewport[0] / width, this.viewport[1] / height) * 0.92 / this.fit;
+    this.moveTo({ focus: [x + width / 2, y + height / 2], scale });
+    return true;
+  }
+
+  focusedWorldRoads(): string | undefined {
+    if (this.detail) return;
+    const [x, y] = this.focus;
+    return this.worldSheets.find(sheet => sheet.routeOpacity(this.scale) > 0
+      && x >= sheet.origin[0] && x <= sheet.end[0] && y >= sheet.origin[1] && y <= sheet.end[1])?.id;
+  }
+
+  worldDetailVisible(id: string): boolean {
+    return this.worldSheets.some(sheet => sheet.sheet.regions.includes(id) && sheet.cell * this.pixelsPerUnit >= 8);
+  }
+
   focusRegion(point?: Point, closer = false): void {
     const placement = this.detail ? undefined : this.selected?.record.placement;
     if (!placement) return;
@@ -664,7 +716,7 @@ export class AtlasMap {
     const fitted = Math.max(point ? this.scale : 1, fit);
     const currentTarget = this.transition?.to.scale ?? this.scale;
     const scale = closer ? Math.max(fitted, currentTarget) * 1.65 : fitted;
-    this.moveTo({ focus: point ?? [x + width / 2, y + height / 2], scale: Math.min(10, scale) });
+    this.moveTo({ focus: point ?? [x + width / 2, y + height / 2], scale: Math.min(this.maxCameraScale, scale) });
   }
 
   focusPlace(regionId: string, placeId: string, closer = false): void {
@@ -739,15 +791,31 @@ export class AtlasMap {
     const result = new Set<string>();
     const place = this.placeAt(point);
     if (place) result.add(place.key);
+    const sheet = this.detail?.regional ? this.cachedSheet?.sheet : undefined;
+    if (sheet) this.hitRoutes(sheet, point, sheetPoint, CELL_PIXELS * this.pixelsPerUnit, result);
+    if (!this.detail) for (const world of this.worldSheets) {
+      if (world.routeOpacity(this.scale) < 0.5) continue;
+      const [x, y] = this.toWorld(point);
+      const margin = 8 / this.pixelsPerUnit + world.cell;
+      if (x < world.origin[0] - margin || y < world.origin[1] - margin
+        || x > world.end[0] + margin || y > world.end[1] + margin) continue;
+      this.hitRoutes(world.sheet, point, ([u, v]) => world.project([u + 0.5, v + 0.5]),
+        world.cell * this.pixelsPerUnit, result);
+    }
     const region = this.regionAt(point);
     if (region) result.add(region.record.id);
-    const sheet = this.detail?.regional ? this.cachedSheet?.sheet : undefined;
-    if (sheet && this.shows('routes')) for (const segment of sheet.segments) {
+    return [...result];
+  }
+
+  private hitRoutes(sheet: RegionalSheet, point: Point, project: (cell: Point) => Point,
+    cellPixels: number, result: Set<string>): void {
+    if (!this.shows('routes')) return;
+    for (const segment of sheet.segments) {
       if (!this.shows('route:' + segment.mode)) continue;
-      const tolerance = Math.max(4, regionalRouteWidth(segment.mode, CELL_PIXELS * this.pixelsPerUnit) / 2 + 1);
-      for (let index = 1; index < segment.points.length; index++) {
-        const [x1, y1] = this.toScreen(sheetPoint(segment.points[index - 1]));
-        const [x2, y2] = this.toScreen(sheetPoint(segment.points[index]));
+      const tolerance = Math.max(4, regionalRouteWidth(segment.mode, cellPixels) / 2 + 1);
+      for (let i = 1; i < segment.points.length; i++) {
+        const [x1, y1] = this.toScreen(project(segment.points[i - 1]));
+        const [x2, y2] = this.toScreen(project(segment.points[i]));
         if (point[0] >= Math.min(x1, x2) - tolerance && point[0] <= Math.max(x1, x2) + tolerance
           && point[1] >= Math.min(y1, y2) - tolerance && point[1] <= Math.max(y1, y2) + tolerance) {
           result.add(segment.feature);
@@ -755,7 +823,6 @@ export class AtlasMap {
         }
       }
     }
-    return [...result];
   }
 
   toScreen([x, y]: Point): Point {
@@ -887,6 +954,21 @@ export class AtlasMap {
     ctx.scale(zoom, zoom);
     ctx.imageSmoothingEnabled = zoom * dpr < this.backingScale;
     if (this.shows('terrain')) ctx.drawImage(this.background, 0, 0, ...this.logicalSize);
+    ctx.restore();
+
+    const visible = this.worldSheets.filter(sheet => {
+      const [left, top] = this.toScreen(sheet.origin);
+      const [right, bottom] = this.toScreen(sheet.end);
+      return left < width && top < height && right > 0 && bottom > 0;
+    });
+    for (const sheet of visible) {
+      sheet.paint(ctx, this.toScreen(sheet.origin), zoom, this.viewport, sheet.routeOpacity(this.scale));
+      if (this.shows('terrain')) this.drawCellGrid(ctx, sheet.origin, sheet.end, sheet.cell);
+    }
+
+    ctx.save();
+    ctx.translate(...origin);
+    ctx.scale(zoom, zoom);
     if (this.shows('routes')) this.drawLinks(ctx, this.links.filter(link => this.shows('route:' + link.kind)));
     if (this.shows('terrain') && this.hover && this.hover !== this.selected) stroke(ctx, this.hover.path, "#d4cfab", 2 / zoom);
     if (this.shows('terrain') && this.selected) {
@@ -897,11 +979,18 @@ export class AtlasMap {
 
     if (this.shows('places')) {
       for (const region of this.regions) {
+        if (this.detailedRegions.has(region.record.id)) continue;
         const markerSize = (region === this.selected ? 3.2 : 2.35) * Math.max(0.8, Math.min(zoom, 1.25));
         for (const place of region.locations) this.drawPlace(ctx, place, markerSize);
       }
       this.drawRegionLabels(ctx);
-      if (this.selected) this.drawLocationLabels(ctx, this.selected.locations, [...this.labels.values()]);
+      const labels = [...this.labels.values()];
+      for (const sheet of visible) {
+        const places = this.visibleWorldPlaces(sheet);
+        for (const place of places) this.drawPlace(ctx, place, 3);
+        if (sheet.routeOpacity(this.scale) > 0.28) this.drawLocationLabels(ctx, places, labels);
+      }
+      if (this.selected && !this.detailedRegions.has(this.selected.record.id)) this.drawLocationLabels(ctx, this.selected.locations, labels);
     }
     this.hooks.draw?.(ctx);
     ctx.restore();
@@ -920,26 +1009,26 @@ export class AtlasMap {
     }
   }
 
-  private drawCellGrid(ctx: CanvasRenderingContext2D): void {
-    if (this.pixelsPerUnit * CELL_PIXELS < 12) return;
-    const [width, height] = this.logicalSize;
+  private drawCellGrid(ctx: CanvasRenderingContext2D,
+    [x0, y0]: Point = [0, 0], [x1, y1]: Point = this.logicalSize, cell = CELL_PIXELS): void {
+    if (this.pixelsPerUnit * cell < 12) return;
     const [left, top] = this.toWorld([0, 0]);
     const [right, bottom] = this.toWorld(this.viewport);
-    const [startX, startY] = this.toScreen([Math.max(0, left), Math.max(0, top)]);
-    const [endX, endY] = this.toScreen([Math.min(width, right), Math.min(height, bottom)]);
+    const [startX, startY] = this.toScreen([Math.max(x0, left), Math.max(y0, top)]);
+    const [endX, endY] = this.toScreen([Math.min(x1, right), Math.min(y1, bottom)]);
     if (startX >= endX || startY >= endY) return;
     ctx.beginPath();
-    for (let x = Math.max(0, Math.ceil(left / CELL_PIXELS) * CELL_PIXELS); x <= Math.min(width, right); x += CELL_PIXELS) {
-      const [screenX] = this.toScreen([x, 0]);
-      ctx.moveTo(screenX, startY);
-      ctx.lineTo(screenX, endY);
+    for (let i = Math.max(0, Math.ceil((left - x0) / cell)); x0 + i * cell <= Math.min(x1, right); i++) {
+      const [x] = this.toScreen([x0 + i * cell, 0]);
+      ctx.moveTo(x, startY);
+      ctx.lineTo(x, endY);
     }
-    for (let y = Math.max(0, Math.ceil(top / CELL_PIXELS) * CELL_PIXELS); y <= Math.min(height, bottom); y += CELL_PIXELS) {
-      const [, screenY] = this.toScreen([0, y]);
-      ctx.moveTo(startX, screenY);
-      ctx.lineTo(endX, screenY);
+    for (let i = Math.max(0, Math.ceil((top - y0) / cell)); y0 + i * cell <= Math.min(y1, bottom); i++) {
+      const [, y] = this.toScreen([0, y0 + i * cell]);
+      ctx.moveTo(startX, y);
+      ctx.lineTo(endX, y);
     }
-    ctx.strokeStyle = '#152c2d28';
+    ctx.strokeStyle = "#14363838";
     ctx.lineWidth = 1;
     ctx.stroke();
   }
@@ -1026,7 +1115,18 @@ export class AtlasMap {
     if (this.detail) return;
     const [x, y] = this.toWorld(screen);
     const label = this.shows('places') ? this.regions.find(region => containsPoint(this.labels.get(region), screen)) : undefined;
-    return label ?? (this.shows('terrain') ? this.regions.find(region => this.ctx.isPointInPath(region.path, x, y)) : undefined);
+    if (label || !this.shows('terrain')) return label;
+    const sheet = this.worldSheets.find(item => x >= item.origin[0] && x <= item.end[0]
+      && y >= item.origin[1] && y <= item.end[1] && this.ctx.isPointInPath(item.coast, x, y));
+    return sheet ? this.regions.find(region => region.record.id === sheet.regionAt(x))
+      : this.regions.find(region => this.ctx.isPointInPath(region.path, x, y));
+  }
+
+  private visibleWorldPlaces(sheet: AtlasMap['worldSheets'][number]): PlottedLocation[] {
+    const pixels = sheet.cell * this.pixelsPerUnit;
+    if (pixels < 0.2) return [];
+    return sheet.locations.filter(place => this.placeVisible(place) && this.visible(this.toScreen(place.point), 8)
+      && (pixels >= 1.25 || place.record.kind === 'town' || place.key === this.selectedPlace));
   }
 
   private placeVisible(place: PlottedLocation): boolean {
@@ -1035,7 +1135,11 @@ export class AtlasMap {
 
   private placeAt(screen: Point): PlottedLocation | undefined {
     if (!this.shows('places')) return;
-    const places = this.detail?.locations ?? this.selected?.locations ?? [];
+    const selected = this.selected;
+    const places = this.detail?.locations ?? [
+      ...this.worldSheets.flatMap(sheet => this.visibleWorldPlaces(sheet)),
+      ...(selected && this.detailedRegions.has(selected.record.id) ? [] : selected?.locations ?? []),
+    ];
     const label = places.find(place => this.placeVisible(place) && containsPoint(this.placeLabels.get(place), screen));
     if (label) return label;
     let nearest: PlottedLocation | undefined;

@@ -55,7 +55,11 @@ export function decodeTerrain(tile: Tile, chunkSize: number, expected: Point, or
       const x = (cell % width) + origin[0];
       const y = Math.floor(cell / width) + origin[1];
       const variation = (Math.imul(x + 1, 73856093) ^ Math.imul(y + 1, 19349663)) & 7;
-      rgba.set([color[0] - variation, color[1] - variation, color[2] - variation, 255], cell * 4);
+      const offset = cell * 4;
+      rgba[offset] = color[0] - variation;
+      rgba[offset + 1] = color[1] - variation;
+      rgba[offset + 2] = color[2] - variation;
+      rgba[offset + 3] = 255;
     }
   }
   if (cell !== width * height) throw new Error('Incomplete terrain tile');

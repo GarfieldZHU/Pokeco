@@ -25,7 +25,7 @@ pnpm install --frozen-lockfile
 pnpm run dev
 ```
 
-Open <http://127.0.0.1:4173/>. Click a region or place to focus it. Double-click or double-tap to open available detail or zoom in. Drag to pan, and use the wheel or a two-finger pinch to zoom. Keep zooming out past the minimum, double-click the ocean on the world map, or press Escape to return to the full atlas. The region index is available for looking up places and sources.
+Open <http://127.0.0.1:4173/>. Click a region or place to focus it. Keep zooming to reveal terrain textures, roads, and the cell grid in Johto–Kanto and Hoenn. Drag to pan, and use the wheel or a two-finger pinch to zoom. Double-click or double-tap a mapped entrance to open its available local scene. Press Escape to return to the full atlas. The region index lists places and sources. The [expansion plan](docs/atlas-expansion-plan.md) tracks where road coverage is still pending.
 
 The Johto–Kanto border scene uses original 16 × 16 pixel tiles and follows the documented connection between New Bark Town, Tohjo Falls, and Routes 27 and 26.
 

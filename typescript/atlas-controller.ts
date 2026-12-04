@@ -2,7 +2,7 @@ import { AtlasMap, type AtlasSelection, type MapTarget } from './map.js';
 import { drawOverlay, hitOverlay, isPoint, orderedOverlays, overlayAnchor, sameFeature, validateOverlay } from './atlas-overlays.js';
 import { AtlasError, viewKey } from './atlas-types.js';
 import { checkAbort, type AtlasClient, type ViewData } from './atlas-client.js';
-import type { AtlasController, AtlasEvent, AtlasEventPayloads, AtlasLayer, AtlasState, Bounds, Camera,
+import type { AtlasController, AtlasEvent, AtlasEventPayloads, AtlasLayer, AtlasState, AtlasTransfer, Bounds, Camera,
   EventSource, FeatureRef, Overlay, OverlayPatch, Point, RequestOptions, ViewMetadata, ViewRef } from './atlas-types.js';
 
 export type MountOptions = RequestOptions & {
@@ -70,6 +70,7 @@ export class MapController implements AtlasController {
       (target, open, point) => this.activate(target, open, 'pointer', point),
       source => options.back ? options.back() : void this.goBack({}, source).catch(error => this.backgroundError(error, source)),
       {
+        worldSheets: data.worldSheets,
         draw: ctx => this.drawOverlays(ctx),
         hit: point => this.overlayAt(point),
         frame: (moving, source) => this.cameraFrame(moving, source),
@@ -270,8 +271,7 @@ export class MapController implements AtlasController {
       return;
     }
     if (!open || this.options.activation === 'notify') return;
-    const transfer = this.views.find(item => viewKey(item.view) === viewKey(this.view))?.transfers
-      ?.find(item => sameFeature(item.from.feature, ref));
+    const transfer = this.availableTransfers().find(item => sameFeature(item.from.feature, ref));
     if (transfer && this.shows('routes') && this.shows('route:' + transfer.mode)) {
       void this.followTransfer(transfer.id, {}, source).catch(error => this.backgroundError(error, source));
       return;
@@ -279,9 +279,12 @@ export class MapController implements AtlasController {
     const [region] = ref.id.split('/');
     const scene = this.data.scenes.find(item => item.layer !== 'underwater' && item.places.some(place => place.location === ref.id));
     const regional = this.views.find(item => item.view.kind === 'region' && item.regions.includes(region));
+    const worldSheet = this.data.worldSheets.find(item => item.sheet.regions.includes(region));
+    if (ref.namespace === 'pokeco' && !ref.id.includes('/') && this.view.kind === 'world'
+      && worldSheet && this.renderer.focusWorldSheet(worldSheet.id)) return;
     const next = ref.namespace === 'pokeco' && (scene && this.view.kind !== 'scene'
       ? { kind: 'scene' as const, sceneId: scene.id }
-      : this.view.kind === 'world' ? regional?.view : undefined);
+      : this.view.kind === 'world' && !worldSheet ? regional?.view : undefined);
     if (next) void this.navigate(next, {}, source).catch(error => this.backgroundError(error, source));
     else {
       const center = this.anchor(ref);
@@ -368,9 +371,20 @@ export class MapController implements AtlasController {
       ...this.renderer.renderedBaseFeatures(screenPoint).map(id => ({ namespace: 'pokeco', id }))];
   }
 
+  private availableTransfers(): readonly AtlasTransfer[] {
+    const view = this.view;
+    const transfers = this.views.find(item => viewKey(item.view) === viewKey(view))?.transfers ?? [];
+    if (view.kind !== 'world') return transfers;
+    return [...transfers, ...this.views.flatMap(item => {
+      const candidate = item.view;
+      return candidate.kind === 'region' && this.data.worldSheets.some(sheet => sheet.id === candidate.sheetId)
+        ? item.transfers ?? [] : [];
+    })];
+  }
+
   async followTransfer(id: string, options: RequestOptions = {}, source: EventSource = 'api'): Promise<void> {
     this.assertLive();
-    const transfer = this.views.find(item => viewKey(item.view) === viewKey(this.view))?.transfers?.find(item => item.id === id);
+    const transfer = this.availableTransfers().find(item => item.id === id);
     if (!transfer) throw new AtlasError('NOT_FOUND', 'Transfer is unavailable in the current view');
     await this.navigate(transfer.to.view, options, source, undefined, transfer.to.feature);
   }

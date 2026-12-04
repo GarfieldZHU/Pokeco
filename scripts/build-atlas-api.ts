@@ -1,6 +1,8 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Atlas, Terrain } from '../typescript/map.ts';
+import { worldSheetTransform } from '../typescript/world-projection.ts';
+import type { WorldSheetData } from '../typescript/world-sheets.ts';
 import type { TileScene } from '../typescript/scene.ts';
 import type { RegionalSheet } from '../typescript/regional.ts';
 import type { AtlasFeature, AtlasLayer, AtlasManifestV1, AtlasTransfer, Bounds, Point, ViewMetadata, ViewRef } from '../typescript/atlas-types.ts';
@@ -94,11 +96,36 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
       for (const source of scene.sources) if (feature && !feature.sources.includes(source)) feature.sources.push(source);
     }
   }
+  const worldSheetConfig = JSON.parse(await readFile(new URL('world-sheets.json', worldDirectory), 'utf8')) as Record<string, { cuts: number[] }>;
+  const worldSheets: WorldSheetData[] = [];
   for (const filename of (await readdir(join(assets, 'regions'))).filter(file => file.endsWith('.json')).sort()) {
     const path = 'regions/' + filename;
     const sheetId = filename.slice(0, -5);
     const view: ViewRef = { kind: 'region', sheetId };
     const sheet = JSON.parse(await readFile(join(assets, path), 'utf8')) as RegionalSheet;
+    const config = worldSheetConfig[sheetId];
+    const registration = config && worldSheetTransform(sheet, atlas.regions);
+    if (registration) {
+      const { cuts } = config;
+      if (!Array.isArray(cuts) || cuts.length !== sheet.regions.length - 1 || cuts.some((x, i) =>
+        !Number.isInteger(x) || x <= (cuts[i - 1] ?? 0) || x >= sheet.size[0])
+        || sheet.regions.some(id => !atlas.regions.find(region => region.id === id)?.placement)
+        || sheet.regions.some(id => worldSheets.some(item => item.sheet.regions.includes(id)))) {
+        throw new Error('Invalid continuous world sheet: ' + sheetId);
+      }
+      const [left, top] = registration.project([0, 0]);
+      const [right, bottom] = registration.project(sheet.size);
+      if (left < 0 || top < 0 || right > atlas.logical_size[0] || bottom > atlas.logical_size[1]) {
+        throw new Error('Continuous sheet exceeds the world bounds: ' + sheetId);
+      }
+      worldSheets.push({ id: sheetId, cuts, sheet });
+      for (const feature of features.values()) {
+        const region = feature.ref.id.split('/')[0];
+        if (feature.ref.id.includes('/') && sheet.regions.includes(region)) {
+          feature.placements = feature.placements.filter(({ view }) => view.kind !== 'world');
+        }
+      }
+    }
     const names = {
       en: sheet.regions.map(id => regionNames.get(id)?.en ?? id).join(' – '),
       zh: sheet.regions.map(id => regionNames.get(id)?.zh ?? id).join('—'),
@@ -116,6 +143,16 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
       const layers = [...new Set(segments.map(segment => 'route:' + segment.mode))];
       if (item.kind === 'connector' && sheet.dive_points.some(point => point[0] === item.cell[0] && point[1] === item.cell[1])) layers.push('route:dive');
       feature.placements.push({ view, anchor: cellCenter(item.cell), bounds, layers: layers.length ? layers : ['places'] });
+      if (registration) {
+        const anchor = registration.project(cellCenter(item.cell));
+        const projected: Bounds | undefined = bounds && [
+          ...registration.project([bounds[0], bounds[1]]), ...registration.project([bounds[2], bounds[3]]),
+        ];
+        feature.placements.push({ view: world, anchor, bounds: projected, layers: layers.length ? layers : ['places'] });
+        if (item.overview && item.overview !== item.id) {
+          features.get(item.overview)?.placements.push({ view: world, anchor });
+        }
+      }
       if (item.overview && item.overview !== item.id) {
         features.get(item.overview)?.placements.push({ view, anchor: cellCenter(item.cell) });
       }
@@ -153,7 +190,17 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
     const encode = (end: Endpoint) => ({ view: end.view, feature: { namespace: 'pokeco', id: end.feature } });
     (start.transfers ??= []).push({ id, reverseId, from: encode(from), to: encode(to), mode: path.mode, requires: path.requires ?? [], source });
   }
+  if (worldSheets.length !== Object.keys(worldSheetConfig).length) {
+    throw new Error('Continuous world sheet configuration refers to an unknown compiled sheet');
+  }
+  views[0].layers = mapLayers([
+    ...atlas.links.map(link => link.kind),
+    ...worldSheets.flatMap(({ sheet }) => [
+      ...sheet.segments.map(segment => segment.mode), ...(sheet.dive_points.length ? ['dive'] : []),
+    ]),
+  ]);
   await Promise.all([
+    writeFile(join(assets, 'world-sheets.json'), JSON.stringify(worldSheets)),
     writeFile(join(assets, 'views.json'), JSON.stringify(views)),
     writeFile(join(assets, 'catalog.json'), JSON.stringify([...features.values()])),
   ]);
@@ -163,9 +210,9 @@ function cellCenter([x, y]: Point): Point { return [x + 0.5, y + 0.5]; }
 
 export async function writeAtlasDiscovery(directory: string, assetRoot: string): Promise<void> {
   const manifest: AtlasManifestV1 = {
-    apiVersion: '1.1.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
+    apiVersion: '1.2.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
     assetBase: '../../' + assetRoot + '/', entry: 'api.js', types: 'types/api.d.ts', wasm: 'world.wasm',
-    catalog: 'catalog.json', views: 'views.json', capabilities: ['overlays.v1', 'geometry.v1', 'layers.v1', 'spatial.v1', 'transfers.v1', 'iframe.v1'],
+    catalog: 'catalog.json', views: 'views.json', capabilities: ['overlays.v1', 'geometry.v1', 'layers.v1', 'spatial.v1', 'transfers.v1', 'iframe.v1', 'continuous-world.v1'],
   };
   const destination = join(directory, 'api', 'v1');
   await mkdir(destination, { recursive: true });

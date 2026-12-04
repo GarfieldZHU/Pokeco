@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildAtlasCatalog, writeAtlasDiscovery } from './build-atlas-api.ts';
+import { writeMapInventory } from './build-map-inventory.ts';
 import { writePokedex } from './build-pokedex.ts';
 import { publishWebRelease } from './web-release.ts';
 
@@ -17,7 +18,12 @@ try {
   const atlas = execFileSync('cargo', [
     'run', '--quiet', '--locked', '--package', 'pokeco-world', '--bin', 'build-atlas', '--', 'data/world', assets,
   ], { cwd });
-  await writePokedex(new URL('data/pokeapi/', root), assets);
+  const snapshot = new URL('data/pokeapi/', root);
+  const atlasData = JSON.parse(atlas.toString());
+  await Promise.all([
+    writePokedex(snapshot, assets),
+    writeMapInventory(snapshot, assets, atlasData),
+  ]);
   execFileSync('cargo', [
     'build', '--locked', '--package', 'pokeco-world', '--lib', '--profile', 'atlas',
     '--target', wasmTarget, '--target-dir', 'target',
@@ -31,7 +37,7 @@ try {
     await copyFile(new URL(source, root), join(assets, output));
   }
   await writeFile(join(assets, 'atlas.json'), atlas);
-  await buildAtlasCatalog(assets, JSON.parse(atlas.toString()), JSON.parse(await readFile(join(assets, 'scenes.json'), 'utf8')), new URL('data/world/', root));
+  await buildAtlasCatalog(assets, atlasData, JSON.parse(await readFile(join(assets, 'scenes.json'), 'utf8')), new URL('data/world/', root));
   const compiler = createRequire(import.meta.url).resolve('typescript/bin/tsc');
   execFileSync(process.execPath, [compiler, '--declaration', '--emitDeclarationOnly', '--strict',
     '--target', 'ES2022', '--module', 'ESNext', '--moduleResolution', 'Bundler',

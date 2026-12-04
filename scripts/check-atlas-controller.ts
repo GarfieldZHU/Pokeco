@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import type * as Api from '../typescript/api.ts';
+import type * as Controller from '../typescript/atlas-controller.ts';
+import type * as Projection from '../typescript/world-projection.ts';
 import type { AtlasManifestV1, AtlasTransfer, ViewRef } from '../typescript/atlas-types.ts';
 
 const root = new URL('../dist/', import.meta.url);
@@ -10,6 +12,8 @@ const remote = new URL(manifest.assetBase, manifestUrl);
 const assets = new URL('assets/' + manifest.releaseId + '/', root);
 const { createAtlasClient, mountAtlas, attachAtlasFrame } = await import(new URL(manifest.entry, assets).href) as typeof Api;
 const { atlasFrameMessage, exactFrameOrigin, exposeAtlasFrame } = await import(new URL('atlas-frame.js', assets).href);
+const { attachAtlas } = await import(new URL('atlas-controller.js', assets).href) as typeof Controller;
+const { worldSheetTransform } = await import(new URL('world-projection.js', assets).href) as typeof Projection;
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async url => {
   const href = String(url);
@@ -73,7 +77,42 @@ const otherContainer = new ElementStub();
 const map = await mountAtlas(container as unknown as HTMLElement, { client, activation: 'notify', locale: 'en' });
 const second = await mountAtlas(otherContainer as unknown as HTMLElement, { client });
 const surface: ViewRef = { kind: 'region', sheetId: 'emerald' };
+const worldCanvas = new ElementStub();
+const worldMap = await attachAtlas(worldCanvas as unknown as HTMLCanvasElement, { client });
 try {
+  const hgssSheet = worldMap.data.worldSheets.find(item => item.id === 'hgss')!;
+  const projected = worldSheetTransform(hgssSheet.sheet, worldMap.data.atlas.regions);
+  const center = projected.project([518.5, 300.5]);
+  worldMap.setCamera({ center, scale: 30 }, { animate: false });
+  render();
+  assert.deepEqual(worldMap.getState().view, { kind: 'world' });
+  assert.equal(worldMap.renderer.focusedWorldRoads(), 'hgss');
+  const routeHit = () => worldMap.queryRenderedFeatures(worldMap.project(center)).some(item => item.id === 'kanto/route-17');
+  assert.equal(routeHit(), true);
+  worldMap.setLayerVisibility('route:bike', false);
+  assert.equal(routeHit(), false);
+  worldMap.setLayerVisibility('route:bike', true);
+
+  const crossing = 'kanto/route-27';
+  const atlasCrossing = await client.getFeature({ namespace: 'pokeco', id: crossing });
+  assert.deepEqual(worldMap.renderer.featurePoint(crossing),
+    atlasCrossing?.placements.find(placement => placement.view.kind === 'world')?.anchor);
+  const seam = hgssSheet.cuts[0];
+  const routeAtSeam = projected.project([seam, 333.5]);
+  worldMap.setCamera({ center: routeAtSeam, scale: worldMap.renderer.maxCameraScale }, { animate: false });
+  render();
+  for (const x of [seam - 0.75, seam + 0.75]) {
+    const position = projected.project([x, 333.5]);
+    assert.ok(worldMap.queryRenderedFeatures(worldMap.project(position)).some(item => item.id === crossing));
+  }
+  assert.deepEqual(worldMap.getState().view, { kind: 'world' });
+
+  const worldDive = (await client.getView(surface)).transfers!.find(transfer => transfer.id === 'route-126-down')!;
+  await worldMap.followTransfer(worldDive.id);
+  assert.deepEqual(worldMap.getState().view, worldDive.to.view);
+  await worldMap.goBack();
+  assert.deepEqual(worldMap.getState().view, { kind: 'world' });
+
   const events: string[] = [];
   const stop = map.on('viewchange', ({ view }) => events.push(view.kind));
   const cancelled = assert.rejects(map.setView({ kind: 'region', sheetId: 'hgss' }), { code: 'ABORTED' });
@@ -193,6 +232,7 @@ try {
   }
 
 } finally {
+  worldMap.destroy();
   map.destroy();
   assert.equal(container.children.length, 0);
   assert.throws(() => map.getState(), { code: 'DISPOSED' });
@@ -202,4 +242,4 @@ try {
   client.dispose();
   globalThis.fetch = originalFetch;
 }
-console.log('Verified two mounted controllers at 360 CSS px with DOM stubs, events, overlays, spatial queries, Hoenn Dive round trip, and iframe envelope validation.');
+console.log('Verified independent controllers at 360 CSS px, continuous-world projection and route hits, layers, Hoenn Dive, overlays, spatial queries, and iframe validation.');
