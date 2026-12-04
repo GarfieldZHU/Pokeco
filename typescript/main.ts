@@ -6,18 +6,9 @@ import { exposeAtlasFrame } from './atlas-frame.js';
 import type { TileScene } from './scene.js';
 import type { RegionalSheet } from './regional.js';
 
-type PokemonForm = { id: number; slug: string; default: boolean; battleOnly: boolean };
-type Variety = {
-  id: number;
-  slug: string;
-  default: boolean;
-  types: string[];
-  height: number;
-  weight: number;
-  forms: PokemonForm[];
-};
-type Species = { id: number; slug: string; generation: number; names: Record<string, string>; varieties: Variety[] };
-type Pokedex = { source: string; species: Species[] };
+import { element } from './dom.js';
+import type { MoveCatalog, Pokedex, Species, SpeciesDetail, Variety } from './pokedex-data.js';
+import { dexHref, renderEvolution, renderMoves, renderVariety, speciesIdFromHash, speciesName, titleSlug, typeName, typeTags } from './pokedex-detail.js';
 
 const REGION_ORDER = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola', 'galar', 'paldea'];
 const LAYER_GROUPS = {
@@ -34,11 +25,6 @@ function regionalMapFor(regionId: string): RegionalMap | undefined {
   return regionalMaps.find(({ regions }) => regions.some(id => id === regionId));
 }
 
-const POKEMON_TYPES: Record<string, string> = {
-  normal: '一般', fire: '火', water: '水', electric: '电', grass: '草', ice: '冰', fighting: '格斗',
-  poison: '毒', ground: '地面', flying: '飞行', psychic: '超能力', bug: '虫', rock: '岩石', ghost: '幽灵',
-  dragon: '龙', dark: '恶', steel: '钢', fairy: '妖精', stellar: '星晶', unknown: '未知', shadow: '暗影',
-};
 const GENERATIONS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 const PAGE_SIZE = 36;
 
@@ -46,13 +32,6 @@ function byId<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
   if (!element) throw new Error(`Missing #${id}`);
   return element as T;
-}
-
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text) node.textContent = text;
-  return node;
 }
 
 function sourceLink(url: string, label: string): HTMLAnchorElement {
@@ -118,6 +97,9 @@ let regionalRequest: object | undefined;
 let activeLayers: 'core' | 'extra' = 'core';
 let pokedex: Pokedex | undefined;
 let pokedexLoading = false;
+let speciesById = new Map<number, Species>();
+let moveCatalog: Promise<MoveCatalog> | undefined;
+let detailRequest: AbortController | undefined;
 let selectedSpecies: Species | undefined;
 let selectedVarietyId: number | undefined;
 let dexResults: Species[] = [];
@@ -601,24 +583,6 @@ function numberLabel(id: number): string {
   return `#${String(id).padStart(4, '0')}`;
 }
 
-function speciesName(species: Species): string {
-  return species.names.zh ?? species.names['zh-Hant'] ?? species.names.en ?? species.names.ja ?? titleSlug(species.slug);
-}
-
-function titleSlug(slug: string): string {
-  return slug.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-}
-
-function typeTags(types: string[]): HTMLElement {
-  const container = element('span', 'type-tags');
-  for (const type of types) {
-    const tag = element('span', 'type-tag', POKEMON_TYPES[type] ?? titleSlug(type));
-    tag.dataset.type = type;
-    container.append(tag);
-  }
-  return container;
-}
-
 function generationName(generation: number): string {
   return `第 ${GENERATIONS[generation] ?? generation} 世代`;
 }
@@ -648,38 +612,22 @@ function preferredVariety(species: Species): Variety | undefined {
   return matching.find(variety => variety.default) ?? matching[0];
 }
 
-function detailsRow(term: string, value: string): HTMLElement {
-  const row = element('div');
-  row.append(element('dt', '', term), element('dd', '', value));
-  return row;
+function loadMoveCatalog(): Promise<MoveCatalog> {
+  return moveCatalog ??= fetchJson<MoveCatalog>('./pokedex/moves.json').catch(error => {
+    moveCatalog = undefined;
+    throw error;
+  });
 }
 
-function renderVariety(container: HTMLElement, variety: Variety): void {
-  const stats = element('dl', 'variety-stats');
-  stats.append(detailsRow('身高', variety.height > 0 ? `${variety.height / 10} m` : '未收录'),
-    detailsRow('体重', variety.weight > 0 ? `${variety.weight / 10} kg` : '未收录'));
-  if (variety.types.length) {
-    const types = element('div', 'variety-types');
-    const labels = element('dd');
-    labels.append(typeTags(variety.types));
-    types.append(element('dt', '', '属性'), labels);
-    stats.prepend(types);
-  }
-  const forms = element('ul', 'form-list');
-  for (const form of variety.forms) {
-    const item = element('li');
-    const name = element('span', 'form-name', titleSlug(form.slug));
-    const flags = element('span', 'form-flags');
-    if (form.default) flags.append(element('span', '', '默认形态'));
-    if (form.battleOnly) flags.append(element('span', '', '仅对战'));
-    item.append(name, flags);
-    forms.append(item);
-  }
-  container.replaceChildren(stats, element('h3', '', `形态（${variety.forms.length}）`),
-    variety.forms.length ? forms : element('p', 'empty-copy', '此品种的形态资料未收录。'));
+function loadSpeciesDetail(species: Species, signal: AbortSignal): Promise<SpeciesDetail> {
+  return fetch(new URL(`./pokedex/${species.id}.json`, import.meta.url), { signal }).then(response => {
+    if (!response.ok) throw new Error(`Could not load species ${species.id}: ${response.status}`);
+    return response.json() as Promise<SpeciesDetail>;
+  });
 }
 
 function renderDexDetail(): void {
+  detailRequest?.abort();
   const species = selectedSpecies;
   const title = element('h2', '', species ? speciesName(species) : '图鉴详情');
   title.id = 'dex-detail-title';
@@ -711,6 +659,7 @@ function renderDexDetail(): void {
     return;
   }
   const label = element('label', 'variety-select');
+  label.hidden = species.varieties.length < 2;
   const select = element('select');
   select.id = 'variety-select';
   label.htmlFor = select.id;
@@ -721,26 +670,89 @@ function renderDexDetail(): void {
     select.append(option);
   }
   select.value = String(variety.id);
+  const info = element('div', 'dex-overview');
   const details = element('div', 'variety-detail');
-  renderVariety(details, variety);
-  dexDetail.append(label, details);
+  const evolution = element('div');
+  const moves = element('section', 'dex-panel');
+  const status = element('p', 'loading-copy');
+  status.setAttribute('role', 'status');
+  dexDetail.append(info, label, details, evolution, moves, status);
+
+  let data: SpeciesDetail | undefined;
+  let catalog: MoveCatalog | undefined;
+  let current = variety;
+  const currentSpecies = species;
+  function showMoves(): void {
+    if (catalog) renderMoves(moves, data?.varieties[current.id], catalog);
+    else moves.replaceChildren(element('h3', '', '可学招式'), element('p', 'loading-copy', '正在载入招式…'));
+  }
+
+  function renderCurrent(): void {
+    renderVariety(details, currentSpecies, current, data?.varieties[current.id]);
+    if (data) showMoves();
+  }
+
+  function getMoves(): void {
+    moves.hidden = false;
+    showMoves();
+    void loadMoveCatalog().then(value => {
+      if (!moves.isConnected) return;
+      catalog = value;
+      showMoves();
+    }, error => {
+      if (!moves.isConnected) return;
+      console.error(error);
+      const notice = element('p', 'loading-copy');
+      loadingError(notice, '招式载入失败。', getMoves);
+      moves.replaceChildren(element('h3', '', '可学招式'), notice);
+    });
+  }
+
+  moves.hidden = true;
+  renderCurrent();
   select.addEventListener('change', () => {
     const entry = species.varieties.find(candidate => candidate.id === Number(select.value));
     if (!entry) return;
     selectedVarietyId = entry.id;
-    renderVariety(details, entry);
+    current = entry;
+    renderCurrent();
+    if (data && !catalog) getMoves();
+  });
+
+  const request = new AbortController();
+  detailRequest = request;
+  status.textContent = '正在载入图鉴资料…';
+  void loadSpeciesDetail(species, request.signal).then(value => {
+    if (request.signal.aborted) return;
+    data = value;
+    status.hidden = true;
+    const facts = [data.genus, data.captureRate === null ? '' : `捕获率 ${data.captureRate}`].filter(Boolean);
+    if (facts.length) info.append(element('p', 'detail-meta', facts.join(' · ')));
+    if (data.flavor?.text) {
+      const description = element('blockquote', 'dex-flavor');
+      description.append(element('p', '', data.flavor.text));
+      if (data.flavor.version) description.append(element('cite', '', data.flavor.version));
+      info.append(description);
+    }
+    renderCurrent();
+    evolution.replaceChildren(renderEvolution(species, data, speciesById));
+    getMoves();
+  }, error => {
+    if (request.signal.aborted) return;
+    console.error(error);
+    loadingError(status, '图鉴资料载入失败。', renderDexDetail);
   });
 }
 
-function selectSpecies(species: Species, button: HTMLButtonElement, open = false): void {
+function selectSpecies(species: Species, open = false, fromHash = false): void {
   if (selectedSpecies !== species) {
     dexList.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
-    button.setAttribute('aria-pressed', 'true');
+    dexList.querySelector(`[data-species="${species.id}"]`)?.setAttribute('aria-pressed', 'true');
     selectedSpecies = species;
     selectedVarietyId = preferredVariety(species)?.id;
     renderDexDetail();
-    dexDetail.scrollTop = 0;
   }
+  if (!fromHash && location.hash !== dexHref(species.id)) history.replaceState(history.state, '', dexHref(species.id));
   if (open) {
     const heading = byId('dex-detail-title');
     heading.focus({ preventScroll: true });
@@ -754,6 +766,7 @@ function pokemonResult(species: Species): HTMLLIElement {
   button.type = 'button';
   button.setAttribute('aria-pressed', String(species === selectedSpecies));
   button.setAttribute('aria-controls', 'dex-detail');
+  button.dataset.species = String(species.id);
   const name = element('span', 'pokemon-name');
   const english = element('small', '', species.names.en ?? titleSlug(species.slug));
   english.lang = 'en';
@@ -763,9 +776,9 @@ function pokemonResult(species: Species): HTMLLIElement {
   button.append(element('span', 'dex-number', numberLabel(species.id)), name, typeTags(types));
   button.addEventListener('click', event => {
     const touch = event instanceof PointerEvent && event.pointerType === 'touch';
-    selectSpecies(species, button, touch || narrowLayout.matches);
+    selectSpecies(species, touch || narrowLayout.matches);
   });
-  onDetailActivation(button, () => selectSpecies(species, button, true));
+  onDetailActivation(button, () => selectSpecies(species, true));
   item.append(button);
   return item;
 }
@@ -784,16 +797,15 @@ function appendDexResults(): void {
 
 const dexObserver = new IntersectionObserver(entries => {
   if (view === 'dex' && entries.some(entry => entry.isIntersecting)) appendDexResults();
-}, { rootMargin: '0px 0px 240px' });
+}, { root: byId('dex-results-scroll'), rootMargin: '0px 0px 200px' });
 
-function renderDexResults(): void {
+function renderDexResults(target?: Species): void {
   if (!pokedex) return;
   dexResults = findSpecies();
-  if (!selectedSpecies || !dexResults.slice(0, PAGE_SIZE).includes(selectedSpecies)) {
-    selectedSpecies = dexResults[0];
-  }
+  selectedSpecies = target ?? (selectedSpecies && dexResults.includes(selectedSpecies) ? selectedSpecies : dexResults[0]);
   selectedVarietyId = selectedSpecies && preferredVariety(selectedSpecies)?.id;
   dexList.replaceChildren();
+  byId('dex-results-scroll').scrollTop = 0;
   byId('dex-empty').hidden = Boolean(dexResults.length);
   appendDexResults();
   clearFilters.hidden = !searchField.value && !generationField.value && !typeField.value;
@@ -808,9 +820,8 @@ function populateDexFilters(data: Pokedex): void {
     generationField.append(option);
   }
   const types = new Set(data.species.flatMap(species => species.varieties.flatMap(variety => variety.types)));
-  const typeLabel = (type: string) => POKEMON_TYPES[type] ?? titleSlug(type);
-  for (const type of [...types].sort((first, second) => typeLabel(first).localeCompare(typeLabel(second), 'zh-CN'))) {
-    const option = element('option', '', typeLabel(type));
+  for (const type of [...types].sort((first, second) => typeName(first).localeCompare(typeName(second), 'zh-CN'))) {
+    const option = element('option', '', typeName(type));
     option.value = type;
     typeField.append(option);
   }
@@ -831,9 +842,10 @@ async function loadPokedex(): Promise<void> {
     populateDexFilters(data);
     for (const control of [searchField, generationField, typeField]) control.disabled = false;
     pokedex = data;
-    renderDexResults();
-    dexNotice.hidden = true;
+    speciesById = new Map(data.species.map(species => [species.id, species]));
     dexLayout.hidden = false;
+    renderDexResults(speciesById.get(speciesIdFromHash(location.hash) ?? 0));
+    dexNotice.hidden = true;
   } catch (error) {
     console.error(error);
     loadingError(dexNotice, '全国图鉴载入失败。', loadPokedex);
@@ -843,8 +855,10 @@ async function loadPokedex(): Promise<void> {
 }
 
 function updateView(): void {
-  if (location.hash === '#map') view = 'map';
-  if (location.hash === '#pokedex') view = 'dex';
+  const speciesId = speciesIdFromHash(location.hash);
+  const changingToDex = view !== 'dex';
+  if (location.hash === '#map' || !location.hash) view = 'map';
+  if (location.hash === '#pokedex' || speciesId !== undefined) view = 'dex';
   mapView.hidden = view !== 'map';
   dexView.hidden = view !== 'dex';
   mapNav.removeAttribute('aria-current');
@@ -852,6 +866,8 @@ function updateView(): void {
   if (view === 'dex') {
     cancelRegionalRequest();
     dexNav.setAttribute('aria-current', 'page');
+    const target = speciesById.get(speciesId ?? 0);
+    if (target) selectSpecies(target, !changingToDex, true);
     void loadPokedex();
   } else {
     mapNav.setAttribute('aria-current', 'page');
@@ -875,10 +891,14 @@ zoomOut.addEventListener('click', () => map?.renderer.zoomBy(1 / 1.25));
 resetMap.addEventListener('click', returnToOverview);
 byId('dex-filters').addEventListener('submit', event => event.preventDefault());
 for (const control of [searchField, generationField, typeField]) {
-  control.addEventListener('input', renderDexResults);
+  control.addEventListener('input', () => {
+    if (speciesIdFromHash(location.hash) !== undefined) history.replaceState(history.state, '', '#pokedex');
+    renderDexResults();
+  });
 }
 clearFilters.addEventListener('click', () => {
   searchField.value = generationField.value = typeField.value = '';
+  if (speciesIdFromHash(location.hash) !== undefined) history.replaceState(history.state, '', '#pokedex');
   renderDexResults();
   searchField.focus();
 });

@@ -9,7 +9,7 @@
 
 Pokéco 是一个可在浏览器访问、也可嵌入博客的宝可梦世界图集与图鉴。它提供九个核心地区的世界总览、城都与关都交界的格网详图，以及基于 PokéAPI 快照的物种、变种和形态检索。
 
-**[打开 Pokéco 演示](https://garfieldzhu.github.io/Pokeco/)**
+**[打开世界地图](https://garfieldzhu.github.io/Pokeco/#map)** · **[浏览全国图鉴](https://garfieldzhu.github.io/Pokeco/#pokedex)**
 
 默认分支 CI 通过后会自动发布 Demo，也可手动运行默认分支的 `CI`。线上 `release.json` 记录发布提交和页面使用的资源目录。
 

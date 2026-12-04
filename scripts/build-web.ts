@@ -17,7 +17,7 @@ try {
   const atlas = execFileSync('cargo', [
     'run', '--quiet', '--locked', '--package', 'pokeco-world', '--bin', 'build-atlas', '--', 'data/world', assets,
   ], { cwd });
-  await writePokedex(new URL('data/pokeapi/', root), join(assets, 'pokedex.json'));
+  await writePokedex(new URL('data/pokeapi/', root), assets);
   execFileSync('cargo', [
     'build', '--locked', '--package', 'pokeco-world', '--lib', '--profile', 'atlas',
     '--target', wasmTarget, '--target-dir', 'target',

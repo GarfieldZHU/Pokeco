@@ -120,11 +120,13 @@
       <div class="dex-layout" id="dex-layout" hidden>
         <section class="dex-results" aria-labelledby="dex-results-title">
           <div class="results-head"><h2 id="dex-results-title" class="screen-reader-only">图鉴结果</h2><p id="result-count" aria-live="polite"></p></div>
-          <ul id="dex-list" class="dex-list"></ul>
-          <p id="dex-empty" class="empty-copy" hidden>没有找到符合条件的宝可梦。</p>
-          <div id="dex-end" aria-hidden="true" hidden></div>
+          <div class="dex-results-scroll" id="dex-results-scroll">
+            <ul id="dex-list" class="dex-list"></ul>
+            <p id="dex-empty" class="empty-copy" hidden>没有找到符合条件的宝可梦。</p>
+            <div id="dex-end" aria-hidden="true" hidden></div>
+          </div>
         </section>
-        <aside class="dex-detail" id="dex-detail" aria-labelledby="dex-detail-title"></aside>
+        <article class="dex-detail" id="dex-detail" aria-labelledby="dex-detail-title"></article>
       </div>
     </section>
 
@@ -136,6 +138,7 @@
         <div class="source-links">
           <a href="https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters" target="_blank" rel="noopener noreferrer">地区参考</a>
           <a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer">PokéAPI</a>
+          <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener noreferrer">图鉴图片来源</a>
           <a href="./POKEAPI-LICENSE.md" target="_blank" rel="noopener noreferrer">数据许可</a>
           <a href="./LICENSE" target="_blank" rel="noopener noreferrer">项目许可</a>
         </div>
