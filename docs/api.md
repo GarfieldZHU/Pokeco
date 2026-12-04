@@ -30,6 +30,8 @@ An additive API change bumps the minor version. A breaking contract gets a new m
 
 API 1.2 advertises `continuous-world.v1`. The world camera draws published regional sheets at their world placement using the same coordinates as the world entries in the feature catalog. Zooming preserves `{ kind: 'world' }`. The regional views remain available for hosts that need sheet-cell coordinates. A release asset named `map-inventory.json` lists the snapshot's location and area IDs, including records that have no geometry.
 
+API 1.3 advertises `terrain-style.v1`. The renderer loads the release’s terrain style and exposes `terrain:textures` as a child of `terrain`. The style changes rendering while preserving the coordinate, topology and transfer contracts.
+
 ## Data client and coordinate model (P1)
 
 ```ts

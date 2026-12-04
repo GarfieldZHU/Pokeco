@@ -37,6 +37,8 @@ enum Surface {
     DeepSea = 6,
     Lake = 7,
     Lagoon = 8,
+    Snow = 9,
+    Volcanic = 10,
 }
 
 #[derive(Debug, Deserialize)]

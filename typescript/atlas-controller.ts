@@ -16,6 +16,7 @@ type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation'> & {
   target?: (target: AtlasSelection, open: boolean) => void;
   back?: () => void;
   controls?: HTMLElement;
+  minimap?: HTMLCanvasElement;
   disposeDOM?: () => void;
 };
 
@@ -71,6 +72,8 @@ export class MapController implements AtlasController {
       source => options.back ? options.back() : void this.goBack({}, source).catch(error => this.backgroundError(error, source)),
       {
         worldSheets: data.worldSheets,
+        terrainStyle: data.terrainStyle,
+        minimap: options.minimap,
         draw: ctx => this.drawOverlays(ctx),
         hit: point => this.overlayAt(point),
         frame: (moving, source) => this.cameraFrame(moving, source),
@@ -121,7 +124,7 @@ export class MapController implements AtlasController {
       this.view = { ...view };
       try {
         if (data.kind === 'world') this.renderer.closeScene();
-        else if (data.kind === 'region') this.renderer.openRegional(data.sheet, data.tiles);
+        else if (data.kind === 'region') this.renderer.openRegional(data.sheet, data.tiles, data.id);
         else this.renderer.openScene(data.scene, data.features);
       } catch (error) {
         this.view = previous.view;

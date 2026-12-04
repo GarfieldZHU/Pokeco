@@ -57,6 +57,7 @@ const dexView = byId('dex-view');
 const mapNav = byId('map-nav');
 const dexNav = byId('dex-nav');
 const canvas = byId<HTMLCanvasElement>('atlas-canvas');
+const minimap = byId<HTMLCanvasElement>('atlas-minimap');
 const mapStatus = byId('map-status');
 const mapWorkStatus = byId('map-work-status');
 const regionIndex = byId('region-index');
@@ -580,7 +581,7 @@ async function loadMap(): Promise<void> {
   mapStatus.hidden = false;
   mapStatus.textContent = '正在载入地图…';
   try {
-    map = await attachAtlas(canvas, { client: atlasClient, target: selectMapTarget, back: returnToOverview });
+    map = await attachAtlas(canvas, { client: atlasClient, target: selectMapTarget, back: returnToOverview, minimap });
     atlas = map.data.atlas;
     scenes = map.data.scenes;
     const worldSheetIds = new Set(map.data.worldSheets.map(sheet => sheet.id));

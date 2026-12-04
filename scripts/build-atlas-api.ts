@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Atlas, Terrain } from '../typescript/map.ts';
+import { validateTerrainStyle, type TerrainStyle } from '../typescript/terrain-appearance.ts';
 import { worldSheetTransform } from '../typescript/world-projection.ts';
 import type { WorldSheetData } from '../typescript/world-sheets.ts';
 import type { TileScene } from '../typescript/scene.ts';
@@ -26,6 +27,7 @@ type Transfer = { id: string; editionId: string; edge: string; from: Endpoint; t
 
 const CORE_LAYERS: AtlasLayer[] = [
   { id: 'terrain', names: { en: 'Terrain', zh: '地形' } },
+  { id: 'terrain:textures', parent: 'terrain', names: { en: 'Textures', zh: '地形纹理' } },
   { id: 'places', names: { en: 'Places', zh: '地点' } },
   { id: 'routes', names: { en: 'Routes', zh: '线路' } },
   { id: 'annotations', names: { en: 'Annotations', zh: '注记' } },
@@ -199,7 +201,15 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
       ...sheet.segments.map(segment => segment.mode), ...(sheet.dive_points.length ? ['dive'] : []),
     ]),
   ]);
+  const style = JSON.parse(await readFile(new URL('terrain-style.json', worldDirectory), 'utf8')) as TerrainStyle;
+  validateTerrainStyle(style, [
+    'world',
+    ...atlas.regions.filter(region => region.placement).map(region => 'region:' + region.id),
+    ...views.flatMap(({ view }) => view.kind === 'region' ? ['sheet:' + view.sheetId]
+      : view.kind === 'scene' ? ['scene:' + view.sceneId] : []),
+  ]);
   await Promise.all([
+    writeFile(join(assets, 'terrain-style.json'), JSON.stringify(style)),
     writeFile(join(assets, 'world-sheets.json'), JSON.stringify(worldSheets)),
     writeFile(join(assets, 'views.json'), JSON.stringify(views)),
     writeFile(join(assets, 'catalog.json'), JSON.stringify([...features.values()])),
@@ -210,9 +220,9 @@ function cellCenter([x, y]: Point): Point { return [x + 0.5, y + 0.5]; }
 
 export async function writeAtlasDiscovery(directory: string, assetRoot: string): Promise<void> {
   const manifest: AtlasManifestV1 = {
-    apiVersion: '1.2.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
+    apiVersion: '1.3.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
     assetBase: '../../' + assetRoot + '/', entry: 'api.js', types: 'types/api.d.ts', wasm: 'world.wasm',
-    catalog: 'catalog.json', views: 'views.json', capabilities: ['overlays.v1', 'geometry.v1', 'layers.v1', 'spatial.v1', 'transfers.v1', 'iframe.v1', 'continuous-world.v1'],
+    catalog: 'catalog.json', views: 'views.json', capabilities: ['overlays.v1', 'geometry.v1', 'layers.v1', 'spatial.v1', 'transfers.v1', 'iframe.v1', 'continuous-world.v1', 'terrain-style.v1'],
   };
   const destination = join(directory, 'api', 'v1');
   await mkdir(destination, { recursive: true });

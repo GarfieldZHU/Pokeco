@@ -22,6 +22,14 @@ Demo 和嵌入使用同一地图控制器。TypeScript 负责视图状态、相�
 
 世界和地区坐标反映图集布局。数据支持时，可在单视图内按格距表示路程或预计时间。跨视图换算和地理距离需要已发布的比例依据。PokéAPI 标识用于关联另外带有版本与来源的遭遇索引。[覆盖矩阵](region-coverage.md)
 
+## 地形配置、曲线与小地图
+
+[地形样式文件](../../data/world/terrain-style.json)配置每种材质的底色、边线、纹理颜色与图案，以及逐图的转角半径和纹理密度。配置覆盖世界总览、九个地区、两张已发布的版本线路图和各局部场景。海岸、地形和道路的圆角半径在总览里用世界坐标单位，在版本图和局部图里用格。图层菜单可以单独关闭「地形纹理」。小地图复用当前地图的地形与道路，边框标出主视图可见范围。
+
+几何仍由[世界地形](../../data/world/terrain.json)、[版本布局](../../data/world/regional-layouts/)和[局部场景](../../data/world/scenes.json)维护。地形圆角只在相邻短边允许的范围内收角，路线的原有端点、路口与具名锚点保留。地区路网的命中检测沿绘制曲线计算。构建继续发布原始格网地形分类，供分块读取使用。
+
+《心金／魂银》地形参考关都的平原、都城瀑布一带与城都的陆路连接，以及白银山附近的寒冷高地，并为白银山顶附近区分雪地。《绿宝石》参考丰缘本岛、离岛、潜水海域和仍活跃的烟囱山。两张图的轮廓、各类地形范围和起伏为原创示意。[关都官方资料](https://www.pokemon.jp/special/moyadoga/guide/world1.html) · [城都官方资料](https://www.pokemon.jp/special/moyadoga/guide/world2.html) · [任天堂《心金／魂银》指南](https://www.nintendo.com/eu/media/downloads/migration_1/BROCHURE_POK_GOLD_SILVER_EN.pdf) · [丰缘官方资料](https://www.pokemon.jp/special/moyadoga/guide/world3.html) · [《绿宝石》版本资料](https://www.pokemon.com/us/pokemon-video-games/pokemon-emerald-version)
+
 ## 加载、可见性与交互
 
 - 首屏加载世界界面和几何模块，按需加载轻量目录、地区图、局部场景与可见块。共享缓存按发布版和视图标识区分，各实例的相机和状态独立。过期、失败或已取消的视图请求不能替换上次提交的视图。退出视图和销毁时释放对应请求与绘制资源。地形块失败时保留底层示意图并显示加载或覆盖缺口。

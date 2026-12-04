@@ -1,6 +1,8 @@
 import type { Region } from './map.js';
 import type { Point } from './map-gestures.js';
-import { createRegionalPainter, type RegionalSheet } from './regional.js';
+import { createRegionalPainter, isShore, regionalRoutes, type RegionalSheet } from './regional.js';
+import { traceContour } from './map-lines.js';
+import { terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import { CELL_PIXELS } from './scene.js';
 import { worldSheetTransform } from './world-projection.js';
 
@@ -10,22 +12,21 @@ export interface WorldSheetData {
   sheet: RegionalSheet;
 }
 
-export function prepareWorldSheet(data: WorldSheetData, regions: readonly Region[], show: (layer: string) => boolean) {
+export function prepareWorldSheet(data: WorldSheetData, regions: readonly Region[], show: (layer: string) => boolean, style?: TerrainStyle) {
   const { sheet, cuts } = data;
   const { project, cell } = worldSheetTransform(sheet, regions);
   const origin = project([0, 0]);
   const end = project(sheet.size);
+  const profile = terrainProfile(style, 'sheet:' + data.id);
   const coast = new Path2D();
   for (const { terrain, polygon } of sheet.layers) {
-    if (terrain !== 'land' && terrain !== 'shallows') continue;
-    const [first, ...rest] = polygon;
-    coast.moveTo(...project(first));
-    for (const point of rest) coast.lineTo(...project(point));
-    coast.closePath();
+    if (isShore(terrain)) traceContour(coast, polygon.map(project), profile.coast * cell);
   }
-  const painter = createRegionalPainter(sheet, undefined, show);
+  const segments = regionalRoutes(sheet, profile.route);
+  const painter = createRegionalPainter(sheet, segments, undefined, show, style, data.id);
   return {
     ...data,
+    segments,
     cell,
     coast,
     project,

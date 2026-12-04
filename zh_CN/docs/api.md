@@ -30,6 +30,8 @@ interface AtlasManifestV1 {
 
 API 1.2 提供 `continuous-world.v1`。世界镜头在世界摆位中绘制已发布的地区图，与要素目录里的世界落点共用坐标。缩放时视图保持为 `{ kind: 'world' }`。需要地区格坐标的宿主仍可打开地区视图。版本资源 `map-inventory.json` 提供快照中的地点和分区 ID，包含尚无几何的记录。
 
+API 1.3 提供 `terrain-style.v1`。渲染器加载同一发布版本的地形样式，并提供 `terrain` 下的 `terrain:textures` 子图层。样式用于绘制，坐标、拓扑与转场沿用现有接口。
+
 ## 数据客户端与坐标（P1）
 
 ```ts

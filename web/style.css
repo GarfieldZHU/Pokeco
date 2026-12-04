@@ -54,6 +54,8 @@ h1 { margin: 0; font-size: clamp(1.375rem, 2.1vw, 1.75rem); line-height: 1.2; le
 #atlas-canvas:active { cursor: grabbing; }
 #atlas-canvas:focus-visible { outline-color: #9be3da; outline-offset: -3px; }
 .map-caption, .map-controls, .map-key > summary { border: 1px solid #a9d2d445; border-radius: 9px; color: #f6fbfe; background: #172d36ed; box-shadow: 0 3px 12px #162b372c; }
+.atlas-minimap { position: absolute; top: 12px; right: 12px; width: clamp(94px, 16vw, 124px); height: auto; border: 1px solid #a9d2d470; border-radius: 8px; background: #22484a; box-shadow: 0 3px 12px #162b3750; pointer-events: none; }
+.atlas-minimap:not([hidden]) + .map-caption { max-width: calc(100% - clamp(122px, 16vw + 28px, 152px)); }
 .map-caption { position: absolute; top: 12px; left: 12px; max-width: calc(100% - 120px); pointer-events: none; }
 .map-caption h2 { display: flex; align-items: center; margin: 0; font-size: .875rem; font-weight: 650; overflow-wrap: anywhere; }
 #reset-map { min-height: 36px; padding: 4px 10px; border: 0; border-radius: 8px; color: inherit; background: transparent; font: inherit; pointer-events: auto; }

@@ -1,8 +1,10 @@
-import { CELL_PIXELS, renderTileScene, type TileScene } from './scene.js';
+import { CELL_PIXELS, createScenePainter, type TileScene } from './scene.js';
 import { RegionalTerrain } from './regional-terrain.js';
-import { createRegionalPainter, regionalRouteWidth, sheetPoint, type RegionalSheet } from './regional.js';
+import { createRegionalPainter, regionalRoutes, regionalRouteWidth, sheetPoint, type RegionalSheet } from './regional.js';
 import { fieldViewScale, interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type Camera, type Point } from './map-gestures.js';
 import { prepareWorldSheet, type WorldSheetData } from './world-sheets.js';
+import { distanceToLineSquared, traceContour } from './map-lines.js';
+import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { EventSource, FeatureRef } from './atlas-types.js';
 type Placement = readonly [number, number, number, number];
 
@@ -88,6 +90,8 @@ type RenderHooks = {
   error?(error: unknown, source: EventSource): void;
   show?(layer: string): boolean;
   worldSheets?: readonly WorldSheetData[];
+  terrainStyle?: TerrainStyle;
+  minimap?: HTMLCanvasElement;
 };
 
 interface PlottedRegion {
@@ -95,6 +99,7 @@ interface PlottedRegion {
   path: Path2D;
   label: Point;
   locations: readonly PlottedLocation[];
+  paint?: (ctx: CanvasRenderingContext2D, zoom: number, texture: boolean) => void;
 }
 
 interface Bounds {
@@ -105,55 +110,18 @@ interface Bounds {
 }
 
 const WATER = "#22484a";
-const TILE_SIZE = 4;
 const BACKING_SCALE = 4;
 const MAX_BACKGROUND_EDGE = 4096;
 const MONO = "ui-monospace, 'SFMono-Regular', Consolas, monospace";
 const SANS = "system-ui, sans-serif";
 const COAST = ["#2b5c5d", "#417471", "#648a76"] as const;
-const LAND: Record<string, readonly [string, string]> = {
-  city: ["#a7af77", "#7e9566"],
-  forest: ["#95ad76", "#688e60"],
-  green: ["#a6b67c", "#759365"],
-  highland: ["#a2a477", "#797d64"],
-  mesa: ["#c2b47d", "#9e8d61"],
-  snow: ["#aebca3", "#789387"],
-  tropical: ["#9db982", "#6d976f"],
-  islands: ["#a8bb79", "#78985b"],
-};
-
-const FEATURES: Record<FeatureKind, readonly [string, string, string]> = {
-  woods: ["#749565", "#476f54", "#9fb685"],
-  hills: ["#a09c70", "#6e7358", "#c5bd8d"],
-  snow: ["#a9bfb2", "#789a99", "#e2e2c7"],
-  sand: ["#cdbc86", "#a89968", "#ded19a"],
-  city: ["#bdbb8b", "#778471", "#e5d8a9"],
-  lake: ["#62968c", "#497974", "#81aca0"],
-  marsh: ["#8baa86", "#658975", "#b5bc8b"],
-  crater: ["#b09a6b", "#7e7257", "#dbbc87"],
+const FEATURE_MATERIALS: Record<FeatureKind, string> = {
+  woods: 'forest', hills: 'mountain', snow: 'snow', sand: 'sand',
+  city: 'city', lake: 'lake', marsh: 'marsh', crater: 'volcanic',
 };
 
 function project(geometry: Geometry, [x, y, width, height]: Placement, [u, v]: Point): Point {
   return [geometry.project_axis(x, width, u), geometry.project_axis(y, height, v)];
-}
-
-function stepPath(path: Path2D, points: readonly Point[], geometry: Geometry, grid: number): void {
-  const [[startX, startY]] = points;
-  path.moveTo(geometry.snapped(startX, grid), geometry.snapped(startY, grid));
-  for (let i = 0; i < points.length; i += 1) {
-    const [fromX, fromY] = points[i];
-    const [toX, toY] = points[(i + 1) % points.length];
-    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(toX - fromX), Math.abs(toY - fromY)) / grid));
-    let lastY = geometry.snapped(fromY, grid);
-    for (let j = 1; j <= steps; j += 1) {
-      const x = geometry.snapped(geometry.project_axis(fromX, toX - fromX, j / steps), grid);
-      const y = geometry.snapped(geometry.project_axis(fromY, toY - fromY, j / steps), grid);
-      path.lineTo(x, lastY);
-      path.lineTo(x, y);
-      lastY = y;
-    }
-  }
-  path.closePath();
 }
 
 function stroke(ctx: CanvasRenderingContext2D, path: Path2D, color: string, width: number): void {
@@ -233,126 +201,55 @@ function drawCompass(ctx: CanvasRenderingContext2D, [x, y]: Point): void {
   ctx.fillText("N", x - 4, y - 32);
 }
 
-function featurePatch(center: Point, radius: Point, geometry: Geometry, random: () => number): Path2D {
+function featurePatch(center: Point, radius: Point, round: number): Path2D {
   const [x, y] = center;
   const [rx, ry] = radius;
+  const random = makeRandom(x, y);
   const points: Point[] = [];
-  for (let i = 0; i < 12; i += 1) {
-    const angle = i * Math.PI / 6;
-    const edge = 0.65 + random() * 0.35;
+  for (let i = 0; i < 14; i++) {
+    const angle = i * Math.PI / 7;
+    const edge = 0.73 + random() * 0.27;
     points.push([x + Math.cos(angle) * rx * edge, y + Math.sin(angle) * ry * edge]);
   }
   const path = new Path2D();
-  stepPath(path, points, geometry, 0.5);
+  traceContour(path, points, round);
   return path;
 }
 
-function drawTerrainTiles(ctx: CanvasRenderingContext2D, kind: FeatureKind, bounds: Bounds, random: () => number): void {
-  const [, shade, light] = FEATURES[kind];
-  for (let y = Math.floor(bounds.y / TILE_SIZE) * TILE_SIZE; y < bounds.y + bounds.height; y += TILE_SIZE) {
-    for (let x = Math.floor(bounds.x / TILE_SIZE) * TILE_SIZE; x < bounds.x + bounds.width; x += TILE_SIZE) {
-      const variant = random();
-      if (variant < 0.37) continue;
-      ctx.fillStyle = shade;
-      if (kind === "hills" || kind === "snow") {
-        ctx.fillRect(x + 0.25, y + 3.25, 3.5, 0.5);
-        ctx.fillRect(x + 0.75, y + 2.25, 2.75, 1);
-        ctx.fillRect(x + 1.25, y + 1.25, 1.75, 1);
-        ctx.fillRect(x + 1.75, y + 0.5, 1, 0.75);
-        ctx.fillStyle = light;
-        ctx.fillRect(x + 1.5, y + 1.25, 0.5, 1);
-        ctx.fillRect(x + 2, y + 0.5, 0.5, 0.75);
-        ctx.fillRect(x + 1, y + 2.25, 0.5, 0.75);
-      } else if (kind === "woods") {
-        ctx.fillRect(x + 1.5, y + 3, 0.75, 0.75);
-        ctx.fillRect(x + 0.5, y + 2, 3, 1);
-        ctx.fillRect(x + 1, y + 1, 2, 1);
-        ctx.fillRect(x + 1.5, y + 0.5, 1, 0.5);
-        ctx.fillStyle = light;
-        ctx.fillRect(x + 1.5, y + 1.25, 0.5, 1);
-      } else if (kind === "city") {
-        ctx.fillRect(x + 0.5, y + 1, 3, 2.5);
-        ctx.fillStyle = light;
-        ctx.fillRect(x + 0.25, y + 0.5, 3.5, 0.75);
-        ctx.fillRect(x + 1, y + 2.25, 0.5, 0.5);
-      } else {
-        ctx.fillRect(x + 0.5, y + 2.75, variant > 0.7 ? 3 : 1.75, 0.25);
-        ctx.fillStyle = light;
-        ctx.fillRect(x + 1.25, y + 1.75, 1.25, 0.25);
-      }
+function prepareOverviewTerrain(shape: RegionTerrain, placement: Placement, coast: Path2D, geometry: Geometry,
+  style: TerrainStyle | undefined, id: string) {
+  const [, , width, height] = placement;
+  const profile = terrainProfile(style, 'region:' + id);
+  const brush = new TerrainBrush(style, profile.grain);
+  const features = shape.features.map(({ kind, point, size }) => {
+    const center = project(geometry, placement, point);
+    const path = featurePatch(center, [width * size, height * size], profile.contour);
+    const basin = kind === 'crater'
+      ? featurePatch(center, [width * size * 0.57, height * size * 0.49], profile.contour) : undefined;
+    return { material: FEATURE_MATERIALS[kind], path, basin };
+  });
+  return (ctx: CanvasRenderingContext2D, zoom: number, texture: boolean) => {
+    ctx.save();
+    ctx.lineJoin = 'round';
+    for (const [index, color] of COAST.entries()) {
+      stroke(ctx, coast, color, Math.min([10, 6, 3][index], [9, 5, 2.6][index] / zoom));
     }
-  }
-}
-
-function drawFeature(
-  ctx: CanvasRenderingContext2D,
-  geometry: Geometry,
-  kind: FeatureKind,
-  center: Point,
-  radius: Point,
-): void {
-  const [x, y] = center;
-  const [rx, ry] = radius;
-  const [fill, shade, light] = FEATURES[kind];
-  const random = makeRandom(x, y);
-  const patch = featurePatch(center, radius, geometry, random);
-  ctx.fillStyle = fill;
-  ctx.fill(patch);
-
-  if (kind === "lake" || kind === "crater") {
-    stroke(ctx, patch, kind === "lake" ? shade : light, 2);
-    const basin = featurePatch(center, [rx * 0.58, ry * 0.52], geometry, random);
-    ctx.fillStyle = shade;
-    ctx.fill(basin);
-    ctx.fillStyle = light;
-    ctx.fillRect(Math.round(x - rx / 4), Math.round(y + 1), Math.round(rx / 3), 1);
-    return;
-  }
-
-  ctx.save();
-  ctx.clip(patch);
-  drawTerrainTiles(ctx, kind, { x: x - rx, y: y - ry, width: rx * 2, height: ry * 2 }, random);
-  ctx.restore();
-}
-
-function drawLand(
-  ctx: CanvasRenderingContext2D,
-  region: PlottedRegion,
-  shape: RegionTerrain,
-  placement: Placement,
-  geometry: Geometry,
-): void {
-  const [base, accent] = LAND[region.record.terrain] ?? LAND.green;
-  ctx.fillStyle = base;
-  ctx.fill(region.path);
-  ctx.save();
-  ctx.clip(region.path);
-  const [x, y, width, height] = placement;
-  const random = makeRandom(x, y);
-  ctx.fillStyle = accent;
-  ctx.globalAlpha = 0.62;
-  for (let py = Math.ceil(y / TILE_SIZE) * TILE_SIZE; py < y + height; py += TILE_SIZE) {
-    for (let px = Math.ceil(x / TILE_SIZE) * TILE_SIZE; px < x + width; px += TILE_SIZE) {
-      if (random() < 0.59) continue;
-      ctx.fillRect(px + 0.75, py + 2.5, 1.75, 0.25);
-      ctx.fillRect(px + 1.5, py + 1.75, 0.25, 0.75);
+    brush.fill(ctx, coast, profile.land ?? 'land', '#a6b67c', { zoom, size: 0.5, edge: 1.2, texture });
+    ctx.clip(coast);
+    for (const { path, material, basin } of features) {
+      brush.fill(ctx, path, material, '#82966f', { zoom, size: 0.48, edge: 0.74, texture });
+      if (basin) brush.fill(ctx, basin, 'mountain', '#7e7257', { zoom, size: 0.48, edge: 0.6, texture });
     }
-  }
-  ctx.globalAlpha = 1;
-  for (const feature of shape.features) {
-    const center = project(geometry, placement, feature.point);
-    drawFeature(ctx, geometry, feature.kind, center, [feature.size * width, feature.size * height]);
-  }
-  ctx.restore();
+    ctx.restore();
+  };
 }
 
-function drawRidge(ctx: CanvasRenderingContext2D, ridge: Ridge, geometry: Geometry): void {
+function drawRidge(ctx: CanvasRenderingContext2D, ridge: Ridge, radius: number): void {
   const left = Math.min(...ridge.polygon.map(([x]) => x));
   const right = Math.max(...ridge.polygon.map(([x]) => x));
   const top = Math.min(...ridge.polygon.map(([, y]) => y));
-  const bottom = Math.max(...ridge.polygon.map(([, y]) => y));
   const path = new Path2D();
-  stepPath(path, ridge.polygon, geometry, 0.5);
+  traceContour(path, ridge.polygon, radius);
   ctx.fillStyle = "#9fa179";
   ctx.fill(path);
   stroke(ctx, path, "#8d946c", 1.5);
@@ -360,10 +257,9 @@ function drawRidge(ctx: CanvasRenderingContext2D, ridge: Ridge, geometry: Geomet
   ctx.clip(path);
   const core = new Path2D();
   const centerX = (left + right) / 2;
-  stepPath(core, ridge.polygon.map(([x, y]) => [centerX + (x - centerX) * 0.62, top + 3 + (y - top) * 0.88]), geometry, 0.5);
+  traceContour(core, ridge.polygon.map(([x, y]) => [centerX + (x - centerX) * 0.62, top + 3 + (y - top) * 0.88]), radius);
   ctx.fillStyle = "#b7ab83";
   ctx.fill(core);
-  drawTerrainTiles(ctx, "hills", { x: left, y: top, width: right - left, height: bottom - top }, makeRandom(left, top));
   ctx.restore();
 }
 
@@ -421,7 +317,7 @@ export class AtlasMap {
   private readonly locations = new Map<string, PlottedLocation>();
   private detail: DetailMap | undefined;
   private cachedScene: { scene: TileScene; detail: DetailMap } | undefined;
-  private cachedSheet: { sheet: RegionalSheet; detail: DetailMap } | undefined;
+  private cachedSheet: { sheet: RegionalSheet; segments: RegionalSheet['segments']; detail: DetailMap } | undefined;
   private worldCamera: Camera | undefined;
   private readonly regions: PlottedRegion[] = [];
   private readonly selectTarget: (target: MapTarget, open: boolean, point: Point) => void;
@@ -435,6 +331,7 @@ export class AtlasMap {
   private readonly reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   private transition: { from: Camera; to: Camera; start: number } | undefined;
   private pendingFrame: number | undefined;
+  private minimapBase: { canvas: HTMLCanvasElement; detail: DetailMap | undefined; area: string } | undefined;
   private selected: PlottedRegion | undefined;
   private selectedPlace: string | undefined;
   private hover: PlottedRegion | undefined;
@@ -457,7 +354,7 @@ export class AtlasMap {
     this.ctx = context;
     this.background = background;
     this.worldSize = atlas.logical_size;
-    const worldSheets = (hooks.worldSheets ?? []).map(data => prepareWorldSheet(data, atlas.regions, layer => this.shows(layer)));
+    const worldSheets = (hooks.worldSheets ?? []).map(data => prepareWorldSheet(data, atlas.regions, layer => this.shows(layer), hooks.terrainStyle));
     const detailedRegions = new Set(worldSheets.flatMap(({ sheet }) => [...sheet.regions]));
     this.detailedRegions = detailedRegions;
     this.smallestWorldCell = Math.min(...worldSheets.map(sheet => sheet.cell));
@@ -480,35 +377,32 @@ export class AtlasMap {
     drawOcean(underlay, width, height);
     drawCompass(underlay, [width * 0.55, height * 0.275]);
 
-    const terrainLayers: { region: PlottedRegion; shape: RegionTerrain; placement: Placement }[] = [];
     for (const region of atlas.regions) {
       const shape = terrain[region.id];
       const placement = region.placement;
       if (!placement || !shape) continue;
       const path = new Path2D();
-      if (!detailedRegions.has(region.id)) for (const polygon of shape.polygons) {
-        stepPath(path, polygon.map(point => project(geometry, placement, point)), geometry, 0.5);
+      const fallback = !detailedRegions.has(region.id);
+      const profile = terrainProfile(hooks.terrainStyle, 'region:' + region.id);
+      if (fallback) for (const polygon of shape.polygons) {
+        traceContour(path, polygon.map(point => project(geometry, placement, point)), profile.coast);
       }
       const plotted = {
         record: region,
         path,
+        paint: fallback ? prepareOverviewTerrain(shape, placement, path, geometry, hooks.terrainStyle, region.id) : undefined,
         label: project(geometry, placement, shape.label),
         locations: region.locations.map(record => ({
           key: `${region.id}/${record.id}`, record, point: project(geometry, placement, record.point),
         })),
       };
       this.regions.push(plotted);
-      if (!detailedRegions.has(region.id)) terrainLayers.push({ region: plotted, shape, placement });
       for (const location of plotted.locations) {
         this.locations.set(location.key, location);
       }
     }
-    for (const [index, coast] of [...COAST, "#c7bc8d"].entries()) {
-      for (const { path } of this.regions) stroke(underlay, path, coast, [11, 7, 4, 1.5][index]);
-    }
-    for (const { region, shape, placement } of terrainLayers) drawLand(underlay, region, shape, placement, geometry);
     for (const ridge of atlas.ridges ?? []) {
-      if (!worldSheets.some(({ sheet }) => ridge.regions.every(id => sheet.regions.includes(id)))) drawRidge(underlay, ridge, geometry);
+      if (!worldSheets.some(({ sheet }) => ridge.regions.every(id => sheet.regions.includes(id)))) drawRidge(underlay, ridge, terrainProfile(hooks.terrainStyle, 'world').contour);
     }
     for (const world of this.worldSheets) {
       for (const place of world.locations) this.locations.set(place.key, place);
@@ -543,6 +437,8 @@ export class AtlasMap {
     this.cachedScene = undefined;
     this.detail = undefined;
     this.background.width = this.background.height = 0;
+    this.minimapBase = undefined;
+    if (this.hooks.minimap) this.hooks.minimap.hidden = true;
   }
 
   get viewSize(): Point { return [...this.logicalSize]; }
@@ -561,7 +457,10 @@ export class AtlasMap {
     this.moveTo(camera, animate);
   }
 
-  redraw(): void { this.requestDraw(); }
+  redraw(): void {
+    this.minimapBase = undefined;
+    this.requestDraw();
+  }
 
   featurePoint(id: string): Point | undefined {
     if (this.detail) return this.detail.locations.find(place => place.key === id && this.placeVisible(place))?.point;
@@ -580,8 +479,6 @@ export class AtlasMap {
   openScene(scene: TileScene, features: ReadonlyMap<string, PlottedLocation['record']> = new Map()): void {
     if (this.cachedScene?.scene !== scene) {
       const show = (layer: string) => this.shows(layer);
-      let background: HTMLCanvasElement | undefined;
-      let mask = '';
       const locations = scene.places.flatMap(({ location, cell: [x, y] }) => {
         const record = features.get(location) ?? this.locations.get(location)?.record;
         if (!record) return [];
@@ -591,15 +488,7 @@ export class AtlasMap {
       this.cachedScene = { scene, detail: {
         size: [scene.size[0] * CELL_PIXELS, scene.size[1] * CELL_PIXELS],
         locations,
-        paint: (ctx, origin, zoom) => {
-          const nextMask = ['terrain', 'routes', ...scene.routes.map(route => 'route:' + route.kind)].map(show).join();
-          if (!background || mask !== nextMask) {
-            background = renderTileScene(scene, show);
-            mask = nextMask;
-          }
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(background, ...origin, background.width * zoom, background.height * zoom);
-        },
+        paint: createScenePainter(scene, show, this.hooks.terrainStyle),
       } };
     }
     this.openDetail(this.cachedScene.detail);
@@ -632,16 +521,17 @@ export class AtlasMap {
     }));
   }
 
-  openRegional(sheet: RegionalSheet, chunkBase: string): void {
+  openRegional(sheet: RegionalSheet, chunkBase: string, id: string): void {
     if (this.cachedSheet?.sheet !== sheet) {
       const locations = this.regionalLocations(sheet);
-      const tiles = new RegionalTerrain(sheet.size, sheet.chunk_size, chunkBase, () => this.requestDraw(),
-        error => this.hooks.error?.(error, this.source));
-      this.cachedSheet = { sheet, detail: {
+      const tiles = this.hooks.terrainStyle ? undefined : new RegionalTerrain(sheet.size, sheet.chunk_size, chunkBase,
+        () => this.requestDraw(), error => this.hooks.error?.(error, this.source));
+      const segments = regionalRoutes(sheet, terrainProfile(this.hooks.terrainStyle, 'sheet:' + id).route);
+      this.cachedSheet = { sheet, segments, detail: {
         size: [sheet.size[0] * CELL_PIXELS, sheet.size[1] * CELL_PIXELS],
         locations,
-        paint: createRegionalPainter(sheet, tiles, layer => this.shows(layer)),
-        close: () => tiles.close(),
+        paint: createRegionalPainter(sheet, segments, tiles, layer => this.shows(layer), this.hooks.terrainStyle, id),
+        close: () => tiles?.close(),
         regional: true,
       } };
     }
@@ -791,15 +681,15 @@ export class AtlasMap {
     const result = new Set<string>();
     const place = this.placeAt(point);
     if (place) result.add(place.key);
-    const sheet = this.detail?.regional ? this.cachedSheet?.sheet : undefined;
-    if (sheet) this.hitRoutes(sheet, point, sheetPoint, CELL_PIXELS * this.pixelsPerUnit, result);
+    const segments = this.detail?.regional ? this.cachedSheet?.segments : undefined;
+    if (segments) this.hitRoutes(segments, point, sheetPoint, CELL_PIXELS * this.pixelsPerUnit, result);
     if (!this.detail) for (const world of this.worldSheets) {
       if (world.routeOpacity(this.scale) < 0.5) continue;
       const [x, y] = this.toWorld(point);
       const margin = 8 / this.pixelsPerUnit + world.cell;
       if (x < world.origin[0] - margin || y < world.origin[1] - margin
         || x > world.end[0] + margin || y > world.end[1] + margin) continue;
-      this.hitRoutes(world.sheet, point, ([u, v]) => world.project([u + 0.5, v + 0.5]),
+      this.hitRoutes(world.segments, point, ([u, v]) => world.project([u + 0.5, v + 0.5]),
         world.cell * this.pixelsPerUnit, result);
     }
     const region = this.regionAt(point);
@@ -807,17 +697,16 @@ export class AtlasMap {
     return [...result];
   }
 
-  private hitRoutes(sheet: RegionalSheet, point: Point, project: (cell: Point) => Point,
+  private hitRoutes(segments: RegionalSheet['segments'], point: Point, project: (cell: Point) => Point,
     cellPixels: number, result: Set<string>): void {
     if (!this.shows('routes')) return;
-    for (const segment of sheet.segments) {
+    for (const segment of segments) {
       if (!this.shows('route:' + segment.mode)) continue;
       const tolerance = Math.max(4, regionalRouteWidth(segment.mode, cellPixels) / 2 + 1);
       for (let i = 1; i < segment.points.length; i++) {
-        const [x1, y1] = this.toScreen(project(segment.points[i - 1]));
-        const [x2, y2] = this.toScreen(project(segment.points[i]));
-        if (point[0] >= Math.min(x1, x2) - tolerance && point[0] <= Math.max(x1, x2) + tolerance
-          && point[1] >= Math.min(y1, y2) - tolerance && point[1] <= Math.max(y1, y2) + tolerance) {
+        const start = this.toScreen(project(segment.points[i - 1]));
+        const end = this.toScreen(project(segment.points[i]));
+        if (distanceToLineSquared(point, start, end) <= tolerance ** 2) {
           result.add(segment.feature);
           break;
         }
@@ -884,6 +773,7 @@ export class AtlasMap {
       bridge.moveTo(...from);
       bridge.lineTo(...to);
       ctx.setLineDash([]);
+      ctx.lineCap = 'round';
       stroke(ctx, bridge, "#374b3e", 2.25);
       ctx.setLineDash([1.7, 1]);
       stroke(ctx, bridge, "#f3c377", 1.25);
@@ -915,8 +805,84 @@ export class AtlasMap {
       else this.transition = undefined;
     }
     this.draw();
+    if (this.hooks.minimap) this.drawMinimap(this.hooks.minimap);
     this.hooks.frame?.(Boolean(this.transition) || this.gestures.dragging, this.source);
   };
+
+  private drawWorldTerrain(ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point, dpr: number): void {
+    if (!this.shows('terrain')) return;
+    ctx.save();
+    ctx.translate(...origin);
+    ctx.scale(zoom, zoom);
+    ctx.imageSmoothingEnabled = zoom * dpr < this.backingScale;
+    ctx.drawImage(this.background, 0, 0, ...this.worldSize);
+    const texture = this.shows('terrain:textures');
+    for (const { record, paint } of this.regions) {
+      if (!paint || !record.placement) continue;
+      const [x, y, w, h] = record.placement;
+      if (origin[0] + (x + w) * zoom < -10 || origin[1] + (y + h) * zoom < -10
+        || origin[0] + x * zoom > viewport[0] + 10 || origin[1] + y * zoom > viewport[1] + 10) continue;
+      paint(ctx, zoom, texture);
+    }
+    ctx.restore();
+  }
+
+  private minimapArea(): Placement {
+    if (this.detail) return [0, 0, ...this.detail.size];
+    const [x, y] = this.focus;
+    const sheet = this.worldSheets.find(({ origin, end }) => x >= origin[0] && x <= end[0] && y >= origin[1] && y <= end[1]);
+    if (sheet) return [...sheet.origin, sheet.end[0] - sheet.origin[0], sheet.end[1] - sheet.origin[1]];
+    return this.regions.find(({ record }) => {
+      const [left, top, width, height] = record.placement ?? [0, 0, 0, 0];
+      return x >= left && x <= left + width && y >= top && y <= top + height;
+    })?.record.placement ?? [0, 0, ...this.worldSize];
+  }
+
+  private drawMinimap(canvas: HTMLCanvasElement): void {
+    canvas.hidden = !this.detail && this.scale < 1.6;
+    if (canvas.hidden) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const viewport: Point = [canvas.width, canvas.height];
+    const [x, y, width, height] = this.minimapArea();
+    const zoom = Math.min((canvas.width - 14) / width, (canvas.height - 14) / height);
+    const origin: Point = [(canvas.width - width * zoom) / 2 - x * zoom, (canvas.height - height * zoom) / 2 - y * zoom];
+    const area = [x, y, width, height].join(',');
+    if (!this.minimapBase || this.minimapBase.area !== area || this.minimapBase.detail !== this.detail) {
+      const image = this.minimapBase?.canvas ?? document.createElement('canvas');
+      [image.width, image.height] = viewport;
+      const base = image.getContext('2d');
+      if (!base) return;
+      base.fillStyle = WATER;
+      base.fillRect(0, 0, ...viewport);
+      if (this.detail) this.detail.paint(base, origin, zoom, viewport);
+      else {
+        this.drawWorldTerrain(base, origin, zoom, viewport, 1);
+        for (const sheet of this.worldSheets) {
+          const at: Point = [origin[0] + sheet.origin[0] * zoom, origin[1] + sheet.origin[1] * zoom];
+          if (at[0] > viewport[0] || at[1] > viewport[1]
+            || origin[0] + sheet.end[0] * zoom < 0 || origin[1] + sheet.end[1] * zoom < 0) continue;
+          sheet.paint(base, at, zoom, viewport, 0.72);
+        }
+      }
+      this.minimapBase = { canvas: image, detail: this.detail, area };
+    }
+    ctx.drawImage(this.minimapBase.canvas, 0, 0);
+    const [left, top] = this.toWorld([0, 0]);
+    const [right, bottom] = this.toWorld(this.viewport);
+    const x0 = Math.max(2, origin[0] + left * zoom);
+    const y0 = Math.max(2, origin[1] + top * zoom);
+    const x1 = Math.min(canvas.width - 2, origin[0] + right * zoom);
+    const y1 = Math.min(canvas.height - 2, origin[1] + bottom * zoom);
+    if (x1 <= x0 || y1 <= y0) return;
+    ctx.strokeStyle = '#173636';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    ctx.strokeStyle = '#fff0b8';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  }
 
   private draw(): void {
     const [width, height] = this.viewport;
@@ -949,12 +915,7 @@ export class AtlasMap {
       return;
     }
 
-    ctx.save();
-    ctx.translate(...origin);
-    ctx.scale(zoom, zoom);
-    ctx.imageSmoothingEnabled = zoom * dpr < this.backingScale;
-    if (this.shows('terrain')) ctx.drawImage(this.background, 0, 0, ...this.logicalSize);
-    ctx.restore();
+    this.drawWorldTerrain(ctx, origin, zoom, this.viewport, dpr);
 
     const visible = this.worldSheets.filter(sheet => {
       const [left, top] = this.toScreen(sheet.origin);

@@ -22,6 +22,14 @@ The compiled manifest replaces hard-coded knowledge of which regional sheets exi
 
 World and regional coordinates refer to an atlas layout. A travel distance or ETA can describe a single view's grid if the data supports it. Cross-view units and geographic distances require a published scale basis. Reuse PokéAPI identifiers as optional references to the encounter index with its own version and source. [Coverage matrix](region-coverage.md)
 
+## Terrain style, curves and minimaps
+
+The [terrain style file](../data/world/terrain-style.json) defines the palette, edge and texture ink, motif, and per-map rounding and grain. Map keys cover the world, all nine overview regions, both published edition sheets, and each local scene. Coast, contour, and route radii use world units on the overview and cells on edition and local maps. Grain controls pattern scale. The layer menu toggles textures separately from terrain. The minimap reuses the active view's terrain and routes and draws a frame around the visible area.
+
+The [world terrain](../data/world/terrain.json), [edition layouts](../data/world/regional-layouts/) and [local scenes](../data/world/scenes.json) remain the editable geometry. Terrain curves trim only a fraction of each neighboring edge. Route curves preserve the authored endpoints, junctions and named anchors. The regional route hit test follows the drawn curve. The build still publishes the authored cell classifications for chunk readers.
+
+The HGSS terrain references are Kanto's broad lowlands, Johto's land connection at Tohjo Falls, and the cold high ground near Mt. Silver. The sheet distinguishes snow around the summit. For Emerald, Hoenn's mainland, offshore islands, dive waters and active Mt. Chimney guide the authored layers. In both sheets the exact outlines, terrain extents and relief are original schematic geometry. [Kanto guide](https://www.pokemon.jp/special/moyadoga/guide/world1.html) · [Johto guide](https://www.pokemon.jp/special/moyadoga/guide/world2.html) · [Nintendo HGSS guide](https://www.nintendo.com/eu/media/downloads/migration_1/BROCHURE_POK_GOLD_SILVER_EN.pdf) · [Hoenn guide](https://www.pokemon.jp/special/moyadoga/guide/world3.html) · [Emerald edition](https://www.pokemon.com/us/pokemon-video-games/pokemon-emerald-version)
+
 ## Loading, visibility and interaction
 
 - Load the world shell and geometry first. Load the compact catalog, regional sheet, local scene, and visible chunks on demand. Cache shared assets by release and view identity while keeping per-map camera and state isolated. A late, failed or cancelled view load cannot replace the last committed view. Release view-local requests and draw resources on navigation and teardown. A failed terrain chunk remains a visible coverage or loading gap over the schematic layer.

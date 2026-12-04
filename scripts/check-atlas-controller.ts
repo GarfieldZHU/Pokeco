@@ -59,7 +59,7 @@ const windowStub = Object.assign(new EventTarget(), { matchMedia: () => ({ match
 Object.assign(globalThis, {
   document: documentStub, window: windowStub,
   ResizeObserver: class { observe() {} disconnect() {} },
-  Path2D: class { moveTo() {} lineTo() {} closePath() {} arc() {} rect() {} roundRect() {} },
+  Path2D: class { moveTo() {} lineTo() {} quadraticCurveTo() {} closePath() {} arc() {} rect() {} roundRect() {} },
 });
 let frameId = 0;
 const frames = new Map<number, (time: number) => void>();

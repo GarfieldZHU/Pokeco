@@ -3,6 +3,7 @@ import type { AtlasFeature, AtlasManifestV1, FeatureRef, RequestOptions, Spatial
 import type { Atlas, Geometry, Terrain } from './map.js';
 import type { RegionalSheet } from './regional.js';
 import type { TileScene } from './scene.js';
+import type { TerrainStyle } from './terrain-appearance.js';
 import type { WorldSheetData } from './world-sheets.js';
 
 type PublishedView = ViewMetadata & { sheet?: string; tiles?: string };
@@ -12,7 +13,7 @@ type Search = RequestOptions & { text: string; view?: ViewRef; kinds?: readonly 
 type Request = { controller: AbortController; promise: Promise<unknown>; users: number; ready: boolean };
 export type ViewData =
   | { kind: 'world' }
-  | { kind: 'region'; sheet: RegionalSheet; tiles: string }
+  | { kind: 'region'; id: string; sheet: RegionalSheet; tiles: string }
   | { kind: 'scene'; scene: TileScene; features: ReadonlyMap<string, { name: string; en: string; kind: string }> };
 
 export function checkAbort(signal?: AbortSignal): void {
@@ -93,13 +94,14 @@ export async function createAtlasClient({ manifestUrl, manifest }: Discovery, { 
   }
   const base = new URL(release.assetBase, manifestUrl);
   for (const path of [release.entry, release.types, release.wasm, release.catalog, release.views]) assetUrl(base, path);
-  return new AtlasClient(base, release, release.releaseId, release.capabilities.includes('continuous-world.v1'));
+  return new AtlasClient(base, release, release.releaseId, release.capabilities.includes('continuous-world.v1'),
+    release.capabilities.includes('terrain-style.v1'));
 }
 
 // The Demo is already loaded from a pinned bundle and uses its own module URL as the base.
 export function createBundledClient(): AtlasClient {
   const base = new URL('./', import.meta.url);
-  return new AtlasClient(base, paths, base.pathname.split('/').at(-2) ?? '', true);
+  return new AtlasClient(base, paths, base.pathname.split('/').at(-2) ?? '', true, true);
 }
 
 export class AtlasClient {
@@ -107,14 +109,16 @@ export class AtlasClient {
   private readonly base: URL;
   private readonly paths: typeof paths;
   private readonly continuousWorld: boolean;
+  private readonly styledTerrain: boolean;
   private requests = new Map<string, Request>();
   private disposed = false;
 
-  constructor(base: URL, resourcePaths: typeof paths, releaseId: string, continuousWorld = false) {
+  constructor(base: URL, resourcePaths: typeof paths, releaseId: string, continuousWorld = false, styledTerrain = false) {
     this.base = new URL(base);
     this.paths = { views: resourcePaths.views, catalog: resourcePaths.catalog, wasm: resourcePaths.wasm };
     this.releaseId = releaseId;
     this.continuousWorld = continuousWorld;
+    this.styledTerrain = styledTerrain;
   }
 
   private async request<T>(key: string, load: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<T> {
@@ -252,19 +256,20 @@ export class AtlasClient {
 
   async rendererAssets(signal?: AbortSignal): Promise<{
     atlas: Atlas; terrain: Terrain; geometry: Geometry;
-    scenes: readonly TileScene[]; worldSheets: readonly WorldSheetData[];
+    scenes: readonly TileScene[]; worldSheets: readonly WorldSheetData[]; terrainStyle?: TerrainStyle;
   }> {
-    const [atlas, terrain, geometry, scenes, worldSheets] = await Promise.all([
+    const [atlas, terrain, geometry, scenes, worldSheets, terrainStyle] = await Promise.all([
       this.read<Atlas>('atlas.json', signal),
       this.read<Terrain>('terrain.json', signal),
       this.request(this.paths.wasm, cancel => loadGeometry({ wasmUrl: assetUrl(this.base, this.paths.wasm), signal: cancel }), signal),
       this.read<readonly TileScene[]>('scenes.json', signal),
       this.continuousWorld ? this.read<readonly WorldSheetData[]>('world-sheets.json', signal) : [],
+      this.styledTerrain ? this.read<TerrainStyle>('terrain-style.json', signal) : undefined,
     ]);
     if (atlas?.schema_version !== 1 || !Array.isArray(atlas.regions) || !Array.isArray(scenes) || !Array.isArray(worldSheets)) {
       throw new AtlasError('INCOMPATIBLE_VERSION', 'The compiled map schema is incompatible');
     }
-    return { atlas, terrain, geometry, scenes, worldSheets };
+    return { atlas, terrain, geometry, scenes, worldSheets, terrainStyle };
   }
 
   async loadView(view: ViewRef, signal?: AbortSignal): Promise<ViewData> {
@@ -275,7 +280,7 @@ export class AtlasClient {
       if (!sheet?.size || !Array.isArray(sheet.places) || !Array.isArray(sheet.segments)) {
         throw new AtlasError('INCOMPATIBLE_VERSION', 'The regional sheet is incompatible');
       }
-      return { kind: 'region', sheet, tiles: assetUrl(this.base, record.tiles).href };
+      return { kind: 'region', id: view.sheetId, sheet, tiles: assetUrl(this.base, record.tiles).href };
     }
     if (view.kind === 'scene') {
       const scene = (await this.read<readonly TileScene[]>('scenes.json', signal)).find(item => item.id === view.sceneId);
