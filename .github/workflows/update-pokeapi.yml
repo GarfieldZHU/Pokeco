@@ -53,7 +53,9 @@ jobs:
           cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: Build frontend
         if: steps.dataset.outputs.changed == 'true'
-        run: pnpm run build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
       - name: Open or update dataset pull request
         if: steps.dataset.outputs.changed == 'true'
         shell: bash

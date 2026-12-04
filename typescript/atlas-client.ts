@@ -1,0 +1,266 @@
+import { AtlasError, viewKey } from './atlas-types.js';
+import type { AtlasFeature, AtlasManifestV1, FeatureRef, RequestOptions, ViewMetadata, ViewRef } from './atlas-types.js';
+import type { Atlas, Geometry, Terrain } from './map.js';
+import type { RegionalSheet } from './regional.js';
+import type { TileScene } from './scene.js';
+
+type PublishedView = ViewMetadata & { sheet?: string; tiles?: string };
+type Discovery = { manifestUrl: URL; manifest?: AtlasManifestV1 };
+type GeometryInput = ({ wasmUrl: URL; wasmBytes?: never } | { wasmBytes: BufferSource; wasmUrl?: never }) & RequestOptions;
+type Search = RequestOptions & { text: string; view?: ViewRef; kinds?: readonly string[]; limit?: number; cursor?: string };
+type Request = { controller: AbortController; promise: Promise<unknown>; users: number; ready: boolean };
+export type ViewData =
+  | { kind: 'world' }
+  | { kind: 'region'; sheet: RegionalSheet; tiles: string }
+  | { kind: 'scene'; scene: TileScene };
+
+export function checkAbort(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new AtlasError('ABORTED', 'The atlas operation was cancelled');
+}
+
+async function fetchAsset(url: URL, signal?: AbortSignal): Promise<Response> {
+  checkAbort(signal);
+  try {
+    const reply = await fetch(url, { signal });
+    if (!reply.ok) throw new Error(String(reply.status));
+    return reply;
+  } catch (cause) {
+    checkAbort(signal);
+    throw new AtlasError('ASSET_UNAVAILABLE', `Could not load ${url.pathname}`, { cause });
+  }
+}
+
+async function json(url: URL, signal?: AbortSignal): Promise<unknown> {
+  const response = await fetchAsset(url, signal);
+  try {
+    return await response.json();
+  } catch (cause) {
+    checkAbort(signal);
+    throw new AtlasError('INCOMPATIBLE_VERSION', `Invalid atlas JSON at ${url.pathname}`, { cause });
+  }
+}
+
+export async function loadGeometry(input: GeometryInput): Promise<Geometry> {
+  const { signal } = input;
+  checkAbort(signal);
+  const response = input.wasmUrl ? await fetchAsset(input.wasmUrl, signal) : undefined;
+  let instance: WebAssembly.Instance;
+  try {
+    if (response?.headers.get('Content-Type')?.split(';')[0].trim() === 'application/wasm') {
+      instance = (await WebAssembly.instantiateStreaming(response)).instance;
+    } else {
+      const bytes = response ? await response.arrayBuffer() : input.wasmBytes!;
+      instance = (await WebAssembly.instantiate(bytes)).instance;
+    }
+  } catch (cause) {
+    checkAbort(signal);
+    throw new AtlasError('INCOMPATIBLE_VERSION', 'Cannot instantiate atlas geometry', { cause });
+  }
+  checkAbort(signal);
+  const { pokeco_abi_version, project_axis, snapped } = instance.exports;
+  if (typeof pokeco_abi_version !== 'function' || pokeco_abi_version() !== 1
+    || typeof project_axis !== 'function' || typeof snapped !== 'function') {
+    throw new AtlasError('INCOMPATIBLE_VERSION', 'Atlas geometry requires Wasm ABI 1');
+  }
+  return {
+    project_axis: (origin, extent, local) => project_axis(origin, extent, local),
+    snapped: (value, grid) => snapped(value, grid),
+  };
+}
+
+function assetUrl(base: URL, path: string): URL {
+  if (typeof path !== 'string' || !/^[\w.-]+(?:\/[\w.-]+)*\/?$/.test(path)
+    || path.split('/').some(part => part === '.' || part === '..')) {
+    throw new AtlasError('INVALID_ARGUMENT', 'Invalid release asset path');
+  }
+  return new URL(path, base);
+}
+
+const paths = { views: 'views.json', catalog: 'catalog.json', wasm: 'world.wasm' };
+
+export async function createAtlasClient({ manifestUrl, manifest }: Discovery, { signal }: RequestOptions = {}): Promise<AtlasClient> {
+  checkAbort(signal);
+  const release = manifest ?? await json(manifestUrl, signal) as AtlasManifestV1;
+  if (!release || typeof release.apiVersion !== 'string' || !/^1\.\d+\.\d+$/.test(release.apiVersion)
+    || release.schemaVersion !== 1 || release.geometryAbi !== 1) {
+    throw new AtlasError('INCOMPATIBLE_VERSION', 'Atlas API, schema or Wasm ABI is incompatible');
+  }
+  if (typeof release.releaseId !== 'string' || !/^[0-9a-f]{24}$/.test(release.releaseId)
+    || release.assetBase !== `../../assets/${release.releaseId}/`
+    || !Array.isArray(release.capabilities) || release.capabilities.some(value => typeof value !== 'string')) {
+    throw new AtlasError('INVALID_ARGUMENT', 'Invalid atlas discovery manifest');
+  }
+  const base = new URL(release.assetBase, manifestUrl);
+  for (const path of [release.entry, release.types, release.wasm, release.catalog, release.views]) assetUrl(base, path);
+  return new AtlasClient(base, release, release.releaseId);
+}
+
+// The Demo is already loaded from a pinned bundle and uses its own module URL as the base.
+export function createBundledClient(): AtlasClient {
+  const base = new URL('./', import.meta.url);
+  return new AtlasClient(base, paths, base.pathname.split('/').at(-2) ?? '');
+}
+
+export class AtlasClient {
+  readonly releaseId: string;
+  private readonly base: URL;
+  private readonly paths: typeof paths;
+  private requests = new Map<string, Request>();
+  private disposed = false;
+
+  constructor(base: URL, resourcePaths: typeof paths, releaseId: string) {
+    this.base = new URL(base);
+    this.paths = { views: resourcePaths.views, catalog: resourcePaths.catalog, wasm: resourcePaths.wasm };
+    this.releaseId = releaseId;
+  }
+
+  private async request<T>(key: string, load: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<T> {
+    if (this.disposed) throw new AtlasError('DISPOSED', 'Atlas client is disposed');
+    checkAbort(signal);
+    let entry = this.requests.get(key);
+    if (!entry) {
+      const controller = new AbortController();
+      const next: Request = { controller, users: 0, ready: false, promise: Promise.resolve() };
+      next.promise = load(controller.signal).then(value => {
+        next.ready = true;
+        return value;
+      }, error => {
+        if (this.requests.get(key) === next) this.requests.delete(key);
+        throw error;
+      });
+      this.requests.set(key, next);
+      entry = next;
+    }
+    const request = entry;
+    request.users++;
+    const { controller } = request;
+    let cancelled: () => void = () => {};
+    const cancel = new Promise<never>((_, reject) => {
+      cancelled = () => reject(new AtlasError(this.disposed ? 'DISPOSED' : 'ABORTED', 'Atlas request cancelled'));
+      signal?.addEventListener('abort', cancelled, { once: true });
+      controller.signal.addEventListener('abort', cancelled, { once: true });
+    });
+    try {
+      return await Promise.race([request.promise, cancel]) as T;
+    } finally {
+      signal?.removeEventListener('abort', cancelled);
+      controller.signal.removeEventListener('abort', cancelled);
+      if (--request.users === 0 && !request.ready && this.requests.get(key) === request) {
+        this.requests.delete(key);
+        controller.abort();
+      }
+    }
+  }
+
+  private read<T>(path: string, signal?: AbortSignal): Promise<T> {
+    return this.request(path, cancel => json(assetUrl(this.base, path), cancel) as Promise<T>, signal);
+  }
+
+  private async views(signal?: AbortSignal): Promise<readonly PublishedView[]> {
+    const data = await this.read<readonly PublishedView[]>(this.paths.views, signal);
+    if (!Array.isArray(data) || data.some(item => !item?.view || !Array.isArray(item.bounds))) {
+      throw new AtlasError('INCOMPATIBLE_VERSION', 'Invalid atlas view index');
+    }
+    return data;
+  }
+
+  async listViews({ signal }: RequestOptions = {}): Promise<readonly ViewMetadata[]> {
+    return structuredClone(await this.views(signal));
+  }
+
+  private async published(view: ViewRef, signal?: AbortSignal): Promise<PublishedView> {
+    const key = viewKey(view);
+    const result = (await this.views(signal)).find(item => viewKey(item.view) === key);
+    if (!result) throw new AtlasError('NOT_FOUND', `Unknown atlas view ${key}`);
+    return result;
+  }
+
+  async getView(view: ViewRef, { signal }: RequestOptions = {}): Promise<ViewMetadata> {
+    return structuredClone(await this.published(view, signal));
+  }
+
+  private async catalog(signal?: AbortSignal): Promise<readonly AtlasFeature[]> {
+    const markers = await this.read<readonly AtlasFeature[]>(this.paths.catalog, signal);
+    if (!Array.isArray(markers) || markers.some(marker => !marker?.ref || !marker.names || !Array.isArray(marker.placements))) {
+      throw new AtlasError('INCOMPATIBLE_VERSION', 'Invalid atlas feature catalog');
+    }
+    return markers;
+  }
+
+  async getFeature(ref: FeatureRef, { signal }: RequestOptions = {}): Promise<AtlasFeature | null> {
+    if (!ref || typeof ref.id !== 'string' || typeof ref.namespace !== 'string') {
+      throw new AtlasError('INVALID_ARGUMENT', 'Invalid atlas feature reference');
+    }
+    const items = await this.catalog(signal);
+    return structuredClone(items.find(item => item.ref.namespace === ref.namespace && item.ref.id === ref.id) ?? null);
+  }
+
+  async search({ text, view, kinds, limit = 20, cursor, signal }: Search): Promise<{ items: AtlasFeature[]; nextCursor: string | null }> {
+    const normalized = (name: string) => name.normalize('NFKC').toLowerCase().trim();
+    if (typeof text !== 'string' || text.length > 256 || !Number.isInteger(limit) || limit < 1 || limit > 100
+      || (cursor !== undefined && (typeof cursor !== 'string' || cursor.length > 4096))
+      || (kinds !== undefined && (!Array.isArray(kinds) || kinds.length > 16 || kinds.some(kind => typeof kind !== 'string' || kind.length > 64)))) {
+      throw new AtlasError('INVALID_ARGUMENT', 'Invalid atlas search');
+    }
+    const query = normalized(text);
+    const key = view ? viewKey(view) : undefined;
+    const scope = encodeURIComponent(JSON.stringify([this.releaseId, query, key, [...new Set(kinds)].sort()]));
+    let offset = 0;
+    if (cursor !== undefined) {
+      const [value, scoped, ...extra] = cursor.split(':');
+      offset = Number(value);
+      if (!/^\d+$/.test(value) || !Number.isSafeInteger(offset) || scoped !== scope || extra.length) {
+        throw new AtlasError('INVALID_ARGUMENT', 'Search cursor does not match this release and query');
+      }
+    }
+    const matches = (await this.catalog(signal)).flatMap(item => {
+      if (kinds && !kinds.includes(item.kind)) return [];
+      if (key && !item.placements.some(placement => viewKey(placement.view) === key)) return [];
+      const names = [item.ref.id, item.names.en, item.names.zh].map(normalized);
+      const rank = names.includes(query) ? 0 : names.some(name => name.startsWith(query)) ? 1
+        : names.some(name => name.includes(query)) ? 2 : -1;
+      return rank < 0 ? [] : [{ item, rank }];
+    }).sort((a, b) => a.rank - b.rank || a.item.ref.id.localeCompare(b.item.ref.id, 'en'));
+    const end = offset + limit;
+    return {
+      items: structuredClone(matches.slice(offset, end).map(({ item }) => item)),
+      nextCursor: end < matches.length ? `${end}:${scope}` : null,
+    };
+  }
+
+  async rendererAssets(signal?: AbortSignal): Promise<{ atlas: Atlas; terrain: Terrain; geometry: Geometry; scenes: readonly TileScene[] }> {
+    const [atlas, terrain, geometry, scenes] = await Promise.all([
+      this.read<Atlas>('atlas.json', signal),
+      this.read<Terrain>('terrain.json', signal),
+      this.request(this.paths.wasm, cancel => loadGeometry({ wasmUrl: assetUrl(this.base, this.paths.wasm), signal: cancel }), signal),
+      this.read<readonly TileScene[]>('scenes.json', signal),
+    ]);
+    if (atlas?.schema_version !== 1 || !Array.isArray(atlas.regions) || !Array.isArray(scenes)) {
+      throw new AtlasError('INCOMPATIBLE_VERSION', 'The compiled map schema is incompatible');
+    }
+    return { atlas, terrain, geometry, scenes };
+  }
+
+  async loadView(view: ViewRef, signal?: AbortSignal): Promise<ViewData> {
+    const record = await this.published(view, signal);
+    if (view.kind === 'world') return { kind: 'world' };
+    if (view.kind === 'region' && record.sheet && record.tiles) {
+      const sheet = await this.read<RegionalSheet>(record.sheet, signal);
+      if (!sheet?.size || !Array.isArray(sheet.places) || !Array.isArray(sheet.segments)) {
+        throw new AtlasError('INCOMPATIBLE_VERSION', 'The regional sheet is incompatible');
+      }
+      return { kind: 'region', sheet, tiles: assetUrl(this.base, record.tiles).href };
+    }
+    if (view.kind === 'scene') {
+      const scene = (await this.read<readonly TileScene[]>('scenes.json', signal)).find(item => item.id === view.sceneId);
+      if (scene) return { kind: 'scene', scene };
+    }
+    throw new AtlasError('NOT_FOUND', 'The view has no published map data');
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    for (const request of this.requests.values()) if (!request.ready) request.controller.abort();
+    this.requests.clear();
+  }
+}

@@ -4,7 +4,7 @@
 
 ## 可用状态与集成方式
 
-目前 Demo 和普通 iframe 已可使用。Demo 采用 Canvas 绘制，并调用同一构建中的两个 Wasm 数值函数。本文中的公开 SDK、ABI 协商、覆盖层 API 与消息桥为设计契约，随[实施阶段](map-design.md#实施计划)交付。
+静态构建包含 Demo、普通 iframe 和 P1 SDK。构建后可打开 `atlas-example.html`，查看使用真实地区图的宿主示例。[实施计划](map-design.md#实施计划)追踪高阶能力。
 
 | 使用方 | 入口 | 典型用法 |
 | --- | --- | --- |
@@ -16,7 +16,7 @@
 
 ## 发现与版本兼容
 
-在部署根目录发布 `api/v1/manifest.json`。清单描述一个发布版本，包含 `apiVersion`（SemVer）、`schemaVersion`（编译数据）、`geometryAbi`（Wasm 数值 ABI）、`releaseId`、`assetBase`、相对路径 `entry`、`types`、`wasm` 和 `catalog`，以及带版本的 `capabilities` 列表。以清单 URL 解析 `assetBase`，再以该根路径解析各资源。使用前校验解析结果。每个会话的文件来自同一发布根路径。自托管可固定一套完整发布版。若托管站更新后移除了会话尚未请求的旧文件，返回 `ASSET_UNAVAILABLE`，让宿主重新发现和启动。
+在部署根目录发布 `api/v1/manifest.json`。清单描述一个发布版本，包含 `apiVersion`（SemVer）、`schemaVersion`（编译数据）、`geometryAbi`（Wasm 数值 ABI）、`releaseId`、`assetBase`、相对路径 `entry`、`types`、`wasm`、`catalog` 和 `views`，以及带版本的 `capabilities` 列表。以清单 URL 解析 `assetBase`，再以该根路径解析各资源。使用前校验解析结果。每个会话的文件来自同一发布根路径。自托管可固定一套完整发布版。若托管站更新后移除了会话尚未请求的旧文件，返回 `ASSET_UNAVAILABLE`，让宿主重新发现和启动。
 
 ```ts
 interface AtlasManifestV1 {
@@ -29,6 +29,7 @@ interface AtlasManifestV1 {
   types: string;
   wasm: string;
   catalog: string;
+  views: string;
   capabilities: readonly string[];
 }
 ```
@@ -126,7 +127,7 @@ ESM 发布从 URL 加载的 `loadGeometry({ wasmUrl, signal? })` 和接收内存
 
 | ABI v1 导出 | 签名与行为 |
 | --- | --- |
-| `pokeco_abi_version` | `() → u32`，ABI 协商功能发布后返回 `1`。当前 Demo 产物未导出版本函数。 |
+| `pokeco_abi_version` | `() → u32`，返回 `1`。 |
 | `project_axis` | `(origin: f64, extent: f64, local: f64) → f64`，计算 `origin + extent × local`。调用方传入有限数。 |
 | `snapped` | `(value: f64, grid: f64) → f64`，正格距时舍入到最近的格距倍数，中点向远离零方向取整。格距非正时返回原值。 |
 

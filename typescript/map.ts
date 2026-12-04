@@ -2,6 +2,7 @@ import { CELL_PIXELS, renderTileScene, type TileScene } from './scene.js';
 import { RegionalTerrain } from './regional-terrain.js';
 import { createRegionalPainter, sheetPoint, type RegionalSheet } from './regional.js';
 import { interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type Camera, type Point } from './map-gestures.js';
+import type { EventSource, FeatureRef } from './atlas-types.js';
 type Placement = readonly [number, number, number, number];
 
 export interface AtlasLocation {
@@ -76,6 +77,14 @@ export interface AtlasSelection {
   regionId: string;
   placeId?: string;
 }
+
+export type MapTarget = AtlasSelection | FeatureRef;
+type RenderHooks = {
+  draw?(ctx: CanvasRenderingContext2D): void;
+  hit?(point: Point): FeatureRef | undefined;
+  frame?(moving: boolean, source: EventSource): void;
+  error?(error: unknown, source: EventSource): void;
+};
 
 interface PlottedRegion {
   record: Region;
@@ -407,9 +416,13 @@ export class AtlasMap {
   private cachedSheet: { sheet: RegionalSheet; detail: DetailMap } | undefined;
   private worldCamera: Camera | undefined;
   private readonly regions: PlottedRegion[] = [];
-  private readonly selectTarget: (target: AtlasSelection, open: boolean) => void;
-  private readonly overview: () => void;
-  private readonly gestures = new MapGestures<AtlasSelection>();
+  private readonly selectTarget: (target: MapTarget, open: boolean, point: Point) => void;
+  private readonly overview: (source: EventSource) => void;
+  private readonly hooks: RenderHooks;
+  private readonly lifecycle = new AbortController();
+  private readonly observer: ResizeObserver;
+  private source: EventSource = 'api';
+  private readonly gestures = new MapGestures<MapTarget>();
   private readonly zoomOut = new OverviewZoom();
   private readonly reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   private transition: { from: Camera; to: Camera; start: number } | undefined;
@@ -425,7 +438,7 @@ export class AtlasMap {
 
   constructor(
     canvas: HTMLCanvasElement, atlas: Atlas, terrain: Terrain, geometry: Geometry,
-    selectTarget: (target: AtlasSelection, open: boolean) => void, overview: () => void,
+    selectTarget: (target: MapTarget, open: boolean, point: Point) => void, overview: (source: EventSource) => void, hooks: RenderHooks = {},
   ) {
     const context = canvas.getContext("2d");
     const background = document.createElement("canvas");
@@ -438,6 +451,7 @@ export class AtlasMap {
     this.worldSize = atlas.logical_size;
     this.selectTarget = selectTarget;
     this.overview = overview;
+    this.hooks = hooks;
     const [width, height] = this.logicalSize;
     this.focus = [width / 2, height / 2];
     const scale = Math.min(BACKING_SCALE, MAX_BACKGROUND_EDGE / Math.max(width, height));
@@ -478,17 +492,57 @@ export class AtlasMap {
     for (const ridge of atlas.ridges ?? []) drawRidge(underlay, ridge, geometry);
     this.drawLinks(underlay, atlas.links);
 
-    canvas.addEventListener("wheel", this.onWheel, { passive: false });
-    canvas.addEventListener("pointerdown", this.onPointerDown);
-    canvas.addEventListener("pointermove", this.onPointerMove);
-    canvas.addEventListener("pointerup", this.onPointerUp);
-    canvas.addEventListener("pointercancel", this.onPointerCancel);
-    canvas.addEventListener("lostpointercapture", this.onPointerCancel);
-    canvas.addEventListener("pointerleave", this.onPointerLeave);
-    canvas.addEventListener("keydown", this.onKeyDown);
-    new ResizeObserver(this.resize).observe(canvas);
-    window.addEventListener("resize", this.resize);
+    const { signal } = this.lifecycle;
+    canvas.addEventListener("wheel", this.onWheel, { passive: false, signal });
+    canvas.addEventListener("pointerdown", this.onPointerDown, { signal });
+    canvas.addEventListener("pointermove", this.onPointerMove, { signal });
+    canvas.addEventListener("pointerup", this.onPointerUp, { signal });
+    canvas.addEventListener("pointercancel", this.onPointerCancel, { signal });
+    canvas.addEventListener("lostpointercapture", this.onPointerCancel, { signal });
+    canvas.addEventListener("pointerleave", this.onPointerLeave, { signal });
+    canvas.addEventListener("keydown", this.onKeyDown, { signal });
+    this.observer = new ResizeObserver(this.resize);
+    this.observer.observe(canvas);
+    window.addEventListener("resize", this.resize, { signal });
     this.resize();
+  }
+
+  destroy(): void {
+    this.lifecycle.abort();
+    this.observer.disconnect();
+    if (this.pendingFrame !== undefined) cancelAnimationFrame(this.pendingFrame);
+    this.detail?.close?.();
+    this.cachedSheet?.detail.close?.();
+    this.cachedSheet = undefined;
+    this.cachedScene = undefined;
+    this.detail = undefined;
+    this.background.width = this.background.height = 0;
+  }
+
+  get viewSize(): Point { return [...this.logicalSize]; }
+  get viewportSize(): Point { return [...this.viewport]; }
+  get fitScale(): number { return this.fit; }
+  get mapCamera(): Camera { return { focus: [...this.focus], scale: this.scale }; }
+  get cellScale(): number { return this.detail ? CELL_PIXELS : 1; }
+
+  updateCamera(camera: Camera, animate: boolean, source: EventSource): void {
+    this.source = source;
+    this.interrupt();
+    this.moveTo({ ...camera, scale: Math.min(this.detail ? 24 : 10, Math.max(1, camera.scale)) }, animate);
+  }
+
+  redraw(): void { this.requestDraw(); }
+
+  featurePoint(id: string): Point | undefined {
+    if (this.detail) return this.detail.locations.find(place => place.key === id)?.point;
+    return this.locations.get(id)?.point ?? this.regions.find(region => region.record.id === id)?.label;
+  }
+
+  markFeature(id: string | null): void {
+    const region = id?.split('/')[0];
+    this.selected = this.regions.find(({ record }) => record.id === region);
+    this.selectedPlace = id?.includes('/') ? id : undefined;
+    this.requestDraw();
   }
 
   openScene(scene: TileScene): void {
@@ -519,7 +573,8 @@ export class AtlasMap {
         record: { ...place, kind: place.kind === "settlement" ? "town" : place.kind },
         point: sheetPoint(place.cell),
       }));
-      const tiles = new RegionalTerrain(sheet.size, sheet.chunk_size, chunkBase, () => this.requestDraw());
+      const tiles = new RegionalTerrain(sheet.size, sheet.chunk_size, chunkBase, () => this.requestDraw(),
+        error => this.hooks.error?.(error, this.source));
       this.cachedSheet = { sheet, detail: {
         size: [sheet.size[0] * CELL_PIXELS, sheet.size[1] * CELL_PIXELS],
         locations,
@@ -644,7 +699,7 @@ export class AtlasMap {
     return this.fit * this.scale;
   }
 
-  private toScreen([x, y]: Point): Point {
+  toScreen([x, y]: Point): Point {
     const factor = this.pixelsPerUnit;
     return [
       (x - this.focus[0]) * factor + this.viewport[0] / 2,
@@ -652,7 +707,7 @@ export class AtlasMap {
     ];
   }
 
-  private toWorld([x, y]: Point): Point {
+  toWorld([x, y]: Point): Point {
     const factor = this.pixelsPerUnit;
     return [
       this.focus[0] + (x - this.viewport[0] / 2) / factor,
@@ -681,7 +736,7 @@ export class AtlasMap {
   private zoomAt(before: Point, after: Point, factor: number, time: number): void {
     const requested = this.scale * factor;
     if (factor !== 1 && this.zoomOut.update(requested, time)) {
-      this.overview();
+      this.overview(this.source);
       return;
     }
     const scale = Math.max(1, Math.min(this.detail ? 24 : 10, requested));
@@ -718,11 +773,13 @@ export class AtlasMap {
   };
 
   private requestDraw(): void {
+    if (this.lifecycle.signal.aborted) return;
     this.pendingFrame ??= requestAnimationFrame(this.renderFrame);
   }
 
   private renderFrame = (time: number): void => {
     this.pendingFrame = undefined;
+    if (this.lifecycle.signal.aborted) return;
     if (this.transition) {
       const { from, to, start } = this.transition;
       const progress = (time - start) / 240;
@@ -731,6 +788,7 @@ export class AtlasMap {
       else this.transition = undefined;
     }
     this.draw();
+    this.hooks.frame?.(Boolean(this.transition) || this.gestures.dragging, this.source);
   };
 
   private draw(): void {
@@ -758,6 +816,7 @@ export class AtlasMap {
         : locations.filter(place => place.record.kind === "town" || place.key === this.selectedPlace);
       for (const place of shown) this.drawPlace(ctx, place, 3);
       this.drawLocationLabels(ctx, shown, []);
+      this.hooks.draw?.(ctx);
       ctx.restore();
       return;
     }
@@ -780,6 +839,7 @@ export class AtlasMap {
     }
     this.drawRegionLabels(ctx);
     if (this.selected) this.drawLocationLabels(ctx, this.selected.locations, [...this.labels.values()]);
+    this.hooks.draw?.(ctx);
     ctx.restore();
   }
 
@@ -926,6 +986,7 @@ export class AtlasMap {
 
   private onWheel = (event: WheelEvent): void => {
     if (event.deltaY === 0) return;
+    this.source = "pointer";
     const [width, height] = this.worldSize;
     const atOverview = !this.detail && !this.selected && this.scale === 1
       && this.focus[0] === width / 2 && this.focus[1] === height / 2;
@@ -942,6 +1003,7 @@ export class AtlasMap {
 
   private onPointerDown = (event: PointerEvent): void => {
     if (event.button !== 0 || !this.gestures.start(event.pointerId, this.eventPoint(event), event.pointerType)) return;
+    this.source = "pointer";
     this.transition = undefined;
     this.zoomOut.reset();
     this.canvas.focus({ preventScroll: true });
@@ -958,37 +1020,41 @@ export class AtlasMap {
       return;
     }
     if (!this.gestures.active && event.pointerType !== "touch") {
-      this.updateHover(this.regionAt(screen), Boolean(this.placeAt(screen)));
+      this.updateHover(this.regionAt(screen), Boolean(this.hooks.hit?.(screen) ?? this.placeAt(screen)));
     }
   };
 
   private onPointerUp = (event: PointerEvent): void => {
     const screen = this.eventPoint(event);
     const tap = this.gestures.end(event.pointerId, screen, event.timeStamp, () => {
+      const overlay = this.hooks.hit?.(screen);
+      if (overlay) return overlay;
       const place = this.placeAt(screen);
       const [regionId, placeId] = place ? place.key.split("/") : [this.regionAt(screen)?.record.id];
       return regionId ? { regionId, placeId } : undefined;
     });
     this.finishPointer(event);
+    this.requestDraw();
 
     if (tap?.target) {
-      this.selectTarget(tap.target, tap.double);
+      this.selectTarget(tap.target, tap.double, screen);
     } else if (tap?.double) {
       if (this.detail) {
         const scale = Math.min(24, this.scale * 1.65);
         this.moveTo(zoomCamera(this.camera, this.viewport, this.fit, screen, screen, scale));
       } else {
-        this.overview();
+        this.overview("pointer");
       }
     }
     if (!this.gestures.active && event.pointerType !== "touch") {
-      this.updateHover(this.regionAt(screen), Boolean(this.placeAt(screen)));
+      this.updateHover(this.regionAt(screen), Boolean(this.hooks.hit?.(screen) ?? this.placeAt(screen)));
     }
   };
 
   private onPointerCancel = (event: PointerEvent): void => {
     this.gestures.cancel(event.pointerId);
     this.finishPointer(event);
+    this.requestDraw();
   };
 
   private finishPointer(event: PointerEvent): void {
@@ -1008,9 +1074,10 @@ export class AtlasMap {
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
+    this.source = "keyboard";
     if (event.key === "+" || event.key === "=") this.zoomBy(1.25);
     else if (event.key === "-") this.zoomBy(0.8);
-    else if (event.key === "0" || event.key === "Escape") this.overview();
+    else if (event.key === "0" || event.key === "Escape") this.overview("keyboard");
     else {
       const direction: Record<string, Point> = {
         ArrowUp: [0, -1],

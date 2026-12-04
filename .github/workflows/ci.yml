@@ -37,8 +37,10 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run typecheck
           pnpm run test:map
-      - name: Build frontend
-        run: pnpm run build
+      - name: Build and verify the frontend API
+        run: |
+          pnpm run build
+          node scripts/check-atlas-api.ts
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
         if: >-
           github.repository == 'GarfieldZHU/Pokeco'
