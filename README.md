@@ -9,7 +9,7 @@ English | [中文](zh_CN/README.md)
 
 Pokéco is a fan-made Pokémon atlas and Pokédex for browsers and blog embeds. It includes a world overview of the nine core regions, a tile-by-tile detail map of the Johto–Kanto border, and a searchable PokéAPI snapshot of species, varieties, and forms.
 
-**[Open the Pokéco demo](https://garfieldzhu.github.io/Pokeco/)**
+**[Open the atlas](https://garfieldzhu.github.io/Pokeco/#map)** · **[Browse the Pokédex](https://garfieldzhu.github.io/Pokeco/#pokedex)**
 
 The `CI` workflow publishes successful default-branch builds to the Demo. It can also be run manually for the default branch. The deployed `release.json` records the commit and the asset directory used by the page.
 

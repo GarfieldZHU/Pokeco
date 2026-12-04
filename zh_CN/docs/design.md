@@ -55,7 +55,9 @@ Pokeco 是可嵌入博客的宝可梦检索与地图图集。第一条交付链�
 
 - `data/pokeapi` 跟踪上游许可及清单，清单包含源提交、字节数及逐文件 SHA-256。 `scripts/sync-pokeapi.ts --restore` 下载上游 `data/v2/csv` 原始字节，校验后安装到本地。月度同步按提交下载一次归档，校验后以 PR 更新。CSV 是更细字段的再生成输入。
 - 构建端将 species、variety、form、type 和多语言名称按稳定 ID 连接。浏览器按需加载紧凑的 JSON，支持编号、名称、世代和属性查询。形态使用上游标识符，绝不把形态 ID 当全国图鉴编号。
-- 后续生成逐世代详情分片和地点／版本遭遇索引。遭遇需要 `location → location_area → encounter → pokemon → species`，按版本、方式、条件和等级可解释地过滤。通过 PokéAPI ID 连接地图地点和图鉴。记录缺失时显示 `no_source_data`，并保持与“该版本不可获得”的结论区分。
+- 每个物种可通过全国图鉴编号直接打开，例如[伊布](https://garfieldzhu.github.io/Pokeco/#pokedex/133)。按物种加载六维种族值、特性、图鉴描述和物种级进化链。可按品种、游戏版本和学习方式查招式。招式的属性、分类、威力、命中与 PP 来自同一快照中的共用招式表。游戏版本选项取决于快照收录的习得记录。
+- 图片由 [PokéAPI Sprites](https://github.com/PokeAPI/sprites) 提供。先加载所选品种的插画，失败时尝试同品种的小图，再显示占位。宝可梦图片归各自权利人所有。
+- 后续可添加地点和版本遭遇索引。遭遇需要 `location → location_area → encounter → pokemon → species`，按版本、方式、条件和等级可解释地过滤。通过 PokéAPI ID 连接地图地点和图鉴。记录缺失时显示 `no_source_data`，并保持与“该版本不可获得”的结论区分。
 - 分析数据可从 CSV 离线导入 SQLite，便于对照 SQL 与浏览器索引。同一上游快照可追加 Parquet 给 DuckDB 使用。浏览器保持静态 JSON，不背负数据库和全部 57 MB CSV 的初始下载。
 
 ## Web 方案
