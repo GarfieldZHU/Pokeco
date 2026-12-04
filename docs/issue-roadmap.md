@@ -5,6 +5,8 @@ English | [中文](../zh_CN/docs/issue-roadmap.md)
 | Priority | Tracking issue | Deliverable |
 | --- | --- | --- |
 | P0 | [#8](https://github.com/GarfieldZHU/Pokeco/issues/8) | Initial snapshot and GitHub Actions verification |
+| P1 | [#2](https://github.com/GarfieldZHU/Pokeco/issues/2) | [Atlas API](api.md) and [map implementation plan](map-design.md) for hosts, Wasm and advanced map functions |
+| P1 | [#31](https://github.com/GarfieldZHU/Pokeco/issues/31) | Versioned ESM, Wasm geometry, controller, overlays and events |
 | P1 | [#3](https://github.com/GarfieldZHU/Pokeco/issues/3) | Kanto, Johto, and a sample cross-region route |
 | P1 | [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | [Detailed atlas expansion](atlas-expansion-plan.md) with complete regional inventories and road networks |
 | P1 | [#16](https://github.com/GarfieldZHU/Pokeco/issues/16) | [World overview geography review and regeneration](world-geography.md), first deliverable under #15 |

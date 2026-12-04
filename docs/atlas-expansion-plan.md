@@ -2,6 +2,8 @@
 
 English | [中文](../zh_CN/docs/atlas-expansion-plan.md) · [Design](design.md) · [Coverage matrix](region-coverage.md) · [Tracking issue #15](https://github.com/GarfieldZHU/Pokeco/issues/15)
 
+Use the [map API design and implementation plan](map-design.md) for browsable view IDs, feature placement, host overlays and the gates for navigation and routing.
+
 ## Baseline and scope
 
 The original baseline had nine schematic core regions, 35 places across them, and four verified links for the Johto–Kanto crossing. Its only tile scene covered 160 × 96 cells at the border. The next atlas needs a browsable regional map with every documented city and town, every named or otherwise informative map feature, and the full verified travel network for each edition in scope.
