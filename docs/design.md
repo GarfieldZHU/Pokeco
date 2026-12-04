@@ -69,7 +69,7 @@ The Wasm projection exports use a numeric ABI. The frontend uses relative asset 
 
 | Phase | Deliverables | Acceptance |
 | --- | --- | --- |
-| P0 | Snapshot, validation, CI, monthly updates, region index, and contribution guidance | Reproducible updates and a preserved Rust CLI |
+| P0 | Snapshot, validation, CI, monthly updates, region index, and contribution guidance | Reproducible builds and retriable snapshot updates |
 | P1 | Johto–Kanto crossing, Hoenn sea and underwater connections, Paldea and Area Zero | Source-backed places and routes, independent scenes, shared navigation |
 | P2 | Core regions and DLC, alternate editions, floors, and encounter lookup | Review per-title coverage and expose gaps in the index |
 | P3 | Spin-offs, animation, and card-game catalogues with local scenes | Each scene identifies its work and evidence |

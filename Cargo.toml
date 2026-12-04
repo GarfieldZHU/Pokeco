@@ -1,14 +1,3 @@
-[package]
-name = "Pokeco"
-version = "0.1.0"
-authors = ["GarfieldZHU <Garfield.bupt@gmail.com>"]
-edition = "2018"
-rust-version.workspace = true
-
-[[bin]]
-name = "Pokeco"
-path = "rust/cli/main.rs"
-
 [workspace]
 members = ["rust/world-core"]
 resolver = "2"

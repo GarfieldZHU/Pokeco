@@ -47,7 +47,7 @@ pnpm run test:map
 
 | Path | Contents |
 | --- | --- |
-| `rust/cli/` and `rust/world-core/` | CLI entry point and atlas geometry, validation, and WebAssembly. The root `Cargo.toml` and `Cargo.lock` cover both. |
+| `rust/world-core/` | Atlas geometry, validation, browser WebAssembly, and the native `build-atlas` tool. |
 | `typescript/` | Browser application and map renderer |
 | `web/` | HTML and CSS for the static site |
 | `scripts/` | PokéAPI snapshot sync, Pokédex index generation, site build, and local preview |
