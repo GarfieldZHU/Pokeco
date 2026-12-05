@@ -541,7 +541,7 @@ export class EncounterPanel {
     if (signal.aborted || this.lifetime.signal.aborted) return;
     const { renderer } = map;
     const grid = encounterGrid(map, item.region);
-    const cell = grid?.cell ?? renderer.referenceUnitSize / renderer.cellScale;
+    const cell = grid?.cell ?? map.views.find(({ view }) => viewKey(view) === viewKey(spot.view))?.coordinates?.cell ?? 1;
     const context = spot.view.kind === 'world' && !grid ? 100 : cell * (this.link.area ? 22 : spot.bounds ? 42 : 46);
     map.setCamera(encounterCamera(spot, renderer.viewportSize, renderer.fitScale * renderer.cellScale,
       context, sameView ? map.getState().camera.scale : 1, spot.view.kind === 'world' ? POINT_ZOOM + .1 : 1));
