@@ -15,6 +15,8 @@
 | P1 | [#16](https://github.com/GarfieldZHU/Pokeco/issues/16) | [世界布局复核与总览重绘](world-geography.md)，#15 的首项交付 |
 | P1 | [#28](https://github.com/GarfieldZHU/Pokeco/issues/28) | [《绿宝石》丰缘水面地图](hoenn-surface-plan.md)，城镇、路网与水域地形 |
 | P1 | [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) | 丰缘水下和帕底亚第零区图层 |
+| P2 | [#44](https://github.com/GarfieldZHU/Pokeco/issues/44) | 补齐洞窟楼层与共用坐标的地下入口 |
+| P2 | [#43](https://github.com/GarfieldZHU/Pokeco/issues/43) | 按版本与剧情扩建异空间入口和出口 |
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | 核心地区及 DLC 的逐版本覆盖 |
 | P2 | [#6](https://github.com/GarfieldZHU/Pokeco/issues/6) | 版本化遭遇索引 |
 | P3 | [#4](https://github.com/GarfieldZHU/Pokeco/issues/4) | 外传、动画和卡牌舞台索引 |

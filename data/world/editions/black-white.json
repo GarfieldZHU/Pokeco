@@ -282,6 +282,7 @@
     {"id":"unova/abyssal-ruins","name":"海底遗迹（水下入口）","en":"Abyssal Ruins (underwater entrance)","source":"undella-bay"},
     {"id":"unova/unity-tower","name":"团结塔（通信玩法）","en":"Unity Tower (communications feature)","source":"unity-tower"},
     {"id":"unova/entralink","name":"连入之森（通信玩法）","en":"Entralink (communications feature)","source":"playthrough"},
-    {"id":"unova/ns-castle","name":"Ｎ的城堡（剧情入口）","en":"N’s Castle (story entrance)","source":"playthrough"}
+    {"id":"unova/ns-castle","name":"Ｎ的城堡（剧情入口）","en":"N’s Castle (story entrance)","source":"playthrough"},
+    {"id":"unova/abyssal-first-pillar","name":"海底遗迹 · 第一层石柱","en":"Abyssal Ruins First-Floor Pillar","source":"undella-bay"}
   ]
 }

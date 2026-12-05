@@ -4,6 +4,8 @@ English | [中文](../zh_CN/docs/region-coverage.md) · [Project README](../READ
 
 Reference snapshot dated **2026-11-27**. The released core games cover nine regions. The matrix also lists documented expansions, spin-offs, animation, and card-game settings. Regions identify geographic entities, while titles and DLC identify their sources. Individual maps record explorable areas per edition. The world overview uses Pokéco's schematic layout. Relative positions and distances are recorded when a source establishes them. [Official region map poster series](https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters) · [Region index](https://bulbapedia.bulbagarden.net/wiki/Region)
 
+[Layer audit and navigable entrances](layered-atlas.md) records the representative underwater, subterranean, crater and otherworld scenes for the nine current surface regions.
+
 ## Core games and expansions
 
 | Region or geographic entity | Representative titles or content | Geography and map layers | References |

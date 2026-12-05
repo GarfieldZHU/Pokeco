@@ -12,6 +12,7 @@
     "kanto"
   ],
   "sources": {
+    "slowpoke-well": "https://bulbapedia.bulbagarden.net/wiki/Slowpoke_Well",
     "official-kanto": "https://www.pokemon.jp/special/moyadoga/guide/world1.html",
     "official-johto": "https://www.pokemon.jp/special/moyadoga/guide/world2.html",
     "game-edition": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_HeartGold_and_SoulSilver_Versions",
@@ -597,7 +598,11 @@
     {"id":"kanto/mt-moon-interiors","en":"Mt. Moon cave and square entrances","name":"月见山洞窟与广场入口","source":"hgss-25"},
     {"id":"kanto/rock-tunnel-interiors","en":"Rock Tunnel interior floors","name":"岩山隧道内部楼层","source":"rock-tunnel"},
     {"id":"kanto/seafoam-islands-interiors","en":"Seafoam Islands cave floors and puzzles","name":"双子岛的洞窟楼层及解谜","source":"hgss-27"},
-    {"id":"kanto/victory-road-interiors","en":"Victory Road internal floor and ledge network","name":"冠军之路内部楼层和落差路网","source":"hgss-15"}
+    {"id":"kanto/victory-road-interiors","en":"Victory Road internal floor and ledge network","name":"冠军之路内部楼层和落差路网","source":"hgss-15"},
+    {"id":"johto/slowpoke-well-b1","name":"呆呆兽之井 · 地下一层","en":"Slowpoke Well B1F","source":"slowpoke-well"},
+    {"id":"johto/slowpoke-well-b2-stairs","name":"地下二层阶梯","en":"Stairs to Slowpoke Well B2F","source":"slowpoke-well"},
+    {"id":"kanto/cerulean-cave-upper-passage","name":"华蓝洞窟 · 上层通道口","en":"Cerulean Cave Upper Passage","source":"cerulean-cave"},
+    {"id":"kanto/cerulean-cave-basement-passage","name":"华蓝洞窟 · 地下通道口","en":"Cerulean Cave Basement Passage","source":"cerulean-cave"}
   ],
   "exclusions": [
     {"id":"kanto/route-23","source":"route-23","en":"HGSS includes the short path from the northern Victory Road exit to Indigo Plateau. The separate Route 23 map entry is unused.","name":"《心金／魂银》保留冠军之路北口至石英高原的短步道，独立的23号道路地图条目未使用。"},

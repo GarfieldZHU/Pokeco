@@ -321,6 +321,7 @@
     {"id":"hoenn/route-130-underwater","source":"underwater","en":"The underwater area belongs to Omega Ruby / Alpha Sapphire.","name":"该水下图层属于《欧米伽红宝石／阿尔法蓝宝石》。"}
   ],
   "indexed": [
-    {"id":"hoenn/marine-cave","source":"marine-cave","en":"Postgame cave with rotating entrances off Routes 105, 125, 127 and 129. Model the event state before mapping the entries.","name":"通关后轮换出现在 105、125、127、129 号道路。绘制入口前需记录事件状态。"}
+    {"id":"hoenn/marine-cave","source":"marine-cave","en":"Postgame cave with rotating entrances off Routes 105, 125, 127 and 129. Model the event state before mapping the entries.","name":"通关后轮换出现在 105、125、127、129 号道路。绘制入口前需记录事件状态。"},
+    {"id":"hoenn/seafloor-cavern-passage","name":"海底洞窟内侧通道","en":"Seafloor Cavern Interior Passage","source":"seafloor"}
   ]
 }

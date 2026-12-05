@@ -1,7 +1,7 @@
 import type { Atlas, AtlasSelection, Region } from './map.js';
 import { createBundledClient } from './atlas-client.js';
 import { attachAtlas, type MapController } from './atlas-controller.js';
-import { AtlasError, viewKey } from './atlas-types.js';
+import { AtlasError, viewKey, type AtlasTransfer } from './atlas-types.js';
 import { exposeAtlasFrame } from './atlas-frame.js';
 import type { TileScene } from './scene.js';
 import type { RegionalSheet } from './regional.js';
@@ -202,6 +202,14 @@ function renderMapView(): void {
   frameTitle.textContent = current.kind === 'world' ? (mapRegion()?.name ?? '') : (record?.names.zh ?? '');
   worldLegend.hidden = current.kind !== 'world';
   sceneLegend.hidden = current.kind !== 'scene';
+  if (activeScene) {
+    for (const item of sceneLegend.querySelectorAll<HTMLElement>('[data-scene-route]')) {
+      item.hidden = !activeScene.routes.some(route => route.kind === item.dataset.sceneRoute);
+    }
+    const coordinateNote = sceneLegend.querySelector<HTMLElement>('[data-scene-coordinate]');
+    if (coordinateNote) coordinateNote.textContent = record?.coordinates ? '与地表共用坐标'
+      : activeScene.layer === 'otherworld' ? '独立坐标 · 通过传送口返回' : '局部格坐标';
+  }
   regionalLegend.hidden = current.kind !== 'region';
   if (key.kind === 'region') {
     regionalLegend.dataset.edition = '';
@@ -242,12 +250,46 @@ function openWorldSheet(edition: RegionalMap, regionId = edition.regions[0]): vo
 
 function transferFor(target: AtlasSelection) {
   if (!map || !target.placeId) return;
-  const key = map.getState().view;
-  const edition = key.kind === 'world' ? regionalMapFor(target.regionId) : undefined;
-  const from = edition ? { kind: 'region' as const, sheetId: edition.id } : key;
   const ref = target.regionId + '/' + target.placeId;
-  return map.views.find(view => viewKey(view.view) === viewKey(from))?.transfers
-    ?.find(transfer => transfer.from.feature.id === ref);
+  const matches = map.availableTransfers().filter(transfer => transfer.from.feature.id === ref);
+  return matches.find(transfer => transfer.names) ?? matches[0];
+}
+
+async function followMapTransfer(transfer: AtlasTransfer): Promise<void> {
+  try {
+    await map?.followTransfer(transfer.id);
+    mapStatus.hidden = true;
+    canvas.focus({ preventScroll: true });
+    if (narrowLayout.matches) canvas.scrollIntoView({ block: 'nearest' });
+  } catch (error) {
+    if (!(error instanceof AtlasError && error.code === 'ABORTED')) {
+      loadingError(mapStatus, '地图转场失败。', () => followMapTransfer(transfer));
+    }
+  }
+}
+
+function layerLinks(regionId?: string, sceneId?: string): HTMLElement | undefined {
+  const transfers = map?.availableTransfers() ?? [];
+  const named = new Set(transfers.filter(item => item.names).map(item => item.from.feature.id));
+  const rows = transfers.filter(item => (!regionId || item.from.feature.id.split('/')[0] === regionId)
+    && (!sceneId || (item.to.view.kind === 'scene' && item.to.view.sceneId === sceneId))
+    && (item.names || !named.has(item.from.feature.id)));
+  if (!rows.length) return;
+  const section = element('section', 'region-subsection');
+  section.append(element('h4', '', activeScene?.layer ? '入口与出口' : '水下、地下与异空间'));
+  for (const transfer of rows) {
+    const to = map?.views.find(view => viewKey(view.view) === viewKey(transfer.to.view));
+    const [region] = transfer.from.feature.id.split('/');
+    const title = transfer.names?.zh ?? (activeScene?.layer ? '返回地表' : to?.names.zh ?? '进入相连地图');
+    const button = element('button', 'region-choice scene-choice layer-transfer');
+    button.type = 'button';
+    button.dataset.transfer = transfer.id;
+    button.append(element('strong', '', title), element('small', '',
+      !regionId && !activeScene?.layer ? regionById.get(region)?.name ?? '' : to?.names.zh ?? ''));
+    button.addEventListener('click', () => void followMapTransfer(transfer));
+    section.append(button);
+  }
+  return section;
 }
 
 function regionalButton(edition: RegionalMap): HTMLButtonElement {
@@ -282,8 +324,18 @@ function returnToOverview(): void {
   canvas.focus({ preventScroll: true });
 }
 
+function returnFromMap(): void {
+  if (activeScene?.layer && map?.canGoBack()) {
+    void map.goBack().then(() => canvas.focus({ preventScroll: true }), error => {
+      if (!(error instanceof AtlasError && error.code === 'ABORTED')) {
+        loadingError(mapStatus, '返回上一视图失败。', returnFromMap);
+      }
+    });
+  } else returnToOverview();
+}
+
 function sceneFor({ regionId, placeId }: AtlasSelection): TileScene | undefined {
-  return scenes.find(scene => scene.layer !== 'underwater' && (placeId
+  return scenes.find(scene => !scene.layer && (placeId
     ? scene.places.some(place => place.location === regionId + '/' + placeId)
     : scene.regions.includes(regionId)));
 }
@@ -297,10 +349,7 @@ function selectMapTarget(target: AtlasSelection, open = false): void {
   const layersChanged = activeLayers !== layer;
   const transfer = open ? transferFor(target) : undefined;
   if (transfer && map) {
-    void map.followTransfer(transfer.id)
-      .then(() => canvas.focus({ preventScroll: true }), error => {
-        if (!(error instanceof AtlasError && error.code === 'ABORTED')) loadingError(mapStatus, '地图转场失败。', () => selectMapTarget(target, true));
-      });
+    void followMapTransfer(transfer);
     return;
   }
   const scene = open ? sceneFor(target) : undefined;
@@ -415,13 +464,19 @@ function regionDetail(region: Region): HTMLElement {
     places.append(element('h4', '', '已绘地点'), list);
     const edition = regionalMapFor(region.id);
     if (edition) card.append(regionalButton(edition));
-    for (const scene of scenes.filter(candidate => candidate.layer !== 'underwater' && candidate.regions.includes(region.id))) {
+    const layers = layerLinks(region.id);
+    if (layers) card.append(layers);
+    for (const scene of scenes.filter(candidate => !candidate.layer && candidate.regions.includes(region.id))) {
       card.append(sceneButton(scene));
     }
     const worldSheet = map?.data.worldSheets.find(({ sheet }) => sheet.regions.includes(region.id));
     card.append(worldSheet && !activeScene ? regionalIndex(worldSheet.sheet) : places);
   } else {
-    card.append(element('p', 'coverage-copy', region.role === 'announced'
+    const portal = region.role === 'portal' && region.parent && scenes.find(scene => scene.layer === 'otherworld'
+      && scene.places.some(place => place.location === region.parent + '/' + region.id));
+    const entry = portal ? layerLinks(region.parent ?? undefined, portal.id) : undefined;
+    if (entry) card.append(entry);
+    else card.append(element('p', 'coverage-copy', region.role === 'announced'
       ? '已公布舞台。地区名称、位置和可探索范围待核实。'
       : '资料索引条目，局部地图与探索路线待绘。'));
     if (region.parent) {
@@ -537,13 +592,15 @@ function renderRegionPreview(): void {
   for (const button of regionChoices.querySelectorAll<HTMLButtonElement>('button[data-region]')) {
     button.setAttribute('aria-pressed', String(button.dataset.region === selectedRegion?.id));
   }
-  const underwater = activeScene?.layer === 'underwater';
-  regionChoices.hidden = Boolean(activeRegional || underwater);
-  regionLayers.hidden = Boolean(activeRegional || underwater);
+  const layered = Boolean(activeScene?.layer);
+  regionChoices.hidden = Boolean(activeRegional || layered);
+  regionLayers.hidden = Boolean(activeRegional || layered);
   if (activeRegional) {
     regionPreview.replaceChildren(regionalIndex(activeRegional));
+    const linked = layerLinks();
+    if (linked) regionPreview.prepend(linked);
     regionIndex.scrollTop = 0;
-  } else if (underwater && map) {
+  } else if (layered && map) {
     const data = map.currentData();
     if (data.kind === 'scene') {
       const list = element('ul', 'region-list');
@@ -556,14 +613,24 @@ function renderRegionPreview(): void {
         row.append(button);
         list.append(row);
       }
-      regionPreview.replaceChildren(list);
+      const back = element('button', 'region-choice scene-choice', '返回上一视图');
+      back.type = 'button';
+      back.addEventListener('click', returnFromMap);
+      const linked = layerLinks();
+      regionPreview.replaceChildren(back);
+      if (linked) regionPreview.append(linked);
+      regionPreview.append(list);
     }
   } else if (selectedRegion) {
     regionPreview.replaceChildren(regionDetail(selectedRegion));
   } else if (activeLayers === 'core') {
     const section = element('section', 'region-subsection');
-    section.append(element('h4', '', '地区地图'), ...regionalMaps.map(regionalButton), ...scenes.filter(scene => scene.layer !== 'underwater').map(sceneButton));
-    regionPreview.replaceChildren(section);
+    section.append(element('h4', '', '地区地图'), ...regionalMaps.map(regionalButton), ...scenes.filter(scene => !scene.layer).map(sceneButton));
+    const layers = layerLinks();
+    const directory = element('details', 'region-subsection layer-directory');
+    directory.append(element('summary', '', '探索水下、地下与异空间'));
+    if (layers) directory.append(layers);
+    regionPreview.replaceChildren(...layers ? [directory, section] : [section]);
   } else {
     regionPreview.replaceChildren();
   }
@@ -593,7 +660,7 @@ async function loadMap(): Promise<void> {
   mapStatus.hidden = false;
   mapStatus.textContent = '正在载入地图…';
   try {
-    map = await attachAtlas(canvas, { client: atlasClient, target: selectMapTarget, back: returnToOverview, minimap });
+    map = await attachAtlas(canvas, { client: atlasClient, target: selectMapTarget, back: returnFromMap, minimap });
     atlas = map.data.atlas;
     scenes = map.data.scenes;
     const worldSheetIds = new Set(map.data.worldSheets.map(sheet => sheet.id));

@@ -91,6 +91,7 @@ export class MapController implements AtlasController {
   }
 
   currentData(): ViewData { return this.viewData; }
+  canGoBack(): boolean { return this.history.length > 0; }
 
   getState(): AtlasState {
     this.assertLive();
@@ -121,11 +122,12 @@ export class MapController implements AtlasController {
       checkAbort(cancel);
       this.assertLive();
       const previous = this.getState();
+      const metadata = this.views.find(item => viewKey(item.view) === key);
       this.view = { ...view };
       try {
         if (data.kind === 'world') this.renderer.closeScene();
         else if (data.kind === 'region') this.renderer.openRegional(data.sheet, data.tiles, data.id);
-        else this.renderer.openScene(data.scene, data.features);
+        else this.renderer.openScene(data.scene, data.features, metadata?.coordinates);
       } catch (error) {
         this.view = previous.view;
         throw error;
@@ -134,8 +136,20 @@ export class MapController implements AtlasController {
       else this.history.push(previous);
       this.viewData = data;
       const center = select && this.anchor(select);
-      if (center) this.updateCamera({ center, scale: back?.camera.scale ?? 2.4 }, false, source);
-      else if (back) this.updateCamera(back.camera, false, source);
+      if (back) this.updateCamera({ center: center ?? back.camera.center, scale: back.camera.scale }, false, source);
+      else if (metadata?.coordinates) {
+        const [left, top, right, bottom] = metadata.bounds;
+        const [width, height] = this.renderer.viewportSize;
+        const fitted = Math.min(width / (right - left), height / (bottom - top)) * 0.8 / this.renderer.fitScale;
+        const sameGrid = previous.view.kind === 'world'
+          || this.views.some(item => item.coordinates && viewKey(item.view) === viewKey(previous.view));
+        const keepScale = center && sameGrid && previous.camera.scale >= fitted;
+        const [px, py] = previous.camera.center;
+        const stay = px >= left && px <= right && py >= top && py <= bottom;
+        const focus: Point = keepScale ? (stay ? previous.camera.center : center) : [(left + right) / 2, (top + bottom) / 2];
+        this.updateCamera({ center: focus, scale: keepScale ? previous.camera.scale : fitted },
+          false, source);
+      } else if (center && metadata?.layer !== 'otherworld') this.updateCamera({ center, scale: 2.4 }, false, source);
       this.viewCommitted(previous, select ?? (back ? back.selection : previous.selection), source);
       return data;
     } finally {
@@ -272,13 +286,14 @@ export class MapController implements AtlasController {
       return;
     }
     if (!open || this.options.activation === 'notify') return;
-    const transfer = this.availableTransfers().find(item => sameFeature(item.from.feature, ref));
+    const matches = this.availableTransfers().filter(item => sameFeature(item.from.feature, ref));
+    const transfer = matches.find(item => item.names) ?? matches[0];
     if (transfer && this.shows('routes') && this.shows('route:' + transfer.mode)) {
       void this.followTransfer(transfer.id, {}, source).catch(error => this.backgroundError(error, source));
       return;
     }
     const [region] = ref.id.split('/');
-    const scene = this.data.scenes.find(item => item.layer !== 'underwater' && item.places.some(place => place.location === ref.id));
+    const scene = this.data.scenes.find(item => !item.layer && item.places.some(place => place.location === ref.id));
     const regional = this.views.find(item => item.view.kind === 'region' && item.regions.includes(region));
     const worldSheet = this.data.worldSheets.find(item => item.sheet.regions.includes(region));
     if (ref.namespace === 'pokeco' && !ref.id.includes('/') && this.view.kind === 'world'
@@ -372,15 +387,15 @@ export class MapController implements AtlasController {
       ...this.renderer.renderedBaseFeatures(screenPoint).map(id => ({ namespace: 'pokeco', id }))];
   }
 
-  private availableTransfers(): readonly AtlasTransfer[] {
+  availableTransfers(): readonly AtlasTransfer[] {
     const view = this.view;
     const transfers = this.views.find(item => viewKey(item.view) === viewKey(view))?.transfers ?? [];
-    if (view.kind !== 'world') return transfers;
-    return [...transfers, ...this.views.flatMap(item => {
+    if (view.kind !== 'world' || transfers.length) return transfers;
+    return this.views.flatMap(item => {
       const candidate = item.view;
       return candidate.kind === 'region' && this.data.worldSheets.some(sheet => sheet.id === candidate.sheetId)
         ? item.transfers ?? [] : [];
-    })];
+    });
   }
 
   async followTransfer(id: string, options: RequestOptions = {}, source: EventSource = 'api'): Promise<void> {
@@ -392,6 +407,10 @@ export class MapController implements AtlasController {
     if (previous?.view.kind === 'world' && view.kind === 'region'
       && this.data.worldSheets.some(sheet => sheet.id === view.sheetId)) {
       await this.navigate(previous.view, options, source, previous, feature);
+      return;
+    }
+    if (previous && viewKey(previous.view) === viewKey(view)) {
+      await this.navigate(view, options, source, previous, feature);
       return;
     }
     await this.navigate(view, options, source, undefined, feature);
@@ -437,6 +456,13 @@ export class MapController implements AtlasController {
       for (const region of this.data.atlas.regions) if (region.placement) {
         add(region.id, region[locale]);
         for (const place of region.locations) add(region.id + '/' + place.id, place[locale]);
+      }
+      const known = new Set(features.map(({ ref }) => ref.id));
+      for (const transfer of this.availableTransfers()) {
+        const { id } = transfer.from.feature;
+        if (known.has(id) || !transfer.names) continue;
+        known.add(id);
+        add(id, locale === 'en' ? transfer.names.en : transfer.names.zh);
       }
     } else if (this.viewData.kind === 'region') {
       for (const place of this.viewData.sheet.places) if (this.renderer.featurePoint(place.id)) add(place.id, place[locale]);

@@ -316,6 +316,8 @@
     {"id":"alola/poni-beach","name":"波尼海滩","en":"Poni Beach","source":"ultra"},
     {"id":"alola/ultra-variants","name":"究极版岛屿路线差异","en":"Ultra Sun / Ultra Moon island variants","source":"ultra"},
     {"id":"alola/ultra-space","name":"究极空间","en":"Ultra Space","source":"ultra"},
-    {"id":"alola/aether-interiors","name":"以太乐园室内各层","en":"Aether Paradise interior floors","source":"aether"}
+    {"id":"alola/aether-interiors","name":"以太乐园室内各层","en":"Aether Paradise interior floors","source":"aether"},
+    {"id":"alola/ultra-space-wormhole","name":"究极空间虫洞 · 月亮版","en":"Ultra Space Wormhole · Moon","source":"ultra"},
+    {"id":"alola/nihilego-landing","name":"虚吾伊德栖地","en":"Nihilego Habitat","source":"ultra"}
   ]
 }

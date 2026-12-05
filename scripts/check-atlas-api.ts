@@ -39,8 +39,8 @@ try {
   };
   const client = await createAtlasClient({ manifestUrl, manifest });
   const world: ViewRef = { kind: 'world' };
-  assert.equal(manifest.apiVersion, '1.4.0');
-  for (const capability of ['continuous-world.v1', 'world-ocean.v1', 'renderer-bootstrap.v1']) {
+  assert.equal(manifest.apiVersion, '1.5.0');
+  for (const capability of ['continuous-world.v1', 'world-ocean.v1', 'renderer-bootstrap.v1', 'registered-layers.v1']) {
     assert.ok(manifest.capabilities.includes(capability));
   }
   const bundled = await createAtlasClient({ manifestUrl });
@@ -158,6 +158,39 @@ try {
   const galar = await client.getFeature({ namespace: 'pokeco', id: 'galar' });
   const galarBounds = galar?.placements[0].bounds;
   assert.deepEqual(galarBounds && [galarBounds[2] - galarBounds[0], galarBounds[3] - galarBounds[1]], [168, 210]);
+  const worldTransfers = (await client.getView(world)).transfers!;
+  const layeredRegions = new Set<string>();
+  for (const entry of worldTransfers) {
+    assert.deepEqual(entry.from.view, world);
+    const target = await client.getView(entry.to.view);
+    assert.ok(target.transfers?.some(transfer => transfer.id === entry.reverseId && transfer.reverseId === entry.id), entry.id);
+    if (entry.names) layeredRegions.add(entry.from.feature.id.split('/')[0]);
+    if (target.coordinates && entry.mode !== 'portal') {
+      const [surface, detail] = await Promise.all([client.getFeature(entry.from.feature), client.getFeature(entry.to.feature)]);
+      const a = surface?.placements.find(({ view }) => view.kind === 'world')?.anchor;
+      const b = detail?.placements.find(({ view }) => JSON.stringify(view) === JSON.stringify(entry.to.view))?.anchor;
+      assert.ok(a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-8, entry.id);
+      const here = await client.queryFeatures({ view: entry.to.view, bounds: [...b, ...b] });
+      assert.ok(here.items.some(item => item.ref.id === entry.to.feature.id));
+    }
+    if (target.layer === 'otherworld') {
+      assert.equal(entry.mode, 'portal');
+      assert.equal(target.coordinates, undefined);
+      assert.deepEqual(target.bounds.slice(0, 2), [0, 0]);
+    }
+  }
+  assert.deepEqual([...layeredRegions].sort(), ['alola', 'galar', 'hoenn', 'johto', 'kalos', 'kanto', 'paldea', 'sinnoh', 'unova']);
+  const upper = await client.getView({ kind: 'scene', sceneId: 'sv-area-zero-upper' });
+  const lower = await client.getView({ kind: 'scene', sceneId: 'sv-area-zero-lower' });
+  assert.equal(upper.layer, 'crater');
+  assert.equal(lower.layer, 'underground');
+  assert.equal(upper.coordinates?.sheetId, 'scarlet-violet');
+  assert.equal(lower.coordinates?.cell, upper.coordinates?.cell);
+  assert.equal(upper.transfers?.find(link => link.id === 'zero-gate-exit')?.from.feature.id, 'paldea/research-station-1');
+  assert.deepEqual(upper.transfers?.find(link => link.id === 'zero-gate-exit')?.requires, ['visited-research-station']);
+  const legacyDive = await client.getView({ kind: 'scene', sceneId: 'hoenn-route-126-seabed' });
+  assert.deepEqual(legacyDive.bounds, [0, 0, 96, 64]);
+  assert.equal(legacyDive.coordinates, undefined);
   const unplaced = await client.getFeature({ namespace: 'pokeco', id: 'paldea/area-zero-interior' });
   assert.equal(unplaced?.placements.length, 0);
   assert.deepEqual((await client.search({ text: 'paldea/area-zero-interior', view: world })).items, []);

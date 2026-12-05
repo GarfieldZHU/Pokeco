@@ -119,6 +119,8 @@ h1 { margin: 0; font-size: clamp(1.375rem, 2.1vw, 1.75rem); line-height: 1.2; le
 .region-choice.scene-choice { flex-direction: column; align-items: start; justify-content: center; min-height: 46px; border: 1px solid #d1e5e1; background: #edf8f6; }
 .region-choice.scene-choice:not(:disabled):hover { background: var(--selected); }
 .scene-choice small { text-align: start; }
+.layer-directory > summary { margin: 0 8px; font-size: .875rem; font-weight: 650; cursor: pointer; }
+.scene-choice.layer-transfer { border-inline-start: 3px solid var(--accent); }
 .layer-group + .layer-group, .region-subsection { margin-top: 12px; }
 .layer-group h3, .region-subsection h4 { margin: 0 8px 4px; color: var(--muted); font-size: .75rem; font-weight: 650; }
 .region-detail { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }

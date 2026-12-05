@@ -25,7 +25,7 @@ pnpm install --frozen-lockfile
 pnpm run dev
 ```
 
-Open <http://127.0.0.1:4173/>. Click a region or place to focus it. Keep zooming to reveal terrain textures, roads, and the cell grid across all nine core regions. Drag to pan, and use the wheel or a two-finger pinch to zoom. Double-click or double-tap a mapped entrance to open its available local scene. Press Escape to return to the full atlas. The region index lists places and sources. The [expansion plan](docs/atlas-expansion-plan.md) lists the surface editions, local scenes, and coverage gaps.
+Open <http://127.0.0.1:4173/>. Click a region or place to focus it. Keep zooming to reveal terrain textures, roads, and the cell grid across all nine core regions. Drag to pan, and use the wheel or a two-finger pinch to zoom. Double-click or double-tap a mapped entrance to open its available local scene. Use the [layer directory](docs/layered-atlas.md) to enter linked depths and otherworlds. Escape from a layer restores the previous view. The region index lists places and sources. The [expansion plan](docs/atlas-expansion-plan.md) lists the surface editions, local scenes, and coverage gaps.
 
 The Johto–Kanto border scene uses original 16 × 16 pixel tiles and follows the documented connection between New Bark Town, Tohjo Falls, and Routes 27 and 26.
 

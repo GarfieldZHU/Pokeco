@@ -37,6 +37,8 @@ API 1.4 advertises `world-ocean.v1`. The world view exposes `terrain:ocean` unde
 
 API 1.4 also advertises `renderer-bootstrap.v1`. The bundled client shares the renderer bootstrap and Wasm across mounts on the same release and defers the full catalog until a feature query needs it. A query-only client can still request the view index or catalog independently. The SDK reads earlier releases through their individual assets. Always import the ESM from the same manifest used to create the client.
 
+API 1.5 adds `registered-layers.v1`. Discover layer entrances in `getView({ kind: 'world' }).transfers`. A registered scene exposes `coordinates: { kind: 'world', sheetId, origin, cell }`. Its camera, feature placements, bounds, spatial queries and overlays use atlas world units. Convert a scene cell center using `origin + ([x, y] + 0.5) × cell`. A paired return can start at another documented feature, such as a research station warp panel. Use `goBack()` to restore the preceding view and camera. [Layer coverage](layered-atlas.md)
+
 ### Current map views
 
 The continuous world contains nine core regions on eight edition sheets. Discover availability with `listViews({ regionId, edition? })` and select a returned `ViewRef`. World view placements use the same registered geometry as the corresponding edition sheet. The shared Johto–Kanto sheet has separate world region bounds at the internal cut. The portrait Galar sheet retains its own bounds at either zoom.
@@ -68,7 +70,7 @@ type Camera = { center: Point; scale: number };
 type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds };
 ```
 
-- A `ViewRef` owns a coordinate space. The world uses atlas logical coordinates. Regional sheets and scenes use continuous cell coordinates. All axes start at the top left and y increases downwards. Cell `[col, row]` has center `[col + 0.5, row + 0.5]`. Screen points use CSS pixels from the map container's top left. Camera scale is a multiplier of the current view's fit scale. Pass a view or use the current view explicitly when converting coordinates.
+- A `ViewRef` owns a coordinate space. The world and scenes registered to it use atlas logical coordinates. Standalone regional sheets and unregistered scenes use continuous cell coordinates. All axes start at the top left and y increases downwards. Cell `[col, row]` has center `[col + 0.5, row + 0.5]`. Screen points use CSS pixels from the map container's top left. Camera scale is a multiplier of the current view's fit scale. Pass a view or use the current view explicitly when converting coordinates.
 - Built-in features use namespace `pokeco`. Region IDs such as `hoenn` and qualified place or route IDs such as `hoenn/route-110` are stable. A feature can have placements in several sheets and scenes, or be indexed without a placement. Floor and edition views receive separate view IDs when published. The catalog supplies the relationships.
 - The data client is independent of Canvas. Hosts obtain one with `createAtlasClient({ manifestUrl, manifest? }, { signal? })`. A supplied manifest pins the same release used to import the ESM. `dispose()` cancels the client's outstanding work. A map given a shared client borrows it and can be destroyed independently.
 

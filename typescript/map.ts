@@ -5,7 +5,7 @@ import { fieldViewScale, interpolateCamera, MapGestures, OverviewZoom, zoomCamer
 import { prepareWorldSheet, type WorldSheetData } from './world-sheets.js';
 import { distanceToLineSquared, traceContour } from './map-lines.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
-import type { EventSource, FeatureRef } from './atlas-types.js';
+import type { EventSource, FeatureRef, SurfaceCoordinates } from './atlas-types.js';
 import { createOceanSwell, OCEAN_BASE, paintOcean } from './world-ocean.js';
 type Placement = readonly [number, number, number, number];
 
@@ -76,6 +76,7 @@ interface DetailMap {
   paint: (ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point) => void;
   close?: () => void;
   regional?: boolean;
+  coordinates?: SurfaceCoordinates;
 }
 
 export interface AtlasSelection {
@@ -440,11 +441,11 @@ export class AtlasMap {
   get viewportSize(): Point { return [...this.viewport]; }
   get fitScale(): number { return this.fit; }
   get maxCameraScale(): number {
-    if (this.detail) return fieldViewScale(this.viewport, this.fit, CELL_PIXELS);
+    if (this.detail && !this.detail.coordinates) return fieldViewScale(this.viewport, this.fit, CELL_PIXELS);
     return this.worldSheets.length ? fieldViewScale(this.viewport, this.fit, this.smallestWorldCell) : 10;
   }
   get mapCamera(): Camera { return { focus: [...this.focus], scale: this.scale }; }
-  get cellScale(): number { return this.detail ? CELL_PIXELS : 1; }
+  get cellScale(): number { return this.detail && !this.detail.coordinates ? CELL_PIXELS : 1; }
 
   updateCamera(camera: Camera, animate: boolean, source: EventSource): void {
     this.source = source;
@@ -471,17 +472,21 @@ export class AtlasMap {
     this.requestDraw();
   }
 
-  openScene(scene: TileScene, features: ReadonlyMap<string, PlottedLocation['record']> = new Map()): void {
+  openScene(scene: TileScene, features: ReadonlyMap<string, PlottedLocation['record']> = new Map(),
+    coordinates?: SurfaceCoordinates): void {
     if (this.cachedScene?.scene !== scene) {
       const show = (layer: string) => this.shows(layer);
       const locations = scene.places.flatMap(({ location, cell: [x, y] }) => {
         const record = features.get(location) ?? this.locations.get(location)?.record;
         if (!record) return [];
-        const point: Point = [(x + 0.5) * CELL_PIXELS, (y + 0.5) * CELL_PIXELS];
+        const point: Point = coordinates
+          ? [coordinates.origin[0] + (x + 0.5) * coordinates.cell, coordinates.origin[1] + (y + 0.5) * coordinates.cell]
+          : [(x + 0.5) * CELL_PIXELS, (y + 0.5) * CELL_PIXELS];
         return [{ key: location, record, point }];
       });
       this.cachedScene = { scene, detail: {
         size: [scene.size[0] * CELL_PIXELS, scene.size[1] * CELL_PIXELS],
+        coordinates,
         locations,
         paint: createScenePainter(scene, show, this.hooks.terrainStyle),
       } };
@@ -657,7 +662,7 @@ export class AtlasMap {
   }
 
   private get logicalSize(): Point {
-    return this.detail?.size ?? this.worldSize;
+    return this.detail && !this.detail.coordinates ? this.detail.size : this.worldSize;
   }
 
   private get fit(): number {
@@ -900,7 +905,7 @@ export class AtlasMap {
   }
 
   private minimapArea(): Placement {
-    if (this.detail) return [0, 0, ...this.detail.size];
+    if (this.detail) return this.detailArea(this.detail);
     const [x, y] = this.focus;
     const sheet = this.worldSheets.find(({ origin, end }) => x >= origin[0] && x <= end[0] && y >= origin[1] && y <= end[1]);
     if (sheet) return [...sheet.origin, sheet.end[0] - sheet.origin[0], sheet.end[1] - sheet.origin[1]];
@@ -908,6 +913,32 @@ export class AtlasMap {
       const [left, top, width, height] = record.placement ?? [0, 0, 0, 0];
       return x >= left && x <= left + width && y >= top && y <= top + height;
     })?.record.placement ?? [0, 0, ...this.worldSize];
+  }
+
+  private detailArea(detail: DetailMap): Placement {
+    const { coordinates, size } = detail;
+    if (!coordinates) return [0, 0, ...size];
+    return [...coordinates.origin, size[0] * coordinates.cell / CELL_PIXELS, size[1] * coordinates.cell / CELL_PIXELS];
+  }
+
+  private paintDetail(ctx: CanvasRenderingContext2D, detail: DetailMap, [x, y]: Point, zoom: number, viewport: Point): void {
+    if (!detail.coordinates) {
+      detail.paint(ctx, [x, y], zoom, viewport);
+      return;
+    }
+    const [left, top, width, height] = this.detailArea(detail);
+    const origin: Point = [x + left * zoom, y + top * zoom];
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(...origin, width * zoom, height * zoom);
+    ctx.clip();
+    detail.paint(ctx, origin, zoom * detail.coordinates.cell / CELL_PIXELS, viewport);
+    ctx.restore();
+    if (this.shows('terrain')) {
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#c8c2a2a8';
+      ctx.strokeRect(...origin, width * zoom, height * zoom);
+    }
   }
 
   private drawMinimap(canvas: HTMLCanvasElement): void {
@@ -928,7 +959,7 @@ export class AtlasMap {
       if (!base) return;
       base.fillStyle = WATER;
       base.fillRect(0, 0, ...viewport);
-      if (this.detail) this.detail.paint(base, origin, zoom, viewport);
+      if (this.detail) this.paintDetail(base, this.detail, origin, zoom, viewport);
       else {
         this.drawWorldTerrain(base, origin, zoom, viewport, 1);
         for (const sheet of this.worldSheets) {
@@ -973,9 +1004,20 @@ export class AtlasMap {
     const origin = this.toScreen([0, 0]);
     const zoom = this.pixelsPerUnit;
     if (this.detail) {
-      const { locations, paint, regional } = this.detail;
-      paint(ctx, origin, zoom, this.viewport);
-      if (this.shows('terrain')) this.drawCellGrid(ctx);
+      const { locations, coordinates, regional } = this.detail;
+      const terrain = this.shows('terrain');
+      if (coordinates && terrain) {
+        this.drawOverviewTerrain(ctx, origin, zoom);
+        ctx.fillStyle = '#202237c9';
+        ctx.fillRect(0, 0, width, height);
+      }
+      this.paintDetail(ctx, this.detail, origin, zoom, this.viewport);
+      if (terrain) {
+        if (coordinates) {
+          const [x, y, w, h] = this.detailArea(this.detail);
+          this.drawCellGrid(ctx, [x, y], [x + w, y + h], coordinates.cell);
+        } else this.drawCellGrid(ctx);
+      }
       const shown = locations.filter(place => this.placeVisible(place)
         && (!regional || this.scale >= 1.75 || place.record.kind === 'town' || place.key === this.selectedPlace));
       if (this.shows('places')) {

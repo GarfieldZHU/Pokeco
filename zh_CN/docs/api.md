@@ -37,6 +37,8 @@ API 1.4 提供 `world-ocean.v1`。世界视图在 `terrain` 下公开 `terrain:o
 
 API 1.4 还提供 `renderer-bootstrap.v1`。同一客户端挂载多张地图时复用发布版渲染数据与 Wasm，到进行要素查询时再读取完整目录。仅用于查询的客户端仍可独立读取视图索引或地点目录。较早发布版沿用分文件读取。请使用同一份发布清单导入 ESM 和创建客户端。
 
+API 1.5 提供 `registered-layers.v1`。用 `getView({ kind: 'world' }).transfers` 发现世界图中的附加图层入口。已登记场景公开 `coordinates: { kind: 'world', sheetId, origin, cell }`，相机、要素、边界、空间查询和覆盖层用世界坐标。格中心的转换为 `origin + ([x, y] + 0.5) × cell`。具名返回线路可以从另一个已核实的地点出发，例如观测站传送面板。用 `goBack()` 可恢复前一视图和相机。[分层覆盖](layered-atlas.md)
+
 ### 当前地图视图
 
 世界地图用八张版本图覆盖九个核心地区。用 `listViews({ regionId, edition? })` 查询版本与视图，再选取返回的 `ViewRef`。世界视图和独立地区图共用登记几何，可将地区格坐标投影到世界坐标。城都和关都共用一张版本图，各地区的世界边界在内部切线处分开。纵向伽勒尔地图保留自身的边界范围。
@@ -68,7 +70,7 @@ type Camera = { center: Point; scale: number };
 type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds };
 ```
 
-- 每个 `ViewRef` 有自己的坐标系。世界总览用图集逻辑坐标，地区及场景用连续格坐标。原点均在左上，y 轴向下。第 `[col, row]` 格中心为 `[col + 0.5, row + 0.5]`。屏幕点用相对地图容器左上的 CSS 像素。相机倍率相对于当前视图适配尺寸时的比例。转换时指定视图，或明确使用当前视图。
+- 每个 `ViewRef` 有自己的坐标系。世界总览与已登记的图层使用图集逻辑坐标，独立地区图与其他场景使用连续格坐标。原点均在左上，y 轴向下。第 `[col, row]` 格中心为 `[col + 0.5, row + 0.5]`。屏幕点用相对地图容器左上的 CSS 像素。相机倍率相对于当前视图适配尺寸时的比例。转换时指定视图，或明确使用当前视图。
 - 内置要素使用 `pokeco` 命名空间。`hoenn` 等地区 ID，以及 `hoenn/route-110` 等限定地点或道路 ID 保持稳定。一个要素可分布在多个地区图与场景，也可能仅有索引。楼层和不同版本分别使用各自发布的视图 ID，关联关系由目录提供。
 - 数据客户端独立于 Canvas。调用 `createAtlasClient({ manifestUrl, manifest? }, { signal? })` 创建。传入清单可固定为与导入 ESM 对应的发布版。`dispose()` 取消客户端未完成的工作。地图借用共享客户端，可以单独销毁。
 

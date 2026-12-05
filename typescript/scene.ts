@@ -3,7 +3,8 @@ import type { Point } from './map-gestures.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 
 type Cell = readonly [number, number];
-type Terrain = 'seabed' | 'sea' | 'shallows' | 'grass' | 'roof' | 'forest' | 'foothill' | 'cliff' | 'summit' | 'snow' | 'water';
+type Terrain = 'seabed' | 'sea' | 'shallows' | 'grass' | 'roof' | 'forest' | 'foothill' | 'cliff' | 'summit' | 'snow' | 'water'
+  | 'cavefloor' | 'chasm' | 'crystal';
 type Route = 'land' | 'trail' | 'bike' | 'surf' | 'cave' | 'underwater';
 
 export interface TileScene {
@@ -13,7 +14,8 @@ export interface TileScene {
   edition: string;
   regions: readonly string[];
   size: Cell;
-  layer?: 'underwater';
+  layer?: 'underwater' | 'underground' | 'crater' | 'otherworld';
+  grid?: { sheetId: string; origin: Point };
   layers: ReadonlyArray<{ terrain: Terrain; polygon: readonly Cell[] }>;
   routes: ReadonlyArray<{ kind: Route; width: number; points: readonly Cell[] }>;
   places: ReadonlyArray<{ location: string; cell: Cell }>;
@@ -26,7 +28,9 @@ export const CELL_PIXELS = 16;
 const COLORS: Record<Terrain, string> = {
   sea: '#245463', shallows: '#59a4a4', seabed: '#244768', water: '#387988', grass: '#a5b876',
   roof: '#985b52', forest: '#708f5e', foothill: '#a7a374', cliff: '#948368', summit: '#b8a992', snow: '#d5dece',
+  cavefloor: '#736958', chasm: '#272c41', crystal: '#687990',
 };
+const OTHERWORLD_MATERIALS: Partial<Record<Terrain, string>> = { crystal: 'ether', chasm: 'void' };
 
 const ROUTE_INK: Record<Route, readonly [string, string]> = {
   land: ['#917a57', '#e4c28b'],
@@ -69,7 +73,9 @@ export function createScenePainter(scene: TileScene, show: (layer: string) => bo
       brush.fill(ctx, ocean, scene.layer === 'underwater' ? 'deep_sea' : 'ocean', COLORS.sea,
         { zoom, size: 1, edge: 0, texture });
       for (const layer of terrain) {
-        const id = layer.terrain === 'sea' ? 'ocean' : layer.terrain;
+        const id = layer.terrain === 'sea' ? 'ocean' : scene.layer === 'otherworld'
+          ? OTHERWORLD_MATERIALS[layer.terrain] ?? layer.terrain
+          : layer.terrain;
         brush.fill(ctx, layer.path, id, COLORS[layer.terrain], { zoom, size: 0.85, edge: layer.coast ? 1.15 : 0.75, texture });
       }
     }

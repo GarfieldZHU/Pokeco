@@ -68,13 +68,13 @@
                   <li><span class="legend-route" aria-hidden="true"></span>已核实通路</li>
                 </ul>
                 <ul id="scene-legend" class="map-legend" aria-label="详图图例" hidden>
-                  <li><span class="legend-ridge" aria-hidden="true"></span>山脊</li>
-                  <li><span class="legend-trail" aria-hidden="true"></span>陆路</li>
-                  <li><span class="legend-surf" aria-hidden="true"></span>冲浪</li>
-                  <li><span class="legend-cave" aria-hidden="true"></span>洞内通道</li>
-                  <li><span class="legend-mountain-trail" aria-hidden="true"></span>山路</li>
-                  <li><span class="legend-cycle" aria-hidden="true"></span>自行车道</li>
-                  <li>最大倍率约为 16 × 12 格视野</li>
+                  <li data-scene-route="land"><span class="legend-trail" aria-hidden="true"></span>陆路</li>
+                  <li data-scene-route="surf"><span class="legend-surf" aria-hidden="true"></span>冲浪</li>
+                  <li data-scene-route="underwater"><span class="legend-surf" aria-hidden="true"></span>水下通道</li>
+                  <li data-scene-route="cave"><span class="legend-cave" aria-hidden="true"></span>洞内通道</li>
+                  <li data-scene-route="trail"><span class="legend-mountain-trail" aria-hidden="true"></span>步道</li>
+                  <li data-scene-route="bike"><span class="legend-cycle" aria-hidden="true"></span>自行车道</li>
+                  <li data-scene-coordinate></li>
                 </ul>
                 <ul id="regional-legend" class="map-legend" aria-label="地区线路图例" hidden>
                   <li data-regional-route="walk"><span class="legend-trail" aria-hidden="true"></span>陆路</li>

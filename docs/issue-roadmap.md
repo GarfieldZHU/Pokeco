@@ -15,6 +15,8 @@ English | [中文](../zh_CN/docs/issue-roadmap.md)
 | P1 | [#16](https://github.com/GarfieldZHU/Pokeco/issues/16) | [World overview geography review and regeneration](world-geography.md), first deliverable under #15 |
 | P1 | [#28](https://github.com/GarfieldZHU/Pokeco/issues/28) | [Emerald Hoenn surface atlas](hoenn-surface-plan.md), settlement and route coverage plus water terrain |
 | P1 | [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) | Hoenn underwater and Paldea Area Zero layers |
+| P2 | [#44](https://github.com/GarfieldZHU/Pokeco/issues/44) | Interior floors and shared-coordinate underground entrances |
+| P2 | [#43](https://github.com/GarfieldZHU/Pokeco/issues/43) | Edition and story-specific otherworld portals and exits |
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | Core region and DLC coverage by game edition |
 | P2 | [#6](https://github.com/GarfieldZHU/Pokeco/issues/6) | Encounter index by game edition |
 | P3 | [#4](https://github.com/GarfieldZHU/Pokeco/issues/4) | Index of spin-off, animation, and card-game settings |

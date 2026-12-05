@@ -4,6 +4,8 @@
 
 资料截点为 **2026-11-27**。已发行核心游戏覆盖九个地区；下表同时登记资料可确认的核心别册、外传、动画和卡牌世界。地区表示地理实体，作品或 DLC 表示内容出处，可探索范围由具体地图记录。世界总览采用 **Pokeco 示意布局**，跨地区的官方相对位置和距离只在来源有明确依据时标注。[官方九地区地图集](https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters) · [地区索引](https://bulbapedia.bulbagarden.net/wiki/Region)
 
+[分层地图与可进入的入口](layered-atlas.md)记录九个核心地区的水下、地下、巨坑及异世界示意图。
+
 ## 核心游戏与追加内容
 
 | 地区或地理实体 | 代表作品或内容 | 地理关系与建议地图层 | 核对来源 |

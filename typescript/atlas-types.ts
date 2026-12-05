@@ -8,6 +8,7 @@ export type ViewRef =
 export type FeatureRef = { namespace: string; id: string };
 export type Camera = { center: Point; scale: number };
 export type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds; layers?: readonly string[] };
+export type SurfaceCoordinates = { kind: 'world'; sheetId: string; origin: Point; cell: number };
 export type AtlasFeature = {
   ref: FeatureRef;
   names: Readonly<{ en: string; zh: string }>;
@@ -24,7 +25,8 @@ export type ViewMetadata = {
   regions: readonly string[];
   edition?: string;
   coverage: string;
-  layer?: 'underwater';
+  layer?: 'underwater' | 'underground' | 'crater' | 'otherworld';
+  coordinates?: SurfaceCoordinates;
   layers?: readonly AtlasLayer[];
   transfers?: readonly AtlasTransfer[];
 };
@@ -32,6 +34,7 @@ export type ViewMetadata = {
 export type AtlasLayer = { id: string; parent?: string; visible?: boolean; names: Readonly<{ en: string; zh: string }> };
 export type AtlasTransfer = {
   id: string;
+  names?: Readonly<{ en: string; zh: string }>;
   reverseId: string;
   from: { view: ViewRef; feature: FeatureRef };
   to: { view: ViewRef; feature: FeatureRef };

@@ -225,6 +225,11 @@
     {"id":"paldea/zero-lab","name":"零区研究所","en":"Zero Lab","source":"zero"},
     {"id":"paldea/area-zero-underdepths","name":"零之大空洞","en":"Area Zero Underdepths","source":"dlc"},
     {"id":"paldea/kitakami","name":"北上乡","en":"Kitakami","source":"dlc"},
-    {"id":"paldea/terarium","name":"生态巨蛋","en":"Terarium","source":"dlc"}
+    {"id":"paldea/terarium","name":"生态巨蛋","en":"Terarium","source":"dlc"},
+    {"id":"paldea/zero-gate-landing","name":"零区闸口 · 坑内入口","en":"Area Zero Gate Landing","source":"zero"},
+    {"id":"paldea/research-station-1","name":"第1观测站","en":"Research Station No. 1","source":"zero"},
+    {"id":"paldea/research-station-2","name":"第2观测站","en":"Research Station No. 2","source":"zero"},
+    {"id":"paldea/research-station-3","name":"第3观测站","en":"Research Station No. 3","source":"zero"},
+    {"id":"paldea/research-station-4","name":"第4观测站","en":"Research Station No. 4","source":"zero"}
   ]
 }

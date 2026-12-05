@@ -165,7 +165,10 @@ fn labeled(en: &str, name: &str) -> bool {
 
 impl RegionalEdition {
     pub(crate) fn place_ids(&self) -> impl Iterator<Item = &str> {
-        self.places.iter().map(|place| place.id.as_str())
+        self.places
+            .iter()
+            .map(|place| place.id.as_str())
+            .chain(self.indexed.iter().map(|place| place.id.as_str()))
     }
 
     pub fn validate(&self, atlas: &Atlas) -> Result<(), String> {

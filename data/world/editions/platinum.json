@@ -10,6 +10,7 @@
     "sinnoh"
   ],
   "sources": {
+    "underground": "https://bulbapedia.bulbagarden.net/wiki/Underground",
     "region": "https://bulbapedia.bulbagarden.net/wiki/Sinnoh#Locations",
     "official": "https://www.pokemon.jp/special/moyadoga/guide/world4.html",
     "playthrough": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Platinum",
@@ -360,6 +361,9 @@
     {"id":"sinnoh/distortion-world","name":"毁坏的世界","en":"Distortion World","source":"distortion"},
     {"id":"sinnoh/underground","name":"地下通道","en":"Sinnoh Underground","source":"official"},
     {"id":"sinnoh/seabreak-path","name":"海割之路（大木博士的信事件）","en":"Seabreak Path (Oak’s Letter event)","source":"oak-letter"},
-    {"id":"sinnoh/flower-paradise","name":"花之乐园（大木博士的信事件）","en":"Flower Paradise (Oak’s Letter event)","source":"oak-letter"}
+    {"id":"sinnoh/flower-paradise","name":"花之乐园（大木博士的信事件）","en":"Flower Paradise (Oak’s Letter event)","source":"oak-letter"},
+    {"id":"sinnoh/eterna-underground","name":"百代市下方入口","en":"Underground Access below Eterna City","source":"underground"},
+    {"id":"sinnoh/eterna-digging-wall","name":"地下挖掘墙","en":"Underground Digging Wall","source":"underground"},
+    {"id":"sinnoh/turnback-distortion-portal","name":"归途洞窟的异世界传送口","en":"Turnback Cave Dimensional Portal","source":"distortion"}
   ]
 }

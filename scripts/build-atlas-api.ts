@@ -24,6 +24,20 @@ type Edition = {
 };
 type Endpoint = { view: ViewRef; feature: string; node: string };
 type Transfer = { id: string; editionId: string; edge: string; from: Endpoint; to: Endpoint; reverseId: string };
+type LayerEndpoint = Pick<Endpoint, 'view' | 'feature'>;
+type LayerPassage = {
+  id: string;
+  mode: string;
+  names: NonNullable<AtlasTransfer['names']>;
+  from: LayerEndpoint;
+  to: LayerEndpoint;
+  returnNames: NonNullable<AtlasTransfer['names']>;
+  returnMode?: string;
+  returnFrom?: string;
+  source: string;
+  requires: string[];
+  returnRequires?: string[];
+};
 
 const CORE_LAYERS: AtlasLayer[] = [
   { id: 'terrain', names: { en: 'Terrain', zh: '地形' } },
@@ -38,6 +52,7 @@ const MODE_NAMES: Record<string, [string, string]> = {
   bike: ['Cycle', '自行车'], cave: ['Cave', '洞内'], rail: ['Rail', '铁路'], ferry: ['Ferry', '渡船'],
   portal: ['Portal', '传送'], air: ['Air', '空路'], cable_car: ['Cable car', '缆车'],
   dive: ['Dive', '潜水'], underwater: ['Underwater', '水下'],
+  dig: ['Explorer Kit', '探险套装'], descent: ['Descent', '下行通道'],
 };
 
 function mapLayers(modes: string[]): AtlasLayer[] {
@@ -49,6 +64,7 @@ function mapLayers(modes: string[]): AtlasLayer[] {
 
 const viewId = (view: ViewRef) => view.kind === 'world' ? 'world' : view.kind === 'region' ? view.sheetId : view.sceneId;
 const sameView = (a: ViewRef, b: ViewRef) => a.kind === b.kind && viewId(a) === viewId(b);
+const encodeEndpoint = (end: LayerEndpoint) => ({ view: end.view, feature: { namespace: 'pokeco', id: end.feature } });
 
 export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: readonly TileScene[], worldDirectory: URL): Promise<void> {
   const world: ViewRef = { kind: 'world' };
@@ -88,15 +104,6 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
   for (const edition of editions) {
     for (const place of edition.places) record(place.id, place.en, place.name, place.kind, edition.sources[place.source], 'catalogued');
     for (const note of edition.indexed ?? []) record(note.id, note.en, note.name, 'landmark', edition.sources[note.source], 'catalogued');
-  }
-  for (const scene of scenes) {
-    const view: ViewRef = { kind: 'scene', sceneId: scene.id };
-    views.push({ view, edition: scene.edition, regions: scene.regions, names: { en: scene.en, zh: scene.name }, bounds: [0, 0, ...scene.size], coverage: 'schematic', layer: scene.layer, layers: mapLayers(scene.routes.map(route => route.kind)) });
-    for (const spot of scene.places) {
-      const feature = features.get(spot.location);
-      feature?.placements.push({ view, anchor: cellCenter(spot.cell) });
-      for (const source of scene.sources) if (feature && !feature.sources.includes(source)) feature.sources.push(source);
-    }
   }
   const worldSheetConfig = JSON.parse(await readFile(new URL('world-sheets.json', worldDirectory), 'utf8')) as Record<string, { cuts: number[] }>;
   const worldSheets: WorldSheetData[] = [];
@@ -165,6 +172,35 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
       }
     }
   }
+  for (const scene of scenes) {
+    const view: ViewRef = { kind: 'scene', sceneId: scene.id };
+    let bounds: Bounds = [0, 0, ...scene.size];
+    let coordinates: ViewMetadata['coordinates'];
+    if (scene.grid) {
+      const { origin, sheetId } = scene.grid;
+      const registered = worldSheets.find(sheet => sheet.id === sheetId);
+      if (!registered || scene.edition !== registered.sheet.edition
+        || !scene.regions.every(region => registered.sheet.regions.includes(region))
+        || origin.some((coordinate, axis) => !Number.isInteger(coordinate) || coordinate < 0
+          || coordinate + scene.size[axis] > registered.sheet.size[axis])) {
+        throw new Error('Invalid scene grid registration: ' + scene.id);
+      }
+      const { project, cell } = worldSheetTransform(registered.sheet, atlas.regions);
+      const start = project(origin);
+      bounds = [...start, ...project([origin[0] + scene.size[0], origin[1] + scene.size[1]])];
+      coordinates = { kind: 'world', sheetId, origin: start, cell };
+    }
+    views.push({ view, edition: scene.edition, regions: scene.regions, names: { en: scene.en, zh: scene.name }, bounds,
+      coverage: 'schematic', layer: scene.layer, coordinates, layers: mapLayers(scene.routes.map(route => route.kind)) });
+    for (const spot of scene.places) {
+      const feature = features.get(spot.location)!;
+      const [x, y] = cellCenter(spot.cell);
+      const anchor: Point = coordinates ? [bounds[0] + x * coordinates.cell, bounds[1] + y * coordinates.cell] : [x, y];
+      feature.placements.push({ view, anchor });
+      if (feature.coverage === 'catalogued') feature.coverage = 'schematic';
+      for (const source of scene.sources) if (!feature.sources.includes(source)) feature.sources.push(source);
+    }
+  }
   const transfers = JSON.parse(await readFile(new URL('view-transfers.json', worldDirectory), 'utf8')) as Transfer[];
   const ids = new Set<string>();
   for (const transfer of transfers) {
@@ -194,18 +230,62 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
       throw new Error('Invalid atlas transfer: ' + id);
     }
     ids.add(id);
-    const encode = (end: Endpoint) => ({ view: end.view, feature: { namespace: 'pokeco', id: end.feature } });
-    (start.transfers ??= []).push({ id, reverseId, from: encode(from), to: encode(to), mode: path.mode, requires: path.requires ?? [], source });
+    (start.transfers ??= []).push({ id, reverseId, from: encodeEndpoint(from), to: encodeEndpoint(to), mode: path.mode,
+      requires: path.requires ?? [], source });
+  }
+  const passages = JSON.parse(await readFile(new URL('layer-transfers.json', worldDirectory), 'utf8')) as LayerPassage[];
+  for (const passage of passages) {
+    const reverseId = passage.id + '-exit';
+    const directions = [
+      { ...passage, reverseId },
+      { ...passage, id: reverseId, reverseId: passage.id, names: passage.returnNames, mode: passage.returnMode ?? passage.mode,
+        from: { ...passage.to, feature: passage.returnFrom ?? passage.to.feature }, to: passage.from,
+        requires: passage.returnRequires ?? passage.requires },
+    ];
+    for (const { id, reverseId, names, mode, from, to, requires, source } of directions) {
+      const start = views.find(view => sameView(view.view, from.view));
+      const finish = views.find(view => sameView(view.view, to.view));
+      const placement = (end: LayerEndpoint) => features.get(end.feature)?.placements.find(spot => sameView(spot.view, end.view));
+      const worldAnchor = (end: LayerEndpoint, view: PublishedView) => view.coordinates ? placement(end)?.anchor
+        : features.get(end.feature)?.placements.find(spot => spot.view.kind === 'world')?.anchor;
+      if (!start || !finish || !placement(from) || !placement(to) || sameView(from.view, to.view) || ids.has(id)
+        || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || !['cave', 'dive', 'dig', 'descent', 'portal'].includes(mode)
+        || !source.startsWith('https://') || !names.en.trim() || !names.zh.trim()
+        || !requires.every(value => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value))
+        || ![start, finish].some(view => view.layer)
+        || ((start.layer === 'otherworld' || finish.layer === 'otherworld') && mode !== 'portal')) {
+        throw new Error('Invalid layer passage: ' + id);
+      }
+      if (mode !== 'portal') {
+        const a = worldAnchor(from, start);
+        const b = worldAnchor(to, finish);
+        if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > 1e-8) {
+          throw new Error('Layer passage does not meet on the shared surface grid: ' + id);
+        }
+      }
+      ids.add(id);
+      (start.transfers ??= []).push({ id, reverseId, names, from: encodeEndpoint(from), to: encodeEndpoint(to), mode, requires, source });
+    }
   }
   if (worldSheets.length !== Object.keys(worldSheetConfig).length) {
     throw new Error('Continuous world sheet configuration refers to an unknown compiled sheet');
   }
+  views[0].transfers = views.flatMap(record => record.view.kind === 'region' && worldSheets.some(sheet => sheet.id === viewId(record.view))
+    ? (record.transfers ?? []).map(transfer => ({ ...transfer, from: { ...transfer.from, view: world } })) : []);
   const worldLayers = mapLayers([
     ...atlas.links.map(link => link.kind),
     ...worldSheets.flatMap(({ sheet }) => [
       ...sheet.segments.map(segment => segment.mode), ...(sheet.dive_points.length ? ['dive'] : []),
     ]),
+    ...views[0].transfers.map(transfer => transfer.mode),
   ]);
+  for (const view of views.slice(1)) {
+    for (const transfer of view.transfers ?? []) {
+      if (!view.layers?.some(layer => layer.id === 'route:' + transfer.mode)) {
+        view.layers = [...view.layers ?? [], ...mapLayers([transfer.mode]).slice(CORE_LAYERS.length)];
+      }
+    }
+  }
   worldLayers.splice(2, 0, {
     id: 'terrain:ocean', parent: 'terrain', names: { en: 'Ocean texture', zh: '海洋纹理' },
   });
@@ -239,10 +319,10 @@ function cellCenter([x, y]: Point): Point { return [x + 0.5, y + 0.5]; }
 
 export async function writeAtlasDiscovery(directory: string, assetRoot: string): Promise<void> {
   const manifest: AtlasManifestV1 = {
-    apiVersion: '1.4.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
+    apiVersion: '1.5.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
     assetBase: '../../' + assetRoot + '/', entry: 'api.js', types: 'types/api.d.ts', wasm: 'world.wasm',
     catalog: 'catalog.json', views: 'views.json', capabilities: ['overlays.v1', 'geometry.v1', 'layers.v1', 'spatial.v1',
-      'transfers.v1', 'iframe.v1', 'continuous-world.v1', 'terrain-style.v1', 'world-ocean.v1', 'renderer-bootstrap.v1'],
+      'transfers.v1', 'iframe.v1', 'continuous-world.v1', 'terrain-style.v1', 'world-ocean.v1', 'renderer-bootstrap.v1', 'registered-layers.v1'],
   };
   const destination = join(directory, 'api', 'v1');
   await mkdir(destination, { recursive: true });

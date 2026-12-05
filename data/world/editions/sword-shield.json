@@ -11,6 +11,7 @@
     "galar"
   ],
   "sources": {
+    "mine-exits": "https://bulbapedia.bulbagarden.net/wiki/Galar_Mine",
     "region": "https://bulbapedia.bulbagarden.net/wiki/Galar#Locations",
     "official": "https://swordshield.pokemon.com/en-us/",
     "playthrough": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Sword_and_Shield",
@@ -134,7 +135,8 @@
     {"id":"galar/bridge-field-nursery-trail","kind":"connector","name":"桥间空地寄放屋小径","en":"Bridge Field Nursery Path","source":"wild"},
     {"id":"galar/wild-east-trail","kind":"connector","name":"巨人镜池至拳关丘陵","en":"Giant’s Mirror to Hammerlocke Hills","source":"wild"},
     {"id":"galar/wild-west-trail","kind":"connector","name":"沙尘洼地至巨人帽岩","en":"Dusty Bowl to Giant’s Cap","source":"wild"},
-    {"id":"galar/outrage-lake-access","kind":"connector","name":"逆鳞湖水路","en":"Lake of Outrage Crossing","source":"wild"}
+    {"id":"galar/outrage-lake-access","kind":"connector","name":"逆鳞湖水路","en":"Lake of Outrage Crossing","source":"wild"},
+    {"id":"galar/mine-route-4","kind":"facility","name":"伽勒尔矿山 · 4号道路口","en":"Galar Mine · Route 4 exit","source":"mine-exits"}
   ],
   "nodes": [
     {"id":"galar/postwick","kind":"entry","place":"galar/postwick"},
@@ -186,7 +188,7 @@
     {"id":"galar/lake-of-outrage","kind":"entry","place":"galar/lake-of-outrage"},
     {"id":"galar/wild-nursery","kind":"entry","place":"galar/wild-nursery"},
     {"id":"galar/r2-bank","kind":"junction"},
-    {"id":"galar/mine-exit","kind":"junction"},
+    {"id":"galar/mine-exit","kind":"entry","place":"galar/mine-route-4"},
     {"id":"galar/r6-ruins","kind":"junction"},
     {"id":"galar/r7-fork","kind":"junction"},
     {"id":"galar/r8-steps","kind":"junction"},
