@@ -202,6 +202,7 @@ input[type='search'] { padding-inline-start: 36px; }
 .dex-radar-ring:nth-child(even) { background: var(--surface); }
 .dex-radar-area { background: var(--accent); opacity: .72; }
 .dex-radar-label { position: absolute; color: var(--muted); transform: translate(-50%, -50%); white-space: nowrap; font-size: .68rem; }
+.dex-radar-scale { margin: 0 0 3px; color: var(--muted); font-size: .66rem; text-align: center; font-variant-numeric: tabular-nums; }
 .dex-stat-values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; width: 100%; margin: 1px 0 0; }
 .dex-stat-values > div { display: flex; gap: 2px; flex-wrap: wrap; justify-content: space-between; align-items: baseline; padding: 4px; border-radius: 5px; background: var(--surface-muted); font-size: .72rem; }
 .dex-stat-values dt { color: var(--muted); }

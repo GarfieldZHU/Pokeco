@@ -1,4 +1,5 @@
 import { element } from './dom.js';
+import { STAT_BANDS, statRadius } from './stat-scale.js';
 import type { BaseStats, MoveCatalog, Species, SpeciesDetail, Variety, VarietyDetail } from './pokedex-data.js';
 
 const TYPES: Record<string, string> = {
@@ -89,20 +90,22 @@ function renderStats(values: BaseStats): HTMLElement {
   const hasAll = values.length === STAT_LABELS.length && values.every(value => value !== null);
   const chart = element('div', 'dex-stat-chart');
   if (hasAll) {
-    const scale = Math.max(255, ...values.map(value => value ?? 0));
     const polygon = (radii: number[]) => radii.map((radius, index) => {
       const angle = index * Math.PI / 3;
       return `${50 + Math.sin(angle) * radius * 50}% ${50 - Math.cos(angle) * radius * 50}%`;
     }).join(', ');
     const graph = element('div', 'dex-radar');
     graph.setAttribute('aria-hidden', 'true');
-    for (const radius of [1, .97, .75, .72, .5, .47, .25, .22]) {
-      const ring = element('div', 'dex-radar-ring');
-      ring.style.clipPath = `polygon(${polygon(STAT_LABELS.map(() => radius))})`;
-      graph.append(ring);
+    for (const value of STAT_BANDS.slice(1).reverse()) {
+      const radius = statRadius(value);
+      for (const edge of [radius, radius - 0.018]) {
+        const ring = element('div', 'dex-radar-ring');
+        ring.style.clipPath = `polygon(${polygon(STAT_LABELS.map(() => edge))})`;
+        graph.append(ring);
+      }
     }
     const area = element('div', 'dex-radar-area');
-    area.style.clipPath = `polygon(${polygon(values.map(value => (value ?? 0) / scale))})`;
+    area.style.clipPath = `polygon(${polygon(values.map(value => statRadius(value ?? 0)))})`;
     graph.append(area);
     for (const [index, label] of STAT_LABELS.entries()) {
       const axis = element('span', 'dex-radar-label', label);
@@ -111,7 +114,7 @@ function renderStats(values: BaseStats): HTMLElement {
       axis.style.top = `${50 - Math.cos(angle) * 57}%`;
       graph.append(axis);
     }
-    chart.append(graph);
+    chart.append(graph, element('p', 'dex-radar-scale', '参考刻度 ' + STAT_BANDS.slice(1).join(' · ')));
   }
   const stats = element('dl', 'dex-stat-values');
   for (const [index, label] of STAT_LABELS.entries()) {
