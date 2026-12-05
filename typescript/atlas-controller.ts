@@ -3,7 +3,7 @@ import { drawOverlay, hitOverlay, isPoint, orderedOverlays, overlayAnchor, sameF
 import { AtlasError, viewKey } from './atlas-types.js';
 import { checkAbort, type AtlasClient, type ViewData } from './atlas-client.js';
 import type { AtlasController, AtlasEvent, AtlasEventPayloads, AtlasLayer, AtlasState, AtlasTransfer, Bounds, Camera,
-  EventSource, FeatureRef, Overlay, OverlayPatch, Point, RequestOptions, ViewMetadata, ViewRef } from './atlas-types.js';
+  EventSource, FeatureRef, Overlay, OverlayFeature, OverlayPatch, Point, RequestOptions, ViewMetadata, ViewRef } from './atlas-types.js';
 
 export type MountOptions = RequestOptions & {
   client: AtlasClient;
@@ -24,6 +24,10 @@ const WORLD: ViewRef = { kind: 'world' };
 type EventName = keyof AtlasEventPayloads;
 type Listener = (event: AtlasEvent<EventName>) => void;
 type RendererAssets = Awaited<ReturnType<AtlasClient['rendererAssets']>>;
+type PointPresentation = {
+  draw: (ctx: CanvasRenderingContext2D, feature: OverlayFeature, at: Point, selected: boolean) => void;
+  pick: (feature: FeatureRef) => void;
+};
 
 export async function attachAtlas(canvas: HTMLCanvasElement, options: DemoOptions): Promise<MapController> {
   const { signal, client } = options;
@@ -49,6 +53,7 @@ export class MapController implements AtlasController {
   private readonly lifecycle = new AbortController();
   private readonly listeners = new Map<EventName, Set<Listener>>();
   private readonly overlays = new Map<string, Overlay>();
+  private readonly pointPresentations = new Map<string, PointPresentation>();
   private readonly hidden = new Map<string, Set<string>>();
   private readonly history: AtlasState[] = [];
   private readonly queue: (() => void)[] = [];
@@ -281,6 +286,11 @@ export class MapController implements AtlasController {
     const ref = toRef(target);
     this.applySelection(ref, source);
     if (open) this.emit('featureactivate', { feature: ref, point: screen && this.unproject(screen) }, source);
+    const presentation = this.pointPresentation(ref.namespace);
+    if (presentation) {
+      presentation.pick(ref);
+      return;
+    }
     if ('regionId' in target && this.options.target) {
       this.options.target(target, open);
       return;
@@ -305,6 +315,17 @@ export class MapController implements AtlasController {
     else {
       const center = this.anchor(ref);
       if (center) this.updateCamera({ center, scale: this.renderer.mapCamera.scale * 1.65 }, true, source);
+    }
+  }
+
+  presentOverlayPoints(prefix: string, presentation: PointPresentation): () => void {
+    this.pointPresentations.set(prefix, presentation);
+    return () => { this.pointPresentations.delete(prefix); };
+  }
+
+  private pointPresentation(namespace: string): PointPresentation | undefined {
+    for (const [prefix, presentation] of this.pointPresentations) {
+      if (namespace.startsWith(prefix)) return presentation;
     }
   }
 
@@ -428,19 +449,43 @@ export class MapController implements AtlasController {
 
   private drawOverlays(ctx: CanvasRenderingContext2D): void {
     const [width, height] = this.renderer.viewportSize;
-    for (const group of this.activeOverlays()) for (const feature of group.features) {
-      if (feature.geometry.type === 'Point') {
-        const at = this.project(feature.geometry.coordinates);
-        const [x, y] = at;
-        if (x < -38 || y < -38 || x > width + 38 || y > height + 38) continue;
-        drawOverlay(ctx, feature, () => at, sameFeature(this.selection, { namespace: group.id, id: feature.id }));
-        continue;
+    let selectedPoint: { presentation: PointPresentation; feature: OverlayFeature; at: Point } | undefined;
+    for (const group of this.activeOverlays()) {
+      const presentation = this.pointPresentation(group.id);
+      for (const feature of group.features) {
+        const selected = this.selection?.namespace === group.id && this.selection.id === feature.id;
+        if (feature.geometry.type === 'Point') {
+          const at = this.project(feature.geometry.coordinates);
+          const [x, y] = at;
+          if (x < -38 || y < -38 || x > width + 38 || y > height + 38) continue;
+          if (presentation && selected) selectedPoint = { presentation, feature, at };
+          else if (presentation) presentation.draw(ctx, feature, at, false);
+          else drawOverlay(ctx, feature, () => at, selected);
+        } else {
+          drawOverlay(ctx, feature, point => this.project(point), selected);
+        }
       }
-      drawOverlay(ctx, feature, point => this.project(point), sameFeature(this.selection, { namespace: group.id, id: feature.id }));
     }
+    selectedPoint?.presentation.draw(ctx, selectedPoint.feature, selectedPoint.at, true);
   }
 
-  private overlayAt(point: Point): FeatureRef | undefined { return this.overlayHits(point).next().value; }
+  private overlayAt(point: Point): FeatureRef | undefined {
+    const hits = this.overlayHits(point);
+    const top = hits.next().value;
+    const presentation = top && this.pointPresentation(top.namespace);
+    if (!presentation) return top;
+    let closest = top;
+    let distance = Infinity;
+    for (const ref of [top, ...hits]) {
+      if (presentation !== this.pointPresentation(ref.namespace)) continue;
+      const anchor = this.anchor(ref);
+      if (!anchor) continue;
+      const [x, y] = this.project(anchor);
+      const next = (x - point[0]) ** 2 + (y - point[1]) ** 2;
+      if (next < distance) { distance = next; closest = ref; }
+    }
+    return closest;
+  }
 
   private *overlayHits(point: Point): Generator<FeatureRef> {
     for (const group of this.activeOverlays().reverse()) for (const feature of [...group.features].reverse()) {
@@ -568,6 +613,7 @@ export class MapController implements AtlasController {
     this.cancelPending();
     this.renderer.destroy();
     this.overlays.clear();
+    this.pointPresentations.clear();
     this.listeners.clear();
     this.options.controls?.replaceChildren();
     this.options.disposeDOM?.();
