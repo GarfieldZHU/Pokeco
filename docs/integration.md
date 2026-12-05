@@ -81,6 +81,9 @@ For React, Vue, Svelte, and other client-rendered apps, run the mount code after
 
 For a pinned TypeScript integration, keep the release's `api.js`, `types/` tree, and relative module imports together. The manifest's `types` entry points to the public declarations. For example, after putting the release files in `./vendor/pokeco/`, use `import type { AtlasController, Overlay } from './vendor/pokeco/types/api.js'`. The type-only import resolves to `types/api.d.ts`. The runtime import still resolves through the matching manifest or pinned entry file.
 
+
+For the continuous atlas, mount with `initialView: { kind: 'world' }`. To open a standalone sheet, choose a published `ViewRef` from `client.listViews({ regionId: 'paldea' })`. For local captions and navigation, discover scene views through the same method. The [current views table](api.md#current-map-views) lists the eight sheets and example scenes.
+
 ### Deploy under a path or across origins
 
 - Keep the complete directory layout, including the stable `api/v1/manifest.json` and its versioned `assets/<release-id>/` tree. Resolve `assetBase` against the manifest URL, then resolve each resource against that base. For repeatable deployments, preserve that exact manifest and asset directory together.

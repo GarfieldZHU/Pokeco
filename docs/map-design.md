@@ -30,6 +30,24 @@ The [world terrain](../data/world/terrain.json), [edition layouts](../data/world
 
 The HGSS terrain references are Kanto's broad lowlands, Johto's land connection at Tohjo Falls, and the cold high ground near Mt. Silver. The sheet distinguishes snow around the summit. For Emerald, Hoenn's mainland, offshore islands, dive waters and active Mt. Chimney guide the authored layers. In both sheets the exact outlines, terrain extents and relief are original schematic geometry. [Kanto guide](https://www.pokemon.jp/special/moyadoga/guide/world1.html) · [Johto guide](https://www.pokemon.jp/special/moyadoga/guide/world2.html) · [Nintendo HGSS guide](https://www.nintendo.com/eu/media/downloads/migration_1/BROCHURE_POK_GOLD_SILVER_EN.pdf) · [Hoenn guide](https://www.pokemon.jp/special/moyadoga/guide/world3.html) · [Emerald edition](https://www.pokemon.com/us/pokemon-video-games/pokemon-emerald-version)
 
+
+The procedural ocean uses the authored coasts to draw depth bands, with an atlas-aligned field of swell marks. Its shading is decorative. The renderer caches the ocean and overview terrain, keeps at most two cached regional terrain images, and returns to vector terrain at close zoom. Route strokes, marker labels, selection, hit tests, and overlays remain live above the terrain. The minimap follows the same layer visibility.
+
+### Ocean release benchmark
+
+The comparison uses commit `2627106` and the API 1.4 build on the same arm64 Mac with headless Chrome. Cold runs used gzip, 55 ms latency and 1.6 Mbps download. The table reports the median of six cold loads per build and p95 over 129 pan-and-zoom frames after warm-up. Draw time measures CPU submission, while frame intervals include browser scheduling.
+
+| Metric | Desktop baseline → API 1.4 | 360 px, DPR 2 baseline → API 1.4 |
+| --- | ---: | ---: |
+| Cold time to first usable map | 1247 → 971 ms | 1246 → 972 ms |
+| Initial renderer data requests | 7 → 2 | 7 → 2 |
+| Overview p95 draw time | 1.5 → 0.7 ms | 1.6 → 0.5 ms |
+| Regional p95 draw time | 0.9 → 0.7 ms | 1.0 → 0.8 ms |
+| Close zoom p95 draw time | 1.6 → 2.0 ms | 1.4 → 1.5 ms |
+| Frame interval p95 across all three workloads | 16.7 → 16.7–16.8 ms | 16.7–16.8 → 16.7–16.8 ms |
+
+The compressed renderer data changed from 63,029 to 63,523 bytes. These are browser measurements on the development Mac.
+
 ## Loading, visibility and interaction
 
 - Load the world shell and geometry first. Load the compact catalog, regional sheet, local scene, and visible chunks on demand. Cache shared assets by release and view identity while keeping per-map camera and state isolated. A late, failed or cancelled view load cannot replace the last committed view. Release view-local requests and draw resources on navigation and teardown. A failed terrain chunk remains a visible coverage or loading gap over the schematic layer.

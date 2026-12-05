@@ -81,6 +81,9 @@
 
 固定版本的 TypeScript 应用应保留该发布版的 `api.js`、整套 `types/` 及相对导入关系。清单的 `types` 指向公开声明。例如，将资源放在 `./vendor/pokeco/` 后，可用 `import type { AtlasController, Overlay } from './vendor/pokeco/types/api.js'`。类型导入解析到 `types/api.d.ts`，运行时代码仍由配套清单或固定的入口文件加载。
 
+
+使用 `initialView: { kind: 'world' }` 挂载连续世界地图。若要打开独立地区图，请从 `client.listViews({ regionId: 'paldea' })` 返回的版本图中选择已发布的 `ViewRef`。局部详图也从同一接口发现。[当前视图表](api.md#当前地图视图)列出八张版本图和局部详图示例。
+
 ### 子路径与跨域部署
 
 - 保留完整目录结构，包括固定的 `api/v1/manifest.json` 和带版本的 `assets/<release-id>/`。先相对清单 URL 解析 `assetBase`，再相对该目录解析各资源。若需要固定发布版，应同时保留清单和对应资源目录。

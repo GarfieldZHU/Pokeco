@@ -59,9 +59,10 @@ export function isShore(terrain: Surface): boolean {
   return terrain === 'land' || terrain === 'shallows';
 }
 
-export function createRegionalPainter(sheet: RegionalSheet, segments: RegionalSheet['segments'], tiles: RegionalTerrain | undefined,
+export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => RegionalSheet['segments'], tiles: RegionalTerrain | undefined,
   show: (layer: string) => boolean, style: TerrainStyle | undefined, id: string):
-  (ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point, options?: { ocean: boolean; routes: number }) => void {
+  (ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point,
+    options?: { ocean: boolean; routes: number; terrain?: boolean }) => void {
   const profile = terrainProfile(style, 'sheet:' + id);
   const brush = new TerrainBrush(style, profile.grain);
   const oceanPath = new Path2D();
@@ -75,23 +76,22 @@ export function createRegionalPainter(sheet: RegionalSheet, segments: RegionalSh
     return { path, surface: terrain, minX: Math.min(...xs), minY: Math.min(...ys),
       maxX: Math.max(...xs), maxY: Math.max(...ys) };
   });
-  const routes = new Map<Mode, Path2D>();
-  for (const segment of segments) {
-    const path = routes.get(segment.mode) ?? new Path2D();
-    traceLine(path, segment.points.map(sheetPoint));
-    routes.set(segment.mode, path);
-  }
+  let routes: Map<Mode, Path2D> | undefined;
   const divePoints = (sheet.dive_points ?? []).map(sheetPoint);
 
-  return (ctx, origin, zoom, viewport, { ocean, routes: opacity } = { ocean: true, routes: 1 }) => {
+  return (ctx, origin, zoom, viewport, { ocean, routes: opacity, terrain: showBlocks = true } = { ocean: true, routes: 1 }) => {
+    const showTerrain = showBlocks && show('terrain');
+    const showRoutes = opacity > 0 && show('routes');
+    if (!showTerrain) tiles?.close();
+    if (!showTerrain && !showRoutes) return;
     ctx.save();
     ctx.translate(...origin);
     ctx.scale(zoom, zoom);
     const texture = show('terrain:textures');
-    if (ocean && show('terrain')) {
+    if (ocean && showTerrain) {
       brush.fill(ctx, oceanPath, 'ocean', surfaceColor('ocean'), { zoom, size: 2, edge: 0, texture });
     }
-    if (show('terrain')) {
+    if (showTerrain) {
       const cell = CELL_PIXELS * zoom;
       const [x, y] = origin;
       const [width, height] = viewport;
@@ -108,11 +108,18 @@ export function createRegionalPainter(sheet: RegionalSheet, segments: RegionalSh
       }
     }
 
-    if (show('terrain')) tiles?.paint(ctx, origin, viewport, zoom, CELL_PIXELS);
-    else tiles?.close();
-    if (opacity <= 0 || !show('routes')) {
+    if (showTerrain) tiles?.paint(ctx, origin, viewport, zoom, CELL_PIXELS);
+    if (!showRoutes) {
       ctx.restore();
       return;
+    }
+    if (!routes) {
+      routes = new Map();
+      for (const segment of getSegments()) {
+        const path = routes.get(segment.mode) ?? new Path2D();
+        traceLine(path, segment.points.map(sheetPoint));
+        routes.set(segment.mode, path);
+      }
     }
     ctx.globalAlpha = opacity;
     ctx.lineCap = 'round';

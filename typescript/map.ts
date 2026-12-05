@@ -6,6 +6,7 @@ import { prepareWorldSheet, type WorldSheetData } from './world-sheets.js';
 import { distanceToLineSquared, traceContour } from './map-lines.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { EventSource, FeatureRef } from './atlas-types.js';
+import { createOceanSwell, OCEAN_BASE, paintOcean } from './world-ocean.js';
 type Placement = readonly [number, number, number, number];
 
 export interface AtlasLocation {
@@ -109,7 +110,7 @@ interface Bounds {
   height: number;
 }
 
-const WATER = "#22484a";
+const WATER = OCEAN_BASE;
 const BACKING_SCALE = 4;
 const MAX_BACKGROUND_EDGE = 4096;
 const MONO = "ui-monospace, 'SFMono-Regular', Consolas, monospace";
@@ -136,39 +137,6 @@ function makeRandom(x: number, y: number): () => number {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
-
-function drawOcean(ctx: CanvasRenderingContext2D, width: number, height: number): void {
-  ctx.fillStyle = WATER;
-  ctx.fillRect(0, 0, width, height);
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = "#34585a";
-  for (let x = 32; x < width; x += 96) {
-    ctx.beginPath();
-    ctx.moveTo(x + 0.5, 22);
-    ctx.lineTo(x + 0.5, height - 22);
-    ctx.stroke();
-  }
-
-  for (let y = 32; y < height; y += 96) {
-    ctx.beginPath();
-    ctx.moveTo(22, y + 0.5);
-    ctx.lineTo(width - 22, y + 0.5);
-    ctx.stroke();
-  }
-
-  const random = makeRandom(width, height);
-  for (let y = 49; y < height - 23; y += 23) {
-    for (let x = 42; x < width - 29; x += 29) {
-      if (random() < 0.68) continue;
-      const left = x + Math.floor(random() * 20);
-      const top = y + Math.floor(random() * 15);
-      ctx.fillStyle = "#345b5c";
-      ctx.fillRect(left, top, 6, 1);
-      ctx.fillStyle = "#426966";
-      ctx.fillRect(left + 3, top + 2, 7, 1);
-    }
-  }
 }
 
 function drawCompass(ctx: CanvasRenderingContext2D, [x, y]: Point): void {
@@ -304,12 +272,39 @@ function containsPoint(bounds: Bounds | undefined, [x, y]: Point): boolean {
     && x <= bounds.x + bounds.width && y <= bounds.y + bounds.height);
 }
 
+function drawWorldImage(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, [x, y]: Point,
+  [width, height]: Point, [viewWidth, viewHeight]: Point): void {
+  ctx.imageSmoothingEnabled = true;
+  const bottom = y + height;
+  const right = x + width;
+  const left = Math.max(0, x);
+  const top = Math.max(0, y);
+  const visibleWidth = Math.min(viewWidth, right) - left;
+  const visibleHeight = Math.min(viewHeight, bottom) - top;
+  if (visibleWidth > 0 && visibleHeight > 0) {
+    const sx = image.width / width;
+    const sy = image.height / height;
+    ctx.drawImage(image, (left - x) * sx, (top - y) * sy, visibleWidth * sx, visibleHeight * sy,
+      left, top, visibleWidth, visibleHeight);
+  }
+  if (y > 0) ctx.drawImage(image, 0, 0, image.width, 1, x, 0, width, y);
+  if (bottom < viewHeight) ctx.drawImage(image, 0, image.height - 1, image.width, 1, x, bottom, width, viewHeight - bottom);
+  if (x > 0) ctx.drawImage(image, 0, 0, 1, image.height, 0, y, x, height);
+  if (right < viewWidth) ctx.drawImage(image, image.width - 1, 0, 1, image.height, right, y, viewWidth - right, height);
+}
+
 export class AtlasMap {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly background: HTMLCanvasElement;
-  private readonly backingScale: number;
   private readonly worldSize: Point;
+  private readonly oceanCoast = new Path2D();
+  private readonly oceanSwell = createOceanSwell();
+  private readonly ridges: readonly Ridge[];
+  private backgroundOcean: boolean | undefined;
+  private overviewImage: { canvas: HTMLCanvasElement; ocean: boolean; textures: boolean } | undefined;
+  private readonly sheetImages = new Map<string, { canvas: HTMLCanvasElement; textures: boolean }>();
+  private readonly textWidths = new Map<string, number>();
   private readonly links: Atlas['links'];
   private readonly worldSheets: (ReturnType<typeof prepareWorldSheet> & { locations: PlottedLocation[] })[];
   private readonly detailedRegions: ReadonlySet<string>;
@@ -372,10 +367,6 @@ export class AtlasMap {
     const scale = Math.min(this.worldSheets.length ? 0.875 : BACKING_SCALE, MAX_BACKGROUND_EDGE / Math.max(width, height));
     background.width = Math.max(1, Math.floor(width * scale));
     background.height = Math.max(1, Math.floor(height * scale));
-    this.backingScale = Math.min(background.width / width, background.height / height);
-    underlay.scale(background.width / width, background.height / height);
-    drawOcean(underlay, width, height);
-    drawCompass(underlay, [width * 0.55, height * 0.275]);
 
     for (const region of atlas.regions) {
       const shape = terrain[region.id];
@@ -387,6 +378,7 @@ export class AtlasMap {
       if (fallback) for (const polygon of shape.polygons) {
         traceContour(path, polygon.map(point => project(geometry, placement, point)), profile.coast);
       }
+      if (fallback) this.oceanCoast.addPath(path);
       const plotted = {
         record: region,
         path,
@@ -401,10 +393,10 @@ export class AtlasMap {
         this.locations.set(location.key, location);
       }
     }
-    for (const ridge of atlas.ridges ?? []) {
-      if (!worldSheets.some(({ sheet }) => ridge.regions.every(id => sheet.regions.includes(id)))) drawRidge(underlay, ridge, terrainProfile(hooks.terrainStyle, 'world').contour);
-    }
+    this.ridges = (atlas.ridges ?? []).filter(ridge =>
+      !worldSheets.some(({ sheet }) => ridge.regions.every(id => sheet.regions.includes(id))));
     for (const world of this.worldSheets) {
+      this.oceanCoast.addPath(world.coast);
       for (const place of world.locations) this.locations.set(place.key, place);
       for (const { id, overview } of world.sheet.places) {
         const place = this.locations.get(id);
@@ -437,6 +429,9 @@ export class AtlasMap {
     this.cachedScene = undefined;
     this.detail = undefined;
     this.background.width = this.background.height = 0;
+    if (this.overviewImage) this.overviewImage.canvas.width = 0;
+    for (const image of this.sheetImages.values()) image.canvas.width = 0;
+    this.sheetImages.clear();
     this.minimapBase = undefined;
     if (this.hooks.minimap) this.hooks.minimap.hidden = true;
   }
@@ -530,7 +525,7 @@ export class AtlasMap {
       this.cachedSheet = { sheet, segments, detail: {
         size: [sheet.size[0] * CELL_PIXELS, sheet.size[1] * CELL_PIXELS],
         locations,
-        paint: createRegionalPainter(sheet, segments, tiles, layer => this.shows(layer), this.hooks.terrainStyle, id),
+        paint: createRegionalPainter(sheet, () => segments, tiles, layer => this.shows(layer), this.hooks.terrainStyle, id),
         close: () => tiles?.close(),
         regional: true,
       } };
@@ -689,7 +684,7 @@ export class AtlasMap {
       const margin = 8 / this.pixelsPerUnit + world.cell;
       if (x < world.origin[0] - margin || y < world.origin[1] - margin
         || x > world.end[0] + margin || y > world.end[1] + margin) continue;
-      this.hitRoutes(world.segments, point, ([u, v]) => world.project([u + 0.5, v + 0.5]),
+      this.hitRoutes(world.getSegments(), point, ([u, v]) => world.project([u + 0.5, v + 0.5]),
         world.cell * this.pixelsPerUnit, result);
     }
     const region = this.regionAt(point);
@@ -809,13 +804,90 @@ export class AtlasMap {
     this.hooks.frame?.(Boolean(this.transition) || this.gestures.dragging, this.source);
   };
 
+  private refreshOcean(): boolean {
+    const ocean = this.shows('terrain:ocean');
+    if (this.backgroundOcean === ocean) return ocean;
+    const base = this.background.getContext('2d')!;
+    const [width, height] = this.worldSize;
+    base.setTransform(this.background.width / width, 0, 0, this.background.height / height, 0, 0);
+    paintOcean(base, this.worldSize, this.oceanCoast, ocean);
+    drawCompass(base, [width * 0.55, height * 0.275]);
+    for (const ridge of this.ridges) drawRidge(base, ridge, terrainProfile(this.hooks.terrainStyle, 'world').contour);
+    this.backgroundOcean = ocean;
+    return ocean;
+  }
+
+  private drawOverviewTerrain(ctx: CanvasRenderingContext2D, origin: Point, zoom: number): void {
+    const ocean = this.refreshOcean();
+    const textures = this.shows('terrain:textures');
+    if (this.overviewImage?.ocean !== ocean || this.overviewImage.textures !== textures) {
+      const canvas = this.overviewImage?.canvas ?? document.createElement('canvas');
+      const [width, height] = this.worldSize;
+      const scale = Math.min(1.25, 1800 / Math.max(width, height));
+      canvas.width = Math.ceil(width * scale);
+      canvas.height = Math.ceil(height * scale);
+      const base = canvas.getContext('2d')!;
+      const viewport: Point = [canvas.width, canvas.height];
+      this.drawWorldTerrain(base, [0, 0], scale, viewport, 1);
+      for (const sheet of this.worldSheets) {
+        sheet.paint(base, [sheet.origin[0] * scale, sheet.origin[1] * scale], scale, viewport, 0);
+      }
+      this.overviewImage = { canvas, ocean, textures };
+    }
+    drawWorldImage(ctx, this.overviewImage.canvas, origin, [this.worldSize[0] * zoom, this.worldSize[1] * zoom], this.viewport);
+  }
+
+  private drawWorldSheet(ctx: CanvasRenderingContext2D, sheet: AtlasMap['worldSheets'][number],
+    origin: Point, zoom: number, dpr: number): void {
+    const routes = sheet.routeOpacity(this.scale);
+    const terrain = this.shows('terrain');
+    const backing = 4;
+    if (!terrain || zoom * dpr > backing * 1.12) {
+      sheet.paint(ctx, origin, zoom, this.viewport, routes);
+      return;
+    }
+    const textures = this.shows('terrain:textures');
+    const margin = 2;
+    const width = sheet.end[0] - sheet.origin[0];
+    const height = sheet.end[1] - sheet.origin[1];
+    let image = this.sheetImages.get(sheet.id);
+    if (!image || image.textures !== textures) {
+      const canvas = image?.canvas ?? document.createElement('canvas');
+      canvas.width = Math.ceil(width * backing) + 2 * margin;
+      canvas.height = Math.ceil(height * backing) + 2 * margin;
+      sheet.paint(canvas.getContext('2d')!, [margin, margin], backing, [canvas.width, canvas.height], 0);
+      image = { canvas, textures };
+    }
+    this.sheetImages.delete(sheet.id);
+    this.sheetImages.set(sheet.id, image);
+    if (this.sheetImages.size > 2) {
+      const oldest = this.sheetImages.keys().next().value!;
+      this.sheetImages.get(oldest)!.canvas.width = 0;
+      this.sheetImages.delete(oldest);
+    }
+    const factor = zoom / backing;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(image.canvas, origin[0] - margin * factor, origin[1] - margin * factor,
+      image.canvas.width * factor, image.canvas.height * factor);
+    sheet.paint(ctx, origin, zoom, this.viewport, routes, false);
+  }
+
   private drawWorldTerrain(ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point, dpr: number): void {
     if (!this.shows('terrain')) return;
+    const ocean = this.refreshOcean();
+    drawWorldImage(ctx, this.background, origin, [this.worldSize[0] * zoom, this.worldSize[1] * zoom], viewport);
+    if (ocean && zoom > 2.6 && dpr * zoom > 3) {
+      const [x, y] = this.focus;
+      let distance = Infinity;
+      for (const sheet of this.worldSheets) {
+        distance = Math.min(distance, Math.max(sheet.origin[0] - x, sheet.origin[1] - y,
+          x - sheet.end[0], y - sheet.end[1], 0));
+      }
+      this.oceanSwell(ctx, origin, zoom, viewport, Math.min(1, distance * zoom / 100));
+    }
     ctx.save();
     ctx.translate(...origin);
     ctx.scale(zoom, zoom);
-    ctx.imageSmoothingEnabled = zoom * dpr < this.backingScale;
-    ctx.drawImage(this.background, 0, 0, ...this.worldSize);
     const texture = this.shows('terrain:textures');
     for (const { record, paint } of this.regions) {
       if (!paint || !record.placement) continue;
@@ -915,16 +987,21 @@ export class AtlasMap {
       return;
     }
 
-    this.drawWorldTerrain(ctx, origin, zoom, this.viewport, dpr);
+    const overview = this.scale <= 2.1;
+    const terrain = this.shows('terrain');
+    if (terrain) {
+      if (overview) this.drawOverviewTerrain(ctx, origin, zoom);
+      else this.drawWorldTerrain(ctx, origin, zoom, this.viewport, dpr);
+    }
 
     const visible = this.worldSheets.filter(sheet => {
       const [left, top] = this.toScreen(sheet.origin);
       const [right, bottom] = this.toScreen(sheet.end);
       return left < width && top < height && right > 0 && bottom > 0;
     });
-    for (const sheet of visible) {
-      sheet.paint(ctx, this.toScreen(sheet.origin), zoom, this.viewport, sheet.routeOpacity(this.scale));
-      if (this.shows('terrain')) this.drawCellGrid(ctx, sheet.origin, sheet.end, sheet.cell);
+    if (!overview) for (const sheet of visible) {
+      this.drawWorldSheet(ctx, sheet, this.toScreen(sheet.origin), zoom, dpr);
+      if (terrain) this.drawCellGrid(ctx, sheet.origin, sheet.end, sheet.cell);
     }
 
     ctx.save();
@@ -1005,12 +1082,13 @@ export class AtlasMap {
     const regions = this.selected
       ? [this.selected, ...this.regions.filter(region => region !== this.selected)]
       : this.regions;
+    const placed: Bounds[] = [];
     for (const region of regions) {
       const [x, y] = this.toScreen(region.label);
-      const width = ctx.measureText(region.record.name).width + 12;
+      if (y + textSize < 0 || y > viewHeight) continue;
+      const width = this.textWidth(ctx, region.record.name) + 12;
       const bounds = { x: x - width / 2, y: y - 3, width, height: textSize + 8 };
-      if (bounds.x + width < 0 || bounds.x > viewWidth || y + textSize < 0 || y > viewHeight
-        || [...this.labels.values()].some(label => intersects(bounds, label))) continue;
+      if (bounds.x + width < 0 || bounds.x > viewWidth || placed.some(label => intersects(bounds, label))) continue;
       ctx.lineJoin = "round";
       ctx.lineWidth = 3;
       ctx.strokeStyle = "#24494a";
@@ -1018,6 +1096,7 @@ export class AtlasMap {
       ctx.fillStyle = region === this.selected ? "#ffdb88" : "#f2e6be";
       ctx.fillText(region.record.name, x, y);
       this.labels.set(region, bounds);
+      placed.push(bounds);
     }
   }
 
@@ -1039,7 +1118,7 @@ export class AtlasMap {
     for (const { place, screen: [x, y] } of visible) {
       const { record } = place;
       const name = record.kind === "route" ? record.name.split(/[（(]/)[0] : record.name;
-      const width = Math.ceil(ctx.measureText(name).width) + 9;
+      const width = Math.ceil(this.textWidth(ctx, name)) + 9;
       const positions = [
         { x: x + 7, y: y - height / 2, width, height },
         { x: x - width - 7, y: y - height / 2, width, height },
@@ -1061,6 +1140,17 @@ export class AtlasMap {
       ctx.fillStyle = "#f6e9c3";
       ctx.fillText(name, bounds.x + 4, bounds.y + height / 2);
     }
+  }
+
+  private textWidth(ctx: CanvasRenderingContext2D, label: string): number {
+    const key = ctx.font + '\n' + label;
+    let width = this.textWidths.get(key);
+    if (width === undefined) {
+      if (this.textWidths.size === 2048) this.textWidths.clear();
+      width = ctx.measureText(label).width;
+      this.textWidths.set(key, width);
+    }
+    return width;
   }
 
   private visible([x, y]: Point, margin: number): boolean {
@@ -1086,8 +1176,11 @@ export class AtlasMap {
   private visibleWorldPlaces(sheet: AtlasMap['worldSheets'][number]): PlottedLocation[] {
     const pixels = sheet.cell * this.pixelsPerUnit;
     if (pixels < 0.2) return [];
-    return sheet.locations.filter(place => this.placeVisible(place) && this.visible(this.toScreen(place.point), 8)
-      && (pixels >= 1.25 || place.record.kind === 'town' || place.key === this.selectedPlace));
+    const [left, top] = this.toWorld([-8, -8]);
+    const [right, bottom] = this.toWorld([this.viewport[0] + 8, this.viewport[1] + 8]);
+    return sheet.locations.filter(place => (pixels >= 1.25 || place.record.kind === 'town' || place.key === this.selectedPlace)
+      && place.point[0] >= left && place.point[0] <= right && place.point[1] >= top && place.point[1] <= bottom
+      && this.placeVisible(place));
   }
 
   private placeVisible(place: PlottedLocation): boolean {

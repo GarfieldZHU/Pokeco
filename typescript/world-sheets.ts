@@ -22,11 +22,12 @@ export function prepareWorldSheet(data: WorldSheetData, regions: readonly Region
   for (const { terrain, polygon } of sheet.layers) {
     if (isShore(terrain)) traceContour(coast, polygon.map(project), profile.coast * cell);
   }
-  const segments = regionalRoutes(sheet, profile.route);
-  const painter = createRegionalPainter(sheet, segments, undefined, show, style, data.id);
+  let segments: RegionalSheet['segments'] | undefined;
+  const getSegments = () => segments ??= regionalRoutes(sheet, profile.route);
+  const painter = createRegionalPainter(sheet, getSegments, undefined, show, style, data.id);
   return {
     ...data,
-    segments,
+    getSegments,
     cell,
     coast,
     project,
@@ -39,8 +40,8 @@ export function prepareWorldSheet(data: WorldSheetData, regions: readonly Region
     routeOpacity(worldScale: number): number {
       return Math.min(1, Math.max(0, (worldScale - 2.1) / 2.1));
     },
-    paint(ctx: CanvasRenderingContext2D, screen: Point, zoom: number, viewport: Point, routes: number): void {
-      painter(ctx, screen, zoom * cell / CELL_PIXELS, viewport, { ocean: false, routes });
+    paint(ctx: CanvasRenderingContext2D, screen: Point, zoom: number, viewport: Point, routes: number, terrain = true): void {
+      painter(ctx, screen, zoom * cell / CELL_PIXELS, viewport, { ocean: false, routes, terrain });
     },
   };
 }

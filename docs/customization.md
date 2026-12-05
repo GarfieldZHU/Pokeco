@@ -107,6 +107,18 @@ if (manifest.capabilities.includes('spatial.v1')) {
 
 Use `queryFeatures()` to inspect published placements within a view rectangle. Use `queryRenderedFeatures()` to inspect the visible elements under a screen point, including interactive overlays. With `transfers.v1`, read `(await client.getView(view)).transfers` and call `map.followTransfer(id)` for a published scene transition. A transfer's game requirements are metadata for the host.
 
+
+The world view in API 1.4 supports a separate ocean texture toggle. Check the deployment capability and open the world view before changing the layer.
+
+```js
+if (manifest.capabilities.includes('world-ocean.v1')) {
+  await map.setView({ kind: 'world' });
+  map.setLayerVisibility('terrain:ocean', false);
+}
+```
+
+This also works through `frame.request('setLayerVisibility', 'terrain:ocean', false)` while the frame is on the world view. The layer setting is stored per map and view.
+
 ## Control an iframe from the host
 
 Use this pattern when the map runs in an iframe and the host wants to control its view or receive selection events. Serve the parent in a secure browser context, such as HTTPS or localhost. Start with an iframe element and a trusted deployment that advertises `iframe.v1`.

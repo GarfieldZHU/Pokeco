@@ -32,6 +32,28 @@ API 1.2 advertises `continuous-world.v1`. The world camera draws published regio
 
 API 1.3 advertises `terrain-style.v1`. The renderer loads the release’s terrain style and exposes `terrain:textures` as a child of `terrain`. The style changes rendering while preserving the coordinate, topology and transfer contracts.
 
+
+API 1.4 advertises `world-ocean.v1`. The world view exposes `terrain:ocean` under `terrain`. It controls decorative depth bands, currents and swell marks independently of `terrain:textures`. The parent `terrain` layer masks both. Regional sheets and local scenes keep their own terrain controls. Ocean artwork leaves feature geometry, spatial results and navigable connections unchanged.
+
+API 1.4 also advertises `renderer-bootstrap.v1`. The bundled client shares the renderer bootstrap and Wasm across mounts on the same release and defers the full catalog until a feature query needs it. A query-only client can still request the view index or catalog independently. The SDK reads earlier releases through their individual assets. Always import the ESM from the same manifest used to create the client.
+
+### Current map views
+
+The continuous world contains nine core regions on eight edition sheets. Discover availability with `listViews({ regionId, edition? })` and select a returned `ViewRef`. World view placements use the same registered geometry as the corresponding edition sheet. The shared Johto–Kanto sheet has separate world region bounds at the internal cut. The portrait Galar sheet retains its own bounds at either zoom.
+
+| Region | Standalone `sheetId` | Example local `sceneId` |
+| --- | --- | --- |
+| Johto and Kanto | `hgss` | `johto-kanto-border` |
+| Hoenn | `emerald` | `hoenn-route-126-seabed` |
+| Sinnoh | `platinum` | `platinum-lake-verity` |
+| Unova | `black-white` | `bw-pinwheel-skyarrow` |
+| Kalos | `x-y` | `xy-coumarine-azure-bay` |
+| Alola | `sun-moon` | `sm-hauoli-iki` |
+| Galar | `sword-shield` | `swsh-south-wild-area` |
+| Paldea | `scarlet-violet` | `sv-poco-mesagoza` |
+
+Paldea uses named connectors and numbered province areas. To search its paths, omit `kinds` or include `connector`. For example, search for `paldea/poco-mesagoza-corridor` and select the placement that matches the active view. All eight sheets expose mode layers based on the compiled paths. Use `getView(view).layers` before choosing a mode. [Edition coverage and sources](atlas-expansion-plan.md)
+
 ## Data client and coordinate model (P1)
 
 ```ts

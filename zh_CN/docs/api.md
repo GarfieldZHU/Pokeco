@@ -32,6 +32,28 @@ API 1.2 提供 `continuous-world.v1`。世界镜头在世界摆位中绘制已�
 
 API 1.3 提供 `terrain-style.v1`。渲染器加载同一发布版本的地形样式，并提供 `terrain` 下的 `terrain:textures` 子图层。样式用于绘制，坐标、拓扑与转场沿用现有接口。
 
+
+API 1.4 提供 `world-ocean.v1`。世界视图在 `terrain` 下公开 `terrain:ocean`，可独立于 `terrain:textures` 开关装饰性的深浅水带、洋流色带和波纹。关闭父图层 `terrain` 会隐藏两者。独立地区图和局部详图使用各自的地形图层。海洋纹理只参与绘制，空间查询、要素坐标和通行关系沿用现有契约。
+
+API 1.4 还提供 `renderer-bootstrap.v1`。同一客户端挂载多张地图时复用发布版渲染数据与 Wasm，到进行要素查询时再读取完整目录。仅用于查询的客户端仍可独立读取视图索引或地点目录。较早发布版沿用分文件读取。请使用同一份发布清单导入 ESM 和创建客户端。
+
+### 当前地图视图
+
+世界地图用八张版本图覆盖九个核心地区。用 `listViews({ regionId, edition? })` 查询版本与视图，再选取返回的 `ViewRef`。世界视图和独立地区图共用登记几何，可将地区格坐标投影到世界坐标。城都和关都共用一张版本图，各地区的世界边界在内部切线处分开。纵向伽勒尔地图保留自身的边界范围。
+
+| 地区 | 独立地图 `sheetId` | 局部详图 `sceneId` 示例 |
+| --- | --- | --- |
+| 城都与关都 | `hgss` | `johto-kanto-border` |
+| 丰缘 | `emerald` | `hoenn-route-126-seabed` |
+| 神奥 | `platinum` | `platinum-lake-verity` |
+| 合众 | `black-white` | `bw-pinwheel-skyarrow` |
+| 卡洛斯 | `x-y` | `xy-coumarine-azure-bay` |
+| 阿罗拉 | `sun-moon` | `sm-hauoli-iki` |
+| 伽勒尔 | `sword-shield` | `swsh-south-wild-area` |
+| 帕底亚 | `scarlet-violet` | `sv-poco-mesagoza` |
+
+帕底亚以具名通道和编号分区组织路网。查询通道时可省略 `kinds` 或加入 `connector`。例如搜索 `paldea/poco-mesagoza-corridor`，再选取与当前视图相符的坐标。八张版本图根据已绘线路提供交通图层，可先用 `getView(view).layers` 确认支持的交通方式。[版本覆盖和资料](atlas-expansion-plan.md)
+
 ## 数据客户端与坐标（P1）
 
 ```ts

@@ -27,9 +27,9 @@ type RendererAssets = Awaited<ReturnType<AtlasClient['rendererAssets']>>;
 
 export async function attachAtlas(canvas: HTMLCanvasElement, options: DemoOptions): Promise<MapController> {
   const { signal, client } = options;
-  const [data, views] = await Promise.all([client.rendererAssets(signal), client.listViews({ signal })]);
+  const data = await client.rendererAssets(signal);
   checkAbort(signal);
-  return new MapController(canvas, options, data, views);
+  return new MapController(canvas, options, data, data.views);
 }
 
 function toRef(target: MapTarget): FeatureRef {

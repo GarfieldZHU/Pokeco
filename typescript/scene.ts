@@ -17,6 +17,7 @@ export interface TileScene {
   layers: ReadonlyArray<{ terrain: Terrain; polygon: readonly Cell[] }>;
   routes: ReadonlyArray<{ kind: Route; width: number; points: readonly Cell[] }>;
   places: ReadonlyArray<{ location: string; cell: Cell }>;
+  featureLabels?: Readonly<Record<string, { name: string; en: string; kind: string }>>;
   sources: readonly string[];
 }
 

@@ -8,6 +8,19 @@
   <title>Pokéco · 宝可梦世界地图</title>
   <link rel="icon" href="./__POKECO_ASSETS__/pokeco-mark.png" type="image/png">
   <link rel="stylesheet" href="./__POKECO_ASSETS__/style.css">
+  <script>
+    if (!/^#pokedex(?:\/\d+)?$/.test(location.hash)) {
+      for (const file of ['renderer.json', 'world.wasm']) {
+        const link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'fetch';
+        link.crossOrigin = 'anonymous';
+        link.href = './__POKECO_ASSETS__/' + file;
+        document.head.append(link);
+      }
+    }
+  </script>
+  <!-- module preloads -->
   <script type="module" src="./__POKECO_ASSETS__/main.js"></script>
 </head>
 <body>

@@ -121,6 +121,11 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
         throw new Error('Continuous sheet exceeds the world bounds: ' + sheetId);
       }
       worldSheets.push({ id: sheetId, cuts, sheet });
+      for (const [index, id] of sheet.regions.entries()) {
+        const [west] = registration.project([cuts[index - 1] ?? 0, 0]);
+        const [east] = registration.project([cuts[index] ?? sheet.size[0], 0]);
+        features.get(id)!.placements[0].bounds = [west, top, east, bottom];
+      }
       for (const feature of features.values()) {
         const region = feature.ref.id.split('/')[0];
         if (feature.ref.id.includes('/') && sheet.regions.includes(region)) {
@@ -195,12 +200,16 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
   if (worldSheets.length !== Object.keys(worldSheetConfig).length) {
     throw new Error('Continuous world sheet configuration refers to an unknown compiled sheet');
   }
-  views[0].layers = mapLayers([
+  const worldLayers = mapLayers([
     ...atlas.links.map(link => link.kind),
     ...worldSheets.flatMap(({ sheet }) => [
       ...sheet.segments.map(segment => segment.mode), ...(sheet.dive_points.length ? ['dive'] : []),
     ]),
   ]);
+  worldLayers.splice(2, 0, {
+    id: 'terrain:ocean', parent: 'terrain', names: { en: 'Ocean texture', zh: '海洋纹理' },
+  });
+  views[0].layers = worldLayers;
   const style = JSON.parse(await readFile(new URL('terrain-style.json', worldDirectory), 'utf8')) as TerrainStyle;
   validateTerrainStyle(style, [
     'world',
@@ -208,10 +217,20 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
     ...views.flatMap(({ view }) => view.kind === 'region' ? ['sheet:' + view.sheetId]
       : view.kind === 'scene' ? ['scene:' + view.sceneId] : []),
   ]);
+  const labeledScenes = scenes.map(scene => {
+    const featureLabels = Object.fromEntries(scene.places.map(({ location }) => {
+      const { names, kind } = features.get(location)!;
+      return [location, { name: names.zh, en: names.en, kind }];
+    }));
+    return { ...scene, featureLabels };
+  });
   await Promise.all([
     writeFile(join(assets, 'terrain-style.json'), JSON.stringify(style)),
     writeFile(join(assets, 'world-sheets.json'), JSON.stringify(worldSheets)),
     writeFile(join(assets, 'views.json'), JSON.stringify(views)),
+    writeFile(join(assets, 'scenes.json'), JSON.stringify(labeledScenes)),
+    writeFile(join(assets, 'renderer.json'),
+      JSON.stringify({ atlas, terrain, scenes: labeledScenes, worldSheets, terrainStyle: style, views })),
     writeFile(join(assets, 'catalog.json'), JSON.stringify([...features.values()])),
   ]);
 }
@@ -220,9 +239,10 @@ function cellCenter([x, y]: Point): Point { return [x + 0.5, y + 0.5]; }
 
 export async function writeAtlasDiscovery(directory: string, assetRoot: string): Promise<void> {
   const manifest: AtlasManifestV1 = {
-    apiVersion: '1.3.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
+    apiVersion: '1.4.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
     assetBase: '../../' + assetRoot + '/', entry: 'api.js', types: 'types/api.d.ts', wasm: 'world.wasm',
-    catalog: 'catalog.json', views: 'views.json', capabilities: ['overlays.v1', 'geometry.v1', 'layers.v1', 'spatial.v1', 'transfers.v1', 'iframe.v1', 'continuous-world.v1', 'terrain-style.v1'],
+    catalog: 'catalog.json', views: 'views.json', capabilities: ['overlays.v1', 'geometry.v1', 'layers.v1', 'spatial.v1',
+      'transfers.v1', 'iframe.v1', 'continuous-world.v1', 'terrain-style.v1', 'world-ocean.v1', 'renderer-bootstrap.v1'],
   };
   const destination = join(directory, 'api', 'v1');
   await mkdir(destination, { recursive: true });
