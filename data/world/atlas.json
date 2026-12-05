@@ -593,7 +593,13 @@
       "parent": "blueberry",
       "coverage": "catalogued",
       "terrain": "green",
-      "locations": []
+      "locations": [
+        {"id":"polar","name":"极地区","en":"Polar Biome","kind":"landmark","point":[0.3231707317073171,0.3114754098360656],"upstream_id":null},
+        {"id":"coastal","name":"海岸区","en":"Coastal Biome","kind":"landmark","point":[0.6829268292682927,0.36885245901639346],"upstream_id":null},
+        {"id":"canyon","name":"峡谷区","en":"Canyon Biome","kind":"landmark","point":[0.2865853658536585,0.7459016393442623],"upstream_id":null},
+        {"id":"savanna","name":"草原区","en":"Savanna Biome","kind":"landmark","point":[0.7134146341463414,0.7213114754098361],"upstream_id":null},
+        {"id":"central-plaza","name":"中央广场","en":"Central Plaza","kind":"landmark","point":[0.5060975609756098,0.5],"upstream_id":null}
+      ]
     },
     {
       "id": "orre",
@@ -603,7 +609,11 @@
       "parent": null,
       "coverage": "catalogued",
       "terrain": "green",
-      "locations": []
+      "locations": [
+        {"id":"outskirt-stand","name":"郊外车站","en":"Outskirt Stand","kind":"facility","point":[0.8,0.71],"upstream_id":"1095"},
+        {"id":"phenac-city","name":"菲纳斯市","en":"Phenac City","kind":"city","point":[0.48,0.48],"upstream_id":"1096"},
+        {"id":"pyrite-town","name":"派莱特镇","en":"Pyrite Town","kind":"town","point":[0.21,0.61],"upstream_id":"1099"}
+      ]
     },
     {
       "id": "fiore",

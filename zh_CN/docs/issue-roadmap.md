@@ -21,6 +21,7 @@
 | P2 | [#43](https://github.com/GarfieldZHU/Pokeco/issues/43) | 按版本与剧情扩建异空间入口和出口 |
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | 核心地区及 DLC 的逐版本覆盖 |
 | P2 | [#6](https://github.com/GarfieldZHU/Pokeco/issues/6) | 版本化遭遇索引 |
+| P2 | [#46](https://github.com/GarfieldZHU/Pokeco/issues/46) | 核对版本覆盖、补遭遇来源与地图坐标 |
 | P3 | [#4](https://github.com/GarfieldZHU/Pokeco/issues/4) | 外传、动画和卡牌舞台索引 |
 
 各任务的验收条件在对应 Issue 中维护。影响多个地区或版本时，将子任务链接在主 Issue 下，分别记录覆盖情况和资料来源。

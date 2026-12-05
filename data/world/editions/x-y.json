@@ -261,6 +261,8 @@
     {"id":"kalos/team-flare-secret-hq","name":"闪焰队秘密基地（剧情入口）","en":"Team Flare Secret HQ (story entrance)","source":"playthrough"},
     {"id":"kalos/unknown-dungeon","name":"无名洞窟（冠军后洞内）","en":"Unknown Dungeon (postgame cave)","source":"playthrough"},
     {"id":"kalos/lumiose-city-streets","name":"密阿雷市地面街巷（独立局部图）","en":"Lumiose streets (independent local map)","source":"official"},
+    {"id":"kalos/terminus-zygarde-gate","name":"终点洞窟 · 名人堂门槛","en":"Terminus Cave · Hall of Fame gate","source":"playthrough"},
+    {"id":"kalos/terminus-zygarde-platform","name":"基格尔德石室","en":"Zygarde’s chamber","source":"playthrough"},
     {"id":"kalos/terminus-lower-stairs","name":"终点洞窟下层阶梯","en":"Terminus Cave Lower Stairs","source":"playthrough"}
   ]
 }

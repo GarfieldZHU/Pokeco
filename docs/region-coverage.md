@@ -6,6 +6,8 @@ Reference snapshot dated **2026-11-27**. The released core games cover nine regi
 
 [Layer audit and navigable entrances](layered-atlas.md) records the representative underwater, subterranean, crater and otherworld scenes for the nine current surface regions.
 
+Open the Terarium and Orre from their respective entries in the extra layers directory. The Terarium covers the four biomes and Central Plaza, and Orre covers the three opening locations from Pokémon Colosseum. Other directory entries with source information and no scene display the pending map coverage in the atlas.
+
 ## Core games and expansions
 
 | Region or geographic entity | Representative titles or content | Geography and map layers | References |

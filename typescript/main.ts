@@ -554,8 +554,11 @@ function regionDetail(region: Region): HTMLElement {
     const portal = region.role === 'portal' && region.parent && scenes.find(scene => scene.layer === 'otherworld'
       && scene.places.some(place => place.location === region.parent + '/' + region.id));
     const entry = portal ? layerLinks(region.parent ?? undefined, portal.id) : undefined;
+    const workMaps = scenes.filter(scene => !scene.layer && scene.regions.includes(region.id));
     if (entry) card.append(entry);
-    else card.append(element('p', 'coverage-copy', region.role === 'announced'
+    else if (workMaps.length) {
+      card.append(element('p', 'coverage-copy', '独立地图 · 示意覆盖'), ...workMaps.map(sceneButton));
+    } else card.append(element('p', 'coverage-copy', region.role === 'announced'
       ? '已公布舞台。地区名称、位置和可探索范围待核实。'
       : '资料索引条目，局部地图与探索路线待绘。'));
     if (region.parent) {

@@ -10,6 +10,7 @@
     "sinnoh"
   ],
   "sources": {
+    "distortion-story": "https://bulbapedia.bulbagarden.net/wiki/Distortion_World",
     "underground": "https://bulbapedia.bulbagarden.net/wiki/Underground",
     "region": "https://bulbapedia.bulbagarden.net/wiki/Sinnoh#Locations",
     "official": "https://www.pokemon.jp/special/moyadoga/guide/world4.html",
@@ -358,6 +359,8 @@
     {"id":"sinnoh/battle-park","name":"对战公园（在白金中由对战开拓区取代）","en":"Battle Park (replaced by the Battle Frontier in Platinum)","source":"battle-zone"}
   ],
   "indexed": [
+    {"id":"sinnoh/distortion-story-arrival","name":"枪之柱剧情入口","en":"Spear Pillar story arrival","source":"distortion-story"},
+    {"id":"sinnoh/distortion-story-exit","name":"送行之泉剧情出口","en":"Sendoff Spring story exit","source":"distortion-story"},
     {"id":"sinnoh/distortion-world","name":"毁坏的世界","en":"Distortion World","source":"distortion"},
     {"id":"sinnoh/underground","name":"地下通道","en":"Sinnoh Underground","source":"official"},
     {"id":"sinnoh/seabreak-path","name":"海割之路（大木博士的信事件）","en":"Seabreak Path (Oak’s Letter event)","source":"oak-letter"},

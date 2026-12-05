@@ -30,7 +30,7 @@ type LayerPassage = {
   names: NonNullable<AtlasTransfer['names']>;
   from: LayerEndpoint;
   to: LayerEndpoint;
-  returnNames: NonNullable<AtlasTransfer['names']>;
+  returnNames?: NonNullable<AtlasTransfer['names']>;
   returnMode?: string;
   returnFrom?: string;
   source: string;
@@ -244,13 +244,15 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
   }
   const passages = JSON.parse(await readFile(new URL('layer-transfers.json', worldDirectory), 'utf8')) as LayerPassage[];
   for (const passage of passages) {
-    const reverseId = passage.id + '-exit';
-    const directions = [
-      { ...passage, reverseId },
-      { ...passage, id: reverseId, reverseId: passage.id, names: passage.returnNames, mode: passage.returnMode ?? passage.mode,
+    const reverseId = passage.returnNames ? passage.id + '-exit' : undefined;
+    const directions = [{ ...passage, reverseId }];
+    if (reverseId && passage.returnNames) {
+      directions.push({ ...passage, id: reverseId, reverseId: passage.id, names: passage.returnNames, mode: passage.returnMode ?? passage.mode,
         from: { ...passage.to, feature: passage.returnFrom ?? passage.to.feature }, to: passage.from,
-        requires: passage.returnRequires ?? passage.requires },
-    ];
+        requires: passage.returnRequires ?? passage.requires });
+    } else if (passage.returnMode || passage.returnFrom || passage.returnRequires) {
+      throw new Error('Return fields require a named return passage: ' + passage.id);
+    }
     for (const { id, reverseId, names, mode, from, to, requires, source } of directions) {
       const start = views.find(view => sameView(view.view, from.view));
       const finish = views.find(view => sameView(view.view, to.view));
@@ -342,7 +344,7 @@ export async function writeAtlasDiscovery(directory: string, assetRoot: string):
     assetBase: '../../' + assetRoot + '/', entry: 'api.js', types: 'types/api.d.ts', wasm: 'world.wasm',
     catalog: 'catalog.json', views: 'views.json', capabilities: ['overlays.v1', 'geometry.v1', 'layers.v1', 'spatial.v1',
       'transfers.v1', 'iframe.v1', 'continuous-world.v1', 'terrain-style.v1', 'world-ocean.v1', 'renderer-bootstrap.v1',
-      'registered-layers.v1', 'route-planning.v1'],
+      'registered-layers.v1', 'directed-layer-transfers.v1', 'route-planning.v1'],
   };
   const destination = join(directory, 'api', 'v1');
   await mkdir(destination, { recursive: true });
