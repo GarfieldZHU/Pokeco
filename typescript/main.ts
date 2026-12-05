@@ -1,14 +1,16 @@
 import type { Atlas, AtlasSelection, Region } from './map.js';
 import { createBundledClient } from './atlas-client.js';
 import { attachAtlas, type MapController } from './atlas-controller.js';
-import { AtlasError, viewKey } from './atlas-types.js';
+import { AtlasError, viewKey, type AtlasTransfer } from './atlas-types.js';
 import { exposeAtlasFrame } from './atlas-frame.js';
 import type { TileScene } from './scene.js';
 import type { RegionalSheet } from './regional.js';
 
 import { element } from './dom.js';
 import type { MoveCatalog, Pokedex, Species, SpeciesDetail, Variety } from './pokedex-data.js';
-import { dexHref, renderEvolution, renderMoves, renderVariety, speciesIdFromHash, speciesName, titleSlug, typeName, typeTags } from './pokedex-detail.js';
+import { artwork, dexHref, renderEvolution, renderMoves, renderVariety, speciesIdFromHash, speciesName, titleSlug, typeName, typeTags } from './pokedex-detail.js';
+import { encounterHref, encounterLink, type EncounterLink } from './encounter-data.js';
+import type { EncounterPanel } from './encounters.js';
 
 const REGION_ORDER = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola', 'galar', 'paldea'];
 const LAYER_GROUPS = {
@@ -57,6 +59,7 @@ const dexView = byId('dex-view');
 const mapNav = byId('map-nav');
 const dexNav = byId('dex-nav');
 const canvas = byId<HTMLCanvasElement>('atlas-canvas');
+const minimap = byId<HTMLCanvasElement>('atlas-minimap');
 const mapStatus = byId('map-status');
 const mapWorkStatus = byId('map-work-status');
 const regionIndex = byId('region-index');
@@ -89,6 +92,11 @@ let regionById = new Map<string, Region>();
 let scenes: readonly TileScene[] = [];
 let map: MapController | undefined;
 const atlasClient = createBundledClient();
+const ecologyToggle = byId<HTMLButtonElement>('ecology-toggle');
+const mapEcology = byId('map-ecology');
+let ecologyPanel: EncounterPanel | undefined;
+let ecologyRevision = 0;
+let dexDistribution: EncounterPanel | undefined;
 let mapLoading = false;
 let selectedRegion: Region | undefined;
 let selectedPlaceId: string | undefined;
@@ -147,17 +155,28 @@ function renderLayerControls(): void {
   }
 }
 
+function updateRegionalLegend(id: string): void {
+  const info = map?.views.find(({ view }) => view.kind === 'region' && view.sheetId === id);
+  const sheet = activeRegional ?? map?.data.worldSheets.find(sheet => sheet.id === id)?.sheet;
+  for (const item of regionalLegend.querySelectorAll<HTMLElement>('[data-regional-route]')) {
+    item.hidden = !info?.layers?.some(layer => layer.id === 'route:' + item.dataset.regionalRoute);
+  }
+  for (const item of regionalLegend.querySelectorAll<HTMLElement>('[data-regional-surface]')) {
+    const surface = item.dataset.regionalSurface!;
+    item.hidden = !sheet?.layers.some(layer => layer.terrain === surface);
+    const fill = map?.data.terrainStyle?.materials[surface]?.fill;
+    if (fill) item.querySelector<HTMLElement>('span')?.style.setProperty('background-color', fill);
+  }
+}
+
 function updateWorldLegend(): void {
   const id = map?.renderer.focusedWorldRoads();
   const legendChanged = regionalLegend.dataset.edition !== (id ?? '');
   if (!legendChanged && worldLegend.hidden === Boolean(id) && regionalLegend.hidden === !id) return;
   regionalLegend.dataset.edition = id ?? '';
-  const showRoads = Boolean(id);
-  worldLegend.hidden = showRoads;
-  regionalLegend.hidden = !showRoads;
-  if (legendChanged && showRoads) for (const item of regionalLegend.querySelectorAll<HTMLElement>('[data-regional-legend]')) {
-    item.hidden = item.dataset.regionalLegend !== id;
-  }
+  worldLegend.hidden = Boolean(id);
+  regionalLegend.hidden = !id;
+  if (id && legendChanged) updateRegionalLegend(id);
 }
 
 function renderMapCoverage(): void {
@@ -190,9 +209,18 @@ function renderMapView(): void {
   frameTitle.textContent = current.kind === 'world' ? (mapRegion()?.name ?? '') : (record?.names.zh ?? '');
   worldLegend.hidden = current.kind !== 'world';
   sceneLegend.hidden = current.kind !== 'scene';
+  if (activeScene) {
+    for (const item of sceneLegend.querySelectorAll<HTMLElement>('[data-scene-route]')) {
+      item.hidden = !activeScene.routes.some(route => route.kind === item.dataset.sceneRoute);
+    }
+    const coordinateNote = sceneLegend.querySelector<HTMLElement>('[data-scene-coordinate]');
+    if (coordinateNote) coordinateNote.textContent = record?.coordinates ? '与地表共用坐标'
+      : activeScene.layer === 'otherworld' ? '独立坐标 · 通过传送口返回' : '局部格坐标';
+  }
   regionalLegend.hidden = current.kind !== 'region';
-  if (key.kind === 'region') for (const item of regionalLegend.querySelectorAll<HTMLElement>('[data-regional-legend]')) {
-    item.hidden = item.dataset.regionalLegend !== key.sheetId;
+  if (key.kind === 'region') {
+    regionalLegend.dataset.edition = '';
+    updateRegionalLegend(key.sheetId);
   }
   canvas.setAttribute('aria-label', record?.names.zh ?? '宝可梦世界示意地图');
   renderLayerControls();
@@ -229,12 +257,46 @@ function openWorldSheet(edition: RegionalMap, regionId = edition.regions[0]): vo
 
 function transferFor(target: AtlasSelection) {
   if (!map || !target.placeId) return;
-  const key = map.getState().view;
-  const edition = key.kind === 'world' ? regionalMapFor(target.regionId) : undefined;
-  const from = edition ? { kind: 'region' as const, sheetId: edition.id } : key;
   const ref = target.regionId + '/' + target.placeId;
-  return map.views.find(view => viewKey(view.view) === viewKey(from))?.transfers
-    ?.find(transfer => transfer.from.feature.id === ref);
+  const matches = map.availableTransfers().filter(transfer => transfer.from.feature.id === ref);
+  return matches.find(transfer => transfer.names) ?? matches[0];
+}
+
+async function followMapTransfer(transfer: AtlasTransfer): Promise<void> {
+  try {
+    await map?.followTransfer(transfer.id);
+    mapStatus.hidden = true;
+    canvas.focus({ preventScroll: true });
+    if (narrowLayout.matches) canvas.scrollIntoView({ block: 'nearest' });
+  } catch (error) {
+    if (!(error instanceof AtlasError && error.code === 'ABORTED')) {
+      loadingError(mapStatus, '地图转场失败。', () => followMapTransfer(transfer));
+    }
+  }
+}
+
+function layerLinks(regionId?: string, sceneId?: string): HTMLElement | undefined {
+  const transfers = map?.availableTransfers() ?? [];
+  const named = new Set(transfers.filter(item => item.names).map(item => item.from.feature.id));
+  const rows = transfers.filter(item => (!regionId || item.from.feature.id.split('/')[0] === regionId)
+    && (!sceneId || (item.to.view.kind === 'scene' && item.to.view.sceneId === sceneId))
+    && (item.names || !named.has(item.from.feature.id)));
+  if (!rows.length) return;
+  const section = element('section', 'region-subsection');
+  section.append(element('h4', '', activeScene?.layer ? '入口与出口' : '水下、地下与异空间'));
+  for (const transfer of rows) {
+    const to = map?.views.find(view => viewKey(view.view) === viewKey(transfer.to.view));
+    const [region] = transfer.from.feature.id.split('/');
+    const title = transfer.names?.zh ?? (activeScene?.layer ? '返回地表' : to?.names.zh ?? '进入相连地图');
+    const button = element('button', 'region-choice scene-choice layer-transfer');
+    button.type = 'button';
+    button.dataset.transfer = transfer.id;
+    button.append(element('strong', '', title), element('small', '',
+      !regionId && !activeScene?.layer ? regionById.get(region)?.name ?? '' : to?.names.zh ?? ''));
+    button.addEventListener('click', () => void followMapTransfer(transfer));
+    section.append(button);
+  }
+  return section;
 }
 
 function regionalButton(edition: RegionalMap): HTMLButtonElement {
@@ -269,8 +331,18 @@ function returnToOverview(): void {
   canvas.focus({ preventScroll: true });
 }
 
+function returnFromMap(): void {
+  if (activeScene?.layer && map?.canGoBack()) {
+    void map.goBack().then(() => canvas.focus({ preventScroll: true }), error => {
+      if (!(error instanceof AtlasError && error.code === 'ABORTED')) {
+        loadingError(mapStatus, '返回上一视图失败。', returnFromMap);
+      }
+    });
+  } else returnToOverview();
+}
+
 function sceneFor({ regionId, placeId }: AtlasSelection): TileScene | undefined {
-  return scenes.find(scene => scene.layer !== 'underwater' && (placeId
+  return scenes.find(scene => !scene.layer && (placeId
     ? scene.places.some(place => place.location === regionId + '/' + placeId)
     : scene.regions.includes(regionId)));
 }
@@ -279,15 +351,13 @@ function selectMapTarget(target: AtlasSelection, open = false): void {
   const { regionId, placeId } = target;
   const region = regionById.get(regionId);
   if (!region) return;
+  if (placeId) ecologyPanel?.featureSelected(regionId + '/' + placeId);
   const regionChanged = selectedRegion !== region;
   const layer = region.role === 'region' ? 'core' : 'extra';
   const layersChanged = activeLayers !== layer;
   const transfer = open ? transferFor(target) : undefined;
   if (transfer && map) {
-    void map.followTransfer(transfer.id)
-      .then(() => canvas.focus({ preventScroll: true }), error => {
-        if (!(error instanceof AtlasError && error.code === 'ABORTED')) loadingError(mapStatus, '地图转场失败。', () => selectMapTarget(target, true));
-      });
+    void followMapTransfer(transfer);
     return;
   }
   const scene = open ? sceneFor(target) : undefined;
@@ -402,13 +472,19 @@ function regionDetail(region: Region): HTMLElement {
     places.append(element('h4', '', '已绘地点'), list);
     const edition = regionalMapFor(region.id);
     if (edition) card.append(regionalButton(edition));
-    for (const scene of scenes.filter(candidate => candidate.layer !== 'underwater' && candidate.regions.includes(region.id))) {
+    const layers = layerLinks(region.id);
+    if (layers) card.append(layers);
+    for (const scene of scenes.filter(candidate => !candidate.layer && candidate.regions.includes(region.id))) {
       card.append(sceneButton(scene));
     }
     const worldSheet = map?.data.worldSheets.find(({ sheet }) => sheet.regions.includes(region.id));
     card.append(worldSheet && !activeScene ? regionalIndex(worldSheet.sheet) : places);
   } else {
-    card.append(element('p', 'coverage-copy', region.role === 'announced'
+    const portal = region.role === 'portal' && region.parent && scenes.find(scene => scene.layer === 'otherworld'
+      && scene.places.some(place => place.location === region.parent + '/' + region.id));
+    const entry = portal ? layerLinks(region.parent ?? undefined, portal.id) : undefined;
+    if (entry) card.append(entry);
+    else card.append(element('p', 'coverage-copy', region.role === 'announced'
       ? '已公布舞台。地区名称、位置和可探索范围待核实。'
       : '资料索引条目，局部地图与探索路线待绘。'));
     if (region.parent) {
@@ -524,13 +600,15 @@ function renderRegionPreview(): void {
   for (const button of regionChoices.querySelectorAll<HTMLButtonElement>('button[data-region]')) {
     button.setAttribute('aria-pressed', String(button.dataset.region === selectedRegion?.id));
   }
-  const underwater = activeScene?.layer === 'underwater';
-  regionChoices.hidden = Boolean(activeRegional || underwater);
-  regionLayers.hidden = Boolean(activeRegional || underwater);
+  const layered = Boolean(activeScene?.layer);
+  regionChoices.hidden = Boolean(activeRegional || layered);
+  regionLayers.hidden = Boolean(activeRegional || layered);
   if (activeRegional) {
     regionPreview.replaceChildren(regionalIndex(activeRegional));
+    const linked = layerLinks();
+    if (linked) regionPreview.prepend(linked);
     regionIndex.scrollTop = 0;
-  } else if (underwater && map) {
+  } else if (layered && map) {
     const data = map.currentData();
     if (data.kind === 'scene') {
       const list = element('ul', 'region-list');
@@ -543,14 +621,24 @@ function renderRegionPreview(): void {
         row.append(button);
         list.append(row);
       }
-      regionPreview.replaceChildren(list);
+      const back = element('button', 'region-choice scene-choice', '返回上一视图');
+      back.type = 'button';
+      back.addEventListener('click', returnFromMap);
+      const linked = layerLinks();
+      regionPreview.replaceChildren(back);
+      if (linked) regionPreview.append(linked);
+      regionPreview.append(list);
     }
   } else if (selectedRegion) {
     regionPreview.replaceChildren(regionDetail(selectedRegion));
   } else if (activeLayers === 'core') {
     const section = element('section', 'region-subsection');
-    section.append(element('h4', '', '地区地图'), ...regionalMaps.map(regionalButton), ...scenes.filter(scene => scene.layer !== 'underwater').map(sceneButton));
-    regionPreview.replaceChildren(section);
+    section.append(element('h4', '', '地区地图'), ...regionalMaps.map(regionalButton), ...scenes.filter(scene => !scene.layer).map(sceneButton));
+    const layers = layerLinks();
+    const directory = element('details', 'region-subsection layer-directory');
+    directory.append(element('summary', '', '探索水下、地下与异空间'));
+    if (layers) directory.append(layers);
+    regionPreview.replaceChildren(...layers ? [directory, section] : [section]);
   } else {
     regionPreview.replaceChildren();
   }
@@ -580,7 +668,7 @@ async function loadMap(): Promise<void> {
   mapStatus.hidden = false;
   mapStatus.textContent = '正在载入地图…';
   try {
-    map = await attachAtlas(canvas, { client: atlasClient, target: selectMapTarget, back: returnToOverview });
+    map = await attachAtlas(canvas, { client: atlasClient, target: selectMapTarget, back: returnFromMap, minimap });
     atlas = map.data.atlas;
     scenes = map.data.scenes;
     const worldSheetIds = new Set(map.data.worldSheets.map(sheet => sheet.id));
@@ -590,7 +678,11 @@ async function loadMap(): Promise<void> {
     regionById = new Map(atlas.regions.map(region => [region.id, region]));
     const regions = atlas.regions.filter(region => region.role === 'region');
     byId('region-count').textContent = String(regions.length);
-    byId('location-count').textContent = String(regions.reduce((total, region) => total + region.locations.length, 0));
+    const sheets = map.data.worldSheets;
+    const detailed = new Set(sheets.flatMap(({ sheet }) => sheet.regions));
+    const count = regions.reduce((total, region) => total + (detailed.has(region.id) ? 0 : region.locations.length), 0)
+      + sheets.reduce((total, { sheet }) => total + sheet.places.length, 0);
+    byId('location-count').textContent = String(count);
     map.on('viewchange', renderMapView);
     map.on('camerachange', renderMapCoverage);
     const parentOrigin = new URLSearchParams(location.search).get('parentOrigin');
@@ -605,6 +697,8 @@ async function loadMap(): Promise<void> {
     mapStatus.hidden = true;
     canvas.tabIndex = 0;
     for (const control of [zoomIn, zoomOut, resetMap]) control.disabled = false;
+    ecologyToggle.disabled = false;
+    if (location.hash.startsWith('#map/ecology')) void showMapEcology(encounterLink(location.hash));
   } catch (error) {
     console.error(error);
     loadingError(mapStatus, '地图载入失败。', loadMap);
@@ -613,6 +707,35 @@ async function loadMap(): Promise<void> {
     mapLoading = false;
   }
 }
+
+async function showMapEcology(next: EncounterLink = {}): Promise<void> {
+  if (!map) return;
+  const revision = ++ecologyRevision;
+  mapEcology.hidden = false;
+  ecologyToggle.setAttribute('aria-pressed', 'true');
+  try {
+    const { EncounterPanel } = await import('./encounters.js');
+    if (revision !== ecologyRevision || !map) return;
+    ecologyPanel ??= new EncounterPanel(mapEcology, atlasClient, 'map', map);
+    await ecologyPanel.show(next);
+    if (revision === ecologyRevision && !next.location && selectedRegion && selectedPlaceId) {
+      ecologyPanel.featureSelected(selectedRegion.id + '/' + selectedPlaceId);
+    }
+  } catch {
+    if (revision === ecologyRevision) loadingError(mapEcology, '生态图层载入失败。', () => void showMapEcology(next));
+  }
+}
+
+ecologyToggle.addEventListener('click', () => {
+  if (!mapEcology.hidden) {
+    ++ecologyRevision;
+    ecologyPanel?.destroy();
+    ecologyPanel = undefined;
+    mapEcology.hidden = true;
+    ecologyToggle.setAttribute('aria-pressed', 'false');
+    if (location.hash.startsWith('#map/ecology')) history.replaceState(history.state, '', '#map');
+  } else void showMapEcology();
+});
 
 function loadingError(container: HTMLElement, message: string, retry: () => void): void {
   const button = element('button', 'subtle-button', '重试');
@@ -670,6 +793,8 @@ function loadSpeciesDetail(species: Species, signal: AbortSignal): Promise<Speci
 
 function renderDexDetail(): void {
   detailRequest?.abort();
+  dexDistribution?.destroy();
+  dexDistribution = undefined;
   const species = selectedSpecies;
   const title = element('h2', '', species ? speciesName(species) : '图鉴详情');
   title.id = 'dex-detail-title';
@@ -681,7 +806,9 @@ function renderDexDetail(): void {
   }
   const meta = element('div', 'detail-meta');
   meta.append(element('span', 'dex-number', numberLabel(species.id)), element('span', '', generationName(species.generation)));
-  dexDetail.prepend(meta);
+  const masthead = element('header', 'dex-masthead');
+  masthead.append(meta, title);
+  dexDetail.replaceChildren(masthead);
   const translations = element('p', 'detail-names');
   const displayedNames = new Set([speciesName(species)]);
   for (const locale of ['en', 'ja', 'zh-Hant']) {
@@ -693,7 +820,7 @@ function renderDexDetail(): void {
     translations.append(localized);
     displayedNames.add(name);
   }
-  if (translations.childNodes.length) dexDetail.append(translations);
+  if (translations.childNodes.length) masthead.append(translations);
 
   const variety = species.varieties.find(entry => entry.id === selectedVarietyId) ?? preferredVariety(species);
   if (!variety) {
@@ -712,13 +839,28 @@ function renderDexDetail(): void {
     select.append(option);
   }
   select.value = String(variety.id);
+  const profile = element('section', 'dex-tab-panel');
   const info = element('div', 'dex-overview');
   const details = element('div', 'variety-detail');
   const evolution = element('div');
-  const moves = element('section', 'dex-panel');
+  const moves = element('section', 'dex-tab-panel dex-panel');
+  const distribution = element('section', 'dex-tab-panel dex-distribution');
   const status = element('p', 'loading-copy');
   status.setAttribute('role', 'status');
-  dexDetail.append(info, label, details, evolution, moves, status);
+  const tabs = element('div', 'dex-tabs');
+  tabs.setAttribute('role', 'tablist');
+  tabs.setAttribute('aria-label', '图鉴详情');
+  const sections = [
+    ['profile', '资料', profile],
+    ['distribution', '分布', distribution],
+    ['moves', '招式', moves],
+  ] as const;
+  type Tab = typeof sections[number][0];
+  const buttons = new Map<Tab, HTMLButtonElement>();
+  let selectedTab: Tab = 'profile';
+  let distributionRevision = 0;
+  profile.append(info, details, evolution);
+  dexDetail.append(label, tabs, profile, distribution, moves, status);
 
   let data: SpeciesDetail | undefined;
   let catalog: MoveCatalog | undefined;
@@ -731,7 +873,7 @@ function renderDexDetail(): void {
 
   function renderCurrent(): void {
     renderVariety(details, currentSpecies, current, data?.varieties[current.id]);
-    if (data) showMoves();
+    if (data && selectedTab === 'moves') showMoves();
   }
 
   function getMoves(): void {
@@ -750,7 +892,67 @@ function renderDexDetail(): void {
     });
   }
 
-  moves.hidden = true;
+  async function loadDistribution(next: EncounterLink): Promise<void> {
+    const revision = ++distributionRevision;
+    distribution.replaceChildren(element('p', 'loading-copy', '正在载入分布地图…'));
+    try {
+      const { EncounterPanel } = await import('./encounters.js');
+      if (revision !== distributionRevision || !distribution.isConnected || distribution.hidden || dexView.hidden) return;
+      dexDistribution ??= new EncounterPanel(distribution, atlasClient, 'dex');
+      await dexDistribution.show({ ...next, species: currentSpecies.id });
+    } catch {
+      if (revision === distributionRevision && distribution.isConnected) {
+        loadingError(distribution, '分布地图载入失败。', () => void loadDistribution(next));
+      }
+    }
+  }
+
+  function openTab(tab: Tab, fromHash = false): void {
+    selectedTab = tab;
+    for (const [key, , panel] of sections) {
+      panel.hidden = key !== tab;
+      const button = buttons.get(key)!;
+      button.setAttribute('aria-selected', String(key === tab));
+      button.tabIndex = key === tab ? 0 : -1;
+    }
+    status.hidden = Boolean(data) || tab === 'distribution';
+    const requested = encounterLink(location.hash);
+    if (tab === 'distribution') {
+      if (!fromHash) history.replaceState(history.state, '', encounterHref('dex', { species: currentSpecies.id }));
+      if (!dexDistribution) void loadDistribution(requested?.species === currentSpecies.id ? requested : {});
+    } else {
+      ++distributionRevision;
+      dexDistribution?.destroy();
+      dexDistribution = undefined;
+      if (!fromHash && requested) history.replaceState(history.state, '', dexHref(currentSpecies.id));
+      if (tab === 'moves' && data && !catalog) getMoves();
+    }
+  }
+  for (const [key, caption, panel] of sections) {
+    const button = element('button', '', caption);
+    button.type = 'button';
+    button.id = 'dex-tab-' + key;
+    button.dataset.dexTab = key;
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-controls', 'dex-pane-' + key);
+    panel.id = 'dex-pane-' + key;
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', button.id);
+    button.addEventListener('click', () => openTab(key));
+    buttons.set(key, button);
+    tabs.append(button);
+  }
+  tabs.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const all = [...buttons.keys()];
+    const index = all.indexOf(selectedTab);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? all.length - 1
+      : (index + (event.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length;
+    openTab(all[next]);
+    buttons.get(all[next])?.focus();
+  });
+  openTab(encounterLink(location.hash)?.species === currentSpecies.id ? 'distribution' : 'profile', true);
   renderCurrent();
   select.addEventListener('change', () => {
     const entry = species.varieties.find(candidate => candidate.id === Number(select.value));
@@ -758,7 +960,7 @@ function renderDexDetail(): void {
     selectedVarietyId = entry.id;
     current = entry;
     renderCurrent();
-    if (data && !catalog) getMoves();
+    if (data && selectedTab === 'moves' && !catalog) getMoves();
   });
 
   const request = new AbortController();
@@ -778,7 +980,7 @@ function renderDexDetail(): void {
     }
     renderCurrent();
     evolution.replaceChildren(renderEvolution(species, data, speciesById));
-    getMoves();
+    if (selectedTab === 'moves') getMoves();
   }, error => {
     if (request.signal.aborted) return;
     console.error(error);
@@ -787,6 +989,7 @@ function renderDexDetail(): void {
 }
 
 function selectSpecies(species: Species, open = false, fromHash = false): void {
+  if (!fromHash && location.hash !== dexHref(species.id)) history.replaceState(history.state, '', dexHref(species.id));
   if (selectedSpecies !== species) {
     dexList.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
     dexList.querySelector(`[data-species="${species.id}"]`)?.setAttribute('aria-pressed', 'true');
@@ -794,7 +997,6 @@ function selectSpecies(species: Species, open = false, fromHash = false): void {
     selectedVarietyId = preferredVariety(species)?.id;
     renderDexDetail();
   }
-  if (!fromHash && location.hash !== dexHref(species.id)) history.replaceState(history.state, '', dexHref(species.id));
   if (open) {
     const heading = byId('dex-detail-title');
     heading.focus({ preventScroll: true });
@@ -812,10 +1014,11 @@ function pokemonResult(species: Species): HTMLLIElement {
   const name = element('span', 'pokemon-name');
   const english = element('small', '', species.names.en ?? titleSlug(species.slug));
   english.lang = 'en';
-  name.append(element('strong', '', speciesName(species)));
+  name.append(element('span', 'dex-number', numberLabel(species.id)), element('strong', '', speciesName(species)));
   if (english.textContent !== speciesName(species)) name.append(english);
   const types = preferredVariety(species)?.types ?? [];
-  button.append(element('span', 'dex-number', numberLabel(species.id)), name, typeTags(types));
+  const variety = preferredVariety(species);
+  button.append(artwork(variety?.id ?? species.id, speciesName(species), true), name, typeTags(types));
   button.addEventListener('click', event => {
     const touch = event instanceof PointerEvent && event.pointerType === 'touch';
     selectSpecies(species, touch || narrowLayout.matches);
@@ -898,8 +1101,9 @@ async function loadPokedex(): Promise<void> {
 
 function updateView(): void {
   const speciesId = speciesIdFromHash(location.hash);
+  const ecologicalMap = location.hash.startsWith('#map/ecology');
   const changingToDex = view !== 'dex';
-  if (location.hash === '#map' || !location.hash) view = 'map';
+  if (location.hash === '#map' || ecologicalMap || !location.hash) view = 'map';
   if (location.hash === '#pokedex' || speciesId !== undefined) view = 'dex';
   mapView.hidden = view !== 'map';
   dexView.hidden = view !== 'dex';
@@ -909,10 +1113,17 @@ function updateView(): void {
     cancelRegionalRequest();
     dexNav.setAttribute('aria-current', 'page');
     const target = speciesById.get(speciesId ?? 0);
-    if (target) selectSpecies(target, !changingToDex, true);
+    if (target) {
+      const same = selectedSpecies === target;
+      selectSpecies(target, !changingToDex, true);
+      if (same) renderDexDetail();
+    } else if (changingToDex && selectedSpecies) renderDexDetail();
     void loadPokedex();
   } else {
+    dexDistribution?.destroy();
+    dexDistribution = undefined;
     mapNav.setAttribute('aria-current', 'page');
+    if (ecologicalMap && map) void showMapEcology(encounterLink(location.hash));
     void loadMap();
   }
 }

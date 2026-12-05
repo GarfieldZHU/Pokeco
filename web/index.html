@@ -8,6 +8,19 @@
   <title>Pokéco · 宝可梦世界地图</title>
   <link rel="icon" href="./__POKECO_ASSETS__/pokeco-mark.png" type="image/png">
   <link rel="stylesheet" href="./__POKECO_ASSETS__/style.css">
+  <script>
+    if (!/^#pokedex(?:\/\d+)?(?:\?.*)?$/.test(location.hash)) {
+      for (const file of ['renderer.json', 'world.wasm']) {
+        const link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'fetch';
+        link.crossOrigin = 'anonymous';
+        link.href = './__POKECO_ASSETS__/' + file;
+        document.head.append(link);
+      }
+    }
+  </script>
+  <!-- module preloads -->
   <script type="module" src="./__POKECO_ASSETS__/main.js"></script>
 </head>
 <body>
@@ -29,7 +42,7 @@
     <section id="map-view" aria-labelledby="map-heading">
       <div class="workspace-top">
         <h1 id="map-heading">世界地图</h1>
-        <p class="summary"><span id="region-count">—</span> 个地区<span aria-hidden="true"> · </span><span id="location-count">—</span> 个地点</p>
+        <p class="summary"><span id="region-count">—</span> 个地区<span aria-hidden="true"> · </span><span id="location-count">—</span> 个地图要素</p>
       </div>
 
       <div class="atlas-layout">
@@ -37,6 +50,7 @@
           <div class="map-viewport">
             <canvas id="atlas-canvas" role="img" aria-label="宝可梦世界示意地图。可用旁边的地区索引选择地区。" aria-describedby="map-keyboard"></canvas>
             <p id="map-keyboard" class="screen-reader-only">方向键平移，加号和减号缩放。选择地区后继续放大，浏览该地区已绘制的线路。按 Enter 聚焦线路图或打开可用详图，按 Escape 或数字 0 返回世界总览。</p>
+            <canvas id="atlas-minimap" class="atlas-minimap" width="248" height="156" role="img" aria-label="地形小地图，边框表示当前视野" hidden></canvas>
             <div class="map-caption">
               <h2 id="map-frame-title"><button type="button" id="reset-map" disabled>世界总览 · 示意</button><span id="map-focus-title"></span></h2>
             </div>
@@ -54,29 +68,34 @@
                   <li><span class="legend-route" aria-hidden="true"></span>已核实通路</li>
                 </ul>
                 <ul id="scene-legend" class="map-legend" aria-label="详图图例" hidden>
-                  <li><span class="legend-ridge" aria-hidden="true"></span>山脊</li>
-                  <li><span class="legend-trail" aria-hidden="true"></span>陆路</li>
-                  <li><span class="legend-surf" aria-hidden="true"></span>冲浪</li>
-                  <li><span class="legend-cave" aria-hidden="true"></span>洞内通道</li>
-                  <li><span class="legend-mountain-trail" aria-hidden="true"></span>山路</li>
-                  <li><span class="legend-cycle" aria-hidden="true"></span>自行车道</li>
-                  <li>最大倍率约为 16 × 12 格视野</li>
+                  <li data-scene-route="land"><span class="legend-trail" aria-hidden="true"></span>陆路</li>
+                  <li data-scene-route="surf"><span class="legend-surf" aria-hidden="true"></span>冲浪</li>
+                  <li data-scene-route="underwater"><span class="legend-surf" aria-hidden="true"></span>水下通道</li>
+                  <li data-scene-route="cave"><span class="legend-cave" aria-hidden="true"></span>洞内通道</li>
+                  <li data-scene-route="trail"><span class="legend-mountain-trail" aria-hidden="true"></span>步道</li>
+                  <li data-scene-route="bike"><span class="legend-cycle" aria-hidden="true"></span>自行车道</li>
+                  <li data-scene-coordinate></li>
                 </ul>
                 <ul id="regional-legend" class="map-legend" aria-label="地区线路图例" hidden>
-                  <li><span class="legend-trail" aria-hidden="true"></span>陆路</li>
-                  <li><span class="legend-surf" aria-hidden="true"></span>冲浪</li>
-                  <li><span class="legend-cave" aria-hidden="true"></span>洞内通道</li>
-                  <li data-regional-legend="hgss"><span class="legend-rail" aria-hidden="true"></span>铁路</li>
-                  <li><span class="legend-ferry" aria-hidden="true"></span>渡船</li>
-                  <li><span class="legend-mountain-trail" aria-hidden="true"></span>山路</li>
-                  <li><span class="legend-cycle" aria-hidden="true"></span>自行车道</li>
-                  <li data-regional-legend="emerald"><span class="legend-cable" aria-hidden="true"></span>缆车</li>
-                  <li data-regional-legend="emerald"><span class="legend-dive" aria-hidden="true"></span>潜水入口</li>
+                  <li data-regional-route="walk"><span class="legend-trail" aria-hidden="true"></span>陆路</li>
+                  <li data-regional-route="surf"><span class="legend-surf" aria-hidden="true"></span>冲浪</li>
+                  <li data-regional-route="cave"><span class="legend-cave" aria-hidden="true"></span>洞内通道</li>
+                  <li data-regional-route="rail"><span class="legend-rail" aria-hidden="true"></span>铁路</li>
+                  <li data-regional-route="ferry"><span class="legend-ferry" aria-hidden="true"></span>渡船</li>
+                  <li data-regional-route="trail"><span class="legend-mountain-trail" aria-hidden="true"></span>山路</li>
+                  <li data-regional-route="bike"><span class="legend-cycle" aria-hidden="true"></span>自行车道</li>
+                  <li data-regional-route="cable_car"><span class="legend-cable" aria-hidden="true"></span>缆车</li>
+                  <li data-regional-route="dive"><span class="legend-dive" aria-hidden="true"></span>潜水入口</li>
                   <li><span class="legend-water" data-water="ocean" aria-hidden="true"></span>外海</li>
-                  <li><span class="legend-water" data-water="shallows" aria-hidden="true"></span>浅海</li>
-                  <li data-regional-legend="emerald"><span class="legend-water" data-water="deep" aria-hidden="true"></span>潜水深水区</li>
-                  <li><span class="legend-water" data-water="lake" aria-hidden="true"></span>湖泊</li>
-                  <li data-regional-legend="emerald"><span class="legend-water" data-water="lagoon" aria-hidden="true"></span>火山口海水</li>
+                  <li data-regional-surface="shallows"><span class="legend-water" data-water="shallows" aria-hidden="true"></span>浅海</li>
+                  <li data-regional-surface="deep_sea"><span class="legend-water" data-water="deep" aria-hidden="true"></span>潜水深水区</li>
+                  <li data-regional-surface="lake"><span class="legend-water" data-water="lake" aria-hidden="true"></span>湖泊</li>
+                  <li data-regional-surface="lagoon"><span class="legend-water" data-water="lagoon" aria-hidden="true"></span>火山口海水</li>
+                  <li data-regional-surface="snow"><span class="legend-water" data-water="snow" aria-hidden="true"></span>雪地</li>
+                  <li data-regional-surface="sand"><span class="legend-water" data-water="sand" aria-hidden="true"></span>沙地</li>
+                  <li data-regional-surface="marsh"><span class="legend-water" data-water="marsh" aria-hidden="true"></span>湿地</li>
+                  <li data-regional-surface="volcanic"><span class="legend-water" data-water="volcanic" aria-hidden="true"></span>火山地带</li>
+                  <li data-regional-surface="basin"><span class="legend-water" data-water="basin" aria-hidden="true"></span>盆地</li>
                 </ul>
                 <fieldset id="view-layers" class="view-layers" aria-label="图层"></fieldset>
                 <p>单击聚焦 · 继续放大查看已绘线路<br>拖动平移 · 滚轮或双指缩放<br>双击地点打开可用详图 · Esc 返回总览</p>
@@ -91,7 +110,10 @@
         <aside class="region-panel" aria-labelledby="region-panel-title">
           <div class="panel-head">
             <h2 id="region-panel-title">地区索引</h2>
+            <button id="ecology-toggle" class="subtle-button ecology-toggle" type="button"
+              aria-pressed="false" aria-controls="map-ecology" disabled>生态分布</button>
           </div>
+          <section id="map-ecology" class="map-ecology" aria-label="生态分布" hidden></section>
           <div class="panel-toggle" id="region-layers" role="group" aria-label="地区索引筛选">
             <button type="button" id="core-layers" aria-pressed="true">核心地区</button>
             <button type="button" id="extra-layers" aria-pressed="false">其他图层</button>

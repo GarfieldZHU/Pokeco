@@ -30,6 +30,32 @@ An additive API change bumps the minor version. A breaking contract gets a new m
 
 API 1.2 advertises `continuous-world.v1`. The world camera draws published regional sheets at their world placement using the same coordinates as the world entries in the feature catalog. Zooming preserves `{ kind: 'world' }`. The regional views remain available for hosts that need sheet-cell coordinates. A release asset named `map-inventory.json` lists the snapshot's location and area IDs, including records that have no geometry.
 
+API 1.3 advertises `terrain-style.v1`. The renderer loads the release’s terrain style and exposes `terrain:textures` as a child of `terrain`. The style changes rendering while preserving the coordinate, topology and transfer contracts.
+
+
+API 1.4 advertises `world-ocean.v1`. The world view exposes `terrain:ocean` under `terrain`. It controls decorative depth bands, currents and swell marks independently of `terrain:textures`. The parent `terrain` layer masks both. Regional sheets and local scenes keep their own terrain controls. Ocean artwork leaves feature geometry, spatial results and navigable connections unchanged.
+
+API 1.4 also advertises `renderer-bootstrap.v1`. The bundled client shares the renderer bootstrap and Wasm across mounts on the same release and defers the full catalog until a feature query needs it. A query-only client can still request the view index or catalog independently. The SDK reads earlier releases through their individual assets. Always import the ESM from the same manifest used to create the client.
+
+API 1.5 adds `registered-layers.v1`. Discover layer entrances in `getView({ kind: 'world' }).transfers`. A registered scene exposes `coordinates: { kind: 'world', sheetId, origin, cell }`. Its camera, feature placements, bounds, spatial queries and overlays use atlas world units. Convert a scene cell center using `origin + ([x, y] + 0.5) × cell`. A paired return can start at another documented feature, such as a research station warp panel. Use `goBack()` to restore the preceding view and camera. [Layer coverage](layered-atlas.md)
+
+### Current map views
+
+The continuous world contains nine core regions on eight edition sheets. Discover availability with `listViews({ regionId, edition? })` and select a returned `ViewRef`. World view placements use the same registered geometry as the corresponding edition sheet. The shared Johto–Kanto sheet has separate world region bounds at the internal cut. The portrait Galar sheet retains its own bounds at either zoom.
+
+| Region | Standalone `sheetId` | Example local `sceneId` |
+| --- | --- | --- |
+| Johto and Kanto | `hgss` | `johto-kanto-border` |
+| Hoenn | `emerald` | `hoenn-route-126-seabed` |
+| Sinnoh | `platinum` | `platinum-lake-verity` |
+| Unova | `black-white` | `bw-pinwheel-skyarrow` |
+| Kalos | `x-y` | `xy-coumarine-azure-bay` |
+| Alola | `sun-moon` | `sm-hauoli-iki` |
+| Galar | `sword-shield` | `swsh-south-wild-area` |
+| Paldea | `scarlet-violet` | `sv-poco-mesagoza` |
+
+Paldea uses named connectors and numbered province areas. To search its paths, omit `kinds` or include `connector`. For example, search for `paldea/poco-mesagoza-corridor` and select the placement that matches the active view. All eight sheets expose mode layers based on the compiled paths. Use `getView(view).layers` before choosing a mode. [Edition coverage and sources](atlas-expansion-plan.md)
+
 ## Data client and coordinate model (P1)
 
 ```ts
@@ -44,7 +70,7 @@ type Camera = { center: Point; scale: number };
 type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds };
 ```
 
-- A `ViewRef` owns a coordinate space. The world uses atlas logical coordinates. Regional sheets and scenes use continuous cell coordinates. All axes start at the top left and y increases downwards. Cell `[col, row]` has center `[col + 0.5, row + 0.5]`. Screen points use CSS pixels from the map container's top left. Camera scale is a multiplier of the current view's fit scale. Pass a view or use the current view explicitly when converting coordinates.
+- A `ViewRef` owns a coordinate space. The world and scenes registered to it use atlas logical coordinates. Standalone regional sheets and unregistered scenes use continuous cell coordinates. All axes start at the top left and y increases downwards. Cell `[col, row]` has center `[col + 0.5, row + 0.5]`. Screen points use CSS pixels from the map container's top left. Camera scale is a multiplier of the current view's fit scale. Pass a view or use the current view explicitly when converting coordinates.
 - Built-in features use namespace `pokeco`. Region IDs such as `hoenn` and qualified place or route IDs such as `hoenn/route-110` are stable. A feature can have placements in several sheets and scenes, or be indexed without a placement. Floor and edition views receive separate view IDs when published. The catalog supplies the relationships.
 - The data client is independent of Canvas. Hosts obtain one with `createAtlasClient({ manifestUrl, manifest? }, { signal? })`. A supplied manifest pins the same release used to import the ESM. `dispose()` cancels the client's outstanding work. A map given a shared client borrows it and can be destroyed independently.
 
@@ -120,6 +146,16 @@ Opt in with the `parentOrigin` query parameter on the map URL. Use an exact orig
 
 See [the complete parent-page example](customization.md#control-an-iframe-from-the-host). Frame requests take structured-clone data. The bridge exposes `cameraidle` for host synchronization.
 
-## Future API (P3)
+## Edition route planning
 
-[Route planning #35](https://github.com/GarfieldZHU/Pokeco/issues/35) tracks `planRoute({ edition, from, to, modes, prerequisites, signal? })`. It will query the edition graph and return legs, verified transfers, sources and coverage. A future `loadChunk({ releaseId, view, layerId, key, signal })` hook can extend the atlas with bounded supplemental data. See the [map plan](map-design.md) for performance and compatibility gates. Pokédex encounters are tracked in [#6](https://github.com/GarfieldZHU/Pokeco/issues/6).
+API 1.6 advertises `route-planning.v1`. `listRoutingEditions()` lists the compiled game editions and `planRoute({ edition, from, to, modes?, prerequisites?, signal? })` queries one at a time. Use exact graph-node IDs where a named place has several entrances. A stable place ID works when it identifies a single endpoint.
+
+- `verified` returns a path with every prerequisite satisfied by the input.
+- `blocked` returns a documented candidate and the missing prerequisite IDs.
+- `unknown` describes a gap in the reviewed graph for the requested modes.
+
+Legs include the feature ID, travel mode, layer, source and a published transition ID when available. The planner minimizes the number of reviewed graph legs. Costs, time estimates, unreviewed edges and atlas-only interscene browsing links remain outside this result. [Route planning #35](https://github.com/GarfieldZHU/Pokeco/issues/35)
+
+## Future data providers
+
+A future `loadChunk({ releaseId, view, layerId, key, signal })` hook can extend the atlas with bounded supplemental data. Batch geometry and Workers depend on measured demand. [Map plan](map-design.md)

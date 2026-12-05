@@ -37,6 +37,14 @@ enum Surface {
     DeepSea = 6,
     Lake = 7,
     Lagoon = 8,
+    Snow = 9,
+    Volcanic = 10,
+    Marsh = 11,
+    Sand = 12,
+    Foothill = 13,
+    Cliff = 14,
+    City = 15,
+    Basin = 16,
 }
 
 #[derive(Debug, Deserialize)]
@@ -269,6 +277,128 @@ mod tests {
             .places
             .iter()
             .any(|item| item.place.id == "hoenn/route-126-underwater"));
+    }
+
+    #[test]
+    fn sheets_publish_every_settlement_and_numbered_route() {
+        let fixtures = [
+            (
+                include_str!("../../../../data/world/editions/platinum.json"),
+                include_str!("../../../../data/world/regional-layouts/platinum.json"),
+                "sinnoh",
+                [896, 576],
+                17,
+                201..=230,
+            ),
+            (
+                include_str!("../../../../data/world/editions/black-white.json"),
+                include_str!("../../../../data/world/regional-layouts/black-white.json"),
+                "unova",
+                [896, 576],
+                15,
+                1..=18,
+            ),
+            (
+                include_str!("../../../../data/world/editions/x-y.json"),
+                include_str!("../../../../data/world/regional-layouts/x-y.json"),
+                "kalos",
+                [896, 576],
+                16,
+                1..=22,
+            ),
+            (
+                include_str!("../../../../data/world/editions/sun-moon.json"),
+                include_str!("../../../../data/world/regional-layouts/sun-moon.json"),
+                "alola",
+                [896, 576],
+                9,
+                1..=17,
+            ),
+            (
+                include_str!("../../../../data/world/editions/sword-shield.json"),
+                include_str!("../../../../data/world/regional-layouts/sword-shield.json"),
+                "galar",
+                [640, 800],
+                11,
+                1..=10,
+            ),
+        ];
+        let atlas = crate::layout::bundled_atlas();
+        for (edition, layout, region, size, settlements, numbers) in fixtures {
+            let edition: RegionalEdition = serde_json::from_str(edition).unwrap();
+            let layout: RegionalLayout = serde_json::from_str(layout).unwrap();
+            edition.validate(&atlas).unwrap();
+            let sheet = layout.compile(&edition).unwrap();
+            assert_eq!(sheet.size, size);
+            assert_eq!(sheet.places.len(), edition.places.len());
+            assert_eq!(
+                sheet
+                    .places
+                    .iter()
+                    .filter(|item| item.place.kind == super::super::PlaceKind::Settlement)
+                    .count(),
+                settlements
+            );
+            assert_eq!(
+                sheet
+                    .places
+                    .iter()
+                    .filter(|item| item.place.kind == super::super::PlaceKind::Route)
+                    .count(),
+                numbers.clone().count()
+            );
+            for number in numbers {
+                let id = format!("{region}/route-{number}");
+                assert!(sheet.places.iter().any(|item| item.place.id == id));
+                assert!(sheet.segments.iter().any(|segment| segment.feature == id));
+            }
+        }
+    }
+
+    #[test]
+    fn paldea_has_named_corridors_and_all_fifteen_province_areas() {
+        use super::super::PlaceKind;
+
+        let edition: RegionalEdition = serde_json::from_str(include_str!(
+            "../../../../data/world/editions/scarlet-violet.json"
+        ))
+        .unwrap();
+        let layout: RegionalLayout = serde_json::from_str(include_str!(
+            "../../../../data/world/regional-layouts/scarlet-violet.json"
+        ))
+        .unwrap();
+        edition.validate(&crate::layout::bundled_atlas()).unwrap();
+        let sheet = layout.compile(&edition).unwrap();
+        assert_eq!(sheet.places.len(), edition.places.len());
+        assert_eq!(
+            sheet
+                .places
+                .iter()
+                .filter(|item| item.place.kind == PlaceKind::Settlement)
+                .count(),
+            12
+        );
+        assert!(sheet
+            .places
+            .iter()
+            .all(|item| item.place.kind != PlaceKind::Route));
+        for (province, count) in [("south", 6), ("west", 3), ("east", 3), ("north", 3)] {
+            for number in ["one", "two", "three", "four", "five", "six"]
+                .into_iter()
+                .take(count)
+            {
+                let id = format!("paldea/{province}-province-area-{number}");
+                assert!(sheet.places.iter().any(|item| item.place.id == id));
+            }
+        }
+        for name in [
+            "poco-mesagoza-corridor",
+            "dalizapa-crossing",
+            "zero-gate-approach",
+        ] {
+            let id = format!("paldea/{name}");
+            assert!(sheet.segments.iter().any(|segment| segment.feature == id));
+        }
     }
 
     #[test]

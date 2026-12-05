@@ -1,5 +1,10 @@
+import { roundRoute, traceContour, traceLine } from './map-lines.js';
+import type { Point } from './map-gestures.js';
+import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
+
 type Cell = readonly [number, number];
-type Terrain = 'seabed' | 'sea' | 'shallows' | 'grass' | 'roof' | 'forest' | 'foothill' | 'cliff' | 'summit' | 'snow' | 'water';
+type Terrain = 'seabed' | 'sea' | 'shallows' | 'grass' | 'roof' | 'forest' | 'foothill' | 'cliff' | 'summit' | 'snow' | 'water'
+  | 'cavefloor' | 'chasm' | 'crystal';
 type Route = 'land' | 'trail' | 'bike' | 'surf' | 'cave' | 'underwater';
 
 export interface TileScene {
@@ -9,28 +14,23 @@ export interface TileScene {
   edition: string;
   regions: readonly string[];
   size: Cell;
-  layer?: 'underwater';
+  layer?: 'underwater' | 'underground' | 'crater' | 'otherworld';
+  grid?: { sheetId: string; origin: Point };
   layers: ReadonlyArray<{ terrain: Terrain; polygon: readonly Cell[] }>;
   routes: ReadonlyArray<{ kind: Route; width: number; points: readonly Cell[] }>;
   places: ReadonlyArray<{ location: string; cell: Cell }>;
+  featureLabels?: Readonly<Record<string, { name: string; en: string; kind: string }>>;
   sources: readonly string[];
 }
 
 export const CELL_PIXELS = 16;
 
-const PALETTES: Record<Terrain, readonly [string, string, string]> = {
-  sea: ['#245463', '#397583', '#529495'],
-  shallows: ['#59a4a4', '#81c6b2', '#a8dbbe'],
-  seabed: ['#244768', '#2d5577', '#3a678a'],
-  water: ['#387988', '#6eb0a3', '#8cc4ad'],
-  grass: ['#a5b876', '#91a769', '#cad38e'],
-  roof: ['#985b52', '#704849', '#d08672'],
-  forest: ['#708f5e', '#355b46', '#90aa6a'],
-  foothill: ['#a7a374', '#83855e', '#c6bc89'],
-  cliff: ['#948368', '#615849', '#b6a787'],
-  summit: ['#b8a992', '#887763', '#d5c5aa'],
-  snow: ['#d5dece', '#a4b9af', '#edf1da'],
+const COLORS: Record<Terrain, string> = {
+  sea: '#245463', shallows: '#59a4a4', seabed: '#244768', water: '#387988', grass: '#a5b876',
+  roof: '#985b52', forest: '#708f5e', foothill: '#a7a374', cliff: '#948368', summit: '#b8a992', snow: '#d5dece',
+  cavefloor: '#736958', chasm: '#272c41', crystal: '#687990',
 };
+const OTHERWORLD_MATERIALS: Partial<Record<Terrain, string>> = { crystal: 'ether', chasm: 'void' };
 
 const ROUTE_INK: Record<Route, readonly [string, string]> = {
   land: ['#917a57', '#e4c28b'],
@@ -41,94 +41,61 @@ const ROUTE_INK: Record<Route, readonly [string, string]> = {
   underwater: ['#1d354f', '#a8d7ec'],
 };
 
-function contains(polygon: readonly Cell[], x: number, y: number): boolean {
-  let inside = false;
-  let [left, top] = polygon[polygon.length - 1];
-  for (const [right, bottom] of polygon) {
-    if ((top > y) !== (bottom > y) && x < left + (right - left) * (y - top) / (bottom - top)) inside = !inside;
-    [left, top] = [right, bottom];
-  }
-  return inside;
-}
+export function createScenePainter(scene: TileScene, show: (layer: string) => boolean, style?: TerrainStyle) {
+  const profile = terrainProfile(style, 'scene:' + scene.id);
+  const brush = new TerrainBrush(style, profile.grain);
+  const ocean = new Path2D();
+  ocean.rect(0, 0, scene.size[0] * CELL_PIXELS, scene.size[1] * CELL_PIXELS);
+  const terrain = scene.layers.map(layer => {
+    const path = new Path2D();
+    const coast = layer.terrain === 'grass' || layer.terrain === 'shallows';
+    traceContour(path, layer.polygon.map(([x, y]) => [x * CELL_PIXELS, y * CELL_PIXELS]),
+      CELL_PIXELS * (coast ? profile.coast : profile.contour));
+    return { ...layer, path, coast };
+  });
+  const anchors = new Set([
+    ...scene.places.map(({ cell }) => cell.join(',')),
+    ...scene.routes.flatMap(({ points }) => [points[0].join(','), points.at(-1)!.join(',')]),
+  ]);
+  const trails = scene.routes.map(route => {
+    const path = new Path2D();
+    traceLine(path, roundRoute(route.points, profile.route, anchors)
+      .map(([x, y]) => [(x + 0.5) * CELL_PIXELS, (y + 0.5) * CELL_PIXELS]));
+    return { ...route, path };
+  });
 
-function drawCell(
-  ctx: CanvasRenderingContext2D, terrain: Terrain, column: number, row: number, above: Terrain | undefined,
-): void {
-  const x = column * CELL_PIXELS;
-  const y = row * CELL_PIXELS;
-  const [base, shade, light] = PALETTES[terrain];
-  const variant = (Math.imul(column + 1, 92837111) ^ Math.imul(row + 1, 689287499)) >>> 0;
-  const shift = variant % 5;
-  ctx.fillStyle = base;
-  ctx.fillRect(x, y, CELL_PIXELS, CELL_PIXELS);
-  ctx.fillStyle = shade;
-  if (terrain === 'roof') {
-    ctx.fillRect(x, y + 10, 16, 6);
-    ctx.fillStyle = light;
-    ctx.fillRect(x, y + 1, 16, 3);
-  } else if (terrain === 'forest') {
-    ctx.fillRect(x + 7, y + 10, 3, 5);
-    ctx.fillRect(x + 2, y + 7, 12, 5);
-    ctx.fillRect(x + 4, y + 4, 8, 4);
-    ctx.fillRect(x + 6, y + 2, 4, 3);
-    ctx.fillStyle = light;
-    ctx.fillRect(x + 6, y + 4, 4, 3);
-    ctx.fillRect(x + 4, y + 7, 4, 2);
-  } else if (terrain === 'cliff' || terrain === 'summit') {
-    if (above !== terrain || variant % 3 === 0) {
-      ctx.fillRect(x, y + 3, 16, 5);
-      ctx.fillRect(x + 1 + shift, y + 8, 9, 3);
-      ctx.fillRect(x + 5 + shift, y + 11, 3, 2);
-      ctx.fillStyle = light;
-      ctx.fillRect(x, y + 1, 16, 2);
+  return (ctx: CanvasRenderingContext2D, origin: Point, zoom: number) => {
+    ctx.save();
+    ctx.translate(...origin);
+    ctx.scale(zoom, zoom);
+    if (show('terrain')) {
+      const texture = show('terrain:textures');
+      brush.fill(ctx, ocean, scene.layer === 'underwater' ? 'deep_sea' : 'ocean', COLORS.sea,
+        { zoom, size: 1, edge: 0, texture });
+      for (const layer of terrain) {
+        const id = layer.terrain === 'sea' ? 'ocean' : scene.layer === 'otherworld'
+          ? OTHERWORLD_MATERIALS[layer.terrain] ?? layer.terrain
+          : layer.terrain;
+        brush.fill(ctx, layer.path, id, COLORS[layer.terrain], { zoom, size: 0.85, edge: layer.coast ? 1.15 : 0.75, texture });
+      }
     }
-  } else if (variant % 5 < 3) {
-    ctx.fillRect(x + 2 + shift, y + 8, 6, 1);
-    ctx.fillStyle = light;
-    ctx.fillRect(x + 4 + shift, y + 6, 5, 1);
-  }
-}
-
-function drawRoute(ctx: CanvasRenderingContext2D, { kind, points, width }: TileScene['routes'][number]): void {
-  const [base, accent] = ROUTE_INK[kind];
-  const cellWidth = CELL_PIXELS * width;
-  const [start, ...rest] = points;
-  ctx.beginPath();
-  ctx.moveTo((start[0] + 0.5) * CELL_PIXELS, (start[1] + 0.5) * CELL_PIXELS);
-  for (const [x, y] of rest) ctx.lineTo((x + 0.5) * CELL_PIXELS, (y + 0.5) * CELL_PIXELS);
-  ctx.lineCap = 'square';
-  ctx.lineJoin = 'miter';
-  if (kind !== 'surf') {
-    ctx.strokeStyle = base;
-    ctx.lineWidth = cellWidth;
-    ctx.stroke();
-  }
-  const solid = kind === 'land' || kind === 'trail';
-  ctx.setLineDash(solid ? [] : [5, 7]);
-  ctx.lineCap = solid ? 'square' : 'butt';
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = solid ? cellWidth - 6 : 3;
-  ctx.stroke();
-  ctx.setLineDash([]);
-}
-
-export function renderTileScene(scene: TileScene, show: (layer: string) => boolean = () => true): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  const [columns, rows] = scene.size;
-  canvas.width = columns * CELL_PIXELS;
-  canvas.height = rows * CELL_PIXELS;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D is unavailable');
-
-  const cells: Terrain[] = [];
-  const layers = [...scene.layers].reverse();
-  if (show('terrain')) for (let y = 0; y < rows; y += 1) {
-    for (let x = 0; x < columns; x += 1) {
-      const terrain = layers.find(layer => contains(layer.polygon, x + 0.5, y + 0.5))?.terrain ?? 'sea';
-      drawCell(ctx, terrain, x, y, cells[(y - 1) * columns + x]);
-      cells.push(terrain);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (show('routes')) for (const route of trails) {
+      const { kind, path } = route;
+      if (!show('route:' + kind)) continue;
+      const [caseColor, ink] = ROUTE_INK[kind];
+      const width = route.width * CELL_PIXELS;
+      const solid = kind === 'land' || kind === 'trail';
+      ctx.setLineDash([]);
+      ctx.strokeStyle = caseColor;
+      ctx.lineWidth = solid ? width : Math.max(5, 1.6 / zoom);
+      ctx.stroke(path);
+      ctx.setLineDash(solid ? [] : [Math.max(5, 1.8 / zoom), Math.max(7, 1.4 / zoom)]);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = solid ? Math.max(width - 6, 1.4 / zoom) : Math.max(2.5, 0.8 / zoom);
+      ctx.stroke(path);
     }
-  }
-  for (const route of scene.routes) if (show('routes') && show('route:' + route.kind)) drawRoute(ctx, route);
-  return canvas;
+    ctx.restore();
+  };
 }

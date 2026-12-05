@@ -30,6 +30,32 @@ interface AtlasManifestV1 {
 
 API 1.2 提供 `continuous-world.v1`。世界镜头在世界摆位中绘制已发布的地区图，与要素目录里的世界落点共用坐标。缩放时视图保持为 `{ kind: 'world' }`。需要地区格坐标的宿主仍可打开地区视图。版本资源 `map-inventory.json` 提供快照中的地点和分区 ID，包含尚无几何的记录。
 
+API 1.3 提供 `terrain-style.v1`。渲染器加载同一发布版本的地形样式，并提供 `terrain` 下的 `terrain:textures` 子图层。样式用于绘制，坐标、拓扑与转场沿用现有接口。
+
+
+API 1.4 提供 `world-ocean.v1`。世界视图在 `terrain` 下公开 `terrain:ocean`，可独立于 `terrain:textures` 开关装饰性的深浅水带、洋流色带和波纹。关闭父图层 `terrain` 会隐藏两者。独立地区图和局部详图使用各自的地形图层。海洋纹理只参与绘制，空间查询、要素坐标和通行关系沿用现有契约。
+
+API 1.4 还提供 `renderer-bootstrap.v1`。同一客户端挂载多张地图时复用发布版渲染数据与 Wasm，到进行要素查询时再读取完整目录。仅用于查询的客户端仍可独立读取视图索引或地点目录。较早发布版沿用分文件读取。请使用同一份发布清单导入 ESM 和创建客户端。
+
+API 1.5 提供 `registered-layers.v1`。用 `getView({ kind: 'world' }).transfers` 发现世界图中的附加图层入口。已登记场景公开 `coordinates: { kind: 'world', sheetId, origin, cell }`，相机、要素、边界、空间查询和覆盖层用世界坐标。格中心的转换为 `origin + ([x, y] + 0.5) × cell`。具名返回线路可以从另一个已核实的地点出发，例如观测站传送面板。用 `goBack()` 可恢复前一视图和相机。[分层覆盖](layered-atlas.md)
+
+### 当前地图视图
+
+世界地图用八张版本图覆盖九个核心地区。用 `listViews({ regionId, edition? })` 查询版本与视图，再选取返回的 `ViewRef`。世界视图和独立地区图共用登记几何，可将地区格坐标投影到世界坐标。城都和关都共用一张版本图，各地区的世界边界在内部切线处分开。纵向伽勒尔地图保留自身的边界范围。
+
+| 地区 | 独立地图 `sheetId` | 局部详图 `sceneId` 示例 |
+| --- | --- | --- |
+| 城都与关都 | `hgss` | `johto-kanto-border` |
+| 丰缘 | `emerald` | `hoenn-route-126-seabed` |
+| 神奥 | `platinum` | `platinum-lake-verity` |
+| 合众 | `black-white` | `bw-pinwheel-skyarrow` |
+| 卡洛斯 | `x-y` | `xy-coumarine-azure-bay` |
+| 阿罗拉 | `sun-moon` | `sm-hauoli-iki` |
+| 伽勒尔 | `sword-shield` | `swsh-south-wild-area` |
+| 帕底亚 | `scarlet-violet` | `sv-poco-mesagoza` |
+
+帕底亚以具名通道和编号分区组织路网。查询通道时可省略 `kinds` 或加入 `connector`。例如搜索 `paldea/poco-mesagoza-corridor`，再选取与当前视图相符的坐标。八张版本图根据已绘线路提供交通图层，可先用 `getView(view).layers` 确认支持的交通方式。[版本覆盖和资料](atlas-expansion-plan.md)
+
 ## 数据客户端与坐标（P1）
 
 ```ts
@@ -44,7 +70,7 @@ type Camera = { center: Point; scale: number };
 type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds };
 ```
 
-- 每个 `ViewRef` 有自己的坐标系。世界总览用图集逻辑坐标，地区及场景用连续格坐标。原点均在左上，y 轴向下。第 `[col, row]` 格中心为 `[col + 0.5, row + 0.5]`。屏幕点用相对地图容器左上的 CSS 像素。相机倍率相对于当前视图适配尺寸时的比例。转换时指定视图，或明确使用当前视图。
+- 每个 `ViewRef` 有自己的坐标系。世界总览与已登记的图层使用图集逻辑坐标，独立地区图与其他场景使用连续格坐标。原点均在左上，y 轴向下。第 `[col, row]` 格中心为 `[col + 0.5, row + 0.5]`。屏幕点用相对地图容器左上的 CSS 像素。相机倍率相对于当前视图适配尺寸时的比例。转换时指定视图，或明确使用当前视图。
 - 内置要素使用 `pokeco` 命名空间。`hoenn` 等地区 ID，以及 `hoenn/route-110` 等限定地点或道路 ID 保持稳定。一个要素可分布在多个地区图与场景，也可能仅有索引。楼层和不同版本分别使用各自发布的视图 ID，关联关系由目录提供。
 - 数据客户端独立于 Canvas。调用 `createAtlasClient({ manifestUrl, manifest? }, { signal? })` 创建。传入清单可固定为与导入 ESM 对应的发布版。`dispose()` 取消客户端未完成的工作。地图借用共享客户端，可以单独销毁。
 
@@ -120,6 +146,16 @@ API 1.1 声明 `layers.v1`、`spatial.v1`、`transfers.v1` 和 `iframe.v1` 能�
 
 见[完整父页面示例](customization.md#在宿主中控制-iframe)。跨页请求使用可结构化克隆的数据，消息桥提供 `cameraidle` 供宿主同步。
 
-## 后续 API（P3）
+## 版本化路由
 
-[路线规划 #35](https://github.com/GarfieldZHU/Pokeco/issues/35) 追踪 `planRoute({ edition, from, to, modes, prerequisites, signal? })`，按版本路网返回分段、已核实的转换、来源和覆盖状态。后续可通过 `loadChunk({ releaseId, view, layerId, key, signal })` 提供受大小和范围约束的外部补充数据。见[地图实施计划](map-design.md)的性能与兼容门槛。图鉴遭遇由 [#6](https://github.com/GarfieldZHU/Pokeco/issues/6) 追踪。
+API 1.6 提供 `route-planning.v1`。用 `listRoutingEditions()` 查询可用版本，再用 `planRoute({ edition, from, to, modes?, prerequisites?, signal? })` 查询指定版本。一个地点有多个入口时，使用确切的路网节点 ID。仅有一个入口的地点可直接使用稳定地点 ID。
+
+- `verified` 返回满足输入前置条件的已核实线路。
+- `blocked` 返回一条已知候选线路及尚缺的条件。
+- `unknown` 表示指定交通方式下的已核实路网有覆盖缺口。
+
+路段包含要素 ID、交通方式、图层、来源以及已有的转场 ID。查询以已核实路段最少为准。行程时间、未核实边和仅用于图集浏览的转场由后续工作覆盖。[版本路由 #35](https://github.com/GarfieldZHU/Pokeco/issues/35)
+
+## 后续数据提供器
+
+后续可通过 `loadChunk({ releaseId, view, layerId, key, signal })` 接入有界的补充数据。Worker 和批处理 Wasm 根据实测需求推进。[地图规划](map-design.md)

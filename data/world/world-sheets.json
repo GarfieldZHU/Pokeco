@@ -1,4 +1,10 @@
 {
   "hgss": { "cuts": [384] },
-  "emerald": { "cuts": [] }
+  "emerald": { "cuts": [] },
+  "platinum": { "cuts": [] },
+  "black-white": { "cuts": [] },
+  "x-y": { "cuts": [] },
+  "sun-moon": { "cuts": [] },
+  "sword-shield": { "cuts": [] },
+  "scarlet-violet": { "cuts": [] }
 }

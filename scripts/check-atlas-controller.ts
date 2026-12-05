@@ -59,7 +59,7 @@ const windowStub = Object.assign(new EventTarget(), { matchMedia: () => ({ match
 Object.assign(globalThis, {
   document: documentStub, window: windowStub,
   ResizeObserver: class { observe() {} disconnect() {} },
-  Path2D: class { moveTo() {} lineTo() {} closePath() {} arc() {} rect() {} roundRect() {} },
+  Path2D: class { moveTo() {} lineTo() {} quadraticCurveTo() {} closePath() {} arc() {} rect() {} roundRect() {} addPath() {} },
 });
 let frameId = 0;
 const frames = new Map<number, (time: number) => void>();
@@ -107,6 +107,59 @@ try {
   }
   assert.deepEqual(worldMap.getState().view, { kind: 'world' });
 
+  const oceanId = 'terrain:ocean';
+  const oceanChanges: boolean[] = [];
+  const stopOcean = worldMap.on('layerchange', ({ payload: { layerId, visible } }) => {
+    if (layerId === oceanId) oceanChanges.push(visible);
+  });
+  worldMap.setLayerVisibility(oceanId, false);
+  render();
+  assert.equal(worldMap.listLayers().find(layer => layer.id === oceanId)?.visible, false);
+  assert.equal(second.listLayers().find(layer => layer.id === oceanId)?.visible, true);
+  assert.equal(worldMap.listLayers().find(layer => layer.id === 'terrain:textures')?.visible, true);
+  worldMap.setLayerVisibility(oceanId, true);
+  assert.deepEqual(oceanChanges, [false, true]);
+  stopOcean();
+
+  for (const [sheetId, id, mode, sceneId, spot] of [
+    ['platinum', 'sinnoh/route-230', 'surf', 'platinum-lake-verity', 'sinnoh/twinleaf-town'],
+    ['black-white', 'unova/route-18', 'walk', 'bw-pinwheel-skyarrow', 'unova/skyarrow-bridge'],
+    ['x-y', 'kalos/route-22', 'walk', 'xy-coumarine-azure-bay', 'kalos/azure-bay'],
+    ['sun-moon', 'alola/melemele-akala-ferry', 'ferry', 'sm-hauoli-iki', 'alola/iki-town'],
+    ['sword-shield', 'galar/route-10', 'walk', 'swsh-south-wild-area', 'galar/rolling-fields'],
+    ['scarlet-violet', 'paldea/poco-mesagoza-corridor', 'walk', 'sv-poco-mesagoza', 'paldea/los-platos'],
+  ] as const) {
+    const ref = { namespace: 'pokeco', id };
+    const layer = 'route:' + mode;
+    const feature = await client.getFeature(ref);
+    const at = feature?.placements.find(placement => placement.view.kind === 'world')?.anchor;
+    assert.ok(at, id);
+    worldMap.setCamera({ center: at, scale: 20 }, { animate: false });
+    render();
+    assert.deepEqual(worldMap.renderer.featurePoint(id), at);
+    assert.ok(worldMap.queryRenderedFeatures(worldMap.project(at)).some(item => item.id === id), id);
+    worldMap.setLayerVisibility(layer, false);
+    assert.equal(worldMap.queryRenderedFeatures(worldMap.project(at)).some(item => item.id === id), false, id);
+    worldMap.setLayerVisibility(layer, true);
+    const sheetView = { kind: 'region', sheetId } as const;
+    await worldMap.setView(sheetView);
+    assert.throws(() => worldMap.setLayerVisibility(oceanId, false), { code: 'INVALID_ARGUMENT' });
+    const local = feature?.placements.find(({ view }) => view.kind === 'region' && view.sheetId === sheetId)?.anchor;
+    assert.ok(local);
+    worldMap.focusFeature(ref, { animate: false });
+    const [x, y] = worldMap.unproject(worldMap.project(local));
+    assert.ok(Math.hypot(x - local[0], y - local[1]) < 1e-9, id);
+    const view = { kind: 'scene', sceneId } as const;
+    await worldMap.setView(view);
+    worldMap.setSelection({ namespace: 'pokeco', id: spot });
+    assert.equal(worldMap.getState().selection?.id, spot);
+    await worldMap.goBack();
+    assert.deepEqual(worldMap.getState().view, sheetView);
+    await worldMap.goBack();
+    assert.deepEqual(worldMap.getState().view, { kind: 'world' });
+    assert.equal(worldMap.listLayers().find(item => item.id === oceanId)?.visible, true);
+  }
+
   const worldDive = (await client.getView(surface)).transfers!.find(transfer => transfer.id === 'route-126-down')!;
   const diveCenter = worldMap.renderer.featurePoint(worldDive.from.feature.id)!;
   worldMap.setCamera({ center: diveCenter, scale: 8 }, { animate: false });
@@ -125,6 +178,52 @@ try {
     view: { kind: 'world' }, selection: { namespace: 'pokeco', id: sootopolis },
     camera: { center: worldMap.renderer.featurePoint(sootopolis), scale: 8 },
   });
+
+  async function verifyLayerEntry(id: string, sceneId: string, aligned: boolean) {
+    const entry = worldMap.availableTransfers().find(item => item.id === id)!;
+    const center = worldMap.renderer.featurePoint(entry.from.feature.id)!;
+    worldMap.setCamera({ center, scale: Math.min(worldMap.renderer.maxCameraScale, 95) }, { animate: false });
+    const start = worldMap.getState().camera;
+    await worldMap.followTransfer(id);
+    assert.deepEqual(worldMap.getState().view, { kind: 'scene', sceneId });
+    if (aligned) {
+      const at = worldMap.renderer.featurePoint(entry.to.feature.id)!;
+      assert.ok(Math.hypot(at[0] - center[0], at[1] - center[1]) < 1e-8, id);
+      assert.deepEqual(worldMap.getState().camera, start, id);
+      const screen = worldMap.project(center);
+      assert.ok(worldMap.queryRenderedFeatures(screen).some(ref => ref.id === entry.to.feature.id), id);
+      assert.ok(Math.hypot(...worldMap.unproject(screen).map((value, axis) => value - center[axis])) < 1e-8, id);
+    }
+    await worldMap.followTransfer(entry.reverseId);
+    assert.equal(worldMap.getState().view.kind, 'world', id);
+    assert.equal(worldMap.getState().selection?.id, entry.from.feature.id, id);
+  }
+  await verifyLayerEntry('slowpoke-well', 'hgss-slowpoke-well-b1', true);
+  await verifyLayerEntry('route-126-layer', 'hoenn-route-126-layer', true);
+  await verifyLayerEntry('undella-abyssal', 'bw-abyssal-ruins-1f', true);
+  await verifyLayerEntry('sun-ultra-space', 'sm-ultra-space', false);
+  await verifyLayerEntry('moon-ultra-space', 'sm-ultra-space', false);
+  await worldMap.followTransfer('route-128-down');
+  await worldMap.followTransfer('seafloor-cavern-entry');
+  assert.deepEqual(worldMap.getState().view, { kind: 'scene', sceneId: 'hoenn-seafloor-cavern-entry' });
+  await worldMap.followTransfer('seafloor-cavern-entry-exit');
+  await worldMap.followTransfer('route-128-up');
+  assert.deepEqual(worldMap.getState().view, { kind: 'world' });
+  await worldMap.followTransfer('turnback-cave-entry');
+  await worldMap.followTransfer('turnback-distortion');
+  assert.deepEqual(worldMap.getState().view, { kind: 'scene', sceneId: 'platinum-distortion-world' });
+  await worldMap.followTransfer('turnback-distortion-exit');
+  await worldMap.followTransfer('turnback-cave-entry-exit');
+  assert.deepEqual(worldMap.getState().view, { kind: 'world' });
+  await worldMap.followTransfer('zero-gate');
+  const station = worldMap.renderer.featurePoint('paldea/research-station-3')!;
+  await worldMap.followTransfer('area-zero-lower');
+  assert.deepEqual(worldMap.getState().view, { kind: 'scene', sceneId: 'sv-area-zero-lower' });
+  const lowerStation = worldMap.renderer.featurePoint('paldea/research-station-3')!;
+  assert.ok(Math.hypot(station[0] - lowerStation[0], station[1] - lowerStation[1]) < 1e-8);
+  await worldMap.followTransfer('area-zero-lower-exit');
+  await worldMap.followTransfer('zero-gate-exit');
+  assert.deepEqual(worldMap.getState().view, { kind: 'world' });
 
   const events: string[] = [];
   const stop = map.on('viewchange', ({ view }) => events.push(view.kind));

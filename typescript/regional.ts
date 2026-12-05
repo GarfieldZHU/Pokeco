@@ -1,3 +1,5 @@
+import { roundRoute, traceContour, traceLine } from './map-lines.js';
+import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { Point } from './map-gestures.js';
 import { CELL_PIXELS } from './scene.js';
 import { surfaceColor, type RegionalTerrain, type Surface } from './regional-terrain.js';
@@ -45,97 +47,83 @@ export function regionalRouteWidth(mode: Mode, cellPixels: number): number {
   return mode === 'walk' || mode === 'trail' || mode === 'bike' ? Math.max(2, cellPixels * 0.45) : 2;
 }
 
-function trace(path: Path2D, points: readonly Point[], mode: 'vertex' | 'center'): void {
-  for (const [i, [x, y]] of points.entries()) {
-    const projected: Point = mode === 'center' ? sheetPoint([x, y]) : [x * CELL_PIXELS, y * CELL_PIXELS];
-    if (i === 0) path.moveTo(...projected);
-    else path.lineTo(...projected);
-  }
+export function regionalRoutes(sheet: RegionalSheet, radius: number): RegionalSheet['segments'] {
+  const anchors = new Set([
+    ...sheet.places.map(({ cell }) => cell.join(',')),
+    ...sheet.segments.flatMap(({ points }) => [points[0].join(','), points.at(-1)!.join(',')]),
+  ]);
+  return sheet.segments.map(segment => ({ ...segment, points: roundRoute(segment.points, radius, anchors) }));
 }
 
-function terrainPatterns(context: CanvasRenderingContext2D): ReadonlyMap<Surface, CanvasPattern> {
-  const patterns = new Map<Surface, CanvasPattern>();
-  const marks = [
-    { surface: 'forest', color: '#385b42a6', rows: [[-1, 1], [-2, 2], [-3, 3], [0, 0]] },
-    { surface: 'mountain', color: '#655c4494', rows: [[-1, 1], [-3, 3], [-5, 5]] },
-    { surface: 'lake', color: '#b9e1d580', rows: [[-4, 4]] },
-    { surface: 'lagoon', color: '#d3e7d480', rows: [[-4, 4]] },
-  ] as const;
-  for (const { surface, color, rows } of marks) {
-    const tile = document.createElement('canvas');
-    tile.width = tile.height = CELL_PIXELS * 6;
-    const ctx = tile.getContext('2d');
-    if (!ctx) continue;
-    ctx.fillStyle = color;
-    for (const [x, y] of [[24, 20], [69, 34], [41, 67], [83, 83]]) {
-      rows.forEach(([left, right], index) => ctx.fillRect(x + left, y + 2 * index, right - left + 2, 2));
-    }
-    const pattern = context.createPattern(tile, 'repeat');
-    if (pattern) patterns.set(surface, pattern);
-  }
-  return patterns;
+export function isShore(terrain: Surface): boolean {
+  return terrain === 'land' || terrain === 'shallows';
 }
 
-export function createRegionalPainter(sheet: RegionalSheet, tiles: RegionalTerrain | undefined, show: (layer: string) => boolean = () => true):
-  (ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point, options?: { ocean: boolean; routes: number }) => void {
+export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => RegionalSheet['segments'], tiles: RegionalTerrain | undefined,
+  show: (layer: string) => boolean, style: TerrainStyle | undefined, id: string):
+  (ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point,
+    options?: { ocean: boolean; routes: number; terrain?: boolean }) => void {
+  const profile = terrainProfile(style, 'sheet:' + id);
+  const brush = new TerrainBrush(style, profile.grain);
+  const oceanPath = new Path2D();
+  oceanPath.rect(0, 0, sheet.size[0] * CELL_PIXELS, sheet.size[1] * CELL_PIXELS);
   const terrain = sheet.layers.map(({ terrain, polygon }) => {
     const path = new Path2D();
-    trace(path, polygon, 'vertex');
-    path.closePath();
+    traceContour(path, polygon.map(([x, y]) => [x * CELL_PIXELS, y * CELL_PIXELS]),
+      CELL_PIXELS * (isShore(terrain) ? profile.coast : profile.contour));
     const xs = polygon.map(([x]) => x);
     const ys = polygon.map(([, y]) => y);
-    return { path, surface: terrain, color: surfaceColor(terrain), minX: Math.min(...xs), minY: Math.min(...ys),
+    return { path, surface: terrain, minX: Math.min(...xs), minY: Math.min(...ys),
       maxX: Math.max(...xs), maxY: Math.max(...ys) };
   });
-  const routes = new Map<Mode, Path2D>();
-  for (const segment of sheet.segments) {
-    const path = routes.get(segment.mode) ?? new Path2D();
-    trace(path, segment.points, 'center');
-    routes.set(segment.mode, path);
-  }
+  let routes: Map<Mode, Path2D> | undefined;
   const divePoints = (sheet.dive_points ?? []).map(sheetPoint);
-  let patterns: ReadonlyMap<Surface, CanvasPattern> | undefined;
 
-  return (ctx, origin, zoom, viewport, { ocean, routes: opacity } = { ocean: true, routes: 1 }) => {
+  return (ctx, origin, zoom, viewport, { ocean, routes: opacity, terrain: showBlocks = true } = { ocean: true, routes: 1 }) => {
+    const showTerrain = showBlocks && show('terrain');
+    const showRoutes = opacity > 0 && show('routes');
+    if (!showTerrain) tiles?.close();
+    if (!showTerrain && !showRoutes) return;
     ctx.save();
     ctx.translate(...origin);
     ctx.scale(zoom, zoom);
-    if (ocean) {
-      ctx.fillStyle = surfaceColor('ocean');
-      ctx.fillRect(0, 0, sheet.size[0] * CELL_PIXELS, sheet.size[1] * CELL_PIXELS);
+    const texture = show('terrain:textures');
+    if (ocean && showTerrain) {
+      brush.fill(ctx, oceanPath, 'ocean', surfaceColor('ocean'), { zoom, size: 2, edge: 0, texture });
     }
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 1.6 / zoom;
-    ctx.strokeStyle = '#203d4b55';
-    if (show('terrain')) {
+    if (showTerrain) {
       const cell = CELL_PIXELS * zoom;
-      const textureOpacity = ocean ? 0 : Math.min(1, Math.max(0, (cell - 0.95) / 2));
-      if (textureOpacity > 0) patterns ??= terrainPatterns(ctx);
       const [x, y] = origin;
       const [width, height] = viewport;
-      for (const { path, surface, color, minX, minY, maxX, maxY } of terrain) {
-        if (x + maxX * cell < -2 || y + maxY * cell < -2 || x + minX * cell > width + 2 || y + minY * cell > height + 2) continue;
-        ctx.fillStyle = color;
-        ctx.fill(path);
-        const pattern = textureOpacity > 0 && patterns?.get(surface);
-        if (pattern) {
-          ctx.globalAlpha = textureOpacity;
-          ctx.fillStyle = pattern;
-          ctx.fill(path);
-          ctx.globalAlpha = 1;
+      for (const { path, surface, minX, minY, maxX, maxY } of terrain) {
+        if (x + maxX * cell < -4 || y + maxY * cell < -4 || x + minX * cell > width + 4 || y + minY * cell > height + 4) continue;
+        if (surface === 'shallows') {
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = 3 / zoom;
+          ctx.strokeStyle = '#58a29b55';
+          ctx.stroke(path);
         }
-        ctx.stroke(path);
+        brush.fill(ctx, path, surface === 'land' ? profile.land ?? surface : surface, surfaceColor(surface),
+          { zoom, size: 1.8, edge: isShore(surface) ? 1.25 : 0.7, texture });
       }
     }
 
-    if (show('terrain')) tiles?.paint(ctx, origin, viewport, zoom, CELL_PIXELS);
-    else tiles?.close();
-    if (opacity <= 0 || !show('routes')) {
+    if (showTerrain) tiles?.paint(ctx, origin, viewport, zoom, CELL_PIXELS);
+    if (!showRoutes) {
       ctx.restore();
       return;
     }
+    if (!routes) {
+      routes = new Map();
+      for (const segment of getSegments()) {
+        const path = routes.get(segment.mode) ?? new Path2D();
+        traceLine(path, segment.points.map(sheetPoint));
+        routes.set(segment.mode, path);
+      }
+    }
     ctx.globalAlpha = opacity;
     ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     for (const [mode, path] of routes) {
       if (!show('route:' + mode)) continue;
       const { ink, dash } = TRAIL[mode];

@@ -37,7 +37,7 @@ export function dexHref(id: number): string {
 }
 
 export function speciesIdFromHash(hash: string): number | undefined {
-  const id = /^#pokedex\/(\d+)$/.exec(hash)?.[1];
+  const id = /^#pokedex\/(\d+)(?:\?.*)?$/.exec(hash)?.[1];
   return id === undefined ? undefined : Number(id);
 }
 
@@ -59,7 +59,7 @@ function detailsRow(term: string, value: string): HTMLElement {
   return row;
 }
 
-function artwork(id: number, name: string, thumbnail = false): HTMLElement {
+export function artwork(id: number, name: string, thumbnail = false): HTMLElement {
   const frame = element('div', thumbnail ? 'evolution-image' : 'dex-artwork');
   const image = element('img');
   const unavailable = element('span', 'empty-copy', thumbnail ? '—' : '暂无图片');

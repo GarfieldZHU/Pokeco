@@ -126,6 +126,22 @@ mod tests {
     }
 
     #[test]
+    fn hgss_uses_a_distinct_terrain_class_at_the_mt_silver_summit() {
+        let layout: RegionalLayout = serde_json::from_str(include_str!(
+            "../../../../../data/world/regional-layouts/hgss.json"
+        ))
+        .unwrap();
+        let [x, y] = layout.nodes["johto/mt-silver-summit"];
+        let chunks = layout.terrain_chunks();
+        let key = [x / CHUNK_SIZE, y / CHUNK_SIZE];
+        let (_, chunk) = chunks.iter().find(|(id, _)| *id == key).unwrap();
+        assert_eq!(
+            tile(chunk, x % CHUNK_SIZE, y % CHUNK_SIZE),
+            Surface::Snow as u16
+        );
+    }
+
+    #[test]
     fn emerald_dive_anchors_are_deep_water_and_inland_basins_stay_distinct() {
         let layout: RegionalLayout = serde_json::from_str(include_str!(
             "../../../../../data/world/regional-layouts/emerald.json"
@@ -154,5 +170,9 @@ mod tests {
             Surface::Shallows as u16
         );
         assert_eq!(sample([20, 20]), Surface::Ocean as u16);
+        assert_eq!(
+            sample(layout.nodes["hoenn/mt-chimney"]),
+            Surface::Volcanic as u16
+        );
     }
 }

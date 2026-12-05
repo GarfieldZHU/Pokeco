@@ -107,6 +107,18 @@ if (manifest.capabilities.includes('spatial.v1')) {
 
 用 `queryFeatures()` 按视图范围查询已发布的落点。用 `queryRenderedFeatures()` 命中屏幕位置的可见要素，包括可交互覆盖层。支持 `transfers.v1` 时，通过 `(await client.getView(view)).transfers` 查询已发布转场，并用 `map.followTransfer(id)` 进入目标场景。游戏中的通行条件作为元数据提供。
 
+
+API 1.4 的世界视图提供独立海洋纹理开关。先检查发布能力并进入世界视图，再修改图层。
+
+```js
+if (manifest.capabilities.includes('world-ocean.v1')) {
+  await map.setView({ kind: 'world' });
+  map.setLayerVisibility('terrain:ocean', false);
+}
+```
+
+受控 iframe 停留在世界视图时，可以通过 `frame.request('setLayerVisibility', 'terrain:ocean', false)` 做同样的操作。每张地图与每个视图各自保存图层状态。
+
 ## 在宿主中控制 iframe
 
 地图位于 iframe 中且宿主需要控制视图或接收选择事件时，可按下面的方式接入。父页面需要运行在安全浏览器上下文，例如 HTTPS 或 localhost。准备 iframe 元素，以及提供 `iframe.v1` 的可信部署。

@@ -17,6 +17,14 @@ const TILES = [
   ['deep_sea', [35, 65, 105]],
   ['lake', [62, 130, 151]],
   ['lagoon', [93, 161, 176]],
+  ['snow', [198, 213, 202]],
+  ['volcanic', [162, 129, 104]],
+  ['marsh', [145, 170, 139]],
+  ['sand', [203, 187, 133]],
+  ['foothill', [166, 164, 119]],
+  ['cliff', [137, 119, 94]],
+  ['city', [182, 181, 137]],
+  ['basin', [97, 118, 102]],
 ] as const;
 export type Surface = typeof TILES[number][0];
 const SURFACE_COLORS = new Map(TILES.map(([surface, rgb]) => [surface, `rgb(${rgb.join(',')})`]));

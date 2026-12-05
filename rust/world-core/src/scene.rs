@@ -14,6 +14,8 @@ pub struct TileScene {
     size: Cell,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     layer: Option<SceneLayer>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    grid: Option<SceneGrid>,
     layers: Vec<TerrainLayer>,
     routes: Vec<Route>,
     places: Vec<Place>,
@@ -24,6 +26,16 @@ pub struct TileScene {
 #[serde(rename_all = "lowercase")]
 enum SceneLayer {
     Underwater,
+    Underground,
+    Crater,
+    Otherworld,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct SceneGrid {
+    sheet_id: String,
+    origin: Cell,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -40,6 +52,9 @@ enum Terrain {
     Summit,
     Snow,
     Water,
+    Cavefloor,
+    Chasm,
+    Crystal,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -93,6 +108,19 @@ pub fn validate_scenes(
             || !(1..=256).contains(&columns)
             || !(1..=256).contains(&rows)
             || scene.layers.is_empty()
+            || (scene.grid.is_some()
+                && !matches!(
+                    scene.layer,
+                    Some(SceneLayer::Underwater | SceneLayer::Underground | SceneLayer::Crater)
+                ))
+            || (matches!(
+                scene.layer,
+                Some(SceneLayer::Underground | SceneLayer::Crater)
+            ) && scene.grid.is_none())
+            || scene
+                .grid
+                .as_ref()
+                .is_some_and(|grid| grid.sheet_id.is_empty())
         {
             return Err(format!("invalid scene metadata or size: {}", scene.id));
         }
@@ -169,12 +197,17 @@ mod tests {
         let atlas = crate::layout::bundled_atlas();
         let mut scenes: Vec<TileScene> =
             serde_json::from_str(include_str!("../../../data/world/scenes.json")).unwrap();
-        let emerald =
-            serde_json::from_str(include_str!("../../../data/world/editions/emerald.json"))
-                .unwrap();
-        let hgss =
-            serde_json::from_str(include_str!("../../../data/world/editions/hgss.json")).unwrap();
-        let editions = [emerald, hgss];
+        let editions = [
+            include_str!("../../../data/world/editions/emerald.json"),
+            include_str!("../../../data/world/editions/hgss.json"),
+            include_str!("../../../data/world/editions/platinum.json"),
+            include_str!("../../../data/world/editions/black-white.json"),
+            include_str!("../../../data/world/editions/x-y.json"),
+            include_str!("../../../data/world/editions/sun-moon.json"),
+            include_str!("../../../data/world/editions/sword-shield.json"),
+            include_str!("../../../data/world/editions/scarlet-violet.json"),
+        ]
+        .map(|source| serde_json::from_str(source).unwrap());
         validate_scenes(&atlas, &scenes, &editions).unwrap();
 
         let scene = &mut scenes[0];

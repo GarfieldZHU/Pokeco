@@ -5,6 +5,7 @@ export type { AtlasFrame } from './atlas-frame.js';
 export { createAtlasClient, loadGeometry } from './atlas-client.js';
 export type { AtlasClient } from './atlas-client.js';
 export type { MountOptions } from './atlas-controller.js';
+export type { RouteRequest, RouteResult, RouteLeg, RouteMode, RoutingEdition } from './route-planning.js';
 export { AtlasError } from './atlas-types.js';
 export type { AtlasController, AtlasErrorCode, AtlasEvent, AtlasEventPayloads, AtlasFeature, AtlasLayer, AtlasManifestV1, AtlasState, AtlasTransfer,
   Bounds, Camera, EventSource, FeaturePlacement, FeatureRef, Overlay, OverlayFeature, OverlayGeometry,

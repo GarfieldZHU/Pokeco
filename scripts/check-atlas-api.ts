@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { readTable } from './pokeapi-csv.ts';
 import type * as Api from '../typescript/api.ts';
-import type { AtlasManifestV1 } from '../typescript/atlas-types.ts';
+import type { AtlasManifestV1, Bounds, Point, ViewRef } from '../typescript/atlas-types.ts';
 
 const base = new URL('../dist/', import.meta.url);
 const manifest: AtlasManifestV1 = JSON.parse(await readFile(new URL('api/v1/manifest.json', base), 'utf8'));
@@ -15,19 +15,72 @@ const releaseDir = new URL(release.assets + '/', base);
 const { createAtlasClient, loadGeometry } = await import(new URL(manifest.entry, releaseDir).href) as typeof Api;
 const original = globalThis.fetch;
 let delayedCatalog: (() => void) | undefined;
+const requests: string[] = [];
+let legacyScenes = false;
 try {
   globalThis.fetch = async (input, options) => {
     const url = new URL(String(input));
+    if (url.href === manifestUrl.href) return Response.json(manifest);
     assert.ok(url.href.startsWith(assets.href));
     const name = url.href.slice(assets.href.length);
+    requests.push(name);
     if (name === manifest.catalog && !delayedCatalog) {
       await new Promise<void>(resolve => { delayedCatalog = resolve; });
       assert.equal(options?.signal?.aborted, false);
     }
     const bytes = await readFile(new URL(name, releaseDir));
+    if (legacyScenes && name === 'scenes.json') {
+      return Response.json(JSON.parse(bytes.toString()).map((scene: Record<string, unknown>) => {
+        const { featureLabels: _, ...legacy } = scene;
+        return legacy;
+      }));
+    }
     return new Response(new Uint8Array(bytes), { headers: { 'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/json' } });
   };
   const client = await createAtlasClient({ manifestUrl, manifest });
+  const world: ViewRef = { kind: 'world' };
+  assert.equal(manifest.apiVersion, '1.6.0');
+  for (const capability of ['continuous-world.v1', 'world-ocean.v1', 'renderer-bootstrap.v1', 'registered-layers.v1']) {
+    assert.ok(manifest.capabilities.includes(capability));
+  }
+  const bundled = await createAtlasClient({ manifestUrl });
+  const bootstrapStart = requests.length;
+  const { worldSheets, views: bundledViews } = await bundled.rendererAssets();
+  assert.equal(worldSheets.length, 8);
+  assert.equal(new Set(worldSheets.flatMap(item => item.sheet.regions)).size, 9);
+  const worldLayers = (await bundled.getView(world)).layers!;
+  assert.deepEqual(requests.slice(bootstrapStart).sort(), ['renderer.json', manifest.wasm].sort());
+  assert.deepEqual(worldLayers.find(layer => layer.id === 'terrain:ocean'), {
+    id: 'terrain:ocean', parent: 'terrain', names: { en: 'Ocean texture', zh: '海洋纹理' },
+  });
+  for (const entry of bundledViews) {
+    const { view } = entry;
+    if (view.kind !== 'world') assert.ok(entry.layers?.every(layer => layer.id !== 'terrain:ocean'));
+    if (view.kind !== 'scene') continue;
+    const start = requests.length;
+    const data = await bundled.loadView(view);
+    assert.equal(data.kind, 'scene');
+    assert.equal(data.features.size, data.scene.places.length);
+    assert.ok([...data.features.values()].every(({ name, en, kind }) => name && en && kind));
+    assert.deepEqual(requests.slice(start), [], 'Mounted scenes reuse their bootstrap labels');
+  }
+  bundled.dispose();
+  const headless = await createAtlasClient({ manifestUrl, manifest });
+  const headlessStart = requests.length;
+  const paldeaScene = { kind: 'scene', sceneId: 'sv-poco-mesagoza' } as const;
+  assert.equal((await headless.loadView(paldeaScene)).kind, 'scene');
+  assert.deepEqual(requests.slice(headlessStart), [manifest.views, 'scenes.json']);
+  headless.dispose();
+
+  const legacy = await createAtlasClient({ manifestUrl, manifest: {
+    ...manifest, apiVersion: '1.3.0', capabilities: manifest.capabilities.filter(id => id !== 'renderer-bootstrap.v1'),
+  } });
+  legacyScenes = true;
+  const oldStart = requests.length;
+  await legacy.rendererAssets();
+  assert.deepEqual(requests.slice(oldStart).sort(),
+    ['atlas.json', 'scenes.json', 'terrain-style.json', 'terrain.json', manifest.views, manifest.wasm, 'world-sheets.json'].sort());
+  legacyScenes = false;
   const geometry = await loadGeometry({ wasmUrl: new URL(manifest.wasm, assets) });
   assert.equal(geometry.project_axis(10, 100, 0.42), 52);
   assert.equal(geometry.snapped(-0.5, 1), -1);
@@ -48,9 +101,167 @@ try {
   await assert.rejects(cancelled, { code: 'ABORTED' });
   delayedCatalog!();
   assert.equal((await kept).items[0].ref.id, 'hoenn/route-110');
+  const legacyScene = await legacy.loadView(paldeaScene);
+  assert.equal(legacyScene.kind, 'scene');
+  assert.equal(legacyScene.features.get('paldea/los-platos')?.en, 'Los Platos');
+  legacy.dispose();
   const results = await client.search({ text: '', view, limit: 2 });
   assert.equal(results.items.length, 2);
   assert.ok(results.nextCursor);
+  for (const [region, sheetId, sceneId, slug, query, width, height, mode, localId] of [
+    ['kanto', 'hgss', 'johto-kanto-border', 'route-27', 'Route 27', 768, 512, 'surf', 'route-27'],
+    ['johto', 'hgss', 'hgss-route-29-towns', 'route-29', 'Route 29', 768, 512, 'walk', 'new-bark-town'],
+    ['hoenn', 'emerald', 'hoenn-route-126-seabed', 'route-110', 'Route 110', 896, 576, 'walk', 'sootopolis-city'],
+    ['sinnoh', 'platinum', 'platinum-lake-verity', 'route-230', 'Route 230', 896, 576, 'surf', 'twinleaf-town'],
+    ['unova', 'black-white', 'bw-pinwheel-skyarrow', 'route-17', 'Route 17', 896, 576, 'surf', 'skyarrow-bridge'],
+    ['kalos', 'x-y', 'xy-coumarine-azure-bay', 'route-22', 'Route 22', 896, 576, 'walk', 'azure-bay'],
+    ['alola', 'sun-moon', 'sm-hauoli-iki', 'route-15', 'Route 15', 896, 576, 'surf', 'iki-town'],
+    ['galar', 'sword-shield', 'swsh-south-wild-area', 'route-10', 'Route 10', 640, 800, 'walk', 'rolling-fields'],
+    ['paldea', 'scarlet-violet', 'sv-poco-mesagoza', 'poco-mesagoza-corridor', 'Cabo Poco to Mesagoza South Gate', 896, 576, 'walk', 'los-platos'],
+  ] as const) {
+    const regionalView = { kind: 'region' as const, sheetId };
+    const views = await client.listViews({ regionId: region });
+    assert.ok(views.some(item => item.view.kind === 'region' && item.view.sheetId === sheetId));
+    assert.ok(views.some(item => item.view.kind === 'scene' && item.view.sceneId === sceneId));
+    const metadata = await client.getView(regionalView);
+    assert.deepEqual(metadata.bounds, [0, 0, width, height]);
+    assert.equal((await client.listViews({ regionId: region, edition: metadata.edition }))
+      .some(item => item.view.kind === 'region' && item.view.sheetId === sheetId), true);
+    const match = await client.search({ text: query, view: regionalView });
+    const routeFeature = match.items.find(item => item.ref.id === region + '/' + slug);
+    assert.ok(routeFeature, region);
+    assert.ok(routeFeature.sources.length && routeFeature.sources.every(source => source.startsWith('https://')));
+    const layerId = 'route:' + mode;
+    assert.ok(worldLayers.some(layer => layer.id === layerId));
+    for (const target of [world, regionalView]) {
+      const key = JSON.stringify(target);
+      const placement = routeFeature.placements.find(({ view }) => JSON.stringify(view) === key);
+      assert.ok(placement?.bounds && placement.layers?.includes(layerId), `${region} missing ${layerId} in ${key}`);
+      const anchor = placement.anchor;
+      const [minX, minY, maxX, maxY] = placement.bounds;
+      assert.ok(anchor[0] >= minX && anchor[0] <= maxX && anchor[1] >= minY && anchor[1] <= maxY);
+      const queryBounds: Bounds = [...anchor, ...anchor];
+      const hits = await client.queryFeatures({ view: target, bounds: queryBounds, layerIds: [layerId] });
+      assert.ok(hits.items.some(item => item.ref.id === routeFeature.ref.id));
+      const inOtherLayer = await client.queryFeatures({ view: target, bounds: queryBounds, layerIds: ['terrain:ocean'] });
+      assert.deepEqual(inOtherLayer.items, []);
+    }
+    const localView = { kind: 'scene', sceneId } as const;
+    const local = await client.getFeature({ namespace: 'pokeco', id: region + '/' + localId });
+    const detail = await client.loadView(localView);
+    assert.equal(detail.kind, 'scene');
+    const cell = detail.scene.places.find(place => place.location === local?.ref.id)?.cell;
+    assert.ok(cell);
+    const point: Point = [cell[0] + 0.5, cell[1] + 0.5];
+    assert.deepEqual(local?.placements.find(({ view }) => view.kind === 'scene' && view.sceneId === sceneId)?.anchor, point);
+  }
+  const galar = await client.getFeature({ namespace: 'pokeco', id: 'galar' });
+  const galarBounds = galar?.placements[0].bounds;
+  assert.deepEqual(galarBounds && [galarBounds[2] - galarBounds[0], galarBounds[3] - galarBounds[1]], [168, 210]);
+  const worldTransfers = (await client.getView(world)).transfers!;
+  const layeredRegions = new Set<string>();
+  for (const entry of worldTransfers) {
+    assert.deepEqual(entry.from.view, world);
+    const target = await client.getView(entry.to.view);
+    assert.ok(target.transfers?.some(transfer => transfer.id === entry.reverseId && transfer.reverseId === entry.id), entry.id);
+    if (entry.names) layeredRegions.add(entry.from.feature.id.split('/')[0]);
+    if (target.coordinates && entry.mode !== 'portal') {
+      const [surface, detail] = await Promise.all([client.getFeature(entry.from.feature), client.getFeature(entry.to.feature)]);
+      const a = surface?.placements.find(({ view }) => view.kind === 'world')?.anchor;
+      const b = detail?.placements.find(({ view }) => JSON.stringify(view) === JSON.stringify(entry.to.view))?.anchor;
+      assert.ok(a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-8, entry.id);
+      const here = await client.queryFeatures({ view: entry.to.view, bounds: [...b, ...b] });
+      assert.ok(here.items.some(item => item.ref.id === entry.to.feature.id));
+    }
+    if (target.layer === 'otherworld') {
+      assert.equal(entry.mode, 'portal');
+      assert.equal(target.coordinates, undefined);
+      assert.deepEqual(target.bounds.slice(0, 2), [0, 0]);
+    }
+  }
+  assert.deepEqual([...layeredRegions].sort(), ['alola', 'galar', 'hoenn', 'johto', 'kalos', 'kanto', 'paldea', 'sinnoh', 'unova']);
+  for (const number of [124, 127, 134]) {
+    const prefix = 'route-' + number;
+    const entry = worldTransfers.find(transfer => transfer.id === prefix + '-down');
+    assert.ok(entry);
+    assert.ok(entry.names?.en.includes(String(number)));
+    assert.deepEqual(entry.requires, ['surf', 'dive']);
+    assert.equal((await client.getView(entry.to.view)).layer, 'underwater');
+    const dive = await client.planRoute({ edition: 'emerald', from: `hoenn/${prefix}/dive-entry`, to: `hoenn/${prefix}/seabed`,
+      prerequisites: entry.requires });
+    assert.equal(dive.status, 'verified');
+    assert.equal(dive.legs[0]?.transferId, entry.id);
+  }
+  for (const fixture of [
+    { view: 'hgss-slowpoke-well-b1', passage: 'slowpoke-well-lower', to: 'hgss-slowpoke-well-b2', requirements: ['surf', 'strength'] },
+    { view: 'hoenn-route-134-seabed', passage: 'sealed-chamber-entry', to: 'hoenn-sealed-chamber-entry', requirements: ['dive'] },
+  ]) {
+    const from = { kind: 'scene', sceneId: fixture.view } as const;
+    const to = { kind: 'scene', sceneId: fixture.to } as const;
+    const entry = (await client.getView(from)).transfers?.find(link => link.id === fixture.passage);
+    assert.ok(entry);
+    assert.deepEqual(entry.to.view, to);
+    assert.deepEqual(entry.requires, fixture.requirements);
+    const target = await client.getView(to);
+    assert.ok(target.coordinates && target.layer === 'underground');
+    const exit = target.transfers?.find(link => link.id === entry.reverseId);
+    assert.deepEqual(exit?.to.view, from);
+  }
+  const upper = await client.getView({ kind: 'scene', sceneId: 'sv-area-zero-upper' });
+  const lower = await client.getView({ kind: 'scene', sceneId: 'sv-area-zero-lower' });
+  assert.equal(upper.layer, 'crater');
+  assert.equal(lower.layer, 'underground');
+  assert.equal(upper.coordinates?.sheetId, 'scarlet-violet');
+  assert.equal(lower.coordinates?.cell, upper.coordinates?.cell);
+  assert.equal(upper.transfers?.find(link => link.id === 'zero-gate-exit')?.from.feature.id, 'paldea/research-station-1');
+  assert.deepEqual(upper.transfers?.find(link => link.id === 'zero-gate-exit')?.requires, ['visited-research-station']);
+  const legacyDive = await client.getView({ kind: 'scene', sceneId: 'hoenn-route-126-seabed' });
+  assert.deepEqual(legacyDive.bounds, [0, 0, 96, 64]);
+  assert.equal(legacyDive.coordinates, undefined);
+  assert.ok(manifest.capabilities.includes('route-planning.v1'));
+  assert.equal((await client.listRoutingEditions()).length, 8);
+  const johto = { edition: 'hgss', from: 'johto/new-bark-town', to: 'kanto/league-reception-gate' };
+  const blocked = await client.planRoute(johto);
+  assert.equal(blocked.status, 'blocked');
+  assert.deepEqual(blocked.missing, ['surf', 'waterfall']);
+  assert.ok(blocked.conditions.waterfall?.source.startsWith('https://'));
+  const passage = await client.planRoute({ ...johto, prerequisites: blocked.missing });
+  assert.equal(passage.status, 'verified');
+  assert.ok(passage.legs.some(leg => leg.featureId === 'kanto/tohjo-passage' && leg.mode === 'cave'));
+  assert.ok(passage.legs.every(leg => leg.source.startsWith('https://')));
+  await assert.rejects(client.planRoute({ ...johto, to: 'kanto/tohjo-falls' }), { code: 'INVALID_ARGUMENT' });
+  const diveRoute = await client.planRoute({ edition: 'emerald', from: 'hoenn/route-126/dive-entry', to: 'hoenn/sootopolis-city',
+    prerequisites: ['surf', 'dive'] });
+  assert.deepEqual(diveRoute.legs.map(leg => [leg.mode, leg.fromLayer, leg.toLayer, leg.transferId]), [
+    ['dive', 'surface', 'underwater', 'route-126-down'],
+    ['underwater', 'underwater', 'underwater', undefined],
+    ['dive', 'underwater', 'surface', 'sootopolis-up'],
+  ]);
+  const diveReturn = await client.planRoute({ edition: 'emerald', from: 'hoenn/sootopolis-city', to: 'hoenn/route-126/dive-entry',
+    prerequisites: ['surf', 'dive'] });
+  assert.equal(diveReturn.status, 'verified');
+  assert.deepEqual(diveReturn.legs.map(leg => [leg.mode, leg.fromLayer, leg.toLayer, leg.transferId]), [
+    ['dive', 'surface', 'underwater', 'sootopolis-down'],
+    ['underwater', 'underwater', 'underwater', undefined],
+    ['dive', 'underwater', 'surface', 'route-126-up'],
+  ]);
+  const cycle = { edition: 'emerald', from: 'hoenn/cycling-south-gate', to: 'hoenn/cycling-north-gate', modes: ['bike'] as const };
+  assert.equal((await client.planRoute(cycle)).status, 'blocked');
+  const groundRoute = await client.planRoute({ ...cycle, modes: ['walk'] });
+  assert.equal(groundRoute.status, 'verified');
+  assert.ok(groundRoute.legs.some(leg => leg.featureId === 'hoenn/route-110'));
+  assert.ok(groundRoute.legs.every(leg => leg.mode === 'walk' && leg.featureId !== 'hoenn/cycling-road'));
+  assert.equal((await client.planRoute({ ...cycle, prerequisites: ['bicycle'] })).status, 'verified');
+  const acro = { edition: 'emerald', from: 'hoenn/r112-pass', to: 'hoenn/mt-chimney', modes: ['trail'] as const };
+  assert.equal((await client.planRoute(acro)).status, 'unknown');
+  assert.equal((await client.planRoute({ ...acro, from: acro.to, to: acro.from })).status, 'verified');
+  await assert.rejects(client.planRoute({ ...johto, edition: 'not-a-game' }), { code: 'NOT_FOUND' });
+  const unplaced = await client.getFeature({ namespace: 'pokeco', id: 'paldea/area-zero-interior' });
+  assert.equal(unplaced?.placements.length, 0);
+  assert.deepEqual((await client.search({ text: 'paldea/area-zero-interior', view: world })).items, []);
+  await assert.rejects(client.queryFeatures({ view: world, bounds: [2, 0, 1, 2] }), { code: 'INVALID_ARGUMENT' });
+  await assert.rejects(client.getView({ kind: 'region', sheetId: 'unknown' }), { code: 'NOT_FOUND' });
+  assert.equal(await client.getFeature({ namespace: 'pokeco', id: 'paldea/unknown' }), null);
   const more = await client.search({ text: '', view, limit: 2, cursor: results.nextCursor });
   assert.ok(more.items.every(item => !results.items.some(previous => previous.ref.id === item.ref.id)));
   await assert.rejects(client.search({ text: 'different', view, cursor: results.nextCursor }), { code: 'INVALID_ARGUMENT' });
@@ -58,9 +269,17 @@ try {
   await assert.rejects(createAtlasClient({ manifestUrl, manifest: { ...manifest, catalog: '../atlas.json' } }), { code: 'INVALID_ARGUMENT' });
   await readFile(new URL(manifest.types, releaseDir), 'utf8');
   assert.match(await readFile(new URL('atlas-example.html', base), 'utf8'), /map-example\.js/);
+  const html = await readFile(new URL('index.html', base), 'utf8');
+  const preloads = [...html.matchAll(/rel="modulepreload" href="\.\/([^"]+)"/g)].map(match => match[1]);
+  assert.ok(preloads.length > 1);
+  assert.equal(preloads.length, new Set(preloads).size);
+  for (const preload of preloads) {
+    assert.ok(preload.startsWith(release.assets + '/'), preload);
+    await readFile(new URL(preload, base));
+  }
   client.dispose();
   await assert.rejects(client.listViews(), { code: 'DISPOSED' });
-  console.log('Atlas discovery, pinned subpath, ESM declarations, Wasm ABI, search and cancellation verified.');
+  console.log('Atlas discovery, bootstrap and legacy loading, Wasm, search, spatial queries, and all nine world/region/scene placements verified.');
 } finally {
   globalThis.fetch = original;
 }
