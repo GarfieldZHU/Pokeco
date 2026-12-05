@@ -16,13 +16,13 @@
 | --- | --- | --- |
 | 关都 ·《心金／魂银》 | 华蓝洞窟一层，对齐靠近 24 号道路的洞口。 | 上层、地下室、梯子与房间。[华蓝洞窟](https://bulbapedia.bulbagarden.net/wiki/Cerulean_Cave) |
 | 城都 ·《心金／魂银》 | 呆呆兽之井地下一、二层，均对齐桧皮镇东侧井口。下到二层的入口记录冲浪与怪力条件。 | 其余洞窟与楼层连接。[呆呆兽之井](https://bulbapedia.bulbagarden.net/wiki/Slowpoke_Well) |
-| 丰缘 ·《绿宝石》 | 124、126 至琉璃市、127、128、134 号水路的海底共享地表坐标。128 号可进入海底洞窟，134 号可进入布告石室外室。 | 各条水路的个别潜水点、废弃船进水房间、海底洞窟与布告石室剩余房间。[水下地点](https://bulbapedia.bulbagarden.net/wiki/Underwater#Locations) · [海底洞窟](https://bulbapedia.bulbagarden.net/wiki/Seafloor_Cavern) · [布告石室](https://bulbapedia.bulbagarden.net/wiki/Sealed_Chamber) |
+| 丰缘 ·《绿宝石》 | 124、126 至琉璃市、127、128、134 号水路海底共用地表坐标。108 号水路通往废弃船地下一层、进水通道与隐藏客舱。128 号水路进入海底洞窟水流区和最深处，134 号水路进入布告石室两室，记录《绿宝石》的吼鲸王首位、古空棘鱼末位。 | 零散潜水点、浅滩洞穴潮位变体、废弃船各舱室全图，以及海底洞窟逐房推石和水流解谜。[水下地点](https://bulbapedia.bulbagarden.net/wiki/Underwater#Locations) · [废弃船](https://bulbapedia.bulbagarden.net/wiki/Abandoned_Ship) · [海底洞窟](https://bulbapedia.bulbagarden.net/wiki/Seafloor_Cavern) · [《绿宝石》布告石室](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Emerald/Part_17) |
 | 神奥 ·《白金》 | 百代市下方的探险套装入口样例。归途洞窟连接独立的毁坏的世界通关后场景。 | 地下通道六个区域、可变房间、枪之柱首次剧情及复刻版地下大洞窟。[探险套装](https://bulbapedia.bulbagarden.net/wiki/Explorer_Kit) · [地下通道](https://bulbapedia.bulbagarden.net/wiki/Underground) · [归途洞窟](https://bulbapedia.bulbagarden.net/wiki/Turnback_Cave) |
 | 合众 ·《黑／白》 | 涟漪湾至海底遗迹第一层的一处代表性潜水入口。 | 其余潜水入口、上层、步数限制和水流送回规则。[海底遗迹](https://bulbapedia.bulbagarden.net/wiki/Abyssal_Ruins) |
 | 卡洛斯 ·《X／Y》 | 18 号道路旁终点洞窟地下一层。 | 更深的洞室、其余入口及《传说 Z-A》的异次元密阿雷。[终点洞窟](https://bulbapedia.bulbagarden.net/wiki/Terminus_Cave) |
 | 阿罗拉 ·《太阳／月亮》 | 通过两版各自的祭坛进入独立的究极空间剧情插图。 | 镜像阿罗拉、究极版的其他异空间及事件变体。[究极空间](https://bulbapedia.bulbagarden.net/wiki/Ultra_Space) |
 | 伽勒尔 ·《剑／盾》 | 伽勒尔矿山，3、4 号道路的两端都与地表入口对齐。 | 第二矿山与设施室内楼层。[伽勒尔矿山](https://bulbapedia.bulbagarden.net/wiki/Galar_Mine) |
-| 帕底亚 ·《朱／紫》 | 零区闸口进入露天的巨坑上段，上下段在第 3 观测站共用坐标。下段示意通往第 4 观测站和零区研究所，返回闸口的线路表示从已激活的第 1 观测站传送。 | 其他传送面板、研究所楼层及零之大空洞。[零区闸口](https://bulbapedia.bulbagarden.net/wiki/Zero_Gate) · [第零区](https://bulbapedia.bulbagarden.net/wiki/Area_Zero) |
+| 帕底亚 ·《朱／紫》 | 露天部分与下段在第 3 观测站共用坐标。已绘路径通往零区研究所，经《蓝之圆盘》的电梯可到零之大空洞。观测站间的跨视图传送记录已访问目标的条件，第 1 观测站保留返回零区闸口的连接。 | 研究所逐房布局、同视图内的传送组合，以及大空洞的支路和逐道星晶屏障。[第零区](https://bulbapedia.bulbagarden.net/wiki/Area_Zero) · [零区研究所](https://bulbapedia.bulbagarden.net/wiki/Zero_Lab) · [零之大空洞](https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths) |
 
 核心区之外，现有目录还有 7 个地区插图、1 个历史时期、2 个传送条目、16 个独立舞台及 1 个已公布舞台。阿罗拉的究极空间目录已连到新增场景。其余条目继续按[覆盖矩阵](region-coverage.md)跟踪。后续按具体作品核实入口，资料无法确认地表对应位置的舞台使用独立坐标。
 

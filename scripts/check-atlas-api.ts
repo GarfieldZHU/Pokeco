@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { readTable } from './pokeapi-csv.ts';
 import type * as Api from '../typescript/api.ts';
-import type { AtlasManifestV1, Bounds, Point, ViewRef } from '../typescript/atlas-types.ts';
+import type { AtlasManifestV1, AtlasTransfer, Bounds, Point, ViewRef } from '../typescript/atlas-types.ts';
 
 const base = new URL('../dist/', import.meta.url);
 const manifest: AtlasManifestV1 = JSON.parse(await readFile(new URL('api/v1/manifest.json', base), 'utf8'));
@@ -256,6 +256,40 @@ try {
   assert.equal(lower.coordinates?.cell, upper.coordinates?.cell);
   assert.equal(upper.transfers?.find(link => link.id === 'zero-gate-exit')?.from.feature.id, 'paldea/research-station-1');
   assert.deepEqual(upper.transfers?.find(link => link.id === 'zero-gate-exit')?.requires, ['visited-research-station']);
+  for (const [id, from, to, requirements] of [
+    ['abandoned-ship-board', 'emerald', 'hoenn-abandoned-ship-b1', ['surf']],
+    ['abandoned-ship-dive', 'hoenn-abandoned-ship-b1', 'hoenn-abandoned-ship-flooded', ['surf', 'dive']],
+    ['abandoned-ship-hidden-cabins', 'hoenn-abandoned-ship-flooded', 'hoenn-abandoned-ship-cabins', ['dive']],
+    ['sealed-chamber-dig', 'hoenn-sealed-chamber-entry', 'hoenn-sealed-chamber-inner', ['dig']],
+    ['seafloor-depths', 'hoenn-seafloor-cavern-entry', 'hoenn-seafloor-cavern-depths', ['surf', 'rock-smash', 'strength']],
+    ['zero-lab-entry', 'sv-area-zero-lower', 'sv-zero-lab', ['disable-four-locks']],
+    ['area-zero-underdepths', 'sv-zero-lab', 'sv-area-zero-underdepths', ['indigo-disk']],
+  ] as const) {
+    const fromView = from === 'emerald' ? { kind: 'world' } as const : { kind: 'scene', sceneId: from } as const;
+    const entry = (await client.getView(fromView)).transfers?.find(link => link.id === id);
+    assert.ok(entry, id);
+    assert.deepEqual(entry.requires, requirements);
+    const destination = { kind: 'scene', sceneId: to } as const;
+    assert.deepEqual(entry.to.view, destination);
+    const record = await client.getView(destination);
+    assert.equal(record.coordinates?.sheetId, from.startsWith('sv-') ? 'scarlet-violet' : 'emerald');
+    const exit = record.transfers?.find(link => link.id === entry.reverseId);
+    assert.equal(exit?.reverseId, id);
+    const feature = await client.getFeature(entry.from.feature);
+    const start = feature?.placements.find(placement => JSON.stringify(placement.view) === JSON.stringify(fromView))?.anchor;
+    const end = feature?.placements.find(placement => JSON.stringify(placement.view) === JSON.stringify(destination))?.anchor;
+    assert.ok(start && end && Math.hypot(start[0] - end[0], start[1] - end[1]) < 1e-8, id);
+  }
+  for (const [a, b] of [[1, 4], [2, 3], [2, 4]]) {
+    const target = { kind: 'scene', sceneId: 'sv-area-zero-lower' } as const;
+    const warp: AtlasTransfer | undefined = upper.transfers?.find(link => link.id === `area-zero-warp-${a}-${b}`);
+    assert.ok(warp);
+    assert.equal(warp.mode, 'portal');
+    assert.equal(warp.from.feature.id, `paldea/research-station-${a}`);
+    assert.deepEqual(warp.to.view, target);
+    assert.deepEqual(warp.requires, [`visited-research-station-${b}`]);
+    assert.deepEqual(lower.transfers?.find(link => link.id === warp.reverseId)?.requires, [`visited-research-station-${a}`]);
+  }
   const legacyDive = await client.getView({ kind: 'scene', sceneId: 'hoenn-route-126-seabed' });
   assert.deepEqual(legacyDive.bounds, [0, 0, 96, 64]);
   assert.equal(legacyDive.coordinates, undefined);

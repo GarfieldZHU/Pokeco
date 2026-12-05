@@ -591,9 +591,12 @@
       {"terrain":"cavefloor","polygon":[[13,13],[31,9],[47,12],[58,9],[67,20],[63,42],[68,49],[59,60],[22,61],[13,49],[17,37],[10,25]]},
       {"terrain":"water","polygon":[[17,19],[29,16],[39,20],[41,31],[32,39],[19,36],[15,27]]}
     ],
-    "routes": [],
+    "routes": [
+      {"kind":"cave","width":3,"points":[[29,26],[29,44],[51,44],[51,48]]}
+    ],
     "places": [
-      {"location":"hoenn/sealed-chamber","cell":[29,26]}
+      {"location":"hoenn/sealed-chamber","cell":[29,26]},
+      {"location":"hoenn/sealed-chamber-dig-wall","cell":[51,48]}
     ],
     "sources": ["https://bulbapedia.bulbagarden.net/wiki/Sealed_Chamber"]
   },
@@ -869,5 +872,180 @@
     ],
     "sources": ["https://bulbapedia.bulbagarden.net/wiki/Turnback_Cave"]
   }
-
+,
+  {
+    "id": "hoenn-abandoned-ship-b1",
+    "name": "废弃船 · 地下一层",
+    "en": "Abandoned Ship · B1F",
+    "edition": "Emerald",
+    "regions": ["hoenn"],
+    "size": [92,71],
+    "layer": "underground",
+    "grid": {"sheetId":"emerald","origin":[263,418]},
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[92,0],[92,71],[0,71]]},
+      {"terrain":"cavefloor","polygon":[[12,12],[66,12],[81,21],[81,60],[14,60],[12,46]]},
+      {"terrain":"roof","polygon":[[16,15],[35,15],[35,21],[21,21],[21,54],[16,54]]},
+      {"terrain":"roof","polygon":[[72,24],[76,24],[76,54],[66,54],[66,50],[72,50]]},
+      {"terrain":"water","polygon":[[43,33],[61,33],[66,43],[60,53],[43,53],[38,46]]}
+    ],
+    "routes": [
+      {"kind":"land","width":3,"points":[[29,29],[42,29],[42,38],[51,38]]},
+      {"kind":"surf","width":3,"points":[[51,38],[58,38],[58,44]]}
+    ],
+    "places": [
+      {"location":"hoenn/abandoned-ship","cell":[29,29]},
+      {"location":"hoenn/abandoned-ship-pool","cell":[58,44]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Abandoned_Ship"]
+  },
+  {
+    "id": "hoenn-abandoned-ship-flooded",
+    "name": "废弃船 · 进水通道",
+    "en": "Abandoned Ship · Flooded passage",
+    "edition": "Emerald",
+    "regions": ["hoenn"],
+    "size": [91,72],
+    "layer": "underwater",
+    "grid": {"sheetId":"emerald","origin":[286,435]},
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[91,0],[91,72],[0,72]]},
+      {"terrain":"seabed","polygon":[[22,17],[44,17],[44,35],[75,35],[75,56],[50,56],[50,43],[22,43]]},
+      {"terrain":"water","polygon":[[27,22],[40,22],[40,39],[71,39],[72,52],[55,52],[54,41],[27,41]]}
+    ],
+    "routes": [
+      {"kind":"underwater","width":3,"points":[[35,27],[35,38],[61,38],[61,48],[69,48]]}
+    ],
+    "places": [
+      {"location":"hoenn/abandoned-ship-pool","cell":[35,27]},
+      {"location":"hoenn/abandoned-ship-hidden-cabins","cell":[69,48]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Abandoned_Ship"]
+  },
+  {
+    "id": "hoenn-abandoned-ship-cabins",
+    "name": "废弃船 · 隐藏客舱",
+    "en": "Abandoned Ship · Hidden cabins",
+    "edition": "Emerald",
+    "regions": ["hoenn"],
+    "size": [83,76],
+    "layer": "underground",
+    "grid": {"sheetId":"emerald","origin":[316,453]},
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[83,0],[83,76],[0,76]]},
+      {"terrain":"cavefloor","polygon":[[11,10],[69,10],[73,24],[73,61],[14,61],[10,47]]},
+      {"terrain":"water","polygon":[[24,25],[39,25],[42,33],[37,40],[25,40],[21,34]]},
+      {"terrain":"roof","polygon":[[51,14],[67,14],[68,23],[51,23]]},
+      {"terrain":"roof","polygon":[[50,48],[67,48],[68,56],[50,56]]}
+    ],
+    "routes": [
+      {"kind":"land","width":3,"points":[[39,30],[45,30],[45,40],[58,40]]}
+    ],
+    "places": [
+      {"location":"hoenn/abandoned-ship-hidden-cabins","cell":[39,30]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Abandoned_Ship"]
+  },
+  {
+    "id": "sv-zero-lab",
+    "name": "零区研究所 · 电梯",
+    "en": "Zero Lab · Elevator",
+    "edition": "Scarlet / Violet",
+    "regions": ["paldea"],
+    "size": [82,72],
+    "layer": "underground",
+    "grid": {"sheetId":"scarlet-violet","origin":[443,317]},
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[82,0],[82,72],[0,72]]},
+      {"terrain":"cavefloor","polygon":[[12,11],[61,11],[71,20],[70,54],[56,63],[16,61],[10,45]]},
+      {"terrain":"roof","polygon":[[43,16],[65,16],[65,30],[53,33],[45,28]]},
+      {"terrain":"crystal","polygon":[[16,39],[28,36],[34,45],[29,52],[16,51]]}
+    ],
+    "routes": [
+      {"kind":"land","width":3,"points":[[22,22],[36,22],[36,43],[44,43]]}
+    ],
+    "places": [
+      {"location":"paldea/zero-lab","cell":[22,22]},
+      {"location":"paldea/zero-lab-elevator","cell":[44,43]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Zero_Lab","https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths","https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo"]
+  },
+  {
+    "id": "sv-area-zero-underdepths",
+    "name": "零之大空洞",
+    "en": "Area Zero Underdepths",
+    "edition": "Scarlet / Violet",
+    "regions": ["paldea"],
+    "size": [120,104],
+    "layer": "underground",
+    "grid": {"sheetId":"scarlet-violet","origin":[444,329]},
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[120,0],[120,104],[0,104]]},
+      {"terrain":"cavefloor","polygon":[[19,21],[33,12],[54,14],[66,23],[86,22],[102,37],[98,57],[109,72],[104,88],[82,99],[60,93],[46,99],[28,84],[21,60],[12,45]]},
+      {"terrain":"crystal","polygon":[[18,31],[29,25],[38,37],[33,51],[24,52],[15,44]]},
+      {"terrain":"crystal","polygon":[[66,25],[88,29],[91,43],[78,51],[67,45]]},
+      {"terrain":"crystal","polygon":[[49,69],[60,62],[70,67],[73,81],[65,90],[54,87],[44,78]]},
+      {"terrain":"crystal","polygon":[[89,68],[99,69],[104,82],[92,90],[83,84],[84,75]]}
+    ],
+    "routes": [
+      {"kind":"trail","width":3,"points":[[43,31],[53,31],[53,49],[67,49],[67,64],[80,64],[80,80]]}
+    ],
+    "places": [
+      {"location":"paldea/zero-lab-elevator","cell":[43,31]},
+      {"location":"paldea/area-zero-underdepths","cell":[53,43]},
+      {"location":"paldea/underdepths-stellar-barriers","cell":[67,56]},
+      {"location":"paldea/underdepths-terapagos-chamber","cell":[80,80]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths","https://bulbapedia.bulbagarden.net/wiki/Zero_Lab","https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo"]
+  },
+  {
+    "id": "hoenn-sealed-chamber-inner",
+    "name": "布告石室 · 内室",
+    "en": "Sealed Chamber · Inner room",
+    "edition": "Emerald",
+    "regions": ["hoenn"],
+    "size": [78,78],
+    "layer": "underground",
+    "grid": {"sheetId":"emerald","origin":[397,467]},
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[78,0],[78,78],[0,78]]},
+      {"terrain":"cavefloor","polygon":[[15,15],[30,8],[50,10],[64,19],[66,55],[51,62],[25,67],[13,57]]},
+      {"terrain":"cliff","polygon":[[20,17],[54,15],[58,26],[18,27]]}
+    ],
+    "routes": [
+      {"kind":"cave","width":3,"points":[[32,32],[43,32],[43,23]]}
+    ],
+    "places": [
+      {"location":"hoenn/sealed-chamber-dig-wall","cell":[32,32]},
+      {"location":"hoenn/sealed-chamber-inner-inscription","cell":[43,23]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Sealed_Chamber"]
+  },
+  {
+    "id": "hoenn-seafloor-cavern-depths",
+    "name": "海底洞窟 · 水流与深处",
+    "en": "Seafloor Cavern · Currents and depths",
+    "edition": "Emerald",
+    "regions": ["hoenn"],
+    "size": [94,103],
+    "layer": "underground",
+    "grid": {"sheetId":"emerald","origin":[801,399]},
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[94,0],[94,103],[0,103]]},
+      {"terrain":"cavefloor","polygon":[[13,22],[31,13],[51,17],[69,13],[83,26],[74,43],[85,64],[75,84],[58,92],[35,93],[19,81],[13,65],[17,48]]},
+      {"terrain":"water","polygon":[[49,39],[66,36],[75,51],[70,65],[53,69],[47,59]]},
+      {"terrain":"water","polygon":[[21,72],[36,69],[46,76],[43,88],[30,90],[19,82]]}
+    ],
+    "routes": [
+      {"kind":"cave","width":3,"points":[[63,29],[52,29],[52,39],[57,39],[57,45]]},
+      {"kind":"surf","width":3,"points":[[57,45],[57,59],[52,59],[52,67]]},
+      {"kind":"cave","width":3,"points":[[52,67],[42,67],[42,75],[39,75]]}
+    ],
+    "places": [
+      {"location":"hoenn/seafloor-cavern-passage","cell":[63,29]},
+      {"location":"hoenn/seafloor-cavern-currents","cell":[57,51]},
+      {"location":"hoenn/seafloor-cavern-deepest","cell":[39,75]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Seafloor_Cavern","https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Emerald/Part_15"]
+  }
 ]

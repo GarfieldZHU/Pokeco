@@ -322,6 +322,12 @@
   ],
   "indexed": [
     {"id":"hoenn/marine-cave","source":"marine-cave","en":"Postgame cave with rotating entrances off Routes 105, 125, 127 and 129. Model the event state before mapping the entries.","name":"通关后轮换出现在 105、125、127、129 号道路。绘制入口前需记录事件状态。"},
-    {"id":"hoenn/seafloor-cavern-passage","name":"海底洞窟内侧通道","en":"Seafloor Cavern Interior Passage","source":"seafloor"}
+    {"id":"hoenn/seafloor-cavern-passage","name":"海底洞窟内侧通道","en":"Seafloor Cavern Interior Passage","source":"seafloor"},
+    {"id":"hoenn/abandoned-ship-pool","name":"废弃船进水舱","en":"Abandoned Ship Flooded Cabin","source":"abandoned-ship"},
+    {"id":"hoenn/abandoned-ship-hidden-cabins","name":"废弃船隐藏客舱","en":"Abandoned Ship Hidden Cabins","source":"abandoned-ship"},
+    {"id":"hoenn/sealed-chamber-dig-wall","name":"挖洞石壁","en":"Dig Inscription","source":"sealed-chamber"},
+    {"id":"hoenn/sealed-chamber-inner-inscription","name":"内室石刻 · 吼鲸王首位／古空棘鱼末位","en":"Inner Inscription · Wailord first / Relicanth last","source":"sealed-chamber"},
+    {"id":"hoenn/seafloor-cavern-currents","name":"洞窟水流区","en":"Seafloor Cavern Currents","source":"seafloor"},
+    {"id":"hoenn/seafloor-cavern-deepest","name":"海底洞窟最深处","en":"Seafloor Cavern Deepest Room","source":"seafloor"}
   ]
 }
