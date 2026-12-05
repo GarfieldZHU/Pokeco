@@ -416,7 +416,7 @@ function layerLinks(regionId?: string, sceneId?: string): HTMLElement | undefine
     && (item.names || !named.has(item.from.feature.id)));
   if (!rows.length) return;
   const section = element('section', 'region-subsection');
-  section.append(element('h4', '', activeScene?.layer ? '入口与出口' : '水下、地下与异空间'));
+  section.append(element('h4', '', t(activeScene?.layer ? '入口与出口' : '水下、地下与异空间')));
   for (const transfer of rows) {
     const to = map?.views.find(view => viewKey(view.view) === viewKey(transfer.to.view));
     const [region] = transfer.from.feature.id.split('/');
@@ -584,7 +584,7 @@ function regionConnections(region: Region): HTMLElement | undefined {
     item.append(sourceLink(link.source, label), element('span', 'place-kind', t(CONNECTION_KINDS[link.kind] ?? link.kind)));
     list.append(item);
   }
-  container.append(element('h4', '', '已核实通路'), list);
+  container.append(element('h4', '', t('已核实通路')), list);
   return container;
 }
 
@@ -612,7 +612,7 @@ function regionDetail(region: Region): HTMLElement {
       list.append(item);
     }
     const places = element('div', 'region-subsection');
-    places.append(element('h4', '', '已绘地点'), list);
+    places.append(element('h4', '', t('已绘地点')), list);
     const edition = regionalMapFor(region.id);
     if (edition) card.append(regionalButton(edition));
     const layers = layerLinks(region.id);
@@ -637,7 +637,7 @@ function regionDetail(region: Region): HTMLElement {
       const parent = regionById.get(region.parent);
       if (parent) {
         const related = element('div', 'region-subsection');
-        related.append(element('h4', '', parent.placement ? '所属地区' : '上级图层'), regionButton(parent));
+        related.append(element('h4', '', t(parent.placement ? '所属地区' : '上级图层')), regionButton(parent));
         card.append(related);
       }
     }
@@ -649,10 +649,10 @@ function regionDetail(region: Region): HTMLElement {
     const list = element('ul', 'region-list');
     for (const ridge of ridges) {
       const item = element('li', 'place-row');
-      item.append(sourceLink(ridge.source, mapName('terrain:' + ridge.id, ridge, 'terrain')), element('span', 'place-kind', '跨区山脉'));
+      item.append(sourceLink(ridge.source, mapName('terrain:' + ridge.id, ridge, 'terrain')), element('span', 'place-kind', t('跨区山脉', 'terrain')));
       list.append(item);
     }
-    terrain.append(element('h4', '', '地形'), list);
+    terrain.append(element('h4', '', t('地形', 'terrain')), list);
     card.append(terrain);
   }
   const connections = regionConnections(region);
@@ -662,7 +662,7 @@ function regionDetail(region: Region): HTMLElement {
     const layers = element('div', 'region-subsection');
     const grid = element('div', 'region-grid');
     grid.append(...children.map(regionButton));
-    layers.append(element('h4', '', '关联图层'), grid);
+    layers.append(element('h4', '', t('关联图层')), grid);
     card.append(layers);
   }
   card.append(sourceLink(region.source, t('资料来源')));
@@ -773,7 +773,7 @@ function renderRegionPreview(): void {
         row.append(button);
         list.append(row);
       }
-      const back = element('button', 'region-choice scene-choice', '返回上一视图');
+      const back = element('button', 'region-choice scene-choice', t('返回上一视图'));
       back.type = 'button';
       back.addEventListener('click', returnFromMap);
       const linked = layerLinks();
@@ -785,10 +785,10 @@ function renderRegionPreview(): void {
     regionPreview.replaceChildren(regionDetail(selectedRegion));
   } else if (activeLayers === 'core') {
     const section = element('section', 'region-subsection');
-    section.append(element('h4', '', '地区地图'), ...regionalMaps.map(regionalButton), ...scenes.filter(scene => !scene.layer).map(sceneButton));
+    section.append(element('h4', '', t('地区地图')), ...regionalMaps.map(regionalButton), ...scenes.filter(scene => !scene.layer).map(sceneButton));
     const layers = layerLinks();
     const directory = element('details', 'region-subsection layer-directory');
-    directory.append(element('summary', '', '探索水下、地下与异空间'));
+    directory.append(element('summary', '', t('探索水下、地下与异空间')));
     if (layers) directory.append(layers);
     regionPreview.replaceChildren(...layers ? [directory, section] : [section]);
   } else {
@@ -861,7 +861,7 @@ async function loadMap(): Promise<void> {
   } catch (error) {
     console.error(error);
     loadingError(mapStatus, t('地图载入失败。'), loadMap);
-    if (!atlas) regionChoices.replaceChildren(element('p', 'loading-copy', '地区资料载入失败。'));
+    if (!atlas) regionChoices.replaceChildren(element('p', 'loading-copy', t('地区资料载入失败。')));
   } finally {
     mapLoading = false;
   }
@@ -897,7 +897,7 @@ ecologyToggle.addEventListener('click', () => {
 });
 
 function loadingError(container: HTMLElement, message: string, retry: () => void): void {
-  const button = element('button', 'subtle-button', '重试');
+  const button = element('button', 'subtle-button', container.closest('#map-view') ? t('重试') : '重试');
   button.type = 'button';
   button.addEventListener('click', retry);
   container.replaceChildren(element('span', '', message), button);
