@@ -51,18 +51,21 @@ try {
   const results = await client.search({ text: '', view, limit: 2 });
   assert.equal(results.items.length, 2);
   assert.ok(results.nextCursor);
-  for (const [region, sheetId, route, sceneId] of [
-    ['sinnoh', 'platinum', '230', 'platinum-lake-verity'],
-    ['unova', 'black-white', '17', 'bw-pinwheel-skyarrow'],
-    ['kalos', 'x-y', '22', 'xy-coumarine-azure-bay'],
-  ]) {
+  for (const [region, sheetId, sceneId, slug, query, width, height] of [
+    ['sinnoh', 'platinum', 'platinum-lake-verity', 'route-230', 'Route 230', 896, 576],
+    ['unova', 'black-white', 'bw-pinwheel-skyarrow', 'route-17', 'Route 17', 896, 576],
+    ['kalos', 'x-y', 'xy-coumarine-azure-bay', 'route-22', 'Route 22', 896, 576],
+    ['alola', 'sun-moon', 'sm-hauoli-iki', 'route-15', 'Route 15', 896, 576],
+    ['galar', 'sword-shield', 'swsh-south-wild-area', 'route-10', 'Route 10', 640, 800],
+    ['paldea', 'scarlet-violet', 'sv-poco-mesagoza', 'poco-mesagoza-corridor', 'Cabo Poco to Mesagoza South Gate', 896, 576],
+  ] as const) {
     const regionalView = { kind: 'region' as const, sheetId };
     const views = await client.listViews({ regionId: region });
     assert.ok(views.some(item => item.view.kind === 'region' && item.view.sheetId === sheetId));
     assert.ok(views.some(item => item.view.kind === 'scene' && item.view.sceneId === sceneId));
-    assert.deepEqual((await client.getView(regionalView)).bounds, [0, 0, 896, 576]);
-    const match = await client.search({ text: 'Route ' + route, view: regionalView, kinds: ['route'] });
-    const routeFeature = match.items.find(item => item.ref.id === region + '/route-' + route);
+    assert.deepEqual((await client.getView(regionalView)).bounds, [0, 0, width, height]);
+    const match = await client.search({ text: query, view: regionalView });
+    const routeFeature = match.items.find(item => item.ref.id === region + '/' + slug);
     assert.ok(routeFeature?.placements.some(({ view }) => view.kind === 'world'));
   }
   const more = await client.search({ text: '', view, limit: 2, cursor: results.nextCursor });

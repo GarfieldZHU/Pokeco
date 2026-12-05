@@ -311,5 +311,104 @@
       {"location":"kalos/sea-spirits-den","cell":[75,24]}
     ],
     "sources": ["https://bulbapedia.bulbagarden.net/wiki/Kalos_Route_12","https://bulbapedia.bulbagarden.net/wiki/Azure_Bay","https://www.pokemon.jp/special/moyadoga/guide/world6.html"]
+  },
+  {
+    "id": "sm-hauoli-iki",
+    "name": "好奥乐市至利利小镇",
+    "en": "Hau’oli City to Iki Town",
+    "edition": "Sun / Moon",
+    "regions": ["alola"],
+    "size": [152, 96],
+    "layers": [
+      {"terrain":"shallows","polygon":[[0,12],[152,8],[152,75],[137,72],[113,78],[94,85],[63,81],[49,94],[0,90]]},
+      {"terrain":"grass","polygon":[[0,10],[152,4],[152,69],[132,66],[108,73],[94,80],[61,76],[48,87],[0,84]]},
+      {"terrain":"forest","polygon":[[43,17],[73,13],[97,19],[104,27],[99,37],[75,42],[53,35],[44,28]]},
+      {"terrain":"foothill","polygon":[[101,18],[122,12],[144,16],[152,24],[152,38],[138,44],[113,37],[101,29]]},
+      {"terrain":"cliff","polygon":[[59,59],[78,54],[95,59],[100,70],[92,77],[69,74],[58,69]]},
+      {"terrain":"roof","polygon":[[12,56],[23,56],[23,63],[12,63]]},
+      {"terrain":"roof","polygon":[[35,43],[47,43],[47,51],[35,51]]},
+      {"terrain":"roof","polygon":[[122,29],[135,29],[135,35],[122,35]]}
+    ],
+    "routes": [
+      {"kind":"land","width":3,"points":[[17,53],[29,53],[29,56],[45,56],[45,50],[72,50],[72,46],[105,46],[105,40],[131,40]]},
+      {"kind":"trail","width":1,"points":[[72,50],[72,63],[81,63]]}
+    ],
+    "places": [
+      {"location":"alola/hauoli-city","cell":[17,53]},
+      {"location":"alola/trainer-school","cell":[43,54]},
+      {"location":"alola/route-1","cell":[86,46]},
+      {"location":"alola/ten-carat-hill","cell":[81,63]},
+      {"location":"alola/iki-town","cell":[131,40]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Alola_Route_1","https://bulbapedia.bulbagarden.net/wiki/Melemele_Island"]
+  },
+  {
+    "id": "swsh-south-wild-area",
+    "name": "旷野地带南部与牙牙湖",
+    "en": "Southern Wild Area and Lake Axewell",
+    "edition": "Sword / Shield",
+    "regions": ["galar"],
+    "size": [148, 104],
+    "layers": [
+      {"terrain":"grass","polygon":[[0,0],[148,0],[148,104],[0,104]]},
+      {"terrain":"forest","polygon":[[0,25],[22,22],[43,34],[45,57],[35,79],[14,84],[0,76]]},
+      {"terrain":"shallows","polygon":[[47,19],[72,10],[97,14],[111,28],[108,45],[95,52],[90,69],[68,78],[51,66],[43,50]]},
+      {"terrain":"water","polygon":[[51,23],[73,15],[95,19],[106,29],[102,42],[91,49],[84,65],[68,73],[55,62],[48,48]]},
+      {"terrain":"grass","polygon":[[63,43],[75,41],[81,48],[77,56],[68,58],[61,52]]},
+      {"terrain":"foothill","polygon":[[122,50],[148,45],[148,86],[131,93],[119,86],[112,69]]},
+      {"terrain":"roof","polygon":[[81,87],[99,87],[99,94],[81,94]]},
+      {"terrain":"roof","polygon":[[110,5],[138,5],[138,12],[110,12]]}
+    ],
+    "routes": [
+      {"kind":"trail","width":3,"points":[[97,91],[104,91],[104,74],[111,74],[111,57],[117,57],[117,26],[122,26],[122,12]]},
+      {"kind":"trail","width":1,"points":[[104,74],[89,74],[89,83],[35,83],[35,61],[24,61],[24,42],[35,42]]},
+      {"kind":"surf","width":1,"points":[[111,57],[97,57],[97,50],[72,50]]}
+    ],
+    "places": [
+      {"location":"galar/meetup-spot","cell":[97,91]},
+      {"location":"galar/rolling-fields","cell":[104,74]},
+      {"location":"galar/axews-eye","cell":[72,50]},
+      {"location":"galar/dappled-grove","cell":[24,61]},
+      {"location":"galar/watchtower-ruins","cell":[35,42]},
+      {"location":"galar/east-lake-axewell","cell":[117,39]},
+      {"location":"galar/motostoke","cell":[122,12]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Wild_Area","https://bulbapedia.bulbagarden.net/wiki/Meetup_Spot"]
+  },
+  {
+    "id": "sv-poco-mesagoza",
+    "name": "小匙镇至桌台市南门",
+    "en": "Cabo Poco to Mesagoza South Gate",
+    "edition": "Scarlet / Violet",
+    "regions": ["paldea"],
+    "size": [138, 112],
+    "layers": [
+      {"terrain":"shallows","polygon":[[2,0],[138,0],[138,108],[107,104],[89,109],[64,108],[53,111],[34,106],[20,95],[5,89]]},
+      {"terrain":"grass","polygon":[[5,0],[138,0],[138,100],[109,95],[86,100],[63,99],[52,105],[37,101],[24,89],[7,84]]},
+      {"terrain":"foothill","polygon":[[12,13],[37,17],[49,28],[49,47],[37,55],[22,61],[7,58],[7,32]]},
+      {"terrain":"forest","polygon":[[17,64],[34,61],[59,70],[62,83],[46,95],[29,89],[16,81]]},
+      {"terrain":"water","polygon":[[92,39],[105,37],[117,43],[121,53],[110,62],[96,60],[87,52]]},
+      {"terrain":"cliff","polygon":[[95,75],[114,66],[127,72],[138,85],[135,97],[119,92],[104,94],[97,84]]},
+      {"terrain":"roof","polygon":[[56,6],[91,6],[91,18],[56,18]]},
+      {"terrain":"roof","polygon":[[57,40],[66,40],[66,46],[57,46]]},
+      {"terrain":"roof","polygon":[[75,49],[83,49],[83,55],[75,55]]},
+      {"terrain":"roof","polygon":[[57,87],[68,87],[68,94],[57,94]]}
+    ],
+    "routes": [
+      {"kind":"land","width":3,"points":[[65,93],[69,93],[69,79],[76,79],[76,69],[65,69],[65,49],[72,49],[72,29],[75,29],[75,16]]},
+      {"kind":"trail","width":1,"points":[[76,69],[98,69],[98,83],[117,83]]},
+      {"kind":"cave","width":1,"points":[[69,88],[87,88],[87,96],[103,96]]}
+    ],
+    "places": [
+      {"location":"paldea/cabo-poco","cell":[65,93]},
+      {"location":"paldea/poco-path","cell":[69,82]},
+      {"location":"paldea/inlet-grotto","cell":[103,96]},
+      {"location":"paldea/south-province-area-one","cell":[76,69]},
+      {"location":"paldea/los-platos","cell":[65,49]},
+      {"location":"paldea/south-gate","cell":[75,22]},
+      {"location":"paldea/mesagoza","cell":[75,16]},
+      {"location":"paldea/grasswither-shrine","cell":[117,83]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/South_Province_(Area_One)","https://bulbapedia.bulbagarden.net/wiki/Poco_Path"]
   }
 ]

@@ -423,7 +423,7 @@ mod tests {
     }
 
     #[test]
-    fn sinnoh_unova_and_kalos_surface_graphs_reach_every_mapped_node() {
+    fn surface_graphs_reach_every_mapped_node() {
         let fixtures = [
             (
                 include_str!("../../../data/world/editions/platinum.json"),
@@ -436,6 +436,18 @@ mod tests {
             (
                 include_str!("../../../data/world/editions/x-y.json"),
                 "kalos/vaniville-town",
+            ),
+            (
+                include_str!("../../../data/world/editions/sun-moon.json"),
+                "alola/iki-town",
+            ),
+            (
+                include_str!("../../../data/world/editions/sword-shield.json"),
+                "galar/postwick",
+            ),
+            (
+                include_str!("../../../data/world/editions/scarlet-violet.json"),
+                "paldea/cabo-poco",
             ),
         ];
         for (source, start) in fixtures {

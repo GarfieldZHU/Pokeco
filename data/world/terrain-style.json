@@ -16,6 +16,9 @@
     "sheet:platinum": { "coast": 5, "contour": 5, "route": 4, "grain": 0.92, "land": "cold_grass" },
     "sheet:black-white": { "coast": 6, "contour": 4, "route": 4, "grain": 1.05, "land": "lowland" },
     "sheet:x-y": { "coast": 5, "contour": 5, "route": 4, "grain": 0.98, "land": "grass" },
+    "sheet:sun-moon": { "coast": 7, "contour": 5, "route": 4, "grain": 1.15, "land": "tropical" },
+    "sheet:sword-shield": { "coast": 7, "contour": 5, "route": 4, "grain": 0.97, "land": "cold_grass" },
+    "sheet:scarlet-violet": { "coast": 7, "contour": 6, "route": 5, "grain": 1.1, "land": "dry_grass" },
     "scene:johto-kanto-border": { "coast": 2, "contour": 2.5, "route": 1.5 },
     "scene:hgss-route-29-towns": { "coast": 2.5, "contour": 2, "route": 1.5 },
     "scene:hgss-cycling-road": { "coast": 2.5, "contour": 2, "route": 1.5 },
@@ -24,6 +27,9 @@
     "scene:platinum-lake-verity": { "coast": 2.5, "contour": 2, "route": 1.5, "grain": 0.9 },
     "scene:bw-pinwheel-skyarrow": { "coast": 2.5, "contour": 2.5, "route": 1.5 },
     "scene:xy-coumarine-azure-bay": { "coast": 2.5, "contour": 2, "route": 1.5 },
+    "scene:sm-hauoli-iki": { "coast": 2.5, "contour": 2, "route": 1.5, "grain": 1.15, "land": "tropical" },
+    "scene:swsh-south-wild-area": { "coast": 2.5, "contour": 2, "route": 1.5, "land": "cold_grass" },
+    "scene:sv-poco-mesagoza": { "coast": 2.5, "contour": 2, "route": 1.5, "land": "dry_grass" },
     "scene:hoenn-route-126-seabed": { "coast": 2.5, "contour": 2, "route": 2, "grain": 1.1 }
   },
   "materials": {
@@ -37,6 +43,7 @@
     "mountain": { "fill": "#a69b7e", "edge": "#73755e", "ink": "#6a61418a", "texture": "relief" },
     "foothill": { "fill": "#a6a477", "edge": "#747d58", "ink": "#686b4a92", "texture": "relief" },
     "cliff": { "fill": "#89775e", "edge": "#645a49", "ink": "#544839a6", "texture": "relief" },
+    "basin": { "fill": "#617666", "edge": "#48564b", "ink": "#9bb4a288", "texture": "relief" },
     "summit": { "fill": "#bab097", "edge": "#827c68", "ink": "#756d5786", "texture": "relief" },
     "snow": { "fill": "#c6d5ca", "edge": "#809d95", "ink": "#e9eddbb3", "texture": "relief" },
     "volcanic": { "fill": "#a28168", "edge": "#6b5247", "ink": "#654b448c", "texture": "pebbles" },

@@ -175,6 +175,9 @@ mod tests {
             include_str!("../../../data/world/editions/platinum.json"),
             include_str!("../../../data/world/editions/black-white.json"),
             include_str!("../../../data/world/editions/x-y.json"),
+            include_str!("../../../data/world/editions/sun-moon.json"),
+            include_str!("../../../data/world/editions/sword-shield.json"),
+            include_str!("../../../data/world/editions/scarlet-violet.json"),
         ]
         .map(|source| serde_json::from_str(source).unwrap());
         validate_scenes(&atlas, &scenes, &editions).unwrap();

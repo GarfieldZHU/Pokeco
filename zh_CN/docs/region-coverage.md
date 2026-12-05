@@ -19,11 +19,11 @@
 | 卡洛斯 Kalos | 《X／Y》 | 地区底图含海岸、中央和山脉等区域；密阿雷市可进入独立城市插图。 | [《X／Y》](https://www.pokemon.com/us/pokemon-video-games/pokemon-x-and-pokemon-y) |
 | 密阿雷市 Lumiose City | 《宝可梦传说 Z-A》及 Switch 2 版 | 卡洛斯城市的独立版本图。城市俯视图、屋顶、室内和地下适合分层，以实际可通行入口相连。 | [官方城市介绍](https://legends.pokemon.com/en-ca/story-world/lumiose-city) |
 | 异次元密阿雷 Hyperspace Lumiose | 《宝可梦传说 Z-A》付费 DLC《超次元爆涌》 | 与密阿雷市通过扭洞关联的独立异空间图；入口为传送边。DLC 已于 2025-12-10 发行，2026 年合辑复用此地图。 | [官方中文版异次元介绍](https://www.pokemon.co.jp/ex/legends_z-a_dlc/sc/features/251106_01/) · [DLC 发行公告](https://legends.pokemon.com/en-us/news/mega-dimension-launch) · [官方合辑公告](https://legends.pokemon.com/en-us) |
-| 阿罗拉 Alola | 《太阳／月亮》《究极之日／究极之月》 | 四座天然主岛与人工岛以太乐园。岛图按实证交通相连；究极空间等异空间建立独立插图和传送入口。 | [《太阳／月亮》](https://www.pokemon.com/uk/pokemon-video-games/pokemon-sun-and-pokemon-moon) · [《究极之日／究极之月》](https://www.pokemon.com/uk/pokemon-video-games/pokemon-ultra-sun-and-pokemon-ultra-moon) |
-| 伽勒尔 Galar | 《剑／盾》 | 纵向地区底图，旷野地带和城市可加详图。洛兹塔等室内用楼层与出入口记录。 | [《剑／盾》](https://swordshield.pokemon.com/en-us/) |
+| 阿罗拉 Alola | 《太阳／月亮》《究极之日／究极之月》 | 《太阳／月亮》图绘有四座主岛、以太乐园及渡轮。究极版和异空间需要单独的场景与传送入口。 | [《太阳／月亮》](https://www.pokemon.com/uk/pokemon-video-games/pokemon-sun-and-pokemon-moon) · [《究极之日／究极之月》](https://www.pokemon.com/uk/pokemon-video-games/pokemon-ultra-sun-and-pokemon-ultra-moon) |
+| 伽勒尔 Galar | 《剑／盾》 | 《剑／盾》图覆盖纵向主陆、铁路和旷野地带。洛兹塔等室内楼层另设独立场景。 | [《剑／盾》](https://swordshield.pokemon.com/en-us/) |
 | 铠之孤岛 Isle of Armor | 《剑／盾》扩展票第一弹 | 伽勒尔离岸岛屿；岛屿插图用岛屿交通入口切换。 | [官方铠之孤岛简介](https://swordshield.pokemon.com/en-us/expansionpass/the-isle-of-armor/) |
 | 冠之雪原 Crown Tundra | 《剑／盾》扩展票第二弹 | 伽勒尔南部雪地，版本特定的区域详图可从实际列车入口进入。 | [官方冠之雪原简介](https://swordshield.pokemon.com/en-us/expansionpass/the-crown-tundra/) |
-| 帕底亚 Paldea | 《朱／紫》及《蓝之圆盘》的零之秘宝剧情 | 地区中央为帕底亚巨坑。第零区用深度和入区通道表达地表、分层区域与更深处的开放范围。 | [官方游戏及 DLC 入口](https://scarletviolet.pokemon.com/en-us/) · [《蓝之圆盘》发行公告](https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo) |
+| 帕底亚 Paldea | 《朱／紫》及《蓝之圆盘》的零之秘宝剧情 | 《朱／紫》图覆盖四省、帕底亚巨坑和零区闸口。第零区各深度和 DLC 另设独立场景。 | [官方游戏及 DLC 入口](https://scarletviolet.pokemon.com/en-us/) · [《蓝之圆盘》发行公告](https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo) |
 | 北上乡 Kitakami | 《朱／紫》付费 DLC《碧之假面》及番外 | 帕底亚以外的独立乡域。以校外旅行入口切换，保留相对城都或神奥的位置为未知。 | [任天堂 DLC 指南](https://play.nintendo.com/news-tips/news/pokemon-scarlet-violet-paid-dlc-release-part-2/) · [《碧之假面》发行公告](https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-1-The-Teal-Mask-DLC-for-Pokemon-) |
 | 《Pokémon Winds／Waves》舞台 | 已公告，预计 2027 年发行 | 官方已展示多风岛屿和广阔海域。截至资料截点未查到官方地区名称、完整地图和路线，先保留待核条目。 | [官方公告站](https://windswaves.pokemon.com/en-us/) · [任天堂 2026 年 11 月发行表](https://www.nintendo.co.jp/ir/pdf/2026/261105_3e.pdf) |
 

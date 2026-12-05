@@ -34,9 +34,9 @@ The build publishes `map-inventory.json` under the release asset base. It preser
 | Sinnoh | 128 | 165 | Platinum surface and Battle Zone |
 | Unova | 122 | 167 | Black / White surface with its edition-specific destinations |
 | Kalos | 106 | 79 | X / Y surface |
-| Alola | 101 | 136 | Schematic terrain, Sun / Moon and Ultra versions to audit by edition |
-| Galar | 92 | 387 | Schematic terrain, Sword / Shield audit pending |
-| Paldea | 84 | 0 | Schematic terrain, Scarlet / Violet audit pending |
+| Alola | 101 | 136 | Sun / Moon surface and ferry network |
+| Galar | 92 | 387 | Sword / Shield surface, Wild Area and railway |
+| Paldea | 84 | 0 | Scarlet / Violet surface and Zero Gate |
 
 Counts above come from the pinned snapshot and describe source records. Consult the [coverage matrix](region-coverage.md) for game references, DLC and other settings. Before promoting a region, compare its edition-specific inventory with the source, author original geography, and verify routes through entrances, joins, and map seams.
 
@@ -53,6 +53,20 @@ All three edition sheets use a 896 × 576 cell grid and appear directly in the w
 - **Sinnoh.** The northern and southern Mt. Coronet approaches have separate entrance nodes. The cycling road and Wayward Cave approach have different geometry. Ferries reach Iron Island and the Battle Zone. The Underground, Distortion World, and the Oak’s Letter event locations remain indexed. [Official Sinnoh guide](https://www.pokemon.jp/special/moyadoga/guide/world4.html) · [Platinum walkthrough](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Platinum)
 - **Unova.** Bridges have their own features. The Anville Line starts at Gear Station, and Routes 14 and 15 carry separate Black and White access conditions at their shared geographic site. Route 17 includes the P2 Laboratory spur. Direction through individual currents remains unreviewed. Routes 19–23 and the sequel’s Victory Road belong to Black 2 / White 2. [Official Unova guide](https://www.pokemon.jp/special/moyadoga/guide/world5.html) · [Black / White walkthrough](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Black_and_White)
 - **Kalos.** Route 8 follows the upper cliff from Connecting Cave to Ambrette and the lower coast onward to Cyllage. The Coumarine monorail connects the seaside and hillcrest stations. The TMV serves Kiloude with its postgame pass, and Routes 21 and 22 meet at the Victory Road gate. The complete Lumiose street plan, cave interiors, and the Legends: Z-A edition remain separate work. [Official Kalos guide](https://www.pokemon.jp/special/moyadoga/guide/world6.html) · [X / Y walkthrough](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_X_and_Y)
+
+### Alola, Galar and Paldea surface coverage
+
+The three sheets use the same continuous zoom, textured terrain, minimaps and search as the earlier maps. Alola and Paldea use 896 × 576 cells. Galar uses a 640 × 800 portrait sheet, keeping the southern settlements, Wild Area and northern stadium district on the same map. The geometry is original schematic cartography.
+
+| Sheet | Settlements | Road or area coverage | Mapped features / segments | Local scene |
+| --- | ---: | --- | ---: | --- |
+| [Alola · Sun / Moon](../data/world/editions/sun-moon.json) | 9 | Routes 1–17, four main islands and Aether Paradise | 109 / 93 | Hau’oli City to Iki Town |
+| [Galar · Sword / Shield](../data/world/editions/sword-shield.json) | 11 | Routes 1–10, Meetup Spot and 17 Wild Area zones | 86 / 68 | Southern Wild Area and Lake Axewell |
+| [Paldea · Scarlet / Violet](../data/world/editions/scarlet-violet.json) | 12 | 15 numbered province areas and 35 named corridors | 86 / 66 | Cabo Poco to Mesagoza South Gate |
+
+- **Alola.** Ferry legs connect the islands and Aether Paradise. The Moon and Sun lake and altar approaches have edition conditions in the source graph. The Reverse World, Ultra editions and Aether Paradise interiors are indexed for separate maps. [Alola locations](https://bulbapedia.bulbagarden.net/wiki/Alola#Locations) · [Water transportation](https://bulbapedia.bulbagarden.net/wiki/Water_transportation_in_the_Pok%C3%A9mon_world)
+- **Galar.** Stations, rail lines, mines, and the Wild Area's land and water crossings have separate features. Circhester Bay and the lake crossings carry the Rotom Bike water-mode condition. The two Expansion Pass areas and building interiors remain indexed. [Wild Area](https://bulbapedia.bulbagarden.net/wiki/Wild_Area) · [White Hill Station](https://bulbapedia.bulbagarden.net/wiki/White_Hill_Station)
+- **Paldea.** The 15 numbered places are province areas. The graph records gates, mountain passages, trails, and water access across the open surface. Zero Gate retains the Area Zero search entry, and the research stations, Zero Lab, Area Zero Underdepths and DLC regions are indexed for future maps. [Paldea locations](https://bulbapedia.bulbagarden.net/wiki/Paldea#Locations) · [Dalizapa Passage](https://bulbapedia.bulbagarden.net/wiki/Dalizapa_Passage) · [Zero Gate](https://bulbapedia.bulbagarden.net/wiki/Zero_Gate)
 
 ### Desktop and narrow-screen timing
 
@@ -101,7 +115,7 @@ The inventory phase starts with the [HeartGold / SoulSilver edition audit and gr
 | Inventory and schema | Build the edition inventory and overlay/graph contracts. Start with HeartGold / SoulSilver for Johto–Kanto and preserve existing IDs, route modes, and view URLs. | Reviewed feature counts, source and edition for every row, explicit gaps, and tests for duplicate or unresolved IDs and over/underpasses. |
 | Johto–Kanto pilot | Compile the expanded map, all its documented cities, towns, landmarks and route branches, and detailed entry points for representative settlements. Migrate the current border scene into the same navigation. | Reconcile the complete edition inventory, including rail and the Route 27/26 and Tohjo Falls connection. Mt. Silver remains the shared mountain barrier. Validate mismatched chunk seams, route continuity, label visibility and interaction using mouse, touch, and keyboard. |
 | Hoenn | Start with the [Emerald surface sheet](hoenn-surface-plan.md) under [#28](https://github.com/GarfieldZHU/Pokeco/issues/28). Add detailed surface branches and independently linked underwater scenes under [#7](https://github.com/GarfieldZHU/Pokeco/issues/7). | Reconcile the Emerald inventory, test surface-to-underwater transfer endpoints, and verify that segmented water routes stay continuous across chunks. |
-| Remaining core regions | Continue with Alola, Galar and Paldea by edition, then add referenced variant geometry, DLC, and interiors. Use overhead control points and elevation layers for open-area games. | Publish a per-edition coverage report showing mapped versus total towns, routes, terrain features and facilities. Each promoted region passes import determinism, graph, seam, cache and responsive navigation checks. |
+| Further edition coverage | Add sourced variants, DLC and interiors to the nine core regions. Use overhead control points and elevation layers for open-area games. | Publish a per-edition coverage report showing mapped versus total towns, routes, terrain features and facilities. Each promoted region passes import determinism, graph, seam, cache and responsive navigation checks. |
 
 Run the Rust validator in CI and test both the source graph and compiled assets. Include a route crossing a tile seam, a junction shared by two named roads, a bridge without a turn onto the lower road, a reachable ferry or Dive entrance, and a deliberately unexplained gap. The browser review should pan across adjacent regions, inspect the same place in two editions, reach it by search and keyboard, and verify zoom and memory on dense maps. Record acceptance evidence in the tracking issue and link regional deliveries to [#3](https://github.com/GarfieldZHU/Pokeco/issues/3), [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) and [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) where relevant.
 

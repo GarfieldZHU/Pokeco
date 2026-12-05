@@ -24,7 +24,7 @@ World and regional coordinates refer to an atlas layout. A travel distance or ET
 
 ## Terrain style, curves and minimaps
 
-The [terrain style file](../data/world/terrain-style.json) defines the palette, edge and texture ink, motif, and per-map rounding and grain. Map keys cover the world, all nine overview regions, the five published edition sheets, and each local scene. Coast, contour, and route radii use world units on the overview and cells on edition and local maps. Grain controls pattern scale. The layer menu toggles textures separately from terrain. The minimap reuses the active view's terrain and routes and draws a frame around the visible area.
+The [terrain style file](../data/world/terrain-style.json) defines the palette, edge and texture ink, motif, and per-map rounding and grain. Map keys cover the world, all nine overview regions, the eight edition sheets, and each local scene. Coast, contour, and route radii use world units on the overview and cells on edition and local maps. Grain controls pattern scale. The layer menu toggles textures separately from terrain. The minimap reuses the active view's terrain and routes and draws a frame around the visible area.
 
 The [world terrain](../data/world/terrain.json), [edition layouts](../data/world/regional-layouts/) and [local scenes](../data/world/scenes.json) remain the editable geometry. Terrain curves trim only a fraction of each neighboring edge. Route curves preserve the authored endpoints, junctions and named anchors. The regional route hit test follows the drawn curve. The build still publishes the authored cell classifications for chunk readers.
 

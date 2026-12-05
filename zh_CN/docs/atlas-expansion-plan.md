@@ -34,9 +34,9 @@
 | 神奥 | 128 | 165 | 《白金》地表及对战特区 |
 | 合众 | 122 | 167 | 《黑／白》地表及各自版本目的地 |
 | 卡洛斯 | 106 | 79 | 《X／Y》地表 |
-| 阿罗拉 | 101 | 136 | 示意地形，《太阳／月亮》与究极版待分别核对 |
-| 伽勒尔 | 92 | 387 | 示意地形，《剑／盾》待核对 |
-| 帕底亚 | 84 | 0 | 示意地形，《朱／紫》待核对 |
+| 阿罗拉 | 101 | 136 | 《太阳／月亮》地表和渡轮 |
+| 伽勒尔 | 92 | 387 | 《剑／盾》地表、旷野地带与铁路 |
+| 帕底亚 | 84 | 0 | 《朱／紫》地表与零区闸口 |
 
 表中数量来自固定快照，表示来源记录。[覆盖矩阵](region-coverage.md)收录了游戏、扩展内容和其他舞台的参考来源。每个地区发布前先核对版本清单，再绘制原创几何，并检查线路能否连续通过入口、路口和地图接缝。
 
@@ -53,6 +53,20 @@
 - **神奥**：分别标注天冠山南北通道入口，自行车道和迷幻洞窟下方步行入口各有线路。渡船分别通往钢铁岛和对战特区。地下通道、毁坏的世界和大木博士的信事件地点保留索引。[神奥官方资料](https://www.pokemon.jp/special/moyadoga/guide/world4.html) · [《白金》流程](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Platinum)
 - **合众**：桥梁独立成要素，金轮镇地铁从齿轮站出发。14、15 号道路按版本连接同一地理位置的黑色市或白色森林。17 号水路绘有 Ｐ２ 实验室支路，具体水流方向仍待核对。19–23 号道路和续作的冠军之路归入《黑２／白２》。[合众官方资料](https://www.pokemon.jp/special/moyadoga/guide/world5.html) · [《黑／白》流程](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Black_and_White)
 - **卡洛斯**：8 号道路区分连接洞穴至古香镇的上层崖道，以及古香镇至遥香市的下层海岸。比翼市单轨连接海边和山上车站，奇楠市列车记录通关后车票条件，21 和 22 号道路在冠军之路闸口相接。密阿雷市完整街巷、洞窟内部和《传说 Z-A》留作独立地图。[卡洛斯官方资料](https://www.pokemon.jp/special/moyadoga/guide/world6.html) · [《X／Y》流程](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_X_and_Y)
+
+### 阿罗拉、伽勒尔和帕底亚地表覆盖
+
+三张图沿用连续缩放、地形纹理、小地图和搜索。阿罗拉和帕底亚使用 896 × 576 格。伽勒尔使用 640 × 800 格纵向地图，在同一视图内呈现南部聚落、旷野地带和北部竞技场。地图采用原创示意绘制。
+
+| 版本地图 | 聚落 | 道路或分区覆盖 | 已绘要素／路段 | 局部详图 |
+| --- | ---: | --- | ---: | --- |
+| [阿罗拉 ·《太阳／月亮》](../../data/world/editions/sun-moon.json) | 9 | 1–17 号道路、四座主岛及以太乐园 | 109／93 | 好奥乐市至利利小镇 |
+| [伽勒尔 ·《剑／盾》](../../data/world/editions/sword-shield.json) | 11 | 1–10 号道路、集汇空地及旷野地带 17 个分区 | 86／68 | 旷野地带南部与牙牙湖 |
+| [帕底亚 ·《朱／紫》](../../data/world/editions/scarlet-violet.json) | 12 | 15 个编号分区及 35 条具名通道 | 86／66 | 小匙镇至桌台市南门 |
+
+- **阿罗拉**的渡轮连接岛屿和以太乐园。日轮／月轮湖与祭坛的路线在源路网中记录版本通行条件。镜像阿罗拉、究极版和以太乐园室内已留索引，可分别绘图。[阿罗拉地点](https://bulbapedia.bulbagarden.net/wiki/Alola#Locations) · [渡轮交通](https://bulbapedia.bulbagarden.net/wiki/Water_transportation_in_the_Pok%C3%A9mon_world)
+- **伽勒尔**分别绘制车站、铁路、矿山和旷野地带的陆路及水路。战竞湾和湖面横渡记录洛托姆自行车水上模式条件。扩展票的两个地区和建筑内部已留索引。[旷野地带](https://bulbapedia.bulbagarden.net/wiki/Wild_Area) · [白丘车站](https://bulbapedia.bulbagarden.net/wiki/White_Hill_Station)
+- **帕底亚**的 15 个编号地点是各省分区。地表路网以城门、山道、步道和水域入口组织。第零区保留可搜索的零区闸口，观测站、零区研究所、零之大空洞及 DLC 地区已留索引。[帕底亚地点](https://bulbapedia.bulbagarden.net/wiki/Paldea#Locations) · [锦穴山道](https://bulbapedia.bulbagarden.net/wiki/Dalizapa_Passage) · [零区闸口](https://bulbapedia.bulbagarden.net/wiki/Zero_Gate)
 
 ### 桌面与窄屏实测
 
@@ -101,7 +115,7 @@
 | 清单和数据契约 | 建立按版本核对的清单、地形覆盖和路网契约。以《心金／魂银》的关都—城都为基线，保留现有 ID、通行方式和页面地址。 | 逐项确认数量、来源、版本和缺口，测试重复 ID、无效引用与道路立体交叉。 |
 | 关都—城都试点 | 构建大尺寸地图，收齐该版本城市、城镇、地标和全部已核实道路支路。绘制代表性聚落的入口，把现有边界详图接到同一导航。 | 对齐完整清单，核实磁浮列车、27／26 号道路与都城瀑布通路，保留白银山分隔。检查分块接缝、路网连续性、标注可见性，以及鼠标、触屏与键盘交互。 |
 | 丰缘 | 在 [#28](https://github.com/GarfieldZHU/Pokeco/issues/28) 交付[《绿宝石》水面地图](hoenn-surface-plan.md)。在 [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) 继续补水面支路和可单独进入的水下场景。 | 对齐《绿宝石》清单，验证水面与水下的转接端点，并验证分段海路跨块连续。 |
-| 其余核心地区 | 继续按版本扩建阿罗拉、伽勒尔和帕底亚，再覆盖有资料的版本差异、DLC 与室内。开放区域用俯视控制点和高程图层。 | 发布各版本的城镇、道路、地形与设施已绘数量和总数。通过构建确定性、拓扑、接缝、缓存和响应式导航验收后再标为完整。 |
+| 扩展版本覆盖 | 继续补绘九个核心地区的版本差异、DLC 与室内。开放区域用俯视控制点和高程图层。 | 发布各版本的城镇、道路、地形与设施已绘数量和总数。通过构建确定性、拓扑、接缝、缓存和响应式导航验收后再标为完整。 |
 
 CI 用 Rust 校验源路网与构建产物。回归样例应包含跨分块道路、两条具名道路共享的路口、上下层不互通的立交、可进入的渡轮或潜水入口，以及一处待核实断点。浏览器验收应覆盖跨地区拖动、按版本对比同一地点、用搜索和键盘定位，以及高密度地图的缩放和内存。把验收结果登记到追踪 Issue，并按地区关联 [#3](https://github.com/GarfieldZHU/Pokeco/issues/3)、[#7](https://github.com/GarfieldZHU/Pokeco/issues/7) 与 [#5](https://github.com/GarfieldZHU/Pokeco/issues/5)。
 
