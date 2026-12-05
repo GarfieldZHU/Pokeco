@@ -13,11 +13,17 @@
     "region:paldea": { "land": "dry_grass", "coast": 5, "grain": 1.1 },
     "sheet:hgss": { "coast": 6, "contour": 5, "route": 4, "grain": 1 },
     "sheet:emerald": { "coast": 6, "contour": 5, "route": 4, "grain": 1.1, "land": "tropical" },
+    "sheet:platinum": { "coast": 5, "contour": 5, "route": 4, "grain": 0.92, "land": "cold_grass" },
+    "sheet:black-white": { "coast": 6, "contour": 4, "route": 4, "grain": 1.05, "land": "lowland" },
+    "sheet:x-y": { "coast": 5, "contour": 5, "route": 4, "grain": 0.98, "land": "grass" },
     "scene:johto-kanto-border": { "coast": 2, "contour": 2.5, "route": 1.5 },
     "scene:hgss-route-29-towns": { "coast": 2.5, "contour": 2, "route": 1.5 },
     "scene:hgss-cycling-road": { "coast": 2.5, "contour": 2, "route": 1.5 },
     "scene:hgss-seafoam-crossing": { "coast": 2.5, "contour": 2, "route": 1.5, "grain": 1.1 },
     "scene:hgss-safari-coast": { "coast": 2.5, "contour": 2, "route": 1.5, "grain": 1.1 },
+    "scene:platinum-lake-verity": { "coast": 2.5, "contour": 2, "route": 1.5, "grain": 0.9 },
+    "scene:bw-pinwheel-skyarrow": { "coast": 2.5, "contour": 2.5, "route": 1.5 },
+    "scene:xy-coumarine-azure-bay": { "coast": 2.5, "contour": 2, "route": 1.5 },
     "scene:hoenn-route-126-seabed": { "coast": 2.5, "contour": 2, "route": 2, "grain": 1.1 }
   },
   "materials": {

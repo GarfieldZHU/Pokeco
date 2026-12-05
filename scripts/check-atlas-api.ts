@@ -51,6 +51,20 @@ try {
   const results = await client.search({ text: '', view, limit: 2 });
   assert.equal(results.items.length, 2);
   assert.ok(results.nextCursor);
+  for (const [region, sheetId, route, sceneId] of [
+    ['sinnoh', 'platinum', '230', 'platinum-lake-verity'],
+    ['unova', 'black-white', '17', 'bw-pinwheel-skyarrow'],
+    ['kalos', 'x-y', '22', 'xy-coumarine-azure-bay'],
+  ]) {
+    const regionalView = { kind: 'region' as const, sheetId };
+    const views = await client.listViews({ regionId: region });
+    assert.ok(views.some(item => item.view.kind === 'region' && item.view.sheetId === sheetId));
+    assert.ok(views.some(item => item.view.kind === 'scene' && item.view.sceneId === sceneId));
+    assert.deepEqual((await client.getView(regionalView)).bounds, [0, 0, 896, 576]);
+    const match = await client.search({ text: 'Route ' + route, view: regionalView, kinds: ['route'] });
+    const routeFeature = match.items.find(item => item.ref.id === region + '/route-' + route);
+    assert.ok(routeFeature?.placements.some(({ view }) => view.kind === 'world'));
+  }
   const more = await client.search({ text: '', view, limit: 2, cursor: results.nextCursor });
   assert.ok(more.items.every(item => !results.items.some(previous => previous.ref.id === item.ref.id)));
   await assert.rejects(client.search({ text: 'different', view, cursor: results.nextCursor }), { code: 'INVALID_ARGUMENT' });

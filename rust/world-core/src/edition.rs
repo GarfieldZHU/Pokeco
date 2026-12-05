@@ -423,6 +423,47 @@ mod tests {
     }
 
     #[test]
+    fn sinnoh_unova_and_kalos_surface_graphs_reach_every_mapped_node() {
+        let fixtures = [
+            (
+                include_str!("../../../data/world/editions/platinum.json"),
+                "sinnoh/twinleaf-town",
+            ),
+            (
+                include_str!("../../../data/world/editions/black-white.json"),
+                "unova/nuvema-town",
+            ),
+            (
+                include_str!("../../../data/world/editions/x-y.json"),
+                "kalos/vaniville-town",
+            ),
+        ];
+        for (source, start) in fixtures {
+            let edition: RegionalEdition = serde_json::from_str(source).unwrap();
+            assert_eq!(connected(&edition, start).len(), edition.nodes.len());
+        }
+    }
+
+    #[test]
+    fn black_and_white_route_variants_have_exclusive_edition_access() {
+        let source = include_str!("../../../data/world/editions/black-white.json");
+        for (excluded, available, absent) in [
+            ("white-only", "unova/black-city", "unova/white-forest"),
+            ("black-only", "unova/white-forest", "unova/black-city"),
+        ] {
+            let mut edition: RegionalEdition = serde_json::from_str(source).unwrap();
+            for way in &mut edition.ways {
+                way.paths
+                    .retain(|path| !path.requires.iter().any(|condition| condition == excluded));
+            }
+            let reached = connected(&edition, "unova/nuvema-town");
+            assert!(reached.contains(available));
+            assert!(!reached.contains(absent));
+            assert_eq!(reached.len(), edition.nodes.len() - 1);
+        }
+    }
+
+    #[test]
     fn hgss_crossings_retain_required_entrances_and_modes() {
         let mut edition = hgss();
         assert_eq!(

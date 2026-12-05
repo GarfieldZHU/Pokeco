@@ -169,12 +169,14 @@ mod tests {
         let atlas = crate::layout::bundled_atlas();
         let mut scenes: Vec<TileScene> =
             serde_json::from_str(include_str!("../../../data/world/scenes.json")).unwrap();
-        let emerald =
-            serde_json::from_str(include_str!("../../../data/world/editions/emerald.json"))
-                .unwrap();
-        let hgss =
-            serde_json::from_str(include_str!("../../../data/world/editions/hgss.json")).unwrap();
-        let editions = [emerald, hgss];
+        let editions = [
+            include_str!("../../../data/world/editions/emerald.json"),
+            include_str!("../../../data/world/editions/hgss.json"),
+            include_str!("../../../data/world/editions/platinum.json"),
+            include_str!("../../../data/world/editions/black-white.json"),
+            include_str!("../../../data/world/editions/x-y.json"),
+        ]
+        .map(|source| serde_json::from_str(source).unwrap());
         validate_scenes(&atlas, &scenes, &editions).unwrap();
 
         let scene = &mut scenes[0];

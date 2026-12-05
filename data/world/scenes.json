@@ -222,5 +222,94 @@
       {"location":"hoenn/sootopolis-city","cell":[73,25]}
     ],
     "sources": ["https://bulbapedia.bulbagarden.net/wiki/Underwater#Locations","https://bulbapedia.bulbagarden.net/wiki/Sootopolis_City"]
+  },
+  {
+    "id": "platinum-lake-verity",
+    "name": "心齐湖与201号道路",
+    "en": "Lake Verity and Route 201",
+    "edition": "Platinum",
+    "regions": ["sinnoh"],
+    "size": [144, 88],
+    "layers": [
+      {"terrain":"grass","polygon":[[0,0],[144,0],[144,71],[126,73],[104,67],[88,74],[74,78],[54,72],[36,82],[16,81],[0,76]]},
+      {"terrain":"forest","polygon":[[0,0],[58,0],[66,14],[56,27],[44,29],[39,38],[17,42],[0,35]]},
+      {"terrain":"forest","polygon":[[74,0],[144,0],[144,35],[126,39],[113,29],[103,37],[85,26]]},
+      {"terrain":"water","polygon":[[13,22],[26,14],[43,18],[49,27],[44,37],[36,42],[20,39],[10,32]]},
+      {"terrain":"forest","polygon":[[52,52],[68,55],[85,60],[88,70],[74,75],[58,68]]},
+      {"terrain":"roof","polygon":[[13,64],[20,64],[20,70],[13,70]]},
+      {"terrain":"roof","polygon":[[117,37],[124,37],[124,43],[117,43]]}
+    ],
+    "routes": [
+      {"kind":"land","width":3,"points":[[24,68],[24,50],[62,50],[62,44],[122,44]]},
+      {"kind":"land","width":1,"points":[[30,50],[30,42],[41,42],[41,38]]}
+    ],
+    "places": [
+      {"location":"sinnoh/twinleaf-town","cell":[24,68]},
+      {"location":"sinnoh/sandgem-town","cell":[122,44]},
+      {"location":"sinnoh/verity-lakefront","cell":[30,42]},
+      {"location":"sinnoh/lake-verity","cell":[41,38]},
+      {"location":"sinnoh/route-201","cell":[81,44]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_201","https://bulbapedia.bulbagarden.net/wiki/Lake_Verity"]
+  },
+  {
+    "id": "bw-pinwheel-skyarrow",
+    "name": "矢车森林至天箭桥",
+    "en": "Pinwheel Forest to Skyarrow Bridge",
+    "edition": "Black / White",
+    "regions": ["unova"],
+    "size": [160, 96],
+    "layers": [
+      {"terrain":"shallows","polygon":[[0,10],[42,9],[55,20],[57,38],[53,55],[60,74],[57,96],[0,96]]},
+      {"terrain":"grass","polygon":[[0,15],[40,13],[52,22],[53,38],[48,55],[55,76],[53,96],[0,96]]},
+      {"terrain":"shallows","polygon":[[97,2],[160,0],[160,96],[91,96],[83,77],[90,62],[86,41],[98,24]]},
+      {"terrain":"grass","polygon":[[104,2],[160,0],[160,96],[96,96],[90,76],[96,62],[92,44],[103,25]]},
+      {"terrain":"forest","polygon":[[107,8],[153,8],[156,29],[145,39],[135,34],[119,42],[101,35],[102,21]]},
+      {"terrain":"forest","polygon":[[113,60],[128,58],[137,67],[151,62],[160,74],[160,96],[112,96],[99,79]]},
+      {"terrain":"roof","polygon":[[9,30],[18,30],[18,38],[9,38]]},
+      {"terrain":"roof","polygon":[[19,61],[29,61],[29,68],[19,68]]}
+    ],
+    "routes": [
+      {"kind":"land","width":3,"points":[[24,51],[43,51],[43,54],[99,54]]},
+      {"kind":"land","width":3,"points":[[99,54],[110,54],[110,48],[130,48],[130,56],[145,56]]}
+    ],
+    "places": [
+      {"location":"unova/castelia-city","cell":[24,51]},
+      {"location":"unova/skyarrow-bridge","cell":[71,54]},
+      {"location":"unova/pinwheel-forest","cell":[118,48]},
+      {"location":"unova/nacrene-city","cell":[145,56]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Skyarrow_Bridge","https://bulbapedia.bulbagarden.net/wiki/Pinwheel_Forest"]
+  },
+  {
+    "id": "xy-coumarine-azure-bay",
+    "name": "比翼海岸与蔚蓝湾",
+    "en": "Coumarine Coast and Azure Bay",
+    "edition": "X / Y",
+    "regions": ["kalos"],
+    "size": [144, 88],
+    "layers": [
+      {"terrain":"shallows","polygon":[[0,45],[21,36],[46,39],[59,46],[76,47],[89,37],[111,34],[131,39],[144,34],[144,88],[0,88]]},
+      {"terrain":"grass","polygon":[[0,51],[20,43],[43,44],[58,51],[79,53],[92,43],[109,42],[132,45],[144,41],[144,88],[0,88]]},
+      {"terrain":"shallows","polygon":[[61,7],[77,4],[88,11],[91,23],[79,30],[65,29],[56,21],[56,13]]},
+      {"terrain":"grass","polygon":[[63,11],[77,8],[85,13],[87,21],[78,25],[67,23],[61,19],[60,14]]},
+      {"terrain":"cliff","polygon":[[67,12],[78,10],[85,15],[82,22],[70,24],[65,20]]},
+      {"terrain":"forest","polygon":[[5,66],[25,59],[47,66],[50,77],[43,88],[8,88]]},
+      {"terrain":"foothill","polygon":[[83,63],[100,57],[123,61],[133,70],[135,88],[88,88],[81,77]]},
+      {"terrain":"roof","polygon":[[112,44],[117,44],[117,49],[112,49]]},
+      {"terrain":"roof","polygon":[[125,57],[132,57],[132,63],[125,63]]}
+    ],
+    "routes": [
+      {"kind":"land","width":3,"points":[[16,56],[55,56],[55,53],[124,53]]},
+      {"kind":"surf","width":1,"points":[[73,53],[73,38],[86,38],[86,28],[75,28],[75,24]]}
+    ],
+    "places": [
+      {"location":"kalos/shalour-city","cell":[16,56]},
+      {"location":"kalos/route-12","cell":[56,53]},
+      {"location":"kalos/coumarine-city","cell":[124,53]},
+      {"location":"kalos/azure-bay","cell":[73,36]},
+      {"location":"kalos/sea-spirits-den","cell":[75,24]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Kalos_Route_12","https://bulbapedia.bulbagarden.net/wiki/Azure_Bay","https://www.pokemon.jp/special/moyadoga/guide/world6.html"]
   }
 ]

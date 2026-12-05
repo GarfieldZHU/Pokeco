@@ -89,11 +89,14 @@ h1 { margin: 0; font-size: clamp(1.375rem, 2.1vw, 1.75rem); line-height: 1.2; le
 .legend-cable { width: 15px; border-top: 2px dashed #8061aa; }
 .legend-dive { width: 11px; height: 11px; border: 2px solid #d3ecff; border-radius: 50%; background: #234169; }
 .legend-water { width: 13px; height: 9px; border: 1px solid #203d4b55; border-radius: 2px; }
-.legend-water[data-water='ocean'] { background: rgb(47 92 113); }
-.legend-water[data-water='shallows'] { background: rgb(93 172 163); }
-.legend-water[data-water='deep'] { background: rgb(35 65 105); }
-.legend-water[data-water='lake'] { background: rgb(62 130 151); }
-.legend-water[data-water='lagoon'] { background: rgb(93 161 176); }
+.legend-water[data-water='ocean'] { background: #285660; }
+.legend-water[data-water='shallows'] { background: #62aaa3; }
+.legend-water[data-water='deep'] { background: #274f70; }
+.legend-water[data-water='lake'] { background: #50929b; }
+.legend-water[data-water='lagoon'] { background: #5a9ea6; }
+.legend-water[data-water='snow'] { background: #c6d5ca; }
+.legend-water[data-water='sand'] { background: #cbbb85; }
+.legend-water[data-water='marsh'] { background: #91aa8b; }
 .legend-ridge { width: 13px; height: 10px; background: #8d7957; clip-path: polygon(0 100%, 38% 18%, 58% 65%, 75% 32%, 100% 100%); }
 
 .region-panel { display: flex; flex-direction: column; max-height: calc(var(--map-height) + 2px); padding: 15px 13px 12px; }

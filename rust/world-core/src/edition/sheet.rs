@@ -39,6 +39,8 @@ enum Surface {
     Lagoon = 8,
     Snow = 9,
     Volcanic = 10,
+    Marsh = 11,
+    Sand = 12,
 }
 
 #[derive(Debug, Deserialize)]
@@ -271,6 +273,63 @@ mod tests {
             .places
             .iter()
             .any(|item| item.place.id == "hoenn/route-126-underwater"));
+    }
+
+    #[test]
+    fn sinnoh_unova_and_kalos_sheets_publish_every_settlement_and_numbered_route() {
+        let fixtures = [
+            (
+                include_str!("../../../../data/world/editions/platinum.json"),
+                include_str!("../../../../data/world/regional-layouts/platinum.json"),
+                "sinnoh",
+                17,
+                201..=230,
+            ),
+            (
+                include_str!("../../../../data/world/editions/black-white.json"),
+                include_str!("../../../../data/world/regional-layouts/black-white.json"),
+                "unova",
+                15,
+                1..=18,
+            ),
+            (
+                include_str!("../../../../data/world/editions/x-y.json"),
+                include_str!("../../../../data/world/regional-layouts/x-y.json"),
+                "kalos",
+                16,
+                1..=22,
+            ),
+        ];
+        let atlas = crate::layout::bundled_atlas();
+        for (edition, layout, region, settlements, numbers) in fixtures {
+            let edition: RegionalEdition = serde_json::from_str(edition).unwrap();
+            let layout: RegionalLayout = serde_json::from_str(layout).unwrap();
+            edition.validate(&atlas).unwrap();
+            let sheet = layout.compile(&edition).unwrap();
+            assert_eq!(sheet.size, [896, 576]);
+            assert_eq!(sheet.places.len(), edition.places.len());
+            assert_eq!(
+                sheet
+                    .places
+                    .iter()
+                    .filter(|item| item.place.kind == super::super::PlaceKind::Settlement)
+                    .count(),
+                settlements
+            );
+            assert_eq!(
+                sheet
+                    .places
+                    .iter()
+                    .filter(|item| item.place.kind == super::super::PlaceKind::Route)
+                    .count(),
+                numbers.clone().count()
+            );
+            for number in numbers {
+                let id = format!("{region}/route-{number}");
+                assert!(sheet.places.iter().any(|item| item.place.id == id));
+                assert!(sheet.segments.iter().any(|segment| segment.feature == id));
+            }
+        }
     }
 
     #[test]
