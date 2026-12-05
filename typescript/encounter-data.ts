@@ -1,12 +1,14 @@
 import type { Point, ViewRef } from './atlas-types.js';
 
 export type EncounterOption = { id: number; name: string };
+export type EncounterPlacement = { view: ViewRef; anchor: Point };
 export type EncounterLocation = {
   id: number;
   name: string;
   region: string | null;
   featureId?: string;
-  placements: readonly { view: ViewRef; anchor: Point }[];
+  placements: readonly EncounterPlacement[];
+  areaAnchors?: Record<number, { featureId: string; placements: readonly EncounterPlacement[] }>;
   areas: Record<number, string>;
   versions: readonly number[];
 };
@@ -28,7 +30,7 @@ export type Encounter = [
   method: number, minLevel: number, maxLevel: number, ...conditions: number[],
 ];
 export type EncounterFilters = { version?: number; method?: number; condition?: number };
-export type EncounterLink = EncounterFilters & { location?: number; species?: number };
+export type EncounterLink = EncounterFilters & { location?: number; species?: number; area?: number };
 
 function numberParam(value: string | null): number | undefined {
   if (!value || !/^[1-9]\d{0,8}$/.test(value)) return;
@@ -46,6 +48,7 @@ export function encounterLink(hash: string): EncounterLink | undefined {
     version: numberParam(values.get('version')),
     method: numberParam(values.get('method')),
     condition: numberParam(values.get('condition')),
+    area: numberParam(values.get('area')),
   };
 }
 

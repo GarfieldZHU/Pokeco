@@ -15,8 +15,8 @@
 | 地区与版本 | 可进入的附加地图 | 待补覆盖 |
 | --- | --- | --- |
 | 关都 ·《心金／魂银》 | 华蓝洞窟一层，对齐靠近 24 号道路的洞口。 | 上层、地下室、梯子与房间。[华蓝洞窟](https://bulbapedia.bulbagarden.net/wiki/Cerulean_Cave) |
-| 城都 ·《心金／魂银》 | 呆呆兽之井地下一层，对齐桧皮镇东侧井口。 | 地下二层及其他洞窟。[呆呆兽之井](https://bulbapedia.bulbagarden.net/wiki/Slowpoke_Well) |
-| 丰缘 ·《绿宝石》 | 126 号水路至琉璃市、128 号水路的海底，后者可继续上浮进入海底洞窟。 | 124、127、134 号水路、其他潜水点与洞窟房间。[水下地点](https://bulbapedia.bulbagarden.net/wiki/Underwater#Locations) · [海底洞窟](https://bulbapedia.bulbagarden.net/wiki/Seafloor_Cavern) |
+| 城都 ·《心金／魂银》 | 呆呆兽之井地下一、二层，均对齐桧皮镇东侧井口。下到二层的入口记录冲浪与怪力条件。 | 其余洞窟与楼层连接。[呆呆兽之井](https://bulbapedia.bulbagarden.net/wiki/Slowpoke_Well) |
+| 丰缘 ·《绿宝石》 | 124、126 至琉璃市、127、128、134 号水路的海底共享地表坐标。128 号可进入海底洞窟，134 号可进入布告石室外室。 | 各条水路的个别潜水点、废弃船进水房间、海底洞窟与布告石室剩余房间。[水下地点](https://bulbapedia.bulbagarden.net/wiki/Underwater#Locations) · [海底洞窟](https://bulbapedia.bulbagarden.net/wiki/Seafloor_Cavern) · [布告石室](https://bulbapedia.bulbagarden.net/wiki/Sealed_Chamber) |
 | 神奥 ·《白金》 | 百代市下方的探险套装入口样例。归途洞窟连接独立的毁坏的世界通关后场景。 | 地下通道六个区域、可变房间、枪之柱首次剧情及复刻版地下大洞窟。[探险套装](https://bulbapedia.bulbagarden.net/wiki/Explorer_Kit) · [地下通道](https://bulbapedia.bulbagarden.net/wiki/Underground) · [归途洞窟](https://bulbapedia.bulbagarden.net/wiki/Turnback_Cave) |
 | 合众 ·《黑／白》 | 涟漪湾至海底遗迹第一层的一处代表性潜水入口。 | 其余潜水入口、上层、步数限制和水流送回规则。[海底遗迹](https://bulbapedia.bulbagarden.net/wiki/Abyssal_Ruins) |
 | 卡洛斯 ·《X／Y》 | 18 号道路旁终点洞窟地下一层。 | 更深的洞室、其余入口及《传说 Z-A》的异次元密阿雷。[终点洞窟](https://bulbapedia.bulbagarden.net/wiki/Terminus_Cave) |

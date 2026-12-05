@@ -600,6 +600,7 @@
     {"id":"kanto/seafoam-islands-interiors","en":"Seafoam Islands cave floors and puzzles","name":"双子岛的洞窟楼层及解谜","source":"hgss-27"},
     {"id":"kanto/victory-road-interiors","en":"Victory Road internal floor and ledge network","name":"冠军之路内部楼层和落差路网","source":"hgss-15"},
     {"id":"johto/slowpoke-well-b1","name":"呆呆兽之井 · 地下一层","en":"Slowpoke Well B1F","source":"slowpoke-well"},
+    {"id":"johto/slowpoke-well-b2","name":"呆呆兽之井 · 地下二层","en":"Slowpoke Well B2F","source":"slowpoke-well"},
     {"id":"johto/slowpoke-well-b2-stairs","name":"地下二层阶梯","en":"Stairs to Slowpoke Well B2F","source":"slowpoke-well"},
     {"id":"kanto/cerulean-cave-upper-passage","name":"华蓝洞窟 · 上层通道口","en":"Cerulean Cave Upper Passage","source":"cerulean-cave"},
     {"id":"kanto/cerulean-cave-basement-passage","name":"华蓝洞窟 · 地下通道口","en":"Cerulean Cave Basement Passage","source":"cerulean-cave"}

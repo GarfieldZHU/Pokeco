@@ -180,6 +180,33 @@ try {
     }
   }
   assert.deepEqual([...layeredRegions].sort(), ['alola', 'galar', 'hoenn', 'johto', 'kalos', 'kanto', 'paldea', 'sinnoh', 'unova']);
+  for (const number of [124, 127, 134]) {
+    const prefix = 'route-' + number;
+    const entry = worldTransfers.find(transfer => transfer.id === prefix + '-down');
+    assert.ok(entry);
+    assert.ok(entry.names?.en.includes(String(number)));
+    assert.deepEqual(entry.requires, ['surf', 'dive']);
+    assert.equal((await client.getView(entry.to.view)).layer, 'underwater');
+    const dive = await client.planRoute({ edition: 'emerald', from: `hoenn/${prefix}/dive-entry`, to: `hoenn/${prefix}/seabed`,
+      prerequisites: entry.requires });
+    assert.equal(dive.status, 'verified');
+    assert.equal(dive.legs[0]?.transferId, entry.id);
+  }
+  for (const fixture of [
+    { view: 'hgss-slowpoke-well-b1', passage: 'slowpoke-well-lower', to: 'hgss-slowpoke-well-b2', requirements: ['surf', 'strength'] },
+    { view: 'hoenn-route-134-seabed', passage: 'sealed-chamber-entry', to: 'hoenn-sealed-chamber-entry', requirements: ['dive'] },
+  ]) {
+    const from = { kind: 'scene', sceneId: fixture.view } as const;
+    const to = { kind: 'scene', sceneId: fixture.to } as const;
+    const entry = (await client.getView(from)).transfers?.find(link => link.id === fixture.passage);
+    assert.ok(entry);
+    assert.deepEqual(entry.to.view, to);
+    assert.deepEqual(entry.requires, fixture.requirements);
+    const target = await client.getView(to);
+    assert.ok(target.coordinates && target.layer === 'underground');
+    const exit = target.transfers?.find(link => link.id === entry.reverseId);
+    assert.deepEqual(exit?.to.view, from);
+  }
   const upper = await client.getView({ kind: 'scene', sceneId: 'sv-area-zero-upper' });
   const lower = await client.getView({ kind: 'scene', sceneId: 'sv-area-zero-lower' });
   assert.equal(upper.layer, 'crater');

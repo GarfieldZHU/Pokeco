@@ -33,6 +33,13 @@ assert.equal(index.locations.length, defined.size);
 for (const location of index.locations) {
   if (!location.featureId) assert.deepEqual(location.placements, []);
   else assert.deepEqual(location.placements, features.get(location.featureId)?.placements.map(({ view, anchor }) => ({ view, anchor })));
+  for (const [id, area] of Object.entries(location.areaAnchors ?? {})) {
+    assert.equal(areaLocation.get(+id), location.id);
+    assert.ok(area.placements.length);
+    for (const spot of area.placements) {
+      assert.ok(features.get(area.featureId)?.placements.some(({ view, anchor }) => JSON.stringify({ view, anchor }) === JSON.stringify(spot)));
+    }
+  }
 }
 for (const [directory, selector] of [['places', 1], ['species', 4]] as const) {
   const observed = new Set<number>();
@@ -57,6 +64,12 @@ const forest = index.locations.find(item => item.featureId === 'kanto/viridian-f
 assert.ok(forest && forest.placements.some(item => item.view.kind === 'world'));
 const pikachu = await json<Encounter[]>('encounters/species/25.json');
 assert.ok(pikachu.some(row => row[1] === forest.id && row[4] === 25 && row[3] > 0));
+for (const [location, area, scene] of [[472, 417, 'hoenn-route-124-seabed'], [474, 420, 'hoenn-route-126-layer']] as const) {
+  const spot = index.locations.find(item => item.id === location)?.areaAnchors?.[area]?.placements[0];
+  assert.deepEqual(spot?.view, { kind: 'scene', sceneId: scene });
+  const rows = await json<Encounter[]>(`encounters/places/${location}.json`);
+  assert.ok(rows.some(row => row[2] === area && row[3] === 9));
+}
 assert.ok(index.locations.some(item => item.versions.length > 0 && item.placements.length === 0));
 assert.ok(index.locations.some(item => item.region === 'paldea' && item.versions.length === 0 && item.placements.length > 0));
 console.log(`Verified ${records.size} encounters in both indices, stable mapped anchors, variety IDs, conditions and missing coverage.`);

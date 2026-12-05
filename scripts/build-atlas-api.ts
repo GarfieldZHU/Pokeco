@@ -22,7 +22,7 @@ type Edition = Omit<RouteGraph, 'transfers' | 'places'> & {
   indexed?: readonly { id: string; en: string; name: string; source: string }[];
 };
 type Endpoint = { view: ViewRef; feature: string; node: string };
-type Transfer = { id: string; editionId: string; edge: string; from: Endpoint; to: Endpoint; reverseId: string };
+type Transfer = { id: string; editionId: string; edge: string; from: Endpoint; to: Endpoint; reverseId: string; names?: AtlasTransfer['names'] };
 type LayerEndpoint = Pick<Endpoint, 'view' | 'feature'>;
 type LayerPassage = {
   id: string;
@@ -203,7 +203,7 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
   const transfers = JSON.parse(await readFile(new URL('view-transfers.json', worldDirectory), 'utf8')) as Transfer[];
   const ids = new Set<string>();
   for (const transfer of transfers) {
-    const { id, reverseId, from, to } = transfer;
+    const { id, reverseId, from, to, names } = transfer;
     const edition = editions.find(item => item.id === transfer.editionId);
     const way = edition?.ways.find(item => item.feature === transfer.edge);
     const path = way?.paths.find(path => path.nodes.some((node, index) => index > 0
@@ -213,6 +213,9 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
     const source = sourceId && edition?.sources[sourceId];
     const start = views.find(view => sameView(view.view, from.view));
     const reverse = transfers.find(item => item.id === reverseId);
+    const finish = views.find(view => sameView(view.view, to.view));
+    const anchor = (endpoint: Endpoint, view?: PublishedView) => features.get(endpoint.feature)?.placements
+      .find(spot => sameView(spot.view, view?.coordinates ? endpoint.view : world))?.anchor;
     function endpointMatches(endpoint: Endpoint): boolean {
       const node = edition?.nodes.find(item => item.id === endpoint.node);
       const target = views.find(view => sameView(view.view, endpoint.view));
@@ -228,8 +231,15 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
       || ![from, to].every(endpointMatches)) {
       throw new Error('Invalid atlas transfer: ' + id);
     }
+    if (start.coordinates || finish?.coordinates) {
+      const a = anchor(from, start);
+      const b = anchor(to, finish);
+      if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > 1e-8) {
+        throw new Error('Atlas transfer does not meet on the shared surface grid: ' + id);
+      }
+    }
     ids.add(id);
-    (start.transfers ??= []).push({ id, reverseId, from: encodeEndpoint(from), to: encodeEndpoint(to), mode: path.mode,
+    (start.transfers ??= []).push({ id, reverseId, names, from: encodeEndpoint(from), to: encodeEndpoint(to), mode: path.mode,
       requires: path.requires ?? [], source });
   }
   const passages = JSON.parse(await readFile(new URL('layer-transfers.json', worldDirectory), 'utf8')) as LayerPassage[];

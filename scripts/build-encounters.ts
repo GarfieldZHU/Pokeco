@@ -42,6 +42,20 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
   const labelCondition = localized(conditionNames, 'encounter_condition_value_id');
   const areasById = new Map(areas.map(area => [area.id, area]));
   const areasByLocation = Map.groupBy(areas, area => area.location_id);
+  const anchors = JSON.parse(await readFile(new URL('../data/world/encounter-anchors.json', import.meta.url), 'utf8')) as {
+    location: string; area: string; feature: string; scene: string;
+  }[];
+  const areaFeatures = new Map<string, AtlasFeature>();
+  for (const anchor of anchors) {
+    const location = locations.find(row => row.identifier === anchor.location);
+    const area = location && areasByLocation.get(location.id)?.find(row => row.identifier === anchor.area);
+    const feature = byFeature.get(anchor.feature);
+    const placements = feature?.placements.filter(({ view }) => view.kind === 'scene' && view.sceneId === anchor.scene);
+    if (!area || !location || !feature || !placements?.length || !anchor.feature.startsWith(regionSlug.get(location.region_id) + '/') || areaFeatures.has(area.id)) {
+      throw new Error('Invalid encounter area anchor ' + anchor.location + '/' + anchor.area);
+    }
+    areaFeatures.set(area.id, { ...feature, placements });
+  }
   const speciesByVariety = new Map(pokemon.map(row => [row.id, row.species_id]));
   const varietySlug = new Map(pokemon.map(row => [row.id, row.identifier]));
   const methodBySlot = new Map(slots.map(row => [row.id, row.encounter_method_id]));
@@ -75,13 +89,19 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
       ? location.identifier.slice(region.length + 1) : location.identifier;
     const exactId = region ? region + '/' + identifier : '';
     const feature = byFeature.get(explicitFeatures.get(location.id) ?? exactId);
+    const locationAreas = areasByLocation.get(location.id) ?? [];
+    const areaAnchors = Object.fromEntries(locationAreas.flatMap(area => {
+      const anchor = areaFeatures.get(area.id);
+      return anchor ? [[+area.id, { featureId: anchor.ref.id, placements: anchor.placements.map(({ view, anchor: point }) => ({ view, anchor: point })) }]] : [];
+    }));
     return {
       id: +location.id, region,
       name: feature?.names.zh ?? labelLocation(location.id, location.identifier.replaceAll('-', ' ')),
       featureId: feature?.ref.id,
       placements: feature?.placements.map(({ view, anchor }) => ({ view, anchor })) ?? [],
-      areas: Object.fromEntries((areasByLocation.get(location.id) ?? []).map(area => [
-        +area.id, labelArea(area.id, area.identifier.replaceAll('-', ' ')),
+      areaAnchors: Object.keys(areaAnchors).length ? areaAnchors : undefined,
+      areas: Object.fromEntries(locationAreas.map(area => [
+        +area.id, areaFeatures.get(area.id)?.names.zh ?? labelArea(area.id, area.identifier.replaceAll('-', ' ')),
       ])),
       versions: [...new Set((byLocation.get(+location.id) ?? []).map(row => row[3]))].sort((a, b) => a - b),
     };
