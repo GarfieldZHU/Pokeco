@@ -302,11 +302,37 @@ input[type='search'] { padding-inline-start: 36px; }
 .ecology-summary { font-size: .8rem; color: #456656; margin: 9px 0; }
 .ecology-active-species { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0; font-weight: 700; }
 .ecology-atlas { position: relative; height: clamp(230px, 38vh, 365px); overflow: hidden; border: 1px solid #244e4b; border-radius: 13px; background: #1a3d4c; }
-.ecology-atlas canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-.ecology-map-controls { position: absolute; display: flex; flex-wrap: wrap; gap: 3px; inset: auto 6px 6px auto; }
-.ecology-map-controls .subtle-button { background: #f5faf1; }
+.ecology-atlas canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.ecology-atlas canvas:focus-visible { outline: 2px solid #65f0b5; outline-offset: -3px; }
+.ecology-map-controls { position: absolute; display: flex; gap: 3px; inset: auto 8px 8px auto; padding: 3px; border: 1px solid #beede053; border-radius: 9px; background: #132f34ed; }
+.ecology-map-controls .subtle-button { min-width: 40px; min-height: 40px; color: #e5fbeb; border-color: transparent; background: transparent; }
+.ecology-map-controls .subtle-button:hover { background: #34534c; }
+.ecology-map-controls .subtle-button:focus-visible, .ecology-dock button:focus-visible { outline-color: #65f0b5; }
+.ecology-legend { display: flex; flex-wrap: wrap; gap: 5px 14px; margin: 8px 0; padding: 0; list-style: none; font-size: .75rem; color: #3d5f53; }
+.ecology-legend li { display: flex; align-items: center; gap: 5px; }
+.ecology-legend span { box-sizing: border-box; display: inline-block; width: 12px; height: 12px; background: #153630; border: 2px solid #338265; border-radius: 50%; }
+.ecology-legend .ecology-key-area { width: 9px; height: 9px; margin: 0 2px; transform: rotate(45deg); border-radius: 1px; border-color: #78bdca; }
+.ecology-legend .ecology-key-route { width: 17px; height: 4px; border: 0; border-radius: 2px; background: #338265; }
+.ecology-legend .ecology-key-cluster { width: 16px; height: 13px; border-radius: 6px; }
+.ecology-wave { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ecology-wave span { position: absolute; width: 16px; height: 16px; border: 2px solid #adffdb; border-radius: 50%; opacity: 0; animation: ecology-ripple 780ms ease-out both; }
+@keyframes ecology-ripple {
+  from { opacity: .75; transform: translate(-50%, -50%) scale(.85); }
+  to { opacity: 0; transform: translate(-50%, -50%) scale(2.55); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ecology-wave span { animation: none; }
+}
+.ecology-dock { position: absolute; inset: auto auto 56px 12px; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 158px); padding: 5px 5px 5px 9px; border: 1px solid #a9d2d46b; border-radius: 9px; color: #f4fbf0; background: #172d36f2; box-shadow: 0 3px 12px #162b374d; }
+.ecology-dock div { min-width: 0; }
+.ecology-dock strong, .ecology-dock small { display: block; overflow-wrap: anywhere; }
+.ecology-dock strong { font-size: .79rem; }
+.ecology-dock small { color: #bddbcf; font-size: .7rem; }
+.ecology-dock .subtle-button { min-height: 34px; flex: none; color: #dcfae9; border-color: #729688; background: transparent; }
+.ecology-dock .subtle-button:hover { background: #34534c; }
 .ecology-records:not(:empty) { padding: 11px; margin: 11px 0; border: 1px solid #cfe2d4; border-radius: 11px; background: #eff7ef; }
 .ecology-records h4 { margin: 0; color: #1d5344; }
+.ecology-precision { margin: 5px 0 9px; color: #3d5f53; font-size: .75rem; }
 .ecology-list, .ecology-conditions { list-style: none; margin: 0; padding: 0; }
 .ecology-location, .ecology-record { border-bottom: 1px solid #dbe8df; }
 .ecology-location { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 3px 0; }

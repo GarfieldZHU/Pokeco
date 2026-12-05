@@ -32,7 +32,9 @@ const defined = new Set(index.locations.map(place => place.id));
 assert.equal(index.locations.length, defined.size);
 for (const location of index.locations) {
   if (!location.featureId) assert.deepEqual(location.placements, []);
-  else assert.deepEqual(location.placements, features.get(location.featureId)?.placements.map(({ view, anchor }) => ({ view, anchor })));
+  else assert.deepEqual(location.placements, features.get(location.featureId)?.placements.map(({ view, anchor, bounds }) => (
+    bounds ? { view, anchor, bounds } : { view, anchor }
+  )));
   for (const [id, area] of Object.entries(location.areaAnchors ?? {})) {
     assert.equal(areaLocation.get(+id), location.id);
     assert.ok(area.placements.length);
