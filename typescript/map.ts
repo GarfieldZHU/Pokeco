@@ -594,6 +594,20 @@ export class AtlasMap {
       && x >= sheet.origin[0] && x <= sheet.end[0] && y >= sheet.origin[1] && y <= sheet.end[1])?.id;
   }
 
+  visibleWorldRoads(): string[] {
+    if (this.detail) return [];
+    return this.visibleWorldSheets().filter(sheet => sheet.routeOpacity(this.scale) > 0).map(sheet => sheet.id);
+  }
+
+  private visibleWorldSheets(): AtlasMap['worldSheets'] {
+    const [width, height] = this.viewport;
+    return this.worldSheets.filter(sheet => {
+      const [left, top] = this.toScreen(sheet.origin);
+      const [right, bottom] = this.toScreen(sheet.end);
+      return left < width && top < height && right > 0 && bottom > 0;
+    });
+  }
+
   worldDetailVisible(id: string): boolean {
     return this.worldSheets.some(sheet => sheet.sheet.regions.includes(id) && sheet.cell * this.pixelsPerUnit >= 8);
   }
@@ -1036,11 +1050,7 @@ export class AtlasMap {
       else this.drawWorldTerrain(ctx, origin, zoom, this.viewport, dpr);
     }
 
-    const visible = this.worldSheets.filter(sheet => {
-      const [left, top] = this.toScreen(sheet.origin);
-      const [right, bottom] = this.toScreen(sheet.end);
-      return left < width && top < height && right > 0 && bottom > 0;
-    });
+    const visible = this.visibleWorldSheets();
     if (!overview) for (const sheet of visible) {
       this.drawWorldSheet(ctx, sheet, this.toScreen(sheet.origin), zoom, dpr);
       if (terrain) this.drawCellGrid(ctx, sheet.origin, sheet.end, sheet.cell);

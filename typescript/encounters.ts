@@ -95,6 +95,7 @@ export class EncounterPanel {
   private placeRevision = 0;
   private placeRequest: AbortController | undefined;
   private limit = PAGE;
+  private searchResults: EncounterLocation[] = [];
   private markerKey: string | undefined;
   private markerGroups = 0;
 
@@ -241,7 +242,7 @@ export class EncounterPanel {
     for (const control of [versionInput, methodInput, conditionInput, regionInput]) control.addEventListener('change', update);
     this.lookup.oninput = () => {
       this.limit = PAGE;
-      this.renderPlaceList();
+      this.refresh();
     };
     this.controls.replaceChildren(version, region, search, advanced);
     if (this.kind === 'map' && this.link.species) {
@@ -268,30 +269,25 @@ export class EncounterPanel {
 
   private refresh(): void {
     const candidates = this.candidates();
-    const claimed = candidates.filter(location => location.placements.length).length;
+    const query = this.lookup.value.trim().normalize('NFKC').toLowerCase();
+    this.searchResults = candidates.filter(item => !query || item.name.toLowerCase().includes(query)
+      || item.featureId?.includes(query) || this.regionName(item).toLowerCase().includes(query)
+      || Object.values(item.areas).some(name => name.toLowerCase().includes(query)));
+    const claimed = this.searchResults.filter(location => location.placements.length).length;
     const hasVersion = !this.link.version || this.index?.locations.some(item => item.versions.includes(this.link.version!));
     const hasRegion = !this.region || this.index?.locations.some(item => (item.region ?? 'unassigned') === this.region && item.versions.length);
     this.summary.textContent = candidates.length
-      ? `${candidates.length} 个地点 · ${claimed} 个可定位`
+      ? `${this.searchResults.length} 个${query ? '匹配' : ''}地点 · ${claimed} 个可定位`
       : this.speciesRows?.length === 0 ? '当前快照没有收录此宝可梦的遭遇资料。'
         : !hasVersion ? '当前快照没有收录此版本的遭遇资料。'
           : !hasRegion ? '当前快照没有收录此地区的遭遇资料。' : '当前筛选没有匹配的遭遇地点。';
-    this.renderPlaceList(candidates);
+    this.renderPlaceList();
     this.markerKey = undefined;
-    this.renderMarkers(candidates);
+    this.renderMarkers();
   }
 
-  private renderPlaceList(locations = this.candidates()): void {
-    const query = this.lookup.value.trim().normalize('NFKC').toLowerCase();
-    const matches = locations.filter(item => !query || item.name.toLowerCase().includes(query)
-      || item.featureId?.includes(query) || this.regionName(item).toLowerCase().includes(query));
-    if (query && locations.length) {
-      const anchored = matches.filter(item => item.placements.length).length;
-      this.summary.textContent = `${matches.length} 个匹配地点 · ${anchored} 个可定位`;
-    } else if (locations.length) {
-      const anchored = locations.filter(item => item.placements.length).length;
-      this.summary.textContent = `${locations.length} 个地点 · ${anchored} 个可定位`;
-    }
+  private renderPlaceList(): void {
+    const matches = [...this.searchResults];
     matches.sort((a, b) => Number(Boolean(b.placements.length)) - Number(Boolean(a.placements.length))
       || this.regionName(a).localeCompare(this.regionName(b), 'zh') || a.name.localeCompare(b.name, 'zh', { numeric: true }));
     const list = element('ul', 'ecology-list');
@@ -311,10 +307,10 @@ export class EncounterPanel {
       list.append(row);
     }
     this.places.replaceChildren(list);
-    if (!matches.length && query) this.places.append(element('p', 'empty-copy', '没有匹配的地点。'));
+    if (!matches.length && this.lookup.value.trim()) this.places.append(element('p', 'empty-copy', '没有匹配的地点。'));
     if (matches.length > this.limit) this.places.append(action('查看更多地点', () => {
       this.limit += PAGE;
-      this.renderPlaceList(locations);
+      this.renderPlaceList();
     }));
   }
 
@@ -322,7 +318,7 @@ export class EncounterPanel {
     return this.index?.regions[location.region ?? ''] ?? location.region ?? '待归属';
   }
 
-  private renderMarkers(candidates?: EncounterLocation[]): void {
+  private renderMarkers(): void {
     const map = this.map;
     if (!map || !this.index) return;
     const { view, camera } = map.getState();
@@ -332,7 +328,7 @@ export class EncounterPanel {
     this.markerKey = key;
     this.overrides.clear();
     const matchingAreas = this.speciesRows && new Set(this.speciesRows.filter(row => matchesEncounter(row, this.link)).map(row => row[2]));
-    const points = (candidates ?? this.candidates()).flatMap(location => {
+    const points = this.searchResults.flatMap(location => {
       const spot = location.placements.find(item => viewKey(item.view) === viewKey(view));
       const areas = Object.entries(location.areaAnchors ?? {}).flatMap(([id, area]) => {
         const areaId = Number(id);

@@ -58,53 +58,51 @@
               <button type="button" id="zoom-in" aria-label="放大地图" title="放大地图" disabled>+</button>
               <button type="button" id="zoom-out" aria-label="缩小地图" title="缩小地图" disabled>−</button>
             </div>
-            <details class="map-key">
-              <summary>图例</summary>
-              <div class="map-key-content">
-                <ul id="world-legend" class="map-legend" aria-label="地图图例">
-                  <li><span class="legend-region" aria-hidden="true"></span>地区</li>
-                  <li><span class="legend-place" aria-hidden="true"></span>地点</li>
-                  <li><span class="legend-ridge" aria-hidden="true"></span>山脉</li>
-                  <li><span class="legend-route" aria-hidden="true"></span>已核实通路</li>
-                </ul>
-                <ul id="scene-legend" class="map-legend" aria-label="详图图例" hidden>
-                  <li data-scene-route="land"><span class="legend-trail" aria-hidden="true"></span>陆路</li>
-                  <li data-scene-route="surf"><span class="legend-surf" aria-hidden="true"></span>冲浪</li>
-                  <li data-scene-route="underwater"><span class="legend-surf" aria-hidden="true"></span>水下通道</li>
-                  <li data-scene-route="cave"><span class="legend-cave" aria-hidden="true"></span>洞内通道</li>
-                  <li data-scene-route="trail"><span class="legend-mountain-trail" aria-hidden="true"></span>步道</li>
-                  <li data-scene-route="bike"><span class="legend-cycle" aria-hidden="true"></span>自行车道</li>
-                  <li data-scene-coordinate></li>
-                </ul>
-                <ul id="regional-legend" class="map-legend" aria-label="地区线路图例" hidden>
-                  <li data-regional-route="walk"><span class="legend-trail" aria-hidden="true"></span>陆路</li>
-                  <li data-regional-route="surf"><span class="legend-surf" aria-hidden="true"></span>冲浪</li>
-                  <li data-regional-route="cave"><span class="legend-cave" aria-hidden="true"></span>洞内通道</li>
-                  <li data-regional-route="rail"><span class="legend-rail" aria-hidden="true"></span>铁路</li>
-                  <li data-regional-route="ferry"><span class="legend-ferry" aria-hidden="true"></span>渡船</li>
-                  <li data-regional-route="trail"><span class="legend-mountain-trail" aria-hidden="true"></span>山路</li>
-                  <li data-regional-route="bike"><span class="legend-cycle" aria-hidden="true"></span>自行车道</li>
-                  <li data-regional-route="cable_car"><span class="legend-cable" aria-hidden="true"></span>缆车</li>
-                  <li data-regional-route="dive"><span class="legend-dive" aria-hidden="true"></span>潜水入口</li>
-                  <li><span class="legend-water" data-water="ocean" aria-hidden="true"></span>外海</li>
-                  <li data-regional-surface="shallows"><span class="legend-water" data-water="shallows" aria-hidden="true"></span>浅海</li>
-                  <li data-regional-surface="deep_sea"><span class="legend-water" data-water="deep" aria-hidden="true"></span>潜水深水区</li>
-                  <li data-regional-surface="lake"><span class="legend-water" data-water="lake" aria-hidden="true"></span>湖泊</li>
-                  <li data-regional-surface="lagoon"><span class="legend-water" data-water="lagoon" aria-hidden="true"></span>火山口海水</li>
-                  <li data-regional-surface="snow"><span class="legend-water" data-water="snow" aria-hidden="true"></span>雪地</li>
-                  <li data-regional-surface="sand"><span class="legend-water" data-water="sand" aria-hidden="true"></span>沙地</li>
-                  <li data-regional-surface="marsh"><span class="legend-water" data-water="marsh" aria-hidden="true"></span>湿地</li>
-                  <li data-regional-surface="volcanic"><span class="legend-water" data-water="volcanic" aria-hidden="true"></span>火山地带</li>
-                  <li data-regional-surface="basin"><span class="legend-water" data-water="basin" aria-hidden="true"></span>盆地</li>
-                </ul>
-                <fieldset id="view-layers" class="view-layers" aria-label="图层"></fieldset>
-                <p>单击聚焦 · 继续放大查看已绘线路<br>拖动平移 · 滚轮或双指缩放<br>双击地点打开可用详图 · Esc 返回总览</p>
-                <p>地区摆位、距离与比例为示意。<br><a class="reference-link" href="https://github.com/GarfieldZHU/Pokeco/blob/master/zh_CN/docs/world-geography.md" target="_blank" rel="noopener noreferrer">布局依据</a></p>
-              </div>
-            </details>
             <p class="map-work-status" id="map-work-status" role="status" hidden>局部详图施工中</p>
             <div class="map-status" id="map-status" role="status">正在载入地图…</div>
           </div>
+          <details class="map-key" id="map-legend">
+            <summary>图例</summary>
+            <div class="map-key-content">
+              <ul id="world-legend" class="map-legend" aria-label="地图图例">
+                <li data-key-layer="terrain"><span class="legend-region" aria-hidden="true"></span>地区</li>
+                <li data-key-layer="places"><span class="legend-place" aria-hidden="true"></span>地点</li>
+                <li data-key-layer="terrain"><span class="legend-ridge" aria-hidden="true"></span>山脉</li>
+                <li data-key-layer="routes"><span class="legend-route" aria-hidden="true"></span>已核实通路</li>
+              </ul>
+              <ul id="scene-legend" class="map-legend" aria-label="详图图例" hidden>
+                <li data-scene-route="land"><span class="legend-trail" aria-hidden="true"></span>陆路</li>
+                <li data-scene-route="surf"><span class="legend-surf" aria-hidden="true"></span>冲浪</li>
+                <li data-scene-route="underwater"><span class="legend-surf" aria-hidden="true"></span>水下通道</li>
+                <li data-scene-route="cave"><span class="legend-cave" aria-hidden="true"></span>洞内通道</li>
+                <li data-scene-route="trail"><span class="legend-mountain-trail" aria-hidden="true"></span>步道</li>
+                <li data-scene-route="bike"><span class="legend-cycle" aria-hidden="true"></span>自行车道</li>
+                <li data-scene-coordinate></li>
+              </ul>
+              <ul id="regional-legend" class="map-legend" aria-label="地区线路图例" hidden>
+                <li data-regional-route="walk"><span class="legend-trail" aria-hidden="true"></span>陆路</li>
+                <li data-regional-route="surf"><span class="legend-surf" aria-hidden="true"></span>冲浪</li>
+                <li data-regional-route="cave"><span class="legend-cave" aria-hidden="true"></span>洞内通道</li>
+                <li data-regional-route="rail"><span class="legend-rail" aria-hidden="true"></span>铁路</li>
+                <li data-regional-route="ferry"><span class="legend-ferry" aria-hidden="true"></span>渡船</li>
+                <li data-regional-route="trail"><span class="legend-mountain-trail" aria-hidden="true"></span>山路</li>
+                <li data-regional-route="bike"><span class="legend-cycle" aria-hidden="true"></span>自行车道</li>
+                <li data-regional-route="cable_car"><span class="legend-cable" aria-hidden="true"></span>缆车</li>
+                <li data-regional-route="dive"><span class="legend-dive" aria-hidden="true"></span>潜水入口</li>
+                <li data-regional-route="portal"><span class="legend-cable" aria-hidden="true"></span>传送</li>
+              </ul>
+              <ul id="terrain-legend" class="map-legend terrain-legend" aria-label="地形图例" hidden></ul>
+              <details class="map-key-settings">
+                <summary>图层设置</summary>
+                <fieldset id="view-layers" class="view-layers" aria-label="图层"><legend class="screen-reader-only">选择可见图层</legend></fieldset>
+              </details>
+              <details class="map-key-settings">
+                <summary>地图操作</summary>
+                <p>单击聚焦 · 拖动平移 · 滚轮或双指缩放<br>双击地点打开可用详图 · Esc 返回总览</p>
+                <p>地区摆位、距离与比例为示意。<br><a class="reference-link" href="https://github.com/GarfieldZHU/Pokeco/blob/master/zh_CN/docs/world-geography.md" target="_blank" rel="noopener noreferrer">布局依据</a></p>
+              </details>
+            </div>
+          </details>
         </section>
 
         <aside class="region-panel" aria-labelledby="region-panel-title">

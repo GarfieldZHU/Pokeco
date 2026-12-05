@@ -3,7 +3,9 @@ import { createBundledClient } from './atlas-client.js';
 import { attachAtlas, type MapController } from './atlas-controller.js';
 import { AtlasError, viewKey, type AtlasTransfer } from './atlas-types.js';
 import { exposeAtlasFrame } from './atlas-frame.js';
-import type { TileScene } from './scene.js';
+import { sceneTerrainMaterial, type TileScene } from './scene.js';
+import { surfaceColor } from './regional-terrain.js';
+import { terrainProfile } from './terrain-appearance.js';
 import type { RegionalSheet } from './regional.js';
 
 import { element } from './dom.js';
@@ -76,6 +78,8 @@ const worldLegend = byId('world-legend');
 const sceneLegend = byId('scene-legend');
 const regionalLegend = byId('regional-legend');
 const layersPanel = byId('view-layers');
+const terrainLegend = byId('terrain-legend');
+const mapLegend = byId<HTMLDetailsElement>('map-legend');
 const searchField = byId<HTMLInputElement>('dex-search');
 const generationField = byId<HTMLSelectElement>('dex-generation');
 const typeField = byId<HTMLSelectElement>('dex-type');
@@ -134,49 +138,111 @@ function drawRegionSelection(): void {
   map?.renderer.setRegion(mapped?.id ?? null);
   frameTitle.textContent = mapped ? mapped.name : '';
   sceneLegend.hidden = true;
-  updateWorldLegend();
+  updateMapLegend();
   canvas.setAttribute('aria-label', mapped
     ? `宝可梦世界示意地图，当前标出${mapped.name}。可用地区索引浏览地点。`
     : '宝可梦世界示意地图。可用旁边的地区索引选择地区。');
 }
 
+const TERRAIN_NAMES: Record<string, string> = {
+  ocean: '外海', shallows: '浅海', deep_sea: '潜水深水区', seabed: '海床', water: '水域', lake: '湖泊',
+  lagoon: '火山口海水', land: '陆地', grass: '草地', lowland: '低地', tropical: '热带草地',
+  cold_grass: '寒地草原', dry_grass: '干燥草地', forest: '森林', mountain: '山地', foothill: '丘陵',
+  summit: '山顶', cliff: '峭壁', snow: '雪地', sand: '沙地', marsh: '湿地', volcanic: '火山地带',
+  basin: '盆地', city: '建成区', roof: '屋顶', cavefloor: '洞内地面', chasm: '深渊',
+  crystal: '晶体', ether: '异空间晶体', void: '虚空',
+};
+let legendContext = '';
+let legendModes = new Set<string>();
+
 function renderLayerControls(): void {
   if (!map) return;
-  const layers = map.listLayers();
-  layersPanel.replaceChildren(element('legend', '', '图层'));
-  for (const layer of layers) {
-    const label = element('label', layer.parent ? 'sub-layer' : '');
-    const checkbox = element('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = layer.visible !== false;
-    checkbox.addEventListener('change', () => map?.setLayerVisibility(layer.id, checkbox.checked));
-    label.append(checkbox, document.createTextNode(layer.names.zh));
-    layersPanel.append(label);
+  const old = new Map(Array.from(layersPanel.querySelectorAll<HTMLInputElement>('input[data-layer]'),
+    input => [input.dataset.layer!, input]));
+  for (const layer of map.listLayers()) {
+    const visible = !layer.id.startsWith('route:') || legendModes.has(layer.id.slice(6));
+    const previous = old.get(layer.id);
+    if (previous) {
+      previous.closest('label')!.hidden = !visible;
+      previous.checked = layer.visible !== false;
+      old.delete(layer.id);
+    } else {
+      const label = element('label', layer.parent ? 'sub-layer' : '');
+      label.hidden = !visible;
+      const checkbox = element('input');
+      checkbox.type = 'checkbox';
+      checkbox.dataset.layer = layer.id;
+      checkbox.checked = layer.visible !== false;
+      checkbox.addEventListener('change', () => map?.setLayerVisibility(layer.id, checkbox.checked));
+      label.append(checkbox, document.createTextNode(layer.names.zh));
+      layersPanel.append(label);
+    }
   }
+  for (const input of old.values()) input.closest('label')?.remove();
 }
 
-function updateRegionalLegend(id: string): void {
-  const info = map?.views.find(({ view }) => view.kind === 'region' && view.sheetId === id);
-  const sheet = activeRegional ?? map?.data.worldSheets.find(sheet => sheet.id === id)?.sheet;
-  for (const item of regionalLegend.querySelectorAll<HTMLElement>('[data-regional-route]')) {
-    item.hidden = !info?.layers?.some(layer => layer.id === 'route:' + item.dataset.regionalRoute);
+function updateMapLegend(force = false): void {
+  if (!map) return;
+  const key = map.getState().view;
+  const ids = key.kind === 'world' ? map.renderer.visibleWorldRoads() : [];
+  const context = viewKey(key) + ids.join(',');
+  if (!force && context === legendContext) return;
+  legendContext = context;
+  const sheets = ids.flatMap(id => {
+    const sheet = map?.data.worldSheets.find(layer => layer.id === id)?.sheet;
+    return sheet ? [{ id, sheet }] : [];
+  });
+  if (key.kind === 'region' && activeRegional) sheets.push({ id: key.sheetId, sheet: activeRegional });
+  const style = map.data.terrainStyle;
+  const hidden = new Set(map.listLayers().filter(layer => layer.visible === false).map(layer => layer.id));
+  legendModes = new Set(sheets.flatMap(({ sheet }) => [
+    ...sheet.segments.map(segment => segment.mode), ...(sheet.dive_points.length ? ['dive'] : []),
+  ]));
+  if (activeScene) for (const route of activeScene.routes) legendModes.add(route.kind);
+  worldLegend.hidden = key.kind !== 'world' || sheets.length > 0;
+  regionalLegend.hidden = !sheets.length;
+  sceneLegend.hidden = !activeScene;
+  for (const item of mapLegend.querySelectorAll<HTMLElement>('[data-key-layer]')) {
+    item.hidden = hidden.has(item.dataset.keyLayer!);
   }
-  for (const item of regionalLegend.querySelectorAll<HTMLElement>('[data-regional-surface]')) {
-    const surface = item.dataset.regionalSurface!;
-    item.hidden = !sheet?.layers.some(layer => layer.terrain === surface);
-    const fill = map?.data.terrainStyle?.materials[surface]?.fill;
-    if (fill) item.querySelector<HTMLElement>('span')?.style.setProperty('background-color', fill);
+  for (const item of [...regionalLegend.querySelectorAll<HTMLElement>('[data-regional-route]'),
+    ...sceneLegend.querySelectorAll<HTMLElement>('[data-scene-route]')]) {
+    const mode = (item.dataset.regionalRoute ?? item.dataset.sceneRoute)!;
+    item.hidden = !legendModes.has(mode) || hidden.has('routes') || hidden.has('route:' + mode);
   }
-}
-
-function updateWorldLegend(): void {
-  const id = map?.renderer.focusedWorldRoads();
-  const legendChanged = regionalLegend.dataset.edition !== (id ?? '');
-  if (!legendChanged && worldLegend.hidden === Boolean(id) && regionalLegend.hidden === !id) return;
-  regionalLegend.dataset.edition = id ?? '';
-  worldLegend.hidden = Boolean(id);
-  regionalLegend.hidden = !id;
-  if (id && legendChanged) updateRegionalLegend(id);
+  const coordinateNote = sceneLegend.querySelector<HTMLElement>('[data-scene-coordinate]')!;
+  const record = map.views.find(item => viewKey(item.view) === viewKey(key));
+  coordinateNote.textContent = record?.coordinates ? '与地表共用坐标'
+    : activeScene?.layer === 'otherworld' ? '独立坐标 · 通过传送口返回' : '局部格坐标';
+  const colors = new Map<string, string>();
+  function add(material: string, fallback?: string): void {
+    const color = style?.materials[material]?.fill ?? fallback;
+    if (color) colors.set(material, color);
+  }
+  if (!hidden.has('terrain')) {
+    for (const { id, sheet } of sheets) {
+      add('ocean', surfaceColor('ocean'));
+      const profile = terrainProfile(style, 'sheet:' + id);
+      for (const { terrain } of sheet.layers) {
+        add(terrain === 'land' ? profile.land ?? terrain : terrain, surfaceColor(terrain));
+      }
+    }
+    if (activeScene) {
+      add(activeScene.layer === 'underwater' ? 'deep_sea' : 'ocean');
+      for (const { terrain } of activeScene.layers) add(sceneTerrainMaterial(activeScene, terrain));
+    }
+  }
+  terrainLegend.hidden = colors.size === 0;
+  terrainLegend.replaceChildren(...Array.from(colors, ([material, color]) => {
+    const swatch = element('span', 'legend-water');
+    swatch.setAttribute('aria-hidden', 'true');
+    swatch.style.backgroundColor = color;
+    const item = element('li');
+    item.dataset.terrain = material;
+    item.append(swatch, document.createTextNode(TERRAIN_NAMES[material] ?? material));
+    return item;
+  }));
+  renderLayerControls();
 }
 
 function renderMapCoverage(): void {
@@ -185,7 +251,7 @@ function renderMapCoverage(): void {
   const renderer = map.renderer;
   const nearFieldScale = camera.scale >= renderer.maxCameraScale * 0.64;
   const regionId = selectedRegion?.role === 'region' ? selectedRegion.id : undefined;
-  if (view.kind === 'world') updateWorldLegend();
+  if (view.kind === 'world') updateMapLegend();
   const needsNetwork = view.kind === 'world' && regionId && camera.scale >= 3 && !regionalMapFor(regionId);
   const needsDetail = view.kind === 'region' && nearFieldScale
     || view.kind === 'world' && regionId && renderer.worldDetailVisible(regionId);
@@ -207,23 +273,8 @@ function renderMapView(): void {
   }
   const record = map.views.find(item => viewKey(item.view) === viewKey(key));
   frameTitle.textContent = current.kind === 'world' ? (mapRegion()?.name ?? '') : (record?.names.zh ?? '');
-  worldLegend.hidden = current.kind !== 'world';
-  sceneLegend.hidden = current.kind !== 'scene';
-  if (activeScene) {
-    for (const item of sceneLegend.querySelectorAll<HTMLElement>('[data-scene-route]')) {
-      item.hidden = !activeScene.routes.some(route => route.kind === item.dataset.sceneRoute);
-    }
-    const coordinateNote = sceneLegend.querySelector<HTMLElement>('[data-scene-coordinate]');
-    if (coordinateNote) coordinateNote.textContent = record?.coordinates ? '与地表共用坐标'
-      : activeScene.layer === 'otherworld' ? '独立坐标 · 通过传送口返回' : '局部格坐标';
-  }
-  regionalLegend.hidden = current.kind !== 'region';
-  if (key.kind === 'region') {
-    regionalLegend.dataset.edition = '';
-    updateRegionalLegend(key.sheetId);
-  }
   canvas.setAttribute('aria-label', record?.names.zh ?? '宝可梦世界示意地图');
-  renderLayerControls();
+  updateMapLegend(true);
   renderRegionPreview();
   renderMapCoverage();
 }
@@ -685,6 +736,7 @@ async function loadMap(): Promise<void> {
     byId('location-count').textContent = String(count);
     map.on('viewchange', renderMapView);
     map.on('camerachange', renderMapCoverage);
+    map.on('layerchange', () => updateMapLegend(true));
     const parentOrigin = new URLSearchParams(location.search).get('parentOrigin');
     if (parentOrigin && window.parent !== window) {
       try {
@@ -692,7 +744,7 @@ async function loadMap(): Promise<void> {
         window.addEventListener('pagehide', event => { if (!event.persisted) closeBridge(); });
       } catch (error) { console.error(error); }
     }
-    renderLayerControls();
+    updateMapLegend(true);
     renderRegions();
     mapStatus.hidden = true;
     canvas.tabIndex = 0;
@@ -909,6 +961,7 @@ function renderDexDetail(): void {
 
   function openTab(tab: Tab, fromHash = false): void {
     selectedTab = tab;
+    label.hidden = currentSpecies.varieties.length < 2 || tab === 'distribution';
     for (const [key, , panel] of sections) {
       panel.hidden = key !== tab;
       const button = buttons.get(key)!;
@@ -922,8 +975,6 @@ function renderDexDetail(): void {
       if (!dexDistribution) void loadDistribution(requested?.species === currentSpecies.id ? requested : {});
     } else {
       ++distributionRevision;
-      dexDistribution?.destroy();
-      dexDistribution = undefined;
       if (!fromHash && requested) history.replaceState(history.state, '', dexHref(currentSpecies.id));
       if (tab === 'moves' && data && !catalog) getMoves();
     }
@@ -1142,6 +1193,12 @@ canvas.addEventListener('keydown', event => {
 zoomIn.addEventListener('click', () => map?.renderer.zoomBy(1.25));
 zoomOut.addEventListener('click', () => map?.renderer.zoomBy(1 / 1.25));
 resetMap.addEventListener('click', returnToOverview);
+mapLegend.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !mapLegend.open) return;
+  event.stopPropagation();
+  mapLegend.open = false;
+  mapLegend.querySelector('summary')?.focus();
+});
 byId('dex-filters').addEventListener('submit', event => event.preventDefault());
 for (const control of [searchField, generationField, typeField]) {
   control.addEventListener('input', () => {
