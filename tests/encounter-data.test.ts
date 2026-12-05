@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { encounterHref, encounterLink, matchesEncounter, type Encounter } from '../typescript/encounter-data.ts';
+import { encounterCamera, encounterHref, encounterLink, matchesEncounter, type Encounter } from '../typescript/encounter-data.ts';
 
 test('map-to-dex navigation preserves location, area, version, method and condition', () => {
   const state = { location: 155, area: 417, species: 25, version: 44, method: 1, condition: 4 };
@@ -17,4 +17,23 @@ test('encounter filters match only the appropriate version, method and condition
   assert.equal(matchesEncounter(row, { version: 5 }), false);
   assert.equal(matchesEncounter(row, { method: 12 }), false);
   assert.equal(matchesEncounter(row, {}), true);
+});
+
+test('encounter focus fits a long route with context across desktop and portrait layouts', () => {
+  const spot = { view: { kind: 'world' as const }, anchor: [100, 82] as const, bounds: [30, 80, 110, 90] as const };
+  for (const viewport of [[820, 500], [340, 500]] as const) {
+    const unitScale = .5;
+    const camera = encounterCamera(spot, viewport, unitScale, 30, 50);
+    assert.deepEqual(camera.center, [70, 85]);
+    assert.ok(camera.scale < 50);
+    assert.ok(80 * unitScale * camera.scale <= viewport[0] - 110);
+  }
+});
+
+test('a point keeps a closer view, and a world focus exits the region cluster band', () => {
+  const view = { kind: 'scene' as const, sceneId: 'seabed' };
+  assert.deepEqual(encounterCamera({ view, anchor: [125, 72] }, [360, 240], 1, 22, 18), {
+    center: [125, 72], scale: 18,
+  });
+  assert.equal(encounterCamera({ view: { kind: 'world' }, anchor: [10, 10] }, [360, 240], 1, 100, 1, 2.75).scale, 2.75);
 });

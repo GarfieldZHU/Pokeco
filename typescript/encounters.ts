@@ -1,14 +1,16 @@
 import type { AtlasClient } from './atlas-client.js';
 import { attachAtlas, type MapController } from './atlas-controller.js';
-import { viewKey, type OverlayFeature, type Point } from './atlas-types.js';
+import { viewKey, type Bounds, type FeatureRef, type OverlayFeature, type Point } from './atlas-types.js';
 import { element } from './dom.js';
-import { encounterHref, matchesEncounter, type Encounter, type EncounterIndex, type EncounterLink,
+import { encounterCamera, encounterHref, matchesEncounter, type Encounter, type EncounterIndex, type EncounterLink,
   type EncounterLocation, type EncounterOption } from './encounter-data.js';
+import { drawEncounterPoint, encounterGrid, encounterRoute, wavePoints } from './encounter-map.js';
 
 const PAGE = 30;
 const NAMESPACE = 'ecology-';
+const ROUTE_OVERLAY = NAMESPACE + 'route';
+const POINT_ZOOM = 2.65;
 type RecordKind = 'places' | 'species';
-type LocationPoint = { at: Point; location: EncounterLocation };
 let indexRequest: Promise<EncounterIndex> | undefined;
 const shardCache = new Map<string, Promise<Encounter[]>>();
 
@@ -82,7 +84,14 @@ export class EncounterPanel {
   private readonly atlasHost = element('div', 'ecology-atlas');
   private readonly canvas = element('canvas');
   private readonly lookup = element('input');
-  private readonly overrides = new Map<string, LocationPoint[]>();
+  private readonly legend = element('ul', 'ecology-legend');
+  private readonly wave = element('div', 'ecology-wave');
+  private readonly dock = element('div', 'ecology-dock');
+  private readonly dockName = element('strong');
+  private readonly dockPrecision = element('small');
+  private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private readonly clusters = new Map<string, Bounds>();
+  private readonly markerRefs = new Map<string, FeatureRef>();
   private index: EncounterIndex | undefined;
   private locations = new Map<number, EncounterLocation>();
   private speciesRows: Encounter[] | undefined;
@@ -98,22 +107,43 @@ export class EncounterPanel {
   private searchResults: EncounterLocation[] = [];
   private markerKey: string | undefined;
   private markerGroups = 0;
+  private markerFrame = 0;
+  private waveTargets: Point[] = [];
+  private waveFrame = 0;
+  private routeKey: string | undefined;
 
-  constructor(root: HTMLElement, client: AtlasClient, kind: 'map' | 'dex', map?: MapController) {
+  constructor(root: HTMLElement, client: AtlasClient, kind: 'map' | 'dex', map?: MapController, viewport?: HTMLElement) {
     this.root = root;
     this.client = client;
     this.kind = kind;
     this.summary.setAttribute('role', 'status');
     this.records.setAttribute('aria-label', '地点遭遇记录');
+    this.legend.setAttribute('aria-label', '分布图例');
+    this.legend.hidden = true;
+    this.wave.setAttribute('aria-hidden', 'true');
+    this.dock.hidden = true;
     this.atlasHost.hidden = true;
     if (kind === 'dex') {
-      this.canvas.setAttribute('aria-label', '宝可梦分布地图');
+      this.canvas.setAttribute('aria-label', '宝可梦分布地图，可用下方地点列表定位');
       const zoom = element('div', 'ecology-map-controls');
-      zoom.append(action('放大', () => this.map?.renderer.zoomBy(1.3)), action('缩小', () => this.map?.renderer.zoomBy(1 / 1.3)),
-        action('世界总览', () => this.map?.showWorld()));
-      this.atlasHost.append(this.canvas, zoom);
+      const zoomIn = action('+', () => this.map?.renderer.zoomBy(1.3));
+      const zoomOut = action('−', () => this.map?.renderer.zoomBy(1 / 1.3));
+      zoomIn.setAttribute('aria-label', '放大分布图');
+      zoomOut.setAttribute('aria-label', '缩小分布图');
+      zoom.append(zoomIn, zoomOut, action('总览', () => {
+        this.map?.showWorld();
+        this.map?.renderer.reset();
+      }));
+      this.atlasHost.append(this.canvas, this.wave, zoom);
+    } else {
+      const detail = action('看遭遇', () => this.records.querySelector('h4')?.focus());
+      detail.setAttribute('aria-label', '查看当前地点的遭遇记录');
+      const place = element('div');
+      place.append(this.dockName, this.dockPrecision);
+      this.dock.append(place, detail);
+      viewport?.append(this.wave, this.dock);
     }
-    this.root.replaceChildren(this.controls, this.summary, this.atlasHost, this.records, this.places);
+    this.root.replaceChildren(this.controls, this.summary, this.atlasHost, this.legend, this.records, this.places);
     if (map) this.useMap(map);
   }
 
@@ -128,6 +158,7 @@ export class EncounterPanel {
     this.records.replaceChildren();
     this.places.replaceChildren();
     this.controls.replaceChildren();
+    this.dock.hidden = true;
     this.summary.textContent = '正在载入生态分布…';
     try {
       const index = await loadIndex();
@@ -171,31 +202,43 @@ export class EncounterPanel {
     this.ownedMap = true;
     this.useMap(map);
     this.renderMarkers();
-    const activeArea = this.link.area && this.link.location && this.locations.get(this.link.location);
-    if (activeArea) await this.focusLocation(map, activeArea, this.lifetime.signal);
+    const active = this.link.location && this.locations.get(this.link.location);
+    if (active) await this.focusLocation(map, active, this.lifetime.signal);
   }
 
   private useMap(map: MapController): void {
     this.map = map;
     this.unbind.push(
-      map.on('viewchange', () => this.renderMarkers()),
-      map.on('camerachange', () => this.renderMarkers()),
+      map.presentOverlayPoints(NAMESPACE, { draw: drawEncounterPoint, pick: feature => this.pickMarker(feature) }),
+      map.on('viewchange', () => this.scheduleMarkers()),
+      map.on('camerachange', ({ view, payload: { camera } }) => {
+        if (this.wave.hasChildNodes()) this.wave.replaceChildren();
+        const mode = this.clustersAt(view.kind, camera.scale) ? ':region' : ':places';
+        if (!this.markerKey?.endsWith(mode)) this.scheduleMarkers();
+      }),
+      map.on('cameraidle', () => this.playWave()),
+      map.on('layerchange', ({ payload }) => {
+        if (payload.layerId !== 'annotations') return;
+        this.scheduleMarkers(true);
+        if (!payload.visible) this.wave.replaceChildren();
+      }),
       map.on('selectionchange', ({ payload: { selection } }) => {
-        if (selection?.namespace.startsWith(NAMESPACE)) {
-          const id = selection.id;
-          if (id.startsWith('region-')) {
-            const group = this.overrides.get(id);
-            if (!group?.length) return;
-            const xs = group.map(point => point.at[0]);
-            const ys = group.map(point => point.at[1]);
-            map.fitBounds([Math.min(...xs) - 18, Math.min(...ys) - 18, Math.max(...xs) + 18, Math.max(...ys) + 18]);
-          } else {
-            const location = /^loc-(\d+)(?:-area-(\d+))?$/.exec(id);
-            if (location) void this.openLocation(+location[1], false, Number(location[2]) || undefined);
-          }
-        } else if (this.kind === 'map' && selection?.namespace === 'pokeco') this.featureSelected(selection.id);
+        if (this.kind === 'map' && selection?.namespace === 'pokeco') this.featureSelected(selection.id);
       }),
     );
+  }
+
+  private pickMarker({ id }: FeatureRef): void {
+    const map = this.map!;
+    const bounds = this.clusters.get(id);
+    if (bounds) {
+      const [left, top, right, bottom] = bounds;
+      map.setCamera(encounterCamera({ view: { kind: 'world' }, anchor: [left, top], bounds }, map.renderer.viewportSize,
+        map.renderer.fitScale, 90, 1, POINT_ZOOM + .1));
+    } else {
+      const point = /^loc-(\d+)(?:-area-(\d+))?$/.exec(id);
+      if (point) void this.openLocation(+point[1], true, Number(point[2]) || undefined);
+    }
   }
 
   private renderControls(): void {
@@ -318,21 +361,36 @@ export class EncounterPanel {
     return this.index?.regions[location.region ?? ''] ?? location.region ?? '待归属';
   }
 
+  private scheduleMarkers(force = false): void {
+    if (force) this.markerKey = undefined;
+    if (this.markerFrame) return;
+    this.markerFrame = requestAnimationFrame(() => {
+      this.markerFrame = 0;
+      this.renderMarkers();
+    });
+  }
+
+  private clustersAt(view: 'world' | 'region' | 'scene', scale: number): boolean {
+    return view === 'world' && scale < POINT_ZOOM && this.searchResults.length > (this.kind === 'map' ? 16 : 24);
+  }
+
   private renderMarkers(): void {
     const map = this.map;
     if (!map || !this.index) return;
     const { view, camera } = map.getState();
-    const clustered = view.kind === 'world' && camera.scale < 2.65 && this.kind === 'map';
-    const key = viewKey(view) + (clustered ? ':region' : ':places');
+    const currentView = viewKey(view);
+    const clustered = this.clustersAt(view.kind, camera.scale);
+    const key = currentView + (clustered ? ':region' : ':places');
     if (this.markerKey === key) return;
     this.markerKey = key;
-    this.overrides.clear();
+    this.clusters.clear();
+    this.markerRefs.clear();
     const matchingAreas = this.speciesRows && new Set(this.speciesRows.filter(row => matchesEncounter(row, this.link)).map(row => row[2]));
     const points = this.searchResults.flatMap(location => {
-      const spot = location.placements.find(item => viewKey(item.view) === viewKey(view));
+      const spot = location.placements.find(item => viewKey(item.view) === currentView);
       const areas = Object.entries(location.areaAnchors ?? {}).flatMap(([id, area]) => {
         const areaId = Number(id);
-        const placement = area.placements.find(item => viewKey(item.view) === viewKey(view));
+        const placement = area.placements.find(item => viewKey(item.view) === currentView);
         return placement && (!matchingAreas || matchingAreas.has(areaId)) ? [{ at: placement.anchor, location, area: areaId }] : [];
       });
       return spot ? [{ at: spot.anchor, location, area: undefined }, ...areas] : areas;
@@ -340,22 +398,93 @@ export class EncounterPanel {
     const features: OverlayFeature[] = clustered
       ? [...Map.groupBy(points, item => item.location.region ?? 'other')].map(([region, group]) => {
         const id = 'region-' + region;
-        this.overrides.set(id, group);
-        const mean = (axis: number) => group.reduce((total, item) => total + item.at[axis], 0) / group.length;
-        return { id, label: this.regionName(group[0].location), interactive: true,
-          geometry: { type: 'Point', coordinates: [mean(0), mean(1)] },
-          style: { color: '#45ae85', markerSize: Math.min(14, 7 + Math.sqrt(group.length) / 2) } };
+        const xs = group.map(point => point.at[0]);
+        const ys = group.map(point => point.at[1]);
+        const bounds: Bounds = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+        this.clusters.set(id, bounds);
+        return { id, label: `${this.regionName(group[0].location)} · ${group.length} 个分布地点`, interactive: true,
+          geometry: { type: 'Point', coordinates: [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2] },
+          style: { markerSize: group.length > 99 ? 15 : 12 }, properties: { count: group.length } };
       })
       : points.map(({ location, at, area }) => ({
         id: 'loc-' + location.id + (area ? '-area-' + area : ''), label: area ? location.areas[area] : location.name, interactive: true,
-        geometry: { type: 'Point', coordinates: at }, style: { color: '#45ae85', markerSize: this.kind === 'dex' ? 4 : 4.5, alpha: 0.94 },
+        geometry: { type: 'Point', coordinates: at }, style: { markerSize: area ? 8 : 6.5 }, properties: { area: Boolean(area) },
       }));
     const groups = Math.ceil(features.length / 512);
     for (let index = 0; index < groups; index++) {
-      map.setOverlay({ id: NAMESPACE + index, view, order: 2, features: features.slice(index * 512, (index + 1) * 512) });
+      const namespace = NAMESPACE + index;
+      const batch = features.slice(index * 512, (index + 1) * 512);
+      for (const feature of batch) this.markerRefs.set(feature.id, { namespace, id: feature.id });
+      map.setOverlay({ id: namespace, view, order: 2, features: batch });
     }
     for (let index = groups; index < this.markerGroups; index++) map.removeOverlay(NAMESPACE + index);
     this.markerGroups = groups;
+    this.waveTargets = features.flatMap(({ geometry }) => geometry.type === 'Point' ? [geometry.coordinates] : []);
+    this.updateMapDetail();
+    this.playWave();
+  }
+
+  private playWave(): void {
+    cancelAnimationFrame(this.waveFrame);
+    if (this.reducedMotion.matches || !this.waveTargets.length) {
+      this.wave.replaceChildren();
+      return;
+    }
+    this.waveFrame = requestAnimationFrame(() => {
+      const map = this.map;
+      if (!map || !this.wave.getClientRects().length || !map.listLayers().some(layer => layer.id === 'annotations' && layer.visible)) return;
+      const points = wavePoints(this.waveTargets.map(point => map.project(point)), map.renderer.viewportSize);
+      this.wave.replaceChildren(...points.map(([x, y], index) => {
+        const ring = element('span');
+        ring.style.left = x + 'px';
+        ring.style.top = y + 'px';
+        ring.style.animationDelay = index * 88 + 'ms';
+        ring.addEventListener('animationend', () => ring.remove(), { once: true });
+        return ring;
+      }));
+    });
+  }
+
+  private updateMapDetail(): void {
+    const map = this.map;
+    if (!map) return;
+    const { view } = map.getState();
+    const currentView = viewKey(view);
+    const item = this.link.location && this.locations.get(this.link.location);
+    const area = this.link.area && item && item.areaAnchors?.[this.link.area] ? this.link.area : undefined;
+    const id = 'loc-' + this.link.location + (area ? '-area-' + area : '');
+    const ref = this.markerRefs.get(id);
+    const visible = map.listLayers().some(layer => layer.id === 'annotations' && layer.visible);
+    const selected = ref && item && visible ? item : undefined;
+    if (selected && ref) map.setSelection(ref);
+    const bounds = selected && !area && selected.placements.find(spot => viewKey(spot.view) === currentView)?.bounds;
+    const routeKey = bounds && selected.featureId ? currentView + ':' + selected.featureId : undefined;
+    if (routeKey !== this.routeKey) {
+      if (this.routeKey) map.removeOverlay(ROUTE_OVERLAY);
+      this.routeKey = routeKey;
+      const grid = routeKey && encounterGrid(map, selected?.region);
+      if (grid && selected?.featureId) {
+        map.setOverlay({ id: ROUTE_OVERLAY, view, order: 1, features: encounterRoute(map, grid, selected.featureId) });
+      }
+    }
+    const entries: [string, string][] = this.clusters.size
+      ? [['cluster', '数字为地区内地点数']]
+      : [['place', '地点定位']];
+    if ([...this.markerRefs.keys()].some(key => key.includes('-area-'))) entries.push(['area', '已绘遭遇分区']);
+    if (routeKey) entries.push(['route', '已绘线路范围']);
+    this.legend.replaceChildren(...entries.map(([kind, label]) => {
+      const entry = element('li', '', label);
+      const icon = element('span', 'ecology-key-' + kind);
+      icon.setAttribute('aria-hidden', 'true');
+      entry.prepend(icon);
+      return entry;
+    }));
+    this.legend.hidden = !this.markerRefs.size || !visible;
+    this.dock.hidden = !selected;
+    if (selected) {
+      this.dockName.textContent = area ? selected.areas[area] : selected.name;
+      this.dockPrecision.textContent = area ? '已绘遭遇分区' : routeKey ? '已绘线路范围' : '地点定位';
+    }
   }
 
   private async openLocation(id: number, locate = false, area?: number): Promise<void> {
@@ -369,9 +498,15 @@ export class EncounterPanel {
     this.placeRequest = request;
     const revision = ++this.placeRevision;
     const title = element('h4', '', areaName ?? item.name);
+    title.tabIndex = -1;
     const status = element('p', 'ecology-summary', '正在载入地点…');
     status.setAttribute('role', 'status');
     this.records.replaceChildren(title, status);
+    this.updateMapDetail();
+    const mappedArea = this.link.area && item.areaAnchors?.[this.link.area];
+    if (item.placements.length) this.records.append(element('p', 'ecology-precision', mappedArea
+      ? '定位到已绘制的遭遇分区。' : item.placements.some(spot => spot.bounds)
+        ? '沿已绘线路定位，具体遇敌条件见下方版本记录。' : '定位到地点，具体遇敌分区见下方版本记录。'));
     if (this.kind === 'dex' && this.link.area && item.areaAnchors?.[this.link.area]) {
       this.records.append(link('在大地图查看此处', encounterHref('map', this.link)));
     }
@@ -401,11 +536,16 @@ export class EncounterPanel {
     const spot = positions.find(candidate => viewKey(candidate.view) === viewKey(current))
       ?? positions.find(candidate => candidate.view.kind === 'world') ?? positions[0];
     if (!spot) return;
-    if (viewKey(spot.view) !== viewKey(current)) await map.setView(spot.view, { signal });
+    const sameView = viewKey(spot.view) === viewKey(current);
+    if (!sameView) await map.setView(spot.view, { signal });
     if (signal.aborted || this.lifetime.signal.aborted) return;
-    const scale = map.getState().camera.scale;
-    const minimum = spot.view.kind === 'world' ? this.kind === 'map' ? 4 : 3.1 : scale;
-    map.setCamera({ center: spot.anchor, scale: Math.max(minimum, scale) });
+    const { renderer } = map;
+    const grid = encounterGrid(map, item.region);
+    const cell = grid?.cell ?? map.views.find(({ view }) => viewKey(view) === viewKey(spot.view))?.coordinates?.cell ?? 1;
+    const context = spot.view.kind === 'world' && !grid ? 100 : cell * (this.link.area ? 22 : spot.bounds ? 42 : 46);
+    map.setCamera(encounterCamera(spot, renderer.viewportSize, renderer.fitScale * renderer.cellScale,
+      context, sameView ? map.getState().camera.scale : 1, spot.view.kind === 'world' ? POINT_ZOOM + .1 : 1));
+    this.updateMapDetail();
   }
 
   private renderRecords(item: EncounterLocation, rows: Encounter[]): void {
@@ -458,9 +598,16 @@ export class EncounterPanel {
     this.placeRequest?.abort();
     ++this.revision;
     ++this.placeRevision;
+    cancelAnimationFrame(this.waveFrame);
+    cancelAnimationFrame(this.markerFrame);
+    this.wave.remove();
+    this.dock.remove();
     for (const stop of this.unbind) stop();
     if (this.ownedMap) this.map?.destroy();
-    else for (let index = 0; index < this.markerGroups; index++) this.map?.removeOverlay(NAMESPACE + index);
+    else {
+      if (this.routeKey) this.map?.removeOverlay(ROUTE_OVERLAY);
+      for (let index = 0; index < this.markerGroups; index++) this.map?.removeOverlay(NAMESPACE + index);
+    }
     this.root.replaceChildren();
   }
 }

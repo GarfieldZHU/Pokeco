@@ -1,7 +1,7 @@
-import type { Point, ViewRef } from './atlas-types.js';
+import type { Bounds, Camera, Point, ViewRef } from './atlas-types.js';
 
 export type EncounterOption = { id: number; name: string };
-export type EncounterPlacement = { view: ViewRef; anchor: Point };
+export type EncounterPlacement = { view: ViewRef; anchor: Point; bounds?: Bounds };
 export type EncounterLocation = {
   id: number;
   name: string;
@@ -31,6 +31,21 @@ export type Encounter = [
 ];
 export type EncounterFilters = { version?: number; method?: number; condition?: number };
 export type EncounterLink = EncounterFilters & { location?: number; species?: number; area?: number };
+
+export function encounterCamera(spot: EncounterPlacement, viewport: Point, unitScale: number,
+  context: number, current: number, overviewLimit = 1): Camera {
+  const [x, y] = spot.anchor;
+  const [left, top, right, bottom] = spot.bounds ?? [x, y, x, y];
+  const padding = Math.min(58, Math.min(...viewport) * 0.17);
+  const fitted = Math.min(
+    (viewport[0] - 2 * padding) / Math.max(context, right - left),
+    (viewport[1] - 2 * padding) / Math.max(context, bottom - top),
+  ) / unitScale;
+  return {
+    center: [(left + right) / 2, (top + bottom) / 2],
+    scale: Math.max(overviewLimit, spot.bounds ? fitted : Math.max(fitted, current)),
+  };
+}
 
 function numberParam(value: string | null): number | undefined {
   if (!value || !/^[1-9]\d{0,8}$/.test(value)) return;

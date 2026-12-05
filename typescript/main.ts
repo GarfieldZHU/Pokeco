@@ -768,7 +768,7 @@ async function showMapEcology(next: EncounterLink = {}): Promise<void> {
   try {
     const { EncounterPanel } = await import('./encounters.js');
     if (revision !== ecologyRevision || !map) return;
-    ecologyPanel ??= new EncounterPanel(mapEcology, atlasClient, 'map', map);
+    ecologyPanel ??= new EncounterPanel(mapEcology, atlasClient, 'map', map, canvas.parentElement ?? undefined);
     await ecologyPanel.show(next);
     if (revision === ecologyRevision && !next.location && selectedRegion && selectedPlaceId) {
       ecologyPanel.featureSelected(selectedRegion.id + '/' + selectedPlaceId);

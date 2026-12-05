@@ -98,7 +98,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
       id: +location.id, region,
       name: feature?.names.zh ?? labelLocation(location.id, location.identifier.replaceAll('-', ' ')),
       featureId: feature?.ref.id,
-      placements: feature?.placements.map(({ view, anchor }) => ({ view, anchor })) ?? [],
+      placements: feature?.placements.map(({ view, anchor, bounds }) => ({ view, anchor, bounds })) ?? [],
       areaAnchors: Object.keys(areaAnchors).length ? areaAnchors : undefined,
       areas: Object.fromEntries(locationAreas.map(area => [
         +area.id, areaFeatures.get(area.id)?.names.zh ?? labelArea(area.id, area.identifier.replaceAll('-', ' ')),
