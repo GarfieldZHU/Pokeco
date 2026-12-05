@@ -32,6 +32,11 @@ const COLORS: Record<Terrain, string> = {
 };
 const OTHERWORLD_MATERIALS: Partial<Record<Terrain, string>> = { crystal: 'ether', chasm: 'void' };
 
+export function sceneTerrainMaterial(scene: TileScene, terrain: Terrain): string {
+  if (terrain === 'sea') return 'ocean';
+  return (scene.layer === 'otherworld' ? OTHERWORLD_MATERIALS[terrain] : undefined) ?? terrain;
+}
+
 const ROUTE_INK: Record<Route, readonly [string, string]> = {
   land: ['#917a57', '#e4c28b'],
   trail: ['#846a4e', '#e8b978'],
@@ -73,10 +78,8 @@ export function createScenePainter(scene: TileScene, show: (layer: string) => bo
       brush.fill(ctx, ocean, scene.layer === 'underwater' ? 'deep_sea' : 'ocean', COLORS.sea,
         { zoom, size: 1, edge: 0, texture });
       for (const layer of terrain) {
-        const id = layer.terrain === 'sea' ? 'ocean' : scene.layer === 'otherworld'
-          ? OTHERWORLD_MATERIALS[layer.terrain] ?? layer.terrain
-          : layer.terrain;
-        brush.fill(ctx, layer.path, id, COLORS[layer.terrain], { zoom, size: 0.85, edge: layer.coast ? 1.15 : 0.75, texture });
+        brush.fill(ctx, layer.path, sceneTerrainMaterial(scene, layer.terrain), COLORS[layer.terrain],
+          { zoom, size: 0.85, edge: layer.coast ? 1.15 : 0.75, texture });
       }
     }
     ctx.lineCap = 'round';

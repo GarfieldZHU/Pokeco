@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import type * as Api from '../typescript/api.ts';
 import type * as Controller from '../typescript/atlas-controller.ts';
 import type * as Projection from '../typescript/world-projection.ts';
-import type { AtlasManifestV1, AtlasTransfer, ViewRef } from '../typescript/atlas-types.ts';
+import type { AtlasController, AtlasManifestV1, AtlasTransfer, OverlayFeature, Point, ViewRef } from '../typescript/atlas-types.ts';
 
 const root = new URL('../dist/', import.meta.url);
 const manifest: AtlasManifestV1 = JSON.parse(await readFile(new URL('api/v1/manifest.json', root), 'utf8'));
@@ -71,6 +71,18 @@ function render() {
   for (const callback of callbacks) callback(performance.now());
 }
 
+function customPin(id: string, coordinates: Point): OverlayFeature {
+  return { id, label: id, interactive: true, geometry: { type: 'Point', coordinates },
+    style: { color: '#176b53', markerSize: 9 }, properties: { tags: ['demo', id] } };
+}
+
+function assertCustomHit(map: AtlasController, namespace: string, id: string, point: Point, visible = true): void {
+  const screen = map.project(point);
+  assert.ok(Math.hypot(...map.unproject(screen).map((coordinate, index) => coordinate - point[index])) < 1e-8);
+  assert.equal(map.queryRenderedFeatures(screen).some(ref => ref.namespace === namespace && ref.id === id), visible,
+    `${namespace}/${id} at ${point.join(', ')} in ${JSON.stringify(map.getState().view)}`);
+}
+
 const client = await createAtlasClient({ manifestUrl, manifest });
 const container = new ElementStub();
 const otherContainer = new ElementStub();
@@ -80,6 +92,39 @@ const surface: ViewRef = { kind: 'region', sheetId: 'emerald' };
 const worldCanvas = new ElementStub();
 const worldMap = await attachAtlas(worldCanvas as unknown as HTMLCanvasElement, { client });
 try {
+  // Integrate a world itinerary with independently ordered host annotations.
+  const world = { kind: 'world' } as const;
+  const worldStart: Point = [480, 420];
+  const itinerary = {
+    id: 'itinerary', view: world, order: 5, features: [
+      customPin('start', worldStart),
+      { id: 'crossing', label: 'Crossing', interactive: true,
+        geometry: { type: 'LineString', coordinates: [[500, 410], [540, 410]] }, style: { color: '#005e89', strokeWidth: 6 } },
+      { id: 'survey', label: 'Survey area', interactive: true,
+        geometry: { type: 'Polygon', coordinates: [[500, 430], [546, 430], [546, 460], [500, 460]] }, style: { color: '#457564', alpha: 0.6 } },
+    ],
+  } as const;
+  worldMap.setOverlay(itinerary);
+  worldMap.setOverlay({ id: 'alerts', view: world, order: 10, features: [customPin('same-stop', worldStart)] });
+  worldMap.fitBounds([470, 395, 557, 468], { padding: 32, animate: false });
+  render();
+  assert.deepEqual(worldMap.queryRenderedFeatures(worldMap.project(worldStart)).slice(0, 2), [
+    { namespace: 'alerts', id: 'same-stop' }, { namespace: 'itinerary', id: 'start' },
+  ]);
+  assertCustomHit(worldMap, 'itinerary', 'crossing', [520, 410]);
+  assertCustomHit(worldMap, 'itinerary', 'survey', [522, 445]);
+  assertCustomHit(worldMap, 'itinerary', 'survey', [490, 442], false);
+  second.setCamera({ center: worldStart, scale: worldMap.getState().camera.scale }, { animate: false });
+  assertCustomHit(second, 'itinerary', 'start', worldStart, false);
+  worldMap.removeOverlay('alerts');
+  const trip = { namespace: 'itinerary', id: 'start' };
+  worldMap.setSelection(trip);
+  assert.deepEqual(worldMap.getState().selection, trip);
+  worldMap.setLayerVisibility('annotations', false);
+  assertCustomHit(worldMap, 'itinerary', 'survey', [522, 445], false);
+  assert.equal(worldMap.getState().selection, null);
+  worldMap.setLayerVisibility('annotations', true);
+
   const hgssSheet = worldMap.data.worldSheets.find(item => item.id === 'hgss')!;
   const projected = worldSheetTransform(hgssSheet.sheet, worldMap.data.atlas.regions);
   const center = projected.project([518.5, 300.5]);
@@ -87,6 +132,7 @@ try {
   render();
   assert.deepEqual(worldMap.getState().view, { kind: 'world' });
   assert.equal(worldMap.renderer.focusedWorldRoads(), 'hgss');
+  assert.ok(worldMap.renderer.visibleWorldRoads().includes('hgss'));
   const routeHit = () => worldMap.queryRenderedFeatures(worldMap.project(center)).some(item => item.id === 'kanto/route-17');
   assert.equal(routeHit(), true);
   worldMap.setLayerVisibility('route:bike', false);
@@ -282,6 +328,50 @@ try {
   assert.deepEqual(map.getState().selection, dive.from.feature);
   assert.equal((await client.getView(dive.to.view)).layer, 'underwater');
 
+  // Host annotations in regional cells, a registered subsurface view, and an independent inset.
+  const regionalPin: Point = [399.5, 300.5];
+  map.setOverlay({ id: 'bike-map', view: surface, features: [customPin('checkpoint', regionalPin)] });
+  map.setCamera({ center: regionalPin, scale: 2 }, { animate: false });
+  assertCustomHit(map, 'bike-map', 'checkpoint', regionalPin);
+  map.setLayerVisibility('route:bike', false);
+  assertCustomHit(map, 'bike-map', 'checkpoint', regionalPin);
+  map.updateOverlay('bike-map', { upsert: [customPin('replacement', [405.5, 305.5])], remove: ['checkpoint'] });
+  assertCustomHit(map, 'bike-map', 'checkpoint', regionalPin, false);
+  assertCustomHit(map, 'bike-map', 'replacement', [405.5, 305.5]);
+  assert.throws(() => map.updateOverlay('bike-map', { remove: ['replacement'], upsert: [{
+    id: 'invalid', geometry: { type: 'Polygon', coordinates: [[400, 300], [405, 305]] },
+  }] }), { code: 'INVALID_ARGUMENT' });
+  assertCustomHit(map, 'bike-map', 'replacement', [405.5, 305.5]);
+  map.setLayerVisibility('route:bike', true);
+
+  const registered = { kind: 'scene', sceneId: 'hoenn-route-124-seabed' } as const;
+  const seabed = await client.getView(registered);
+  assert.equal(seabed.coordinates?.kind, 'world');
+  const down = (await client.getView(world)).transfers!.find(transfer => transfer.id === 'route-124-down')!;
+  const placed = (await client.getFeature(down.to.feature))?.placements.find(placement =>
+    placement.view.kind === 'scene' && placement.view.sceneId === registered.sceneId)?.anchor;
+  assert.ok(placed);
+  worldMap.setOverlay({ id: 'reef-study', view: registered, features: [customPin('sample', placed)] });
+  worldMap.setCamera({ center: placed, scale: 12 }, { animate: false });
+  assertCustomHit(worldMap, 'reef-study', 'sample', placed, false);
+  await worldMap.followTransfer(down.id);
+  assert.deepEqual(worldMap.getState().view, registered);
+  assertCustomHit(worldMap, 'reef-study', 'sample', placed);
+  await worldMap.followTransfer(down.reverseId);
+  assertCustomHit(worldMap, 'reef-study', 'sample', placed, false);
+
+  const inset = { kind: 'scene', sceneId: 'sm-ultra-space' } as const;
+  const insetBounds = (await client.getView(inset)).bounds;
+  const portalPin: Point = [insetBounds[2] / 2, insetBounds[3] / 2];
+  assert.throws(() => map.setOverlay({ id: 'portal-map', view: inset, features: [customPin('world-pin', placed)] }),
+    { code: 'INVALID_ARGUMENT' });
+  map.setOverlay({ id: 'portal-map', view: inset, features: [customPin('entry', portalPin)] });
+  await map.setView(inset);
+  map.setCamera({ center: portalPin, scale: 2 }, { animate: false });
+  assertCustomHit(map, 'portal-map', 'entry', portalPin);
+  await map.goBack();
+  assert.deepEqual(map.getState().view, surface);
+
   const hgss: ViewRef = { kind: 'region', sheetId: 'hgss' };
   await map.setView(hgss);
   map.setCamera({ center: [518.5, 300.5], scale: 1000 }, { animate: false });
@@ -337,6 +427,16 @@ try {
     await assert.rejects(frame.request('followTransfer', 'not-a-transfer'), { code: 'NOT_FOUND' });
     await frame.request('followTransfer', 'route-126-up');
     assert.deepEqual((await frame.request('getState')).view, surface);
+    await frame.request('setOverlay', { id: 'host-route', view: surface, features: [customPin('host-stop', regionalPin)] });
+    await frame.request('setCamera', { center: regionalPin, scale: 2 }, { animate: false });
+    const hit = async (id: string) => (await frame.request('queryRenderedFeatures', map.project(regionalPin)))
+      .some(ref => ref.namespace === 'host-route' && ref.id === id);
+    assert.equal(await hit('host-stop'), true);
+    await frame.request('updateOverlay', 'host-route', { remove: ['host-stop'], upsert: [customPin('host-note', regionalPin)] });
+    assert.equal(await hit('host-stop'), false);
+    assert.equal(await hit('host-note'), true);
+    await frame.request('removeOverlay', 'host-route');
+    assert.equal(await hit('host-note'), false);
   } finally {
     frame.destroy();
     close();
@@ -354,4 +454,4 @@ try {
   client.dispose();
   globalThis.fetch = originalFetch;
 }
-console.log('Verified independent controllers at 360 CSS px, continuous-world projection and route hits, layers, Hoenn Dive, overlays, spatial queries, and iframe validation.');
+console.log('Verified 360 CSS px controller, world itinerary, regional cycling map, registered depth and detached inset overlays, view isolation, and iframe-hosted overlay updates.');

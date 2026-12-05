@@ -17,6 +17,15 @@ const original = globalThis.fetch;
 let delayedCatalog: (() => void) | undefined;
 const requests: string[] = [];
 let legacyScenes = false;
+
+function insidePolygon([x, y]: Point, vertices: readonly Point[]): boolean {
+  let inside = false;
+  for (let i = 0, j = vertices.length - 1; i < vertices.length; j = i++) {
+    const [a, b] = [vertices[j], vertices[i]];
+    if ((a[1] > y) !== (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])) inside = !inside;
+  }
+  return inside;
+}
 try {
   globalThis.fetch = async (input, options) => {
     const url = new URL(String(input));
@@ -108,6 +117,11 @@ try {
   const results = await client.search({ text: '', view, limit: 2 });
   assert.equal(results.items.length, 2);
   assert.ok(results.nextCursor);
+  const cityTerrain = {
+    kanto: ['viridian-city', 'land'], johto: ['new-bark-town', 'land'], hoenn: ['sootopolis-city', 'lagoon'],
+    sinnoh: ['snowpoint-city', 'snow'], unova: ['castelia-city', 'land'], kalos: ['lumiose-city', 'land'],
+    alola: ['hauoli-city', 'land'], galar: ['motostoke', 'land'], paldea: ['mesagoza', 'city'],
+  } as const;
   for (const [region, sheetId, sceneId, slug, query, width, height, mode, localId] of [
     ['kanto', 'hgss', 'johto-kanto-border', 'route-27', 'Route 27', 768, 512, 'surf', 'route-27'],
     ['johto', 'hgss', 'hgss-route-29-towns', 'route-29', 'Route 29', 768, 512, 'walk', 'new-bark-town'],
@@ -125,6 +139,33 @@ try {
     assert.ok(views.some(item => item.view.kind === 'scene' && item.view.sceneId === sceneId));
     const metadata = await client.getView(regionalView);
     assert.deepEqual(metadata.bounds, [0, 0, width, height]);
+    const surface = worldSheets.find(item => item.id === sheetId)?.sheet;
+    assert.ok(surface);
+    assert.ok(surface.regions.includes(region));
+    assert.ok(surface.layers.some(layer => layer.terrain === 'land'));
+    assert.ok(surface.layers.some(layer => layer.terrain === 'shallows'));
+    for (const { polygon, terrain } of surface.layers) {
+      assert.ok(polygon.length >= 3 && polygon.every(([x, y]) => Number.isInteger(x) && Number.isInteger(y)
+        && x >= 0 && x <= width && y >= 0 && y <= height), `${sheetId}/${terrain} polygon`);
+    }
+    const [cityId, expectedTerrain] = cityTerrain[region];
+    const city = surface.places.find(place => place.id === `${region}/${cityId}`);
+    assert.equal(city?.kind, 'settlement');
+    assert.ok(city);
+    const cityCenter: Point = [city.cell[0] + 0.5, city.cell[1] + 0.5];
+    assert.equal(surface.layers.findLast(({ polygon }) => insidePolygon(cityCenter, polygon))?.terrain, expectedTerrain, city.id);
+    const anchor = (await client.getFeature({ namespace: 'pokeco', id: city.id }))?.placements.find(placement =>
+      placement.view.kind === 'region' && placement.view.sheetId === sheetId)?.anchor;
+    assert.deepEqual(anchor, cityCenter, city.id);
+    const onRoad = surface.segments.some(segment => segment.points.some(([x, y]) => x === city.cell[0] && y === city.cell[1]));
+    assert.ok(onRoad || metadata.transfers?.some(transfer => transfer.from.feature.id === city.id), city.id);
+    for (const segment of surface.segments.filter(item => item.feature.startsWith(region + '/'))) {
+      assert.ok(segment.points.length >= 2, segment.feature);
+      for (const [[x, y], [nextX, nextY]] of segment.points.slice(1).map((point, index) => [segment.points[index], point] as const)) {
+        assert.ok(x === nextX || y === nextY, segment.feature);
+        assert.ok(nextX >= 0 && nextY >= 0 && nextX < width && nextY < height, segment.feature);
+      }
+    }
     assert.equal((await client.listViews({ regionId: region, edition: metadata.edition }))
       .some(item => item.view.kind === 'region' && item.view.sheetId === sheetId), true);
     const match = await client.search({ text: query, view: regionalView });

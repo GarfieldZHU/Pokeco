@@ -97,7 +97,7 @@ export async function writePokedex(snapshot: URL, outputDir: string): Promise<vo
     }])),
     methods: Object.fromEntries(methods.map(row => [Number(row.id), {
       key: row.identifier,
-      name: localized(namesByMethod.get(row.id), languageIds)?.name ?? row.identifier,
+      name: row.identifier === 'train' ? '训练' : localized(namesByMethod.get(row.id), languageIds)?.name ?? row.identifier,
     }])),
   };
 

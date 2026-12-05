@@ -2,7 +2,7 @@
 
 English | [中文](../zh_CN/docs/customization.md) · [Integration guide](integration.md) · [API reference](api.md)
 
-The examples use `client`, `map`, and `manifest` from [Mount the Web SDK](integration.md#mount-the-web-sdk). Start with a mounted controller. Changes apply to that map instance.
+The examples use `client`, `map`, and `manifest` from [Mount the Web SDK](integration.md#mount-the-web-sdk). Start with a mounted controller. Changes apply to that map instance. CI runs the published ESM, manifest, and generated atlas through a world itinerary with points, lines and polygons, a regional cycling map, a registered seabed map, an independent portal inset, and an iframe controlled by its host.
 
 | Customize | Use |
 | --- | --- |
@@ -13,7 +13,7 @@ The examples use `client`, `map`, and `manifest` from [Mount the Web SDK](integr
 
 ## Choose the view and focus a feature
 
-Every view has its own coordinates. `client.listViews()` returns valid IDs. World coordinates are atlas logical units. Regional and scene coordinates are continuous cells, so the center of cell `[col, row]` is `[col + 0.5, row + 0.5]`. X increases rightward and Y downward. The screen conversion methods use CSS pixels measured from the map container.
+`client.listViews()` returns valid IDs. World coordinates are atlas logical units. A registered scene also uses world coordinates when `client.getView(view)` returns `coordinates.kind === 'world'`. Other regional and scene views use continuous cells, so the center of cell `[col, row]` is `[col + 0.5, row + 0.5]`. X increases rightward and Y downward. The screen conversion methods use CSS pixels measured from the map container.
 
 ```js
 const view = { kind: 'region', sheetId: 'emerald' };

@@ -2,7 +2,7 @@
 
 [English](../../docs/customization.md) | 中文 · [接入指南](integration.md) · [API 参考](api.md)
 
-示例使用[挂载 Web SDK](integration.md#挂载-web-sdk)中的 `client`、`map` 和 `manifest`。从已挂载的控制器开始，操作只影响该地图实例。
+示例使用[挂载 Web SDK](integration.md#挂载-web-sdk)中的 `client`、`map` 和 `manifest`。从已挂载的控制器开始，操作只影响该地图实例。CI 使用发布包的 ESM、清单和地图验证五种接入方式，包括包含点、线路和多边形的世界行程、地区骑行图、与地表对齐的海底、独立的异空间插图，以及由宿主控制的 iframe。
 
 | 自定义场景 | 使用接口 |
 | --- | --- |
@@ -13,7 +13,7 @@
 
 ## 进入视图并聚焦要素
 
-各视图使用独立坐标。`client.listViews()` 返回可用 ID。世界图采用图集逻辑单位，区域和场景图使用连续格坐标，格 `[col, row]` 的中心是 `[col + 0.5, row + 0.5]`。X 向右，Y 向下。屏幕换算使用相对地图容器的 CSS 像素。
+`client.listViews()` 返回可用 ID。世界图采用图集逻辑单位。如果 `client.getView(view)` 返回 `coordinates.kind === 'world'`，该场景也使用世界坐标。其他地区和场景图使用连续格坐标，格 `[col, row]` 的中心是 `[col + 0.5, row + 0.5]`。X 向右，Y 向下。屏幕换算使用相对地图容器的 CSS 像素。
 
 ```js
 const view = { kind: 'region', sheetId: 'emerald' };
