@@ -54,9 +54,18 @@
             <div class="map-caption">
               <h2 id="map-frame-title"><button type="button" id="reset-map" disabled>世界总览 · 示意</button><span id="map-focus-title"></span></h2>
             </div>
-            <div class="map-controls" role="group" aria-label="地图缩放">
-              <button type="button" id="zoom-in" aria-label="放大地图" title="放大地图" disabled>+</button>
-              <button type="button" id="zoom-out" aria-label="缩小地图" title="缩小地图" disabled>−</button>
+            <div class="map-hud" role="group" aria-label="地图导航">
+              <div class="map-aids" id="map-aids" hidden>
+                <span class="map-scale" id="map-scale" title="示意比例尺" hidden>
+                  <span id="map-scale-label"></span><span class="map-scale-line" id="map-scale-line" aria-hidden="true"></span>
+                </span>
+                <span class="map-north" role="img" aria-label="北方朝上" title="北方朝上">N</span>
+              </div>
+              <div class="map-controls" role="group" aria-label="地图缩放">
+                <button type="button" id="zoom-in" aria-label="放大地图" title="放大地图" disabled>+</button>
+                <button type="button" id="zoom-out" aria-label="缩小地图" title="缩小地图" disabled>−</button>
+                <button type="button" id="map-aids-toggle" class="map-aids-toggle" aria-label="指北针和比例尺" title="指北针和比例尺" aria-controls="map-aids" aria-pressed="true" disabled><span aria-hidden="true"></span></button>
+              </div>
             </div>
             <p class="map-work-status" id="map-work-status" role="status" hidden>局部详图施工中</p>
             <div class="map-status" id="map-status" role="status">正在载入地图…</div>

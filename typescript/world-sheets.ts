@@ -19,17 +19,34 @@ export function prepareWorldSheet(data: WorldSheetData, regions: readonly Region
   const end = project(sheet.size);
   const profile = terrainProfile(style, 'sheet:' + data.id);
   const coast = new Path2D();
+  const land = new Path2D();
   for (const { terrain, polygon } of sheet.layers) {
-    if (isShore(terrain)) traceContour(coast, polygon.map(project), profile.coast * cell);
+    if (!isShore(terrain)) continue;
+    const points = polygon.map(project);
+    traceContour(coast, points, profile.coast * cell);
+    if (terrain === 'land') traceContour(land, points, profile.coast * cell);
   }
   let segments: RegionalSheet['segments'] | undefined;
   const getSegments = () => segments ??= regionalRoutes(sheet, profile.route);
   const painter = createRegionalPainter(sheet, getSegments, undefined, show, style, data.id);
+  const borders = new Map(sheet.regions.map((id, index) => {
+    const west = cuts[index - 1];
+    const east = cuts[index];
+    const clip = cuts.length ? new Path2D() : undefined;
+    clip?.rect(project([west ?? 0, 0])[0], origin[1], ((east ?? sheet.size[0]) - (west ?? 0)) * cell, end[1] - origin[1]);
+    const seam = new Path2D();
+    for (const cut of [west, east]) if (cut !== undefined) {
+      seam.moveTo(...project([cut, 0]));
+      seam.lineTo(...project([cut, sheet.size[1]]));
+    }
+    return [id, { land, clip, seam }] as const;
+  }));
   return {
     ...data,
     getSegments,
     cell,
     coast,
+    borders,
     project,
     origin,
     end,

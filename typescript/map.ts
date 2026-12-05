@@ -4,6 +4,7 @@ import { createRegionalPainter, regionalRoutes, regionalRouteWidth, sheetPoint, 
 import { fieldViewScale, interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type Camera, type Point } from './map-gestures.js';
 import { prepareWorldSheet, type WorldSheetData } from './world-sheets.js';
 import { distanceToLineSquared, traceContour } from './map-lines.js';
+import { worldTownMarkerOpacity } from './map-display.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { EventSource, FeatureRef, SurfaceCoordinates } from './atlas-types.js';
 import { createOceanSwell, OCEAN_BASE, paintOcean } from './world-ocean.js';
@@ -70,6 +71,10 @@ interface PlottedLocation {
   layers?: readonly string[];
 }
 
+function isTown(place: PlottedLocation): boolean {
+  return place.record.kind === 'town' || place.record.kind === 'city';
+}
+
 interface DetailMap {
   size: Point;
   locations: PlottedLocation[];
@@ -99,6 +104,7 @@ type RenderHooks = {
 interface PlottedRegion {
   record: Region;
   path: Path2D;
+  border?: { land: Path2D; clip?: Path2D; seam: Path2D };
   label: Point;
   locations: readonly PlottedLocation[];
   paint?: (ctx: CanvasRenderingContext2D, zoom: number, texture: boolean) => void;
@@ -114,7 +120,6 @@ interface Bounds {
 const WATER = OCEAN_BASE;
 const BACKING_SCALE = 4;
 const MAX_BACKGROUND_EDGE = 4096;
-const MONO = "ui-monospace, 'SFMono-Regular', Consolas, monospace";
 const SANS = "system-ui, sans-serif";
 const COAST = ["#2b5c5d", "#417471", "#648a76"] as const;
 const FEATURE_MATERIALS: Record<FeatureKind, string> = {
@@ -138,36 +143,6 @@ function makeRandom(x: number, y: number): () => number {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
-
-function drawCompass(ctx: CanvasRenderingContext2D, [x, y]: Point): void {
-  const rose = new Path2D();
-  rose.moveTo(x, y - 25);
-  rose.lineTo(x + 5, y - 5);
-  rose.lineTo(x + 25, y);
-  rose.lineTo(x + 5, y + 5);
-  rose.lineTo(x, y + 25);
-  rose.lineTo(x - 5, y + 5);
-  rose.lineTo(x - 25, y);
-  rose.lineTo(x - 5, y - 5);
-  rose.closePath();
-
-  ctx.strokeStyle = "#71908a";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.arc(x, y, 19, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = "#426a67";
-  ctx.fill(rose);
-  stroke(ctx, rose, "#b0b195", 1);
-  ctx.fillStyle = "#d1c59a";
-  ctx.beginPath();
-  ctx.moveTo(x, y - 25);
-  ctx.lineTo(x - 5, y - 5);
-  ctx.lineTo(x, y + 3);
-  ctx.fill();
-  ctx.font = `bold 12px ${MONO}`;
-  ctx.fillText("N", x - 4, y - 32);
 }
 
 function featurePatch(center: Point, radius: Point, round: number): Path2D {
@@ -383,6 +358,7 @@ export class AtlasMap {
       const plotted = {
         record: region,
         path,
+        border: worldSheets.find(sheet => sheet.borders.has(region.id))?.borders.get(region.id),
         paint: fallback ? prepareOverviewTerrain(shape, placement, path, geometry, hooks.terrainStyle, region.id) : undefined,
         label: project(geometry, placement, shape.label),
         locations: region.locations.map(record => ({
@@ -440,6 +416,7 @@ export class AtlasMap {
   get viewSize(): Point { return [...this.logicalSize]; }
   get viewportSize(): Point { return [...this.viewport]; }
   get fitScale(): number { return this.fit; }
+  get referenceUnitSize(): number { return this.detail?.coordinates?.cell ?? this.cellScale; }
   get maxCameraScale(): number {
     if (this.detail && !this.detail.coordinates) return fieldViewScale(this.viewport, this.fit, CELL_PIXELS);
     return this.worldSheets.length ? fieldViewScale(this.viewport, this.fit, this.smallestWorldCell) : 10;
@@ -830,7 +807,6 @@ export class AtlasMap {
     const [width, height] = this.worldSize;
     base.setTransform(this.background.width / width, 0, 0, this.background.height / height, 0, 0);
     paintOcean(base, this.worldSize, this.oceanCoast, ocean);
-    drawCompass(base, [width * 0.55, height * 0.275]);
     for (const ridge of this.ridges) drawRidge(base, ridge, terrainProfile(this.hooks.terrainStyle, 'world').contour);
     this.backgroundOcean = ocean;
     return ocean;
@@ -1060,24 +1036,27 @@ export class AtlasMap {
     ctx.translate(...origin);
     ctx.scale(zoom, zoom);
     if (this.shows('routes')) this.drawLinks(ctx, this.links.filter(link => this.shows('route:' + link.kind)));
-    if (this.shows('terrain') && this.hover && this.hover !== this.selected) stroke(ctx, this.hover.path, "#d4cfab", 2 / zoom);
-    if (this.shows('terrain') && this.selected) {
-      stroke(ctx, this.selected.path, "#23494a", 5 / zoom);
-      stroke(ctx, this.selected.path, "#f4cd81", 2.5 / zoom);
+    if (terrain && this.hover && this.hover !== this.selected) {
+      this.drawRegionOutline(ctx, this.hover, zoom, '#d4cfab', 2);
+    }
+    if (terrain && this.selected) {
+      this.drawRegionOutline(ctx, this.selected, zoom, '#23494a', 5);
+      this.drawRegionOutline(ctx, this.selected, zoom, '#f4cd81', 2.5);
     }
     ctx.restore();
 
     if (this.shows('places')) {
+      const townOpacity = worldTownMarkerOpacity(this.scale);
       for (const region of this.regions) {
         if (this.detailedRegions.has(region.record.id)) continue;
         const markerSize = (region === this.selected ? 3.2 : 2.35) * Math.max(0.8, Math.min(zoom, 1.25));
-        for (const place of region.locations) this.drawPlace(ctx, place, markerSize);
+        for (const place of region.locations) this.drawPlace(ctx, place, markerSize, townOpacity);
       }
       this.drawRegionLabels(ctx);
       const labels = [...this.labels.values()];
       for (const sheet of visible) {
         const places = this.visibleWorldPlaces(sheet);
-        for (const place of places) this.drawPlace(ctx, place, 3);
+        for (const place of places) this.drawPlace(ctx, place, 3, townOpacity);
         if (sheet.routeOpacity(this.scale) > 0.28) this.drawLocationLabels(ctx, places, labels);
       }
       if (this.selected && !this.detailedRegions.has(this.selected.record.id)) this.drawLocationLabels(ctx, this.selected.locations, labels);
@@ -1086,10 +1065,28 @@ export class AtlasMap {
     ctx.restore();
   }
 
-  private drawPlace(ctx: CanvasRenderingContext2D, place: PlottedLocation, size: number): void {
+  private drawRegionOutline(ctx: CanvasRenderingContext2D, region: PlottedRegion, zoom: number, color: string, width: number): void {
+    const border = region.border;
+    ctx.save();
+    ctx.lineJoin = 'round';
+    if (border?.clip) ctx.clip(border.clip);
+    stroke(ctx, border?.land ?? region.path, color, width / zoom);
+    if (border?.clip) {
+      ctx.clip(border.land);
+      stroke(ctx, border.seam, color, width * 2 / zoom);
+    }
+    ctx.restore();
+  }
+
+  private drawPlace(ctx: CanvasRenderingContext2D, place: PlottedLocation, size: number, townOpacity = 1): void {
+    const town = isTown(place);
+    const opacity = town ? townOpacity : 1;
+    if (opacity <= 0) return;
     const screen = this.toScreen(place.point);
     if (!this.visible(screen, 9)) return;
-    drawMarker(ctx, screen, size, place.record.kind);
+    const alpha = opacity < 1 ? ctx.globalAlpha : undefined;
+    if (alpha !== undefined) ctx.globalAlpha = alpha * opacity;
+    drawMarker(ctx, screen, size, town ? 'town' : place.record.kind);
     if (place.key === this.selectedPlace) {
       ctx.beginPath();
       ctx.arc(...screen, size + 4, 0, 2 * Math.PI);
@@ -1097,6 +1094,7 @@ export class AtlasMap {
       ctx.lineWidth = 2;
       ctx.stroke();
     }
+    if (alpha !== undefined) ctx.globalAlpha = alpha;
   }
 
   private drawCellGrid(ctx: CanvasRenderingContext2D,
@@ -1184,9 +1182,10 @@ export class AtlasMap {
       if (!bounds) continue;
       occupied.push(bounds);
       this.placeLabels.set(place, bounds);
-      ctx.fillStyle = "#294d4b";
+      const selected = place.key === this.selectedPlace;
+      ctx.fillStyle = selected ? '#345b52' : '#294d4b';
       ctx.fillRect(bounds.x, bounds.y, width, height);
-      ctx.strokeStyle = "#acc0a0";
+      ctx.strokeStyle = selected ? '#f4cd81' : '#acc0a0';
       ctx.lineWidth = 1;
       ctx.strokeRect(bounds.x + 0.5, bounds.y + 0.5, width - 1, height - 1);
       ctx.fillStyle = "#f6e9c3";
@@ -1227,10 +1226,9 @@ export class AtlasMap {
 
   private visibleWorldPlaces(sheet: AtlasMap['worldSheets'][number]): PlottedLocation[] {
     const pixels = sheet.cell * this.pixelsPerUnit;
-    if (pixels < 0.2) return [];
     const [left, top] = this.toWorld([-8, -8]);
     const [right, bottom] = this.toWorld([this.viewport[0] + 8, this.viewport[1] + 8]);
-    return sheet.locations.filter(place => (pixels >= 1.25 || place.record.kind === 'town' || place.key === this.selectedPlace)
+    return sheet.locations.filter(place => (pixels >= 1.25 || isTown(place) || place.key === this.selectedPlace)
       && place.point[0] >= left && place.point[0] <= right && place.point[1] >= top && place.point[1] <= bottom
       && this.placeVisible(place));
   }
@@ -1250,8 +1248,9 @@ export class AtlasMap {
     if (label) return label;
     let nearest: PlottedLocation | undefined;
     let distance = 8;
+    const townsClickable = this.detail || worldTownMarkerOpacity(this.scale) >= 0.25;
     for (const place of places) {
-      if (!this.placeVisible(place)) continue;
+      if (!this.placeVisible(place) || (!townsClickable && isTown(place))) continue;
       if (this.detail?.regional && this.scale < 1.75
         && place.record.kind !== "town" && place.key !== this.selectedPlace) continue;
       const [x, y] = this.toScreen(place.point);

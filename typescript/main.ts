@@ -6,6 +6,7 @@ import { exposeAtlasFrame } from './atlas-frame.js';
 import { sceneTerrainMaterial, type TileScene } from './scene.js';
 import { surfaceColor } from './regional-terrain.js';
 import { terrainProfile } from './terrain-appearance.js';
+import { scaleBar } from './map-display.js';
 import type { RegionalSheet } from './regional.js';
 
 import { element } from './dom.js';
@@ -73,6 +74,11 @@ const extraLayers = byId<HTMLButtonElement>('extra-layers');
 const zoomIn = byId<HTMLButtonElement>('zoom-in');
 const zoomOut = byId<HTMLButtonElement>('zoom-out');
 const resetMap = byId<HTMLButtonElement>('reset-map');
+const mapAids = byId('map-aids');
+const mapAidsToggle = byId<HTMLButtonElement>('map-aids-toggle');
+const mapScale = byId('map-scale');
+const mapScaleLabel = byId('map-scale-label');
+const mapScaleLine = byId('map-scale-line');
 const frameTitle = byId('map-focus-title');
 const worldLegend = byId('world-legend');
 const sceneLegend = byId('scene-legend');
@@ -245,8 +251,22 @@ function updateMapLegend(force = false): void {
   renderLayerControls();
 }
 
+function renderScaleBar(): void {
+  if (!map || mapAids.hidden || mapView.hidden) return;
+  const { view, camera } = map.getState();
+  const renderer = map.renderer;
+  const bar = scaleBar(renderer.fitScale * camera.scale * renderer.referenceUnitSize);
+  mapScale.hidden = !bar;
+  if (!bar) return;
+  const label = `${bar.distance}${view.kind === 'world' ? ' 图集单位' : ' 格'}`;
+  const width = Math.round(bar.width) + 'px';
+  if (mapScaleLabel.textContent !== label) mapScaleLabel.textContent = label;
+  if (mapScaleLine.style.width !== width) mapScaleLine.style.width = width;
+}
+
 function renderMapCoverage(): void {
   if (!map) return;
+  renderScaleBar();
   const { view, camera } = map.getState();
   const renderer = map.renderer;
   const nearFieldScale = camera.scale >= renderer.maxCameraScale * 0.64;
@@ -737,6 +757,7 @@ async function loadMap(): Promise<void> {
     map.on('viewchange', renderMapView);
     map.on('camerachange', renderMapCoverage);
     map.on('layerchange', () => updateMapLegend(true));
+    new ResizeObserver(renderScaleBar).observe(canvas);
     const parentOrigin = new URLSearchParams(location.search).get('parentOrigin');
     if (parentOrigin && window.parent !== window) {
       try {
@@ -748,7 +769,9 @@ async function loadMap(): Promise<void> {
     renderRegions();
     mapStatus.hidden = true;
     canvas.tabIndex = 0;
-    for (const control of [zoomIn, zoomOut, resetMap]) control.disabled = false;
+    for (const control of [zoomIn, zoomOut, resetMap, mapAidsToggle]) control.disabled = false;
+    mapAids.hidden = false;
+    renderScaleBar();
     ecologyToggle.disabled = false;
     if (location.hash.startsWith('#map/ecology')) void showMapEcology(encounterLink(location.hash));
   } catch (error) {
@@ -1192,6 +1215,11 @@ canvas.addEventListener('keydown', event => {
 });
 zoomIn.addEventListener('click', () => map?.renderer.zoomBy(1.25));
 zoomOut.addEventListener('click', () => map?.renderer.zoomBy(1 / 1.25));
+mapAidsToggle.addEventListener('click', () => {
+  mapAids.hidden = !mapAids.hidden;
+  mapAidsToggle.setAttribute('aria-pressed', String(!mapAids.hidden));
+  renderScaleBar();
+});
 resetMap.addEventListener('click', returnToOverview);
 mapLegend.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || !mapLegend.open) return;
