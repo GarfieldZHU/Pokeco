@@ -11,6 +11,7 @@
     "alola"
   ],
   "sources": {
+    "reverse-world": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Sun_and_Moon/Part_31",
     "region": "https://bulbapedia.bulbagarden.net/wiki/Alola#Locations",
     "official": "https://www.pokemon.com/uk/pokemon-video-games/pokemon-sun-and-pokemon-moon",
     "playthrough": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Sun_and_Moon",
@@ -311,6 +312,7 @@
   ],
   "exclusions": [],
   "indexed": [
+    {"id":"alola/reverse-world-portal","name":"反转世界虫洞","en":"Reverse world portal","source":"reverse-world"},
     {"id":"alola/reverse-world","name":"镜像阿罗拉","en":"Reverse World","source":"reverse-world"},
     {"id":"alola/dividing-peak-tunnel","name":"分隔岭隧道","en":"Dividing Peak Tunnel","source":"ultra"},
     {"id":"alola/poni-beach","name":"波尼海滩","en":"Poni Beach","source":"ultra"},

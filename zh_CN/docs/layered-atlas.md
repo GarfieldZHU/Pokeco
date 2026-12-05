@@ -33,6 +33,8 @@
 | 心金／魂银 | 华蓝洞窟二层西北通道及地下一层。主路经二层返回一层西北后下到 B1F。 | 其他二层支路及单向跳台。[版本攻略](https://bulbapedia.bulbagarden.net/wiki/Appendix:HeartGold_and_SoulSilver_walkthrough/Section_30) |
 | 绿宝石 | 浅滩洞穴涨潮、退潮及冰室。涨潮可走冲浪水道，冰室记录退潮与怪力条件。 | 零散潜水点和逐房细节。[浅滩洞穴](https://bulbapedia.bulbagarden.net/wiki/Shoal_Cave) |
 | 白金 | 枪之柱主线经独立异空间至送行之泉。两个单向转接各有剧情条件，归途洞窟通关支路单独保留。 | 浮岛逐层谜题与更多剧情点。[毁坏的世界](https://bulbapedia.bulbagarden.net/wiki/Distortion_World) · [隐泉之路](https://bulbapedia.bulbagarden.net/wiki/Spring_Path) |
+| 白金：地下通道 | 百代市进入中央大区。雪峰市、对战区、双叶镇、滨海市南部和神和镇分别进入其余五区，使用探险套装，原处返回。 | 完整走廊、可变化的秘密基地与多人玩法。[地下通道](https://bulbapedia.bulbagarden.net/wiki/Underground) |
+| 太阳／月亮 | 反转世界两张独立示意图，按版本显示对侧祭坛和湖泊。记录冠军、传说宝可梦随队与昼夜条件，原入口返程不要求上述条件。 | 究极版虫洞目的地。[反转世界](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Sun_and_Moon/Part_31) |
 | X／Y | 终点洞窟 B2F 与需进入名人堂才能抵达的基格尔德石室。 | 18 号道路的独立小洞室。[终点洞窟](https://bulbapedia.bulbagarden.net/wiki/Terminus_Cave) |
 | 剑／盾 | 第二矿山在水舟镇与机擎市郊外之间的注册洞道。 | 区内细支路及道具点。[第二矿山](https://bulbapedia.bulbagarden.net/wiki/Galar_Mine_2) |
 | 朱／紫：蓝之圆盘 | 蓝莓学园生态巨蛋独立示意图，含四大区域及中央广场。 | 学园房间、细线路与生态数据。[官方 DLC 资料](https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo) |

@@ -1334,5 +1334,272 @@
       {"location":"terarium/central-plaza","cell":[83,61]}
     ],
     "sources": ["https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo","https://bulbapedia.bulbagarden.net/wiki/Terarium","https://bulbapedia.bulbagarden.net/wiki/Polar_Biome","https://bulbapedia.bulbagarden.net/wiki/Coastal_Biome","https://bulbapedia.bulbagarden.net/wiki/Canyon_Biome","https://bulbapedia.bulbagarden.net/wiki/Savanna_Biome"]
+  },
+  {
+    "id": "platinum-underground-northwest",
+    "name": "神奥地下通道 · 西北区",
+    "en": "Sinnoh Underground · Northwest",
+    "edition": "Platinum",
+    "regions": ["sinnoh"],
+    "size": [108,86],
+    "layer": "underground",
+    "grid": {"sheetId":"platinum","origin":[388,64]},
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[108,0],[108,86],[0,86]]},
+      {"terrain":"cavefloor","polygon":[[9,15],[36,11],[95,14],[101,28],[99,69],[54,77],[27,75],[8,67]]},
+      {"terrain":"crystal","polygon":[[75,15],[89,16],[97,25],[92,36],[76,32]]},
+      {"terrain":"cliff","polygon":[[36,15],[54,18],[59,25],[39,33],[35,29]]}
+    ],
+    "routes": [
+      {"kind":"cave","width":3,"points":[[24,28],[40,28],[40,48],[79,48],[79,28],[95,28]]},
+      {"kind":"cave","width":1,"points":[[40,48],[40,67],[72,67]]}
+    ],
+    "places": [
+      {"location":"sinnoh/snowpoint-city","cell":[24,28]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Underground","https://bulbapedia.bulbagarden.net/wiki/Explorer_Kit","https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Diamond_and_Pearl/Underground"]
+  },
+  {
+    "id": "platinum-underground-northeast",
+    "name": "神奥地下通道 · 东北区",
+    "en": "Sinnoh Underground · Northeast",
+    "edition": "Platinum",
+    "regions": ["sinnoh"],
+    "size": [114,88],
+    "layer": "underground",
+    "grid": {"sheetId":"platinum","origin":[653,99]},
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[114,0],[114,88],[0,88]]},
+      {"terrain":"cavefloor","polygon":[[9,15],[38,11],[101,14],[107,29],[105,71],[57,79],[28,77],[8,69]]},
+      {"terrain":"crystal","polygon":[[81,15],[95,16],[103,25],[98,36],[82,32]]},
+      {"terrain":"cliff","polygon":[[38,15],[57,18],[62,25],[41,33],[37,29]]}
+    ],
+    "routes": [
+      {"kind":"cave","width":3,"points":[[26,56],[52,56],[52,34],[87,34],[87,23],[101,23]]},
+      {"kind":"cave","width":1,"points":[[52,56],[52,69],[89,69]]}
+    ],
+    "places": [
+      {"location":"sinnoh/fight-area","cell":[26,56]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Underground","https://bulbapedia.bulbagarden.net/wiki/Explorer_Kit","https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Diamond_and_Pearl/Underground"]
+  },
+  {
+    "id": "platinum-underground-southwest",
+    "name": "神奥地下通道 · 西南区",
+    "en": "Sinnoh Underground · Southwest",
+    "edition": "Platinum",
+    "regions": ["sinnoh"],
+    "size": [118,88],
+    "layer": "underground",
+    "grid": {"sheetId":"platinum","origin":[132,407]},
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[118,0],[118,88],[0,88]]},
+      {"terrain":"cavefloor","polygon":[[9,15],[39,11],[105,14],[111,29],[109,71],[59,79],[29,77],[8,69]]},
+      {"terrain":"crystal","polygon":[[85,15],[99,16],[107,25],[102,36],[86,32]]},
+      {"terrain":"cliff","polygon":[[39,15],[59,18],[64,25],[42,33],[38,29]]}
+    ],
+    "routes": [
+      {"kind":"cave","width":3,"points":[[26,54],[51,54],[51,33],[82,33],[82,22],[100,22]]},
+      {"kind":"cave","width":1,"points":[[51,54],[51,71],[77,71],[77,53],[99,53]]}
+    ],
+    "places": [
+      {"location":"sinnoh/twinleaf-town","cell":[26,54]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Underground","https://bulbapedia.bulbagarden.net/wiki/Explorer_Kit","https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Diamond_and_Pearl/Underground"]
+  },
+  {
+    "id": "platinum-underground-southeast",
+    "name": "神奥地下通道 · 东南区",
+    "en": "Sinnoh Underground · Southeast",
+    "edition": "Platinum",
+    "regions": ["sinnoh"],
+    "size": [102,85],
+    "layer": "underground",
+    "grid": {"sheetId":"platinum","origin":[768,392]},
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[102,0],[102,85],[0,85]]},
+      {"terrain":"cavefloor","polygon":[[9,15],[34,11],[89,14],[95,28],[93,68],[51,76],[25,74],[8,66]]},
+      {"terrain":"crystal","polygon":[[69,15],[83,16],[91,25],[86,36],[70,32]]},
+      {"terrain":"cliff","polygon":[[34,15],[51,18],[56,25],[37,33],[33,29]]}
+    ],
+    "routes": [
+      {"kind":"cave","width":3,"points":[[25,29],[25,48],[52,48],[52,67],[79,67]]},
+      {"kind":"cave","width":1,"points":[[52,48],[78,48],[78,29],[90,29]]}
+    ],
+    "places": [
+      {"location":"sinnoh/sunyshore-south-underground","cell":[25,29]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Underground","https://bulbapedia.bulbagarden.net/wiki/Explorer_Kit","https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Diamond_and_Pearl/Underground"]
+  },
+  {
+    "id": "platinum-underground-small-center",
+    "name": "神奥地下通道 · 中央小区",
+    "en": "Sinnoh Underground · Small Central",
+    "edition": "Platinum",
+    "regions": ["sinnoh"],
+    "size": [86,72],
+    "layer": "underground",
+    "grid": {"sheetId":"platinum","origin":[502,192]},
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[86,0],[86,72],[0,72]]},
+      {"terrain":"cavefloor","polygon":[[9,15],[28,11],[73,14],[79,24],[77,55],[43,63],[21,61],[8,53]]},
+      {"terrain":"crystal","polygon":[[53,15],[67,16],[75,25],[70,36],[54,32]]},
+      {"terrain":"cliff","polygon":[[28,15],[43,18],[48,25],[31,33],[27,29]]}
+    ],
+    "routes": [
+      {"kind":"cave","width":3,"points":[[19,27],[19,43],[47,43],[47,26],[69,26]]},
+      {"kind":"cave","width":1,"points":[[47,43],[47,54],[72,54]]}
+    ],
+    "places": [
+      {"location":"sinnoh/celestic-town","cell":[19,27]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Underground","https://bulbapedia.bulbagarden.net/wiki/Explorer_Kit","https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Diamond_and_Pearl/Underground"]
+  },
+  {
+    "id": "sun-reverse-alola",
+    "name": "反转世界 · 《太阳》",
+    "en": "Reverse Alola · Sun",
+    "edition": "Sun",
+    "regions": ["alola"],
+    "size": [150,108],
+    "layer": "otherworld",
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[150,0],[150,108],[0,108]]},
+      {"terrain":"sea","polygon":[[0,16],[28,12],[61,17],[89,9],[127,17],[150,15],[150,91],[114,94],[79,85],[47,97],[0,92]]},
+      {"terrain":"foothill","polygon":[[15,67],[24,52],[37,48],[52,54],[61,66],[58,83],[46,92],[27,88],[18,79]]},
+      {"terrain":"cliff","polygon":[[23,69],[31,58],[44,57],[53,68],[49,81],[40,85],[29,79]]},
+      {"terrain":"grass","polygon":[[74,22],[88,14],[108,14],[129,21],[140,34],[138,50],[120,61],[101,62],[82,53],[69,41]]},
+      {"terrain":"forest","polygon":[[88,24],[102,20],[120,25],[125,33],[121,48],[105,54],[91,47],[81,38]]},
+      {"terrain":"water","polygon":[[102,32],[113,30],[121,36],[120,45],[111,49],[100,45],[95,39]]}
+    ],
+    "routes": [
+      {"kind":"trail","width":1,"points":[[31,77],[41,77],[41,72]]}
+    ],
+    "places": [
+      {"location":"alola/reverse-world-portal","cell":[31,77]},
+      {"location":"alola/altar-of-the-moone","cell":[41,72]},
+      {"location":"alola/lake-of-the-sunne","cell":[110,39]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Sun_and_Moon/Part_31","https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_multiverse"]
+  },
+  {
+    "id": "moon-reverse-alola",
+    "name": "反转世界 · 《月亮》",
+    "en": "Reverse Alola · Moon",
+    "edition": "Moon",
+    "regions": ["alola"],
+    "size": [150,108],
+    "layer": "otherworld",
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[150,0],[150,108],[0,108]]},
+      {"terrain":"sea","polygon":[[0,16],[28,12],[61,17],[89,9],[127,17],[150,15],[150,91],[114,94],[79,85],[47,97],[0,92]]},
+      {"terrain":"foothill","polygon":[[15,67],[24,52],[37,48],[52,54],[61,66],[58,83],[46,92],[27,88],[18,79]]},
+      {"terrain":"cliff","polygon":[[23,69],[31,58],[44,57],[53,68],[49,81],[40,85],[29,79]]},
+      {"terrain":"grass","polygon":[[74,22],[88,14],[108,14],[129,21],[140,34],[138,50],[120,61],[101,62],[82,53],[69,41]]},
+      {"terrain":"forest","polygon":[[88,24],[102,20],[120,25],[125,33],[121,48],[105,54],[91,47],[81,38]]},
+      {"terrain":"water","polygon":[[102,32],[113,30],[121,36],[120,45],[111,49],[100,45],[95,39]]}
+    ],
+    "routes": [
+      {"kind":"trail","width":1,"points":[[31,77],[41,77],[41,72]]}
+    ],
+    "places": [
+      {"location":"alola/reverse-world-portal","cell":[31,77]},
+      {"location":"alola/altar-of-the-sunne","cell":[41,72]},
+      {"location":"alola/lake-of-the-moone","cell":[110,39]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Sun_and_Moon/Part_31","https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_multiverse"]
+  },
+  {
+    "id": "pla-hisui-overview",
+    "name": "洗翠 · 调查地区总览",
+    "en": "Hisui · Survey regions",
+    "edition": "Pokémon Legends: Arceus",
+    "regions": ["hisui"],
+    "size": [156,126],
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[156,0],[156,126],[0,126]]},
+      {"terrain":"sea","polygon":[[0,0],[156,0],[156,126],[0,126]]},
+      {"terrain":"foothill","polygon":[[8,62],[18,41],[36,23],[60,10],[82,9],[114,27],[137,40],[146,60],[139,86],[110,108],[76,117],[42,112],[21,95]]},
+      {"terrain":"snow","polygon":[[37,26],[58,13],[80,10],[99,20],[99,38],[76,48],[50,44]]},
+      {"terrain":"summit","polygon":[[60,52],[79,34],[98,50],[104,68],[87,84],[71,74]]},
+      {"terrain":"grass","polygon":[[16,72],[38,61],[58,72],[60,97],[47,108],[29,100]]},
+      {"terrain":"forest","polygon":[[20,79],[34,69],[49,75],[51,88],[40,95],[28,91]]},
+      {"terrain":"water","polygon":[[64,86],[76,80],[91,84],[98,98],[85,108],[68,104]]},
+      {"terrain":"grass","polygon":[[108,40],[127,39],[138,51],[144,67],[130,82],[112,78],[105,58]]}
+    ],
+    "routes": [
+
+    ],
+    "places": [
+      {"location":"hisui/jubilife-village","cell":[39,59]},
+      {"location":"hisui/obsidian-fieldlands","cell":[43,88]},
+      {"location":"hisui/crimson-mirelands","cell":[78,98]},
+      {"location":"hisui/cobalt-coastlands","cell":[121,64]},
+      {"location":"hisui/coronet-highlands","cell":[78,62]},
+      {"location":"hisui/alabaster-icelands","cell":[65,27]}
+    ],
+    "sources": ["https://legends.arceus.pokemon.com/en-ca/story/","https://bulbapedia.bulbagarden.net/wiki/Hisui"]
+  },
+  {
+    "id": "sv-kitakami-opening",
+    "name": "北上乡 · 翠绿镇与起舞山道",
+    "en": "Kitakami · Mossui and Reveler’s Road",
+    "edition": "Scarlet / Violet · The Teal Mask",
+    "regions": ["kitakami"],
+    "size": [150,112],
+    "layers": [
+      {"terrain":"forest","polygon":[[0,0],[150,0],[150,112],[0,112]]},
+      {"terrain":"grass","polygon":[[5,45],[21,31],[54,30],[66,44],[86,43],[119,28],[145,31],[146,73],[134,104],[101,112],[36,112],[8,90]]},
+      {"terrain":"foothill","polygon":[[26,11],[64,6],[96,9],[122,22],[115,42],[90,51],[68,43],[53,31],[32,32]]},
+      {"terrain":"summit","polygon":[[50,19],[70,14],[89,17],[91,32],[74,41],[56,36]]},
+      {"terrain":"water","polygon":[[106,40],[112,37],[116,43],[118,60],[127,68],[130,80],[141,88],[146,100],[138,102],[131,92],[121,87],[116,75],[109,65],[108,49]]},
+      {"terrain":"roof","polygon":[[57,51],[70,48],[78,53],[76,64],[64,66],[53,62]]},
+      {"terrain":"roof","polygon":[[121,34],[137,31],[142,40],[135,48],[123,47],[117,40]]}
+    ],
+    "routes": [
+      {"kind":"land","width":3,"points":[[65,98],[65,81],[67,81],[67,58],[77,58],[77,63],[94,63]]},
+      {"kind":"trail","width":3,"points":[[94,63],[100,63],[100,54],[119,54],[119,40],[130,40]]},
+      {"kind":"trail","width":1,"points":[[67,58],[41,58],[41,55],[24,55]]}
+    ],
+    "places": [
+      {"location":"kitakami/mossui-town","cell":[67,58]},
+      {"location":"kitakami/kitakami-road","cell":[65,98]},
+      {"location":"kitakami/loyalty-plaza","cell":[24,55]},
+      {"location":"kitakami/revelers-road","cell":[94,63]},
+      {"location":"kitakami/kitakami-hall","cell":[130,40]}
+    ],
+    "sources": ["https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-1-The-Teal-Mask-DLC-for-Pokemon-","https://bulbapedia.bulbagarden.net/wiki/Kitakami","https://bulbapedia.bulbagarden.net/wiki/Reveler%27s_Road","https://bulbapedia.bulbagarden.net/wiki/Loyalty_Plaza"]
+  },
+  {
+    "id": "za-lumiose-districts",
+    "name": "密阿雷市 · 《传说 Z-A》城区",
+    "en": "Lumiose City · Legends: Z-A districts",
+    "edition": "Pokémon Legends: Z-A",
+    "regions": ["lumiose"],
+    "size": [156,118],
+    "layers": [
+      {"terrain":"cavefloor","polygon":[[0,0],[156,0],[156,118],[0,118]]},
+      {"terrain":"grass","polygon":[[6,47],[21,24],[51,7],[81,8],[115,13],[140,38],[147,69],[134,94],[105,109],[65,110],[30,97],[12,80]]},
+      {"terrain":"roof","polygon":[[16,48],[36,34],[59,37],[60,50],[45,66],[23,66]]},
+      {"terrain":"roof","polygon":[[48,25],[61,14],[83,15],[96,19],[96,34],[79,42],[64,37]]},
+      {"terrain":"summit","polygon":[[100,21],[117,24],[133,38],[135,54],[116,58],[98,47]]},
+      {"terrain":"water","polygon":[[14,67],[35,61],[53,65],[66,72],[81,69],[98,61],[125,57],[144,60],[145,67],[126,64],[101,68],[82,76],[65,79],[51,72],[35,68],[15,74]]},
+      {"terrain":"roof","polygon":[[27,77],[42,72],[61,83],[64,98],[48,98],[33,91]]},
+      {"terrain":"roof","polygon":[[94,81],[114,72],[130,77],[134,87],[116,98],[99,103],[87,96]]},
+      {"terrain":"crystal","polygon":[[69,47],[83,43],[94,50],[98,61],[93,73],[79,79],[68,73],[62,59]]}
+    ],
+    "routes": [
+
+    ],
+    "places": [
+      {"location":"lumiose/centrico-plaza","cell":[79,58]},
+      {"location":"lumiose/rouge-district","cell":[73,25]},
+      {"location":"lumiose/magenta-district","cell":[40,49]},
+      {"location":"lumiose/bleu-district","cell":[46,87]},
+      {"location":"lumiose/jaune-district","cell":[122,41]},
+      {"location":"lumiose/vert-district","cell":[105,90]},
+      {"location":"lumiose/hotel-z","cell":[125,83]}
+    ],
+    "sources": ["https://legends.pokemon.com/en-ca/story-world/lumiose-city","https://bulbapedia.bulbagarden.net/wiki/Lumiose_City"]
   }
 ]

@@ -513,7 +513,14 @@
       "parent": "sinnoh",
       "coverage": "catalogued",
       "terrain": "green",
-      "locations": []
+      "locations": [
+        {"id":"jubilife-village","name":"祝庆村","en":"Jubilife Village","kind":"town","point":[0.25,0.468254],"upstream_id":null},
+        {"id":"obsidian-fieldlands","name":"黑曜原野","en":"Obsidian Fieldlands","kind":"landmark","point":[0.275641,0.698413],"upstream_id":null},
+        {"id":"crimson-mirelands","name":"红莲湿地","en":"Crimson Mirelands","kind":"landmark","point":[0.5,0.777778],"upstream_id":null},
+        {"id":"cobalt-coastlands","name":"群青海岸","en":"Cobalt Coastlands","kind":"landmark","point":[0.775641,0.507937],"upstream_id":null},
+        {"id":"coronet-highlands","name":"天冠山麓","en":"Coronet Highlands","kind":"landmark","point":[0.5,0.492063],"upstream_id":null},
+        {"id":"alabaster-icelands","name":"纯白冻土","en":"Alabaster Icelands","kind":"landmark","point":[0.416667,0.214286],"upstream_id":null}
+      ]
     },
     {
       "id": "blueberry",
@@ -533,7 +540,15 @@
       "parent": "kalos",
       "coverage": "catalogued",
       "terrain": "green",
-      "locations": []
+      "locations": [
+        {"id":"centrico-plaza","name":"中央广场 · 棱镜塔","en":"Centrico Plaza · Prism Tower","kind":"landmark","point":[0.50641,0.491525],"upstream_id":null},
+        {"id":"rouge-district","name":"红色区","en":"Rouge District","kind":"landmark","point":[0.467949,0.211864],"upstream_id":null},
+        {"id":"magenta-district","name":"粉色区","en":"Magenta District","kind":"landmark","point":[0.25641,0.415254],"upstream_id":null},
+        {"id":"bleu-district","name":"蓝色区","en":"Bleu District","kind":"landmark","point":[0.294872,0.737288],"upstream_id":null},
+        {"id":"jaune-district","name":"黄色区","en":"Jaune District","kind":"landmark","point":[0.782051,0.347458],"upstream_id":null},
+        {"id":"vert-district","name":"绿色区","en":"Vert District","kind":"landmark","point":[0.673077,0.762712],"upstream_id":null},
+        {"id":"hotel-z","name":"Z 酒店","en":"Hotel Z","kind":"facility","point":[0.801282,0.70339],"upstream_id":null}
+      ]
     },
     {
       "id": "hyperspace-lumiose",
@@ -583,7 +598,13 @@
       "parent": null,
       "coverage": "catalogued",
       "terrain": "green",
-      "locations": []
+      "locations": [
+        {"id":"mossui-town","name":"翠绿镇","en":"Mossui Town","kind":"town","point":[0.446667,0.517857],"upstream_id":null},
+        {"id":"kitakami-road","name":"北上街道","en":"Kitakami Road","kind":"landmark","point":[0.433333,0.875],"upstream_id":null},
+        {"id":"loyalty-plaza","name":"宝伴广场","en":"Loyalty Plaza","kind":"landmark","point":[0.16,0.491071],"upstream_id":null},
+        {"id":"revelers-road","name":"起舞山道","en":"Reveler’s Road","kind":"landmark","point":[0.626667,0.5625],"upstream_id":null},
+        {"id":"kitakami-hall","name":"北上中心","en":"Kitakami Hall","kind":"facility","point":[0.866667,0.357143],"upstream_id":null}
+      ]
     },
     {
       "id": "terarium",

@@ -333,12 +333,39 @@ try {
     ['emerald-shoal-low', 'shoal-ice-room', 'emerald-shoal-ice', ['low-tide', 'strength']],
     ['xy-terminus-cave-b1', 'terminus-cave-deep', 'xy-terminus-deep', []],
     ['xy-terminus-deep', 'terminus-zygarde-chamber', 'xy-terminus-zygarde', ['hall-of-fame']],
+    ['world', 'eterna-underground', 'platinum-eterna-underground', ['explorer-kit']],
+    ['world', 'sinnoh-underground-northwest', 'platinum-underground-northwest', ['explorer-kit']],
+    ['world', 'sinnoh-underground-northeast', 'platinum-underground-northeast', ['explorer-kit']],
+    ['world', 'sinnoh-underground-southwest', 'platinum-underground-southwest', ['explorer-kit']],
+    ['world', 'sinnoh-underground-southeast', 'platinum-underground-southeast', ['explorer-kit']],
+    ['world', 'sinnoh-underground-small-center', 'platinum-underground-small-center', ['explorer-kit']],
   ] as const) {
     await checkRegisteredPassage(from === 'world' ? world : sceneView(from), id, sceneView(to), requirements);
+  }
+  for (const [id, origin, destination, party, time] of [
+    ['sun', 'sunne', 'moone', 'solgaleo-in-party', 'night'],
+    ['moon', 'moone', 'sunne', 'lunala-in-party', 'day'],
+  ] as const) {
+    const key = id + '-reverse-alola';
+    const entry = worldTransfers.find(link => link.id === key);
+    assert.equal(entry?.from.feature.id, 'alola/altar-of-the-' + origin);
+    assert.deepEqual(entry?.requires, [id + '-only', 'alola-champion', party, time]);
+    assert.deepEqual(entry?.to.view, sceneView(key));
+    const detail = await client.getView(sceneView(key));
+    assert.equal(detail.edition, id === 'sun' ? 'Sun' : 'Moon');
+    assert.equal(detail.coordinates, undefined);
+    const exit = detail.transfers?.find(link => link.id === entry?.reverseId);
+    assert.deepEqual(exit?.requires, []);
+    assert.equal(exit?.to.feature.id, 'alola/altar-of-the-' + origin);
+    const counterpart = await client.getFeature({ namespace: 'pokeco', id: 'alola/altar-of-the-' + destination });
+    assert.ok(counterpart?.placements.some(spot => JSON.stringify(spot.view) === JSON.stringify(sceneView(key))));
   }
   for (const [id, representative] of [
     ['orre-colosseum-opening', 'orre/phenac-city'],
     ['sv-indigo-terarium', 'terarium/central-plaza'],
+    ['pla-hisui-overview', 'hisui/jubilife-village'],
+    ['sv-kitakami-opening', 'kitakami/mossui-town'],
+    ['za-lumiose-districts', 'lumiose/centrico-plaza'],
   ] as const) {
     const view = sceneView(id);
     const map = await client.getView(view);

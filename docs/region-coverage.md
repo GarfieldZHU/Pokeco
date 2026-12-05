@@ -6,7 +6,7 @@ Reference snapshot dated **2026-11-27**. The released core games cover nine regi
 
 [Layer audit and navigable entrances](layered-atlas.md) records the representative underwater, subterranean, crater and otherworld scenes for the nine current surface regions.
 
-Open the Terarium and Orre from their respective entries in the extra layers directory. The Terarium covers the four biomes and Central Plaza, and Orre covers the three opening locations from Pokémon Colosseum. Other directory entries with source information and no scene display the pending map coverage in the atlas.
+Open the Terarium, Orre, Hisui, Kitakami and Legends: Z-A Lumiose from their respective entries in the extra layers directory. The Terarium covers the four biomes and Central Plaza, and Orre covers the three opening locations from Pokémon Colosseum. Hisui marks Jubilife and the five survey areas. Kitakami shows the opening roads from Mossui Town to Kitakami Hall. Lumiose marks its five districts, Prism Tower and Hotel Z. Other directory entries with source information and no scene display the pending map coverage in the atlas.
 
 ## Core games and expansions
 
@@ -81,3 +81,5 @@ Maps use original 2D artwork. Coastlines, palettes, symbols, and tile contours a
 | PokéAPI | Connect regions, locations, areas, and editions. Read documented encounter methods and conditions. | Pin a snapshot and map external IDs to project IDs. Use separate sourced records for topology, coordinates, new releases, DLC, and spin-offs. Distinguish missing encounter data from confirmed absence. [API documentation](https://pokeapi.co/docs/v2) · [Encounter endpoint](https://pokeapi.co/v2/openapi/operations/pokemon_encounters_list) · [Dataset license](https://github.com/PokeAPI/pokeapi/blob/master/LICENSE.md) |
 | Community references such as Bulbapedia | Discover places, editions, and dialogue references. | Cite community evidence. Resolve conflicts using the specific game edition or official publication. |
 | Original or licensed assets | Map layouts, palettes, legends, icons, and renderer assets. | Record the author, source, permitted use, and version before redistribution. [Pokémon Support](https://support.pokemon.com/hc/en-us/articles/360000634094-Can-I-use-Pok%C3%A9mon-images-or-materials) · [Official press asset terms](https://press.pokemon.com/en/Assets-Use-Terms) |
+
+In Legends: Z-A’s Mega Dimension DLC, Hoopa enlarges Lumiose distortions into portals. Those entries belong to the DLC’s own catalog record. Individual distortion footprints and story-stage entrances await mapping. [Official portal description](https://legends.pokemon.com/en-us/news/december-09-mega-dimension-trailer)
