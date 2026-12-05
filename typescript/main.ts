@@ -820,6 +820,7 @@ async function loadMap(): Promise<void> {
   mapStatus.hidden = false;
   mapStatus.textContent = t('正在载入地图…');
   try {
+    const initialLanguage = language;
     map = await attachAtlas(canvas, { client: atlasClient, target: selectMapTarget, back: returnFromMap, minimap, locale: language });
     atlas = map.data.atlas;
     scenes = map.data.scenes;
@@ -850,7 +851,8 @@ async function loadMap(): Promise<void> {
         window.addEventListener('pagehide', event => { if (!event.persisted) closeBridge(); });
       } catch (error) { console.error(error); }
     }
-    refreshMapLanguage();
+    if (language === initialLanguage) refreshMapLanguage();
+    else map.setLocale(language);
     mapStatus.hidden = true;
     canvas.tabIndex = 0;
     for (const control of [zoomIn, zoomOut, resetMap, mapAidsToggle]) control.disabled = false;
