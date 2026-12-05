@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Atlas } from '../typescript/map.ts';
-import type { AtlasFeature } from '../typescript/atlas-types.ts';
+import type { AtlasFeature, AtlasNames } from '../typescript/atlas-types.ts';
 import type { EncounterCoverage, Encounter, EncounterIndex, EncounterLocation, EncounterOption } from '../typescript/encounter-data.ts';
 import { readTable, type CsvRow } from './pokeapi-csv.ts';
 
@@ -31,16 +31,14 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
       throw new Error('Invalid encounter location alias ' + slug + ' → ' + featureId);
     }
   }
-  const languageOrder = ['zh-hans', 'zh-hant', 'en'].map(slug => languages.find(item => item.identifier === slug)?.id);
+  const languageIds = new Map(languages.map(item => [item.identifier, item.id]));
   const localized = (rows: CsvRow[], key: string) => {
     const grouped = Map.groupBy(rows, row => row[key]);
-    return (id: string, fallback: string) => {
-      const names = grouped.get(id);
-      for (const language of languageOrder) {
-        const match = names?.find(row => row.local_language_id === language)?.name;
-        if (match?.trim()) return match;
-      }
-      return fallback;
+    return (id: string, fallback: string): AtlasNames => {
+      const records = grouped.get(id);
+      const pick = (...tags: string[]) => tags.map(tag => records?.find(row => row.local_language_id === languageIds.get(tag))?.name?.trim()).find(Boolean);
+      const en = pick('en') ?? fallback;
+      return { en, zh: pick('zh-hans', 'zh-hant') ?? en, ja: pick('ja', 'ja-hrkt') };
     };
   };
   const labelLocation = localized(locationNames, 'location_id');
@@ -104,27 +102,33 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
       const anchor = areaFeatures.get(area.id);
       return anchor ? [[+area.id, { featureId: anchor.ref.id, placements: anchor.placements.map(({ view, anchor: point }) => ({ view, anchor: point })) }]] : [];
     }));
+    const names = feature?.names ?? labelLocation(location.id, location.identifier.replaceAll('-', ' '));
+    const areaNames = Object.fromEntries(locationAreas.map(area => [
+      +area.id, areaFeatures.get(area.id)?.names ?? labelArea(area.id, area.identifier.replaceAll('-', ' ')),
+    ]));
     return {
-      id: +location.id, region,
-      name: feature?.names.zh ?? labelLocation(location.id, location.identifier.replaceAll('-', ' ')),
+      id: +location.id, region, name: names.zh, names, areaNames,
       featureId: feature?.ref.id,
       placements: feature?.placements.map(({ view, anchor, bounds }) => ({ view, anchor, bounds })) ?? [],
       areaAnchors: Object.keys(areaAnchors).length ? areaAnchors : undefined,
-      areas: Object.fromEntries(locationAreas.map(area => [
-        +area.id, areaFeatures.get(area.id)?.names.zh ?? labelArea(area.id, area.identifier.replaceAll('-', ' ')),
-      ])),
+      areas: Object.fromEntries(Object.entries(areaNames).map(([area, names]) => [area, names.zh])),
       versions: [...new Set((byLocation.get(+location.id) ?? []).map(row => row[3]))].sort((a, b) => a - b),
     };
   });
-  const options = (rows: CsvRow[], label: (id: string, fallback: string) => string): EncounterOption[] =>
-    rows.map(row => ({ id: +row.id, name: label(row.id, row.identifier.replaceAll('-', ' ')) }));
+  const options = (rows: CsvRow[], label: (id: string, fallback: string) => AtlasNames): EncounterOption[] =>
+    rows.map(row => {
+      const names = label(row.id, row.identifier.replaceAll('-', ' '));
+      return { id: +row.id, name: names.zh, names };
+    });
+  const translatedRegions = Object.fromEntries(regions.map(row => [row.identifier, labelRegion(row.id, row.identifier)]));
+  const translatedSpecies = Object.fromEntries([...new Set(speciesByVariety.values())].map(id => [id, labelSpecies(id, id)]));
   const varieties = [...new Set(serialized.map(row => row[5]))];
   const index: EncounterIndex = {
     schemaVersion: 1, source: { repository: manifest.source_repository, commit: manifest.source_commit },
     locations: mapped,
-    regions: Object.fromEntries(regions.map(row => [row.identifier, labelRegion(row.id, row.identifier)])),
+    regions: Object.fromEntries(Object.entries(translatedRegions).map(([id, names]) => [id, names.zh])), regionNames: translatedRegions,
     versions: options(versions, labelVersion), methods: options(methods, labelMethod), conditions: options(conditions, labelCondition),
-    species: Object.fromEntries([...new Set(speciesByVariety.values())].map(id => [id, labelSpecies(id, id)])),
+    species: Object.fromEntries(Object.entries(translatedSpecies).map(([id, names]) => [id, names.zh])), speciesNames: translatedSpecies,
     speciesAvailable: [...bySpecies.keys()].sort((a, b) => a - b),
     varieties: Object.fromEntries(varieties.map(id => [id, varietySlug.get(String(id))!])),
     recordCount: serialized.length,
@@ -140,7 +144,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
       const rows = byVersion.get(id) ?? [];
       const locations = new Set(rows.map(row => row[1]));
       return {
-        id, slug: version.identifier, name: labelVersion(version.id, version.identifier),
+        id, slug: version.identifier, name: labelVersion(version.id, version.identifier).zh,
         status: rows.length ? 'source_records' : 'no_source_data',
         rows: rows.length, species: new Set(rows.map(row => row[4])).size,
         locations: locations.size, mappedLocations: [...locations].filter(id => locationById.get(id)?.placements.length).length,

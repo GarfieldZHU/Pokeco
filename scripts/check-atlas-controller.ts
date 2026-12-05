@@ -87,6 +87,16 @@ const client = await createAtlasClient({ manifestUrl, manifest });
 const container = new ElementStub();
 const otherContainer = new ElementStub();
 const map = await mountAtlas(container as unknown as HTMLElement, { client, activation: 'notify', locale: 'en' });
+const beforeLocale = map.getState();
+const locales: string[] = [];
+const stopLocale = map.on('localechange', event => locales.push(event.payload.locale.locale!));
+map.setLocale({ locale: 'ja', viewLocales: { scene: 'zh' }, layerLocales: { regions: 'en', 'route:dive': 'ja' } });
+assert.deepEqual(map.getState(), beforeLocale);
+assert.equal(map.getLocale().locale, 'ja');
+assert.deepEqual(locales, ['ja']);
+assert.throws(() => map.setLocale('fr' as 'ja'), { code: 'INVALID_ARGUMENT' });
+map.setLocale('en');
+stopLocale();
 const second = await mountAtlas(otherContainer as unknown as HTMLElement, { client });
 const surface: ViewRef = { kind: 'region', sheetId: 'emerald' };
 const worldCanvas = new ElementStub();
@@ -431,6 +441,8 @@ try {
     await assert.rejects(frame.request('followTransfer', 'not-a-transfer'), { code: 'NOT_FOUND' });
     await frame.request('followTransfer', 'route-126-up');
     assert.deepEqual((await frame.request('getState')).view, surface);
+    await frame.request('setLocale', 'ja');
+    assert.equal((await frame.request('getLocale')).locale, 'ja');
     await frame.request('setOverlay', { id: 'host-route', view: surface, features: [customPin('host-stop', regionalPin)] });
     await frame.request('setCamera', { center: regionalPin, scale: 2 }, { animate: false });
     const hit = async (id: string) => (await frame.request('queryRenderedFeatures', map.project(regionalPin)))

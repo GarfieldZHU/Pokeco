@@ -27,7 +27,9 @@ pnpm run dev
 
 Open <http://127.0.0.1:4173/>. Click a region or place to focus it. Keep zooming to reveal terrain textures, roads, and the cell grid across all nine core regions. Drag to pan, and use the wheel or a two-finger pinch to zoom. Double-click or double-tap a mapped entrance to open its available local scene. Use the [layer directory](docs/layered-atlas.md) to enter linked depths and otherworlds. Escape from a layer restores the previous view. The region index lists places and sources. The [expansion plan](docs/atlas-expansion-plan.md) lists the surface editions, local scenes, and coverage gaps.
 
-Hover over a region to highlight its outline. Town dots appear at regional scale and fade at close range while town labels remain available. The button below the zoom controls toggles the north arrow and reference scale. The scale uses atlas units in the world view and cells in detail views.
+Hover over a region to highlight its outline. Town dots share one regional zoom range across all nine regions. Town labels remain available as the dots fade at close range. The button below the zoom controls toggles the north arrow and reference scale. The scale uses atlas units in the world view and cells in detail views.
+
+Use the language menu to switch among Simplified Chinese, English, and Japanese while keeping the current map view, or open the page with `?lang=ja`. Embeds can set their own defaults and overrides. [Map language API](docs/api.md#map-language)
 
 The Johto–Kanto border scene uses original 16 × 16 pixel tiles and follows the documented connection between New Bark Town, Tohjo Falls, and Routes 27 and 26.
 

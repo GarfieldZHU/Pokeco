@@ -1,3 +1,4 @@
+import { normalizeMapSearch } from './map-locale.js';
 import { AtlasError, viewKey } from './atlas-types.js';
 import type { AtlasFeature, AtlasManifestV1, FeatureRef, RequestOptions, SpatialQuery, SpatialResult, ViewMetadata, ViewRef } from './atlas-types.js';
 import type { Atlas, Geometry, Terrain } from './map.js';
@@ -14,6 +15,7 @@ type RendererBootstrap = {
   scenes: readonly TileScene[];
   worldSheets: readonly WorldSheetData[];
   terrainStyle?: TerrainStyle;
+  japanese?: Readonly<Record<string, string>>;
   views: readonly PublishedView[];
 };
 type Discovery = { manifestUrl: URL; manifest?: AtlasManifestV1 };
@@ -122,6 +124,8 @@ export class AtlasClient {
   private readonly styledTerrain: boolean;
   private readonly bundledRenderer: boolean;
   private readonly routing: boolean;
+  private indexedCatalog?: readonly { item: AtlasFeature; names: string[]; views: Set<string> }[];
+  private featureByKey = new Map<string, AtlasFeature>();
   private bootstrap: RendererBootstrap | undefined;
   private requests = new Map<string, Request>();
   private disposed = false;
@@ -209,6 +213,15 @@ export class AtlasClient {
     if (!Array.isArray(markers) || markers.some(marker => !marker?.ref || !marker.names || !Array.isArray(marker.placements))) {
       throw new AtlasError('INCOMPATIBLE_VERSION', 'Invalid atlas feature catalog');
     }
+    if (!this.indexedCatalog) {
+      this.indexedCatalog = markers.map((item: AtlasFeature) => {
+        this.featureByKey.set(JSON.stringify([item.ref.namespace, item.ref.id]), item);
+        return {
+          item, names: [item.ref.id, ...Object.values(item.names)].map(normalizeMapSearch),
+          views: new Set(item.placements.map(placement => viewKey(placement.view))),
+        };
+      });
+    }
     return markers;
   }
 
@@ -216,18 +229,17 @@ export class AtlasClient {
     if (!ref || typeof ref.id !== 'string' || typeof ref.namespace !== 'string') {
       throw new AtlasError('INVALID_ARGUMENT', 'Invalid atlas feature reference');
     }
-    const items = await this.catalog(signal);
-    return structuredClone(items.find(item => item.ref.namespace === ref.namespace && item.ref.id === ref.id) ?? null);
+    await this.catalog(signal);
+    return structuredClone(this.featureByKey.get(JSON.stringify([ref.namespace, ref.id])) ?? null);
   }
 
   async search({ text, view, kinds, limit = 20, cursor, signal }: Search): Promise<{ items: AtlasFeature[]; nextCursor: string | null }> {
-    const normalized = (name: string) => name.normalize('NFKC').toLowerCase().trim();
     if (typeof text !== 'string' || text.length > 256 || !Number.isInteger(limit) || limit < 1 || limit > 100
       || (cursor !== undefined && (typeof cursor !== 'string' || cursor.length > 4096))
       || (kinds !== undefined && (!Array.isArray(kinds) || kinds.length > 16 || kinds.some(kind => typeof kind !== 'string' || kind.length > 64)))) {
       throw new AtlasError('INVALID_ARGUMENT', 'Invalid atlas search');
     }
-    const query = normalized(text);
+    const query = normalizeMapSearch(text);
     const key = view ? viewKey(view) : undefined;
     const scope = encodeURIComponent(JSON.stringify([this.releaseId, query, key, [...new Set(kinds)].sort()]));
     let offset = 0;
@@ -238,10 +250,10 @@ export class AtlasClient {
         throw new AtlasError('INVALID_ARGUMENT', 'Search cursor does not match this release and query');
       }
     }
-    const matches = (await this.catalog(signal)).flatMap(item => {
+    await this.catalog(signal);
+    const matches = this.indexedCatalog!.flatMap(({ item, names, views }) => {
       if (kinds && !kinds.includes(item.kind)) return [];
-      if (key && !item.placements.some(placement => viewKey(placement.view) === key)) return [];
-      const names = [item.ref.id, item.names.en, item.names.zh].map(normalized);
+      if (key && !views.has(key)) return [];
       const rank = names.includes(query) ? 0 : names.some(name => name.startsWith(query)) ? 1
         : names.some(name => name.includes(query)) ? 2 : -1;
       return rank < 0 ? [] : [{ item, rank }];
@@ -358,5 +370,7 @@ export class AtlasClient {
     this.bootstrap = undefined;
     for (const request of this.requests.values()) if (!request.ready) request.controller.abort();
     this.requests.clear();
+    this.indexedCatalog = undefined;
+    this.featureByKey.clear();
   }
 }

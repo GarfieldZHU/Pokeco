@@ -161,3 +161,21 @@ Legs include the feature ID, travel mode, layer, source and a published transiti
 ## Future data providers
 
 A future `loadChunk({ releaseId, view, layerId, key, signal })` hook can extend the atlas with bounded supplemental data. Batch geometry and Workers depend on measured demand. [Map plan](map-design.md)
+
+## Map language
+
+API 1.7 adds `map-locales.v1` for Simplified Chinese (`zh`, `zh-CN`), English (`en`), and Japanese (`ja`). Pass `locale`, `viewLocales`, and `layerLocales` to `mountAtlas`. A layer override takes precedence, followed by the exact view, the view kind, and the global language. View keys include `world`, `region`, `region/emerald`, and `scene/hoenn-route-124-seabed`. Layer keys include `ui`, `regions`, `places`, `routes`, `terrain`, `scenes`, `annotations`, and sublayers such as `route:surf`.
+
+```ts
+const map = await mountAtlas(container, {
+  client, locale: 'en',
+  viewLocales: { scene: 'ja', 'scene/hoenn-route-124-seabed': 'zh' },
+  layerLocales: { routes: 'ja', 'route:surf': 'en' },
+});
+map.setLocale('ja');
+const settings = map.getLocale();
+```
+
+A language string changes the global default. An options object replaces the language settings. Locale changes preserve the camera, selection, and visible layers. The SDK and controlled iframe expose `setLocale`, `getLocale`, and `localechange`. Feature, layer, view, and transfer `names` retain `zh` and `en` and include `ja` where available. Search accepts all three languages and both kana scripts. Interactive overlay features can supply `labels: { zh, en, ja }` or use a single `label`.
+
+The map prefers Japanese from the pinned PokéAPI snapshot and includes reviewed names and descriptions for authored features. `map-language-coverage.json` tracks localization of mapped features and view titles. Ecological metadata may fall back to English. [Japanese map references](https://www.pokemoncenter-online.com/feature/20261112.html) · [Location names by language](https://bulbapedia.bulbagarden.net/wiki/List_of_locations_in_other_languages) · [Encounter localization coverage](https://github.com/GarfieldZHU/Pokeco/issues/50)

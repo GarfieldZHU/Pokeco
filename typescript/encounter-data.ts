@@ -1,15 +1,17 @@
-import type { Bounds, Camera, Point, ViewRef } from './atlas-types.js';
+import type { AtlasNames, Bounds, Camera, Point, ViewRef } from './atlas-types.js';
 
-export type EncounterOption = { id: number; name: string };
+export type EncounterOption = { id: number; name: string; names?: AtlasNames };
 export type EncounterPlacement = { view: ViewRef; anchor: Point; bounds?: Bounds };
 export type EncounterLocation = {
   id: number;
   name: string;
+  names?: AtlasNames;
   region: string | null;
   featureId?: string;
   placements: readonly EncounterPlacement[];
   areaAnchors?: Record<number, { featureId: string; placements: readonly EncounterPlacement[] }>;
   areas: Record<number, string>;
+  areaNames?: Record<number, AtlasNames>;
   versions: readonly number[];
 };
 export type EncounterIndex = {
@@ -17,10 +19,12 @@ export type EncounterIndex = {
   source: { repository: string; commit: string };
   locations: EncounterLocation[];
   regions: Record<string, string>;
+  regionNames?: Record<string, AtlasNames>;
   versions: EncounterOption[];
   methods: EncounterOption[];
   conditions: EncounterOption[];
   species: Record<number, string>;
+  speciesNames?: Record<number, AtlasNames>;
   speciesAvailable: number[];
   varieties: Record<number, string>;
   recordCount: number;

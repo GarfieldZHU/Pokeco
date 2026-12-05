@@ -24,91 +24,96 @@
   <script type="module" src="./__POKECO_ASSETS__/main.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#app">跳至内容</a>
+  <a class="skip-link" href="#app" data-map-text="跳至内容">跳至内容</a>
   <header class="site-header">
     <div class="page-width header-inner">
-      <a class="brand" href="#map" aria-label="Pokéco 世界地图">
+      <a class="brand" href="#map" aria-label="Pokéco 世界地图" data-map-aria="Pokéco 世界地图">
         <img src="./__POKECO_ASSETS__/pokeco-mark.png" alt="" width="40" height="40">
         <span>Pokéco</span>
       </a>
-      <nav class="view-nav" aria-label="主导航">
-        <a id="map-nav" aria-current="page" href="#map">地图</a>
-        <a id="dex-nav" href="#pokedex">图鉴</a>
+      <nav class="view-nav" aria-label="主导航" data-map-aria="主导航">
+        <a id="map-nav" aria-current="page" href="#map" data-map-text="地图">地图</a>
+        <a id="dex-nav" href="#pokedex" data-map-text="图鉴">图鉴</a>
       </nav>
+      <select id="map-language" aria-label="地图语言" class="map-language" data-map-aria="地图语言">
+        <option value="zh" lang="zh-CN">简体中文</option>
+        <option value="en" lang="en">English</option>
+        <option value="ja" lang="ja">日本語</option>
+      </select>
     </div>
   </header>
 
   <main id="app" class="page-width" tabindex="-1">
     <section id="map-view" aria-labelledby="map-heading">
       <div class="workspace-top">
-        <h1 id="map-heading">世界地图</h1>
-        <p class="summary"><span id="region-count">—</span> 个地区<span aria-hidden="true"> · </span><span id="location-count">—</span> 个地图要素</p>
+        <h1 id="map-heading" data-map-text="世界地图">世界地图</h1>
+        <p class="summary"><span id="region-count">—</span><span data-map-text=" 个地区"> 个地区</span><span aria-hidden="true"> · </span><span id="location-count">—</span><span data-map-text=" 个地图要素"> 个地图要素</span></p>
       </div>
 
       <div class="atlas-layout">
         <section class="map-card" aria-labelledby="map-frame-title">
           <div class="map-viewport">
-            <canvas id="atlas-canvas" role="img" aria-label="宝可梦世界示意地图。可用旁边的地区索引选择地区。" aria-describedby="map-keyboard"></canvas>
-            <p id="map-keyboard" class="screen-reader-only">方向键平移，加号和减号缩放。选择地区后继续放大，浏览该地区已绘制的线路。按 Enter 聚焦线路图或打开可用详图，按 Escape 或数字 0 返回世界总览。</p>
-            <canvas id="atlas-minimap" class="atlas-minimap" width="248" height="156" role="img" aria-label="地形小地图，边框表示当前视野" hidden></canvas>
+            <canvas id="atlas-canvas" role="img" aria-label="宝可梦世界示意地图。可用旁边的地区索引选择地区。" aria-describedby="map-keyboard" data-map-aria="宝可梦世界示意地图。可用旁边的地区索引选择地区。"></canvas>
+            <p id="map-keyboard" class="screen-reader-only" data-map-text="方向键平移，加号和减号缩放。选择地区后继续放大，浏览该地区已绘制的线路。按 Enter 聚焦线路图或打开可用详图，按 Escape 或数字 0 返回世界总览。">方向键平移，加号和减号缩放。选择地区后继续放大，浏览该地区已绘制的线路。按 Enter 聚焦线路图或打开可用详图，按 Escape 或数字 0 返回世界总览。</p>
+            <canvas id="atlas-minimap" class="atlas-minimap" width="248" height="156" role="img" aria-label="地形小地图，边框表示当前视野" hidden data-map-aria="地形小地图，边框表示当前视野"></canvas>
             <div class="map-caption">
-              <h2 id="map-frame-title"><button type="button" id="reset-map" disabled>世界总览 · 示意</button><span id="map-focus-title"></span></h2>
+              <h2 id="map-frame-title"><button type="button" id="reset-map" disabled data-map-text="世界总览 · 示意">世界总览 · 示意</button><span id="map-focus-title"></span></h2>
             </div>
-            <div class="map-hud" role="group" aria-label="地图导航">
+            <div class="map-hud" role="group" aria-label="地图导航" data-map-aria="地图导航">
               <div class="map-aids" id="map-aids" hidden>
-                <span class="map-scale" id="map-scale" title="示意比例尺" hidden>
+                <span class="map-scale" id="map-scale" title="示意比例尺" hidden data-map-title="示意比例尺">
                   <span id="map-scale-label"></span><span class="map-scale-line" id="map-scale-line" aria-hidden="true"></span>
                 </span>
-                <span class="map-north" role="img" aria-label="北方朝上" title="北方朝上">N</span>
+                <span class="map-north" role="img" aria-label="北方朝上" title="北方朝上" data-map-aria="北方朝上" data-map-title="北方朝上">N</span>
               </div>
-              <div class="map-controls" role="group" aria-label="地图缩放">
-                <button type="button" id="zoom-in" aria-label="放大地图" title="放大地图" disabled>+</button>
-                <button type="button" id="zoom-out" aria-label="缩小地图" title="缩小地图" disabled>−</button>
-                <button type="button" id="map-aids-toggle" class="map-aids-toggle" aria-label="指北针和比例尺" title="指北针和比例尺" aria-controls="map-aids" aria-pressed="true" disabled><span aria-hidden="true"></span></button>
+              <div class="map-controls" role="group" aria-label="地图缩放" data-map-aria="地图缩放">
+                <button type="button" id="zoom-in" aria-label="放大地图" title="放大地图" disabled data-map-aria="放大地图" data-map-title="放大地图">+</button>
+                <button type="button" id="zoom-out" aria-label="缩小地图" title="缩小地图" disabled data-map-aria="缩小地图" data-map-title="缩小地图">−</button>
+                <button type="button" id="map-aids-toggle" class="map-aids-toggle" aria-label="指北针和比例尺" title="指北针和比例尺" aria-controls="map-aids" aria-pressed="true" disabled data-map-aria="指北针和比例尺" data-map-title="指北针和比例尺"><span aria-hidden="true"></span></button>
               </div>
             </div>
             <p class="map-work-status" id="map-work-status" role="status" hidden>局部详图施工中</p>
             <div class="map-status" id="map-status" role="status">正在载入地图…</div>
           </div>
           <details class="map-key" id="map-legend">
-            <summary>图例</summary>
+            <summary data-map-text="图例">图例</summary>
             <div class="map-key-content">
-              <ul id="world-legend" class="map-legend" aria-label="地图图例">
-                <li data-key-layer="terrain"><span class="legend-region" aria-hidden="true"></span>地区</li>
-                <li data-key-layer="places"><span class="legend-place" aria-hidden="true"></span>地点</li>
-                <li data-key-layer="terrain"><span class="legend-ridge" aria-hidden="true"></span>山脉</li>
-                <li data-key-layer="routes"><span class="legend-route" aria-hidden="true"></span>已核实通路</li>
+              <ul id="world-legend" class="map-legend" aria-label="地图图例" data-map-aria="地图图例">
+                <li data-key-layer="terrain"><span class="legend-region" aria-hidden="true"></span data-map-text="地区">地区</li>
+                <li data-key-layer="places"><span class="legend-place" aria-hidden="true"></span data-map-text="地点">地点</li>
+                <li data-key-layer="terrain"><span class="legend-ridge" aria-hidden="true"></span data-map-text="山脉">山脉</li>
+                <li data-key-layer="routes"><span class="legend-route" aria-hidden="true"></span data-map-text="已核实通路">已核实通路</li>
               </ul>
-              <ul id="scene-legend" class="map-legend" aria-label="详图图例" hidden>
-                <li data-scene-route="land"><span class="legend-trail" aria-hidden="true"></span>陆路</li>
-                <li data-scene-route="surf"><span class="legend-surf" aria-hidden="true"></span>冲浪</li>
-                <li data-scene-route="underwater"><span class="legend-surf" aria-hidden="true"></span>水下通道</li>
-                <li data-scene-route="cave"><span class="legend-cave" aria-hidden="true"></span>洞内通道</li>
-                <li data-scene-route="trail"><span class="legend-mountain-trail" aria-hidden="true"></span>步道</li>
-                <li data-scene-route="bike"><span class="legend-cycle" aria-hidden="true"></span>自行车道</li>
+              <ul id="scene-legend" class="map-legend" aria-label="详图图例" hidden data-map-aria="详图图例">
+                <li data-scene-route="land"><span class="legend-trail" aria-hidden="true"></span data-map-text="陆路">陆路</li>
+                <li data-scene-route="surf"><span class="legend-surf" aria-hidden="true"></span data-map-text="冲浪">冲浪</li>
+                <li data-scene-route="underwater"><span class="legend-surf" aria-hidden="true"></span data-map-text="水下通道">水下通道</li>
+                <li data-scene-route="cave"><span class="legend-cave" aria-hidden="true"></span data-map-text="洞内通道">洞内通道</li>
+                <li data-scene-route="trail"><span class="legend-mountain-trail" aria-hidden="true"></span data-map-text="步道">步道</li>
+                <li data-scene-route="bike"><span class="legend-cycle" aria-hidden="true"></span data-map-text="自行车道">自行车道</li>
                 <li data-scene-coordinate></li>
               </ul>
-              <ul id="regional-legend" class="map-legend" aria-label="地区线路图例" hidden>
-                <li data-regional-route="walk"><span class="legend-trail" aria-hidden="true"></span>陆路</li>
-                <li data-regional-route="surf"><span class="legend-surf" aria-hidden="true"></span>冲浪</li>
-                <li data-regional-route="cave"><span class="legend-cave" aria-hidden="true"></span>洞内通道</li>
-                <li data-regional-route="rail"><span class="legend-rail" aria-hidden="true"></span>铁路</li>
-                <li data-regional-route="ferry"><span class="legend-ferry" aria-hidden="true"></span>渡船</li>
-                <li data-regional-route="trail"><span class="legend-mountain-trail" aria-hidden="true"></span>山路</li>
-                <li data-regional-route="bike"><span class="legend-cycle" aria-hidden="true"></span>自行车道</li>
-                <li data-regional-route="cable_car"><span class="legend-cable" aria-hidden="true"></span>缆车</li>
-                <li data-regional-route="dive"><span class="legend-dive" aria-hidden="true"></span>潜水入口</li>
-                <li data-regional-route="portal"><span class="legend-cable" aria-hidden="true"></span>传送</li>
+              <ul id="regional-legend" class="map-legend" aria-label="地区线路图例" hidden data-map-aria="地区线路图例">
+                <li data-regional-route="walk"><span class="legend-trail" aria-hidden="true"></span data-map-text="陆路">陆路</li>
+                <li data-regional-route="surf"><span class="legend-surf" aria-hidden="true"></span data-map-text="冲浪">冲浪</li>
+                <li data-regional-route="cave"><span class="legend-cave" aria-hidden="true"></span data-map-text="洞内通道">洞内通道</li>
+                <li data-regional-route="rail"><span class="legend-rail" aria-hidden="true"></span data-map-text="铁路">铁路</li>
+                <li data-regional-route="ferry"><span class="legend-ferry" aria-hidden="true"></span data-map-text="渡船">渡船</li>
+                <li data-regional-route="trail"><span class="legend-mountain-trail" aria-hidden="true"></span data-map-text="山路">山路</li>
+                <li data-regional-route="bike"><span class="legend-cycle" aria-hidden="true"></span data-map-text="自行车道">自行车道</li>
+                <li data-regional-route="cable_car"><span class="legend-cable" aria-hidden="true"></span data-map-text="缆车">缆车</li>
+                <li data-regional-route="dive"><span class="legend-dive" aria-hidden="true"></span data-map-text="潜水入口">潜水入口</li>
+                <li data-regional-route="portal"><span class="legend-cable" aria-hidden="true"></span data-map-text="传送">传送</li>
               </ul>
-              <ul id="terrain-legend" class="map-legend terrain-legend" aria-label="地形图例" hidden></ul>
+              <ul id="terrain-legend" class="map-legend terrain-legend" aria-label="地形图例" hidden data-map-aria="地形图例"></ul>
               <details class="map-key-settings">
-                <summary>图层设置</summary>
-                <fieldset id="view-layers" class="view-layers" aria-label="图层"><legend class="screen-reader-only">选择可见图层</legend></fieldset>
+                <summary data-map-text="图层设置">图层设置</summary>
+                <fieldset id="view-layers" class="view-layers" aria-label="图层" data-map-aria="图层"><legend class="screen-reader-only" data-map-text="选择可见图层">选择可见图层</legend></fieldset>
               </details>
               <details class="map-key-settings">
-                <summary>地图操作</summary>
-                <p>单击聚焦 · 拖动平移 · 滚轮或双指缩放<br>双击地点打开可用详图 · Esc 返回总览</p>
-                <p>地区摆位、距离与比例为示意。<br><a class="reference-link" href="https://github.com/GarfieldZHU/Pokeco/blob/master/zh_CN/docs/world-geography.md" target="_blank" rel="noopener noreferrer">布局依据</a></p>
+                <summary data-map-text="地图操作">地图操作</summary>
+                <p><span data-map-text="单击聚焦 · 拖动平移 · 滚轮或双指缩放">单击聚焦 · 拖动平移 · 滚轮或双指缩放</span><br><span data-map-text="双击地点打开可用详图 · Esc 返回总览">双击地点打开可用详图 · Esc 返回总览</span></p>
+                <p><span data-map-text="地区摆位、距离与比例为示意。">地区摆位、距离与比例为示意。</span><br><a class="reference-link" href="https://github.com/GarfieldZHU/Pokeco/blob/master/zh_CN/docs/world-geography.md" target="_blank" rel="noopener noreferrer" data-map-text="布局依据">布局依据</a></p>
               </details>
             </div>
           </details>
@@ -116,24 +121,24 @@
 
         <aside class="region-panel" aria-labelledby="region-panel-title">
           <div class="panel-head">
-            <h2 id="region-panel-title">地区索引</h2>
+            <h2 id="region-panel-title" data-map-text="地区索引">地区索引</h2>
             <button id="ecology-toggle" class="subtle-button ecology-toggle" type="button"
-              aria-pressed="false" aria-controls="map-ecology" disabled>生态分布</button>
+              aria-pressed="false" aria-controls="map-ecology" disabled data-map-text="生态分布">生态分布</button>
           </div>
-          <section id="map-ecology" class="map-ecology" aria-label="生态分布" hidden></section>
-          <div class="panel-toggle" id="region-layers" role="group" aria-label="地区索引筛选">
-            <button type="button" id="core-layers" aria-pressed="true">核心地区</button>
-            <button type="button" id="extra-layers" aria-pressed="false">其他图层</button>
+          <section id="map-ecology" class="map-ecology" aria-label="生态分布" hidden data-map-aria="生态分布"></section>
+          <div class="panel-toggle" id="region-layers" role="group" aria-label="地区索引筛选" data-map-aria="地区索引筛选">
+            <button type="button" id="core-layers" aria-pressed="true" data-map-text="核心地区">核心地区</button>
+            <button type="button" id="extra-layers" aria-pressed="false" data-map-text="其他图层">其他图层</button>
           </div>
           <div id="region-index">
-            <div id="region-choices"><p class="loading-copy">正在载入地区索引…</p></div>
+            <div id="region-choices"><p class="loading-copy" data-map-text="正在载入地区索引…">正在载入地区索引…</p></div>
             <div id="region-preview"></div>
           </div>
         </aside>
       </div>
     </section>
 
-    <section id="dex-view" aria-labelledby="dex-heading" hidden>
+    <section lang="zh-CN" id="dex-view" aria-labelledby="dex-heading" hidden>
       <div class="workspace-top">
         <h1 id="dex-heading">全国图鉴</h1>
         <p class="summary"><span id="species-count">—</span> 个物种</p>
@@ -163,17 +168,17 @@
     </section>
 
     <footer class="site-footer">
-      <p>Pokéco · 非官方爱好者项目</p>
+      <p data-map-text="Pokéco · 非官方爱好者项目">Pokéco · 非官方爱好者项目</p>
       <details>
-        <summary>资料与许可</summary>
-        <p>宝可梦名称及相关商标归各自权利人。</p>
+        <summary data-map-text="资料与许可">资料与许可</summary>
+        <p data-map-text="宝可梦名称及相关商标归各自权利人。">宝可梦名称及相关商标归各自权利人。</p>
         <div class="source-links">
-          <a href="https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters" target="_blank" rel="noopener noreferrer">地区参考</a>
+          <a href="https://www.pokemon.com/us/news/adventure-from-kanto-to-paldea-with-the-pokemon-center-s-region-map-posters" target="_blank" rel="noopener noreferrer" data-map-text="地区参考">地区参考</a>
           <a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer">PokéAPI</a>
-          <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener noreferrer">图鉴图片来源</a>
-          <a href="./__POKECO_ASSETS__/map-inventory.json">全地区地点清单（JSON）</a>
-          <a href="./POKEAPI-LICENSE.md" target="_blank" rel="noopener noreferrer">数据许可</a>
-          <a href="./LICENSE" target="_blank" rel="noopener noreferrer">项目许可</a>
+          <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener noreferrer" data-map-text="图鉴图片来源">图鉴图片来源</a>
+          <a href="./__POKECO_ASSETS__/map-inventory.json" data-map-text="全地区地点清单（JSON）">全地区地点清单（JSON）</a>
+          <a href="./POKEAPI-LICENSE.md" target="_blank" rel="noopener noreferrer" data-map-text="数据许可">数据许可</a>
+          <a href="./LICENSE" target="_blank" rel="noopener noreferrer" data-map-text="项目许可">项目许可</a>
         </div>
       </details>
     </footer>

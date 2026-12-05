@@ -34,7 +34,10 @@ export function validateOverlay(overlay: Overlay, bounds: Bounds): Overlay {
     if (!feature || typeof feature.id !== 'string' || !ID.test(feature.id) || ids.has(feature.id)
       || (feature.label !== undefined && (typeof feature.label !== 'string' || feature.label.length > 160))
       || (feature.interactive !== undefined && typeof feature.interactive !== 'boolean')
-      || (feature.interactive && !feature.label?.trim())) invalid();
+      || (feature.labels !== undefined && (!feature.labels || Object.values(feature.labels)
+        .some(label => typeof label !== 'string' || !label.trim() || label.length > 160)
+        || !feature.labels.zh || !feature.labels.en))
+      || (feature.interactive && !feature.label?.trim() && !feature.labels)) invalid();
     ids.add(feature.id);
     if (!feature.geometry) invalid();
     const { type, coordinates } = feature.geometry;

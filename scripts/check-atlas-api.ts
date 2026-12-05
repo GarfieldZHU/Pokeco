@@ -48,19 +48,19 @@ try {
   };
   const client = await createAtlasClient({ manifestUrl, manifest });
   const world: ViewRef = { kind: 'world' };
-  assert.equal(manifest.apiVersion, '1.6.0');
-  for (const capability of ['continuous-world.v1', 'world-ocean.v1', 'renderer-bootstrap.v1', 'registered-layers.v1']) {
+  assert.equal(manifest.apiVersion, '1.7.0');
+  for (const capability of ['continuous-world.v1', 'world-ocean.v1', 'renderer-bootstrap.v1', 'registered-layers.v1', 'map-locales.v1']) {
     assert.ok(manifest.capabilities.includes(capability));
   }
   const bundled = await createAtlasClient({ manifestUrl });
   const bootstrapStart = requests.length;
-  const { worldSheets, views: bundledViews } = await bundled.rendererAssets();
+  const { worldSheets, japanese, views: bundledViews } = await bundled.rendererAssets();
   assert.equal(worldSheets.length, 8);
   assert.equal(new Set(worldSheets.flatMap(item => item.sheet.regions)).size, 9);
   const worldLayers = (await bundled.getView(world)).layers!;
   assert.deepEqual(requests.slice(bootstrapStart).sort(), ['renderer.json', manifest.wasm].sort());
   assert.deepEqual(worldLayers.find(layer => layer.id === 'terrain:ocean'), {
-    id: 'terrain:ocean', parent: 'terrain', names: { en: 'Ocean texture', zh: '海洋纹理' },
+    id: 'terrain:ocean', parent: 'terrain', names: { en: 'Ocean texture', zh: '海洋纹理', ja: '海の質感' },
   });
   for (const entry of bundledViews) {
     const { view } = entry;
@@ -72,6 +72,18 @@ try {
     assert.equal(data.features.size, data.scene.places.length);
     assert.ok([...data.features.values()].every(({ name, en, kind }) => name && en && kind));
     assert.deepEqual(requests.slice(start), [], 'Mounted scenes reuse their bootstrap labels');
+  }
+  for (const feature of ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola', 'galar', 'paldea']) {
+    assert.ok(japanese?.[feature], feature);
+  }
+  assert.ok(bundledViews.every(view => view.names.ja && view.layers?.every(layer => layer.names.ja)));
+  const coverage = JSON.parse(await readFile(new URL('map-language-coverage.json', releaseDir), 'utf8'));
+  assert.deepEqual(coverage.unresolvedViews, []);
+  assert.deepEqual(coverage.unresolved, []);
+  assert.equal(japanese?.['terrain:silver-range'], 'シロガネ山地');
+  assert.ok(coverage.nameSources.pokeapi > 0 && coverage.nameSources.reviewed > 0);
+  for (const { sheet } of worldSheets) for (const place of sheet.places.filter(item => item.kind === 'settlement')) {
+    assert.ok(japanese?.[place.id], place.id);
   }
   bundled.dispose();
   const headless = await createAtlasClient({ manifestUrl, manifest });
@@ -109,6 +121,11 @@ try {
   controller.abort();
   await assert.rejects(cancelled, { code: 'ABORTED' });
   delayedCatalog!();
+  assert.deepEqual((await client.getFeature({ namespace: 'pokeco', id: 'kanto/cerulean-city' }))?.names, {
+    zh: '华蓝市', en: 'Cerulean City', ja: 'ハナダシティ',
+  });
+  assert.deepEqual((await client.search({ text: 'はなだしてぃ', view: world })).items[0]?.ref,
+    { namespace: 'pokeco', id: 'kanto/cerulean-city' });
   assert.equal((await kept).items[0].ref.id, 'hoenn/route-110');
   const legacyScene = await legacy.loadView(paldeaScene);
   assert.equal(legacyScene.kind, 'scene');
