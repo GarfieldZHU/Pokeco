@@ -146,6 +146,16 @@ API 1.1 声明 `layers.v1`、`spatial.v1`、`transfers.v1` 和 `iframe.v1` 能�
 
 见[完整父页面示例](customization.md#在宿主中控制-iframe)。跨页请求使用可结构化克隆的数据，消息桥提供 `cameraidle` 供宿主同步。
 
-## 后续 API（P3）
+## 版本化路由
 
-[路线规划 #35](https://github.com/GarfieldZHU/Pokeco/issues/35) 追踪 `planRoute({ edition, from, to, modes, prerequisites, signal? })`，按版本路网返回分段、已核实的转换、来源和覆盖状态。后续可通过 `loadChunk({ releaseId, view, layerId, key, signal })` 提供受大小和范围约束的外部补充数据。见[地图实施计划](map-design.md)的性能与兼容门槛。图鉴遭遇由 [#6](https://github.com/GarfieldZHU/Pokeco/issues/6) 追踪。
+API 1.6 提供 `route-planning.v1`。用 `listRoutingEditions()` 查询可用版本，再用 `planRoute({ edition, from, to, modes?, prerequisites?, signal? })` 查询指定版本。一个地点有多个入口时，使用确切的路网节点 ID。仅有一个入口的地点可直接使用稳定地点 ID。
+
+- `verified` 返回满足输入前置条件的已核实线路。
+- `blocked` 返回一条已知候选线路及尚缺的条件。
+- `unknown` 表示指定交通方式下的已核实路网有覆盖缺口。
+
+路段包含要素 ID、交通方式、图层、来源以及已有的转场 ID。查询以已核实路段最少为准。行程时间、未核实边和仅用于图集浏览的转场由后续工作覆盖。[版本路由 #35](https://github.com/GarfieldZHU/Pokeco/issues/35)
+
+## 后续数据提供器
+
+后续可通过 `loadChunk({ releaseId, view, layerId, key, signal })` 接入有界的补充数据。Worker 和批处理 Wasm 根据实测需求推进。[地图规划](map-design.md)

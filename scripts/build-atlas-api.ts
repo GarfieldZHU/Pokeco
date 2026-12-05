@@ -7,6 +7,7 @@ import type { WorldSheetData } from '../typescript/world-sheets.ts';
 import type { TileScene } from '../typescript/scene.ts';
 import type { RegionalSheet } from '../typescript/regional.ts';
 import type { AtlasFeature, AtlasLayer, AtlasManifestV1, AtlasTransfer, Bounds, Point, ViewMetadata, ViewRef } from '../typescript/atlas-types.ts';
+import type { RouteGraph } from '../typescript/route-planning.ts';
 
 type PublishedView = ViewMetadata & { sheet?: string; tiles?: string; transfers?: AtlasTransfer[] };
 type Feature = Omit<AtlasFeature, 'placements' | 'sources'> & {
@@ -14,13 +15,11 @@ type Feature = Omit<AtlasFeature, 'placements' | 'sources'> & {
   sources: string[];
 };
 
-type Edition = {
-  id: string;
-  sources: Record<string, string>;
+type Edition = Omit<RouteGraph, 'transfers' | 'places'> & {
+  edition: string;
+  regions: string[];
   places: readonly { id: string; en: string; name: string; kind: string; source: string }[];
   indexed?: readonly { id: string; en: string; name: string; source: string }[];
-  nodes: readonly { id: string; place?: string; layer?: string }[];
-  ways: readonly { feature: string; paths: readonly { mode: string; direction: string; nodes: readonly string[]; requires?: readonly string[] }[] }[];
 };
 type Endpoint = { view: ViewRef; feature: string; node: string };
 type Transfer = { id: string; editionId: string; edge: string; from: Endpoint; to: Endpoint; reverseId: string };
@@ -304,6 +303,16 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
     }));
     return { ...scene, featureLabels };
   });
+  await mkdir(join(assets, 'routing'), { recursive: true });
+  await Promise.all([
+    writeFile(join(assets, 'routing/index.json'), JSON.stringify(editions.map(({ id, edition: name, regions }) => ({ id, name, regions })))),
+    ...editions.map(({ id, sources, places, nodes, ways, conditions }) => {
+      const graph: RouteGraph = { id, sources, places: places.map(({ id, source }) => ({ id, source })), nodes, ways, conditions,
+        transfers: transfers.filter(transfer => transfer.editionId === id)
+          .map(transfer => ({ id: transfer.id, from: transfer.from.node, to: transfer.to.node, edge: transfer.edge })) };
+      return writeFile(join(assets, 'routing', id + '.json'), JSON.stringify(graph));
+    }),
+  ]);
   await Promise.all([
     writeFile(join(assets, 'terrain-style.json'), JSON.stringify(style)),
     writeFile(join(assets, 'world-sheets.json'), JSON.stringify(worldSheets)),
@@ -319,10 +328,11 @@ function cellCenter([x, y]: Point): Point { return [x + 0.5, y + 0.5]; }
 
 export async function writeAtlasDiscovery(directory: string, assetRoot: string): Promise<void> {
   const manifest: AtlasManifestV1 = {
-    apiVersion: '1.5.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
+    apiVersion: '1.6.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
     assetBase: '../../' + assetRoot + '/', entry: 'api.js', types: 'types/api.d.ts', wasm: 'world.wasm',
     catalog: 'catalog.json', views: 'views.json', capabilities: ['overlays.v1', 'geometry.v1', 'layers.v1', 'spatial.v1',
-      'transfers.v1', 'iframe.v1', 'continuous-world.v1', 'terrain-style.v1', 'world-ocean.v1', 'renderer-bootstrap.v1', 'registered-layers.v1'],
+      'transfers.v1', 'iframe.v1', 'continuous-world.v1', 'terrain-style.v1', 'world-ocean.v1', 'renderer-bootstrap.v1',
+      'registered-layers.v1', 'route-planning.v1'],
   };
   const destination = join(directory, 'api', 'v1');
   await mkdir(destination, { recursive: true });

@@ -5,6 +5,7 @@ import type { RegionalSheet } from './regional.js';
 import type { TileScene } from './scene.js';
 import type { TerrainStyle } from './terrain-appearance.js';
 import type { WorldSheetData } from './world-sheets.js';
+import type { RouteGraph, RouteRequest, RouteResult, RoutingEdition } from './route-planning.js';
 
 type PublishedView = ViewMetadata & { sheet?: string; tiles?: string };
 type RendererBootstrap = {
@@ -103,13 +104,14 @@ export async function createAtlasClient({ manifestUrl, manifest }: Discovery, { 
   const base = new URL(release.assetBase, manifestUrl);
   for (const path of [release.entry, release.types, release.wasm, release.catalog, release.views]) assetUrl(base, path);
   return new AtlasClient(base, release, release.releaseId, release.capabilities.includes('continuous-world.v1'),
-    release.capabilities.includes('terrain-style.v1'), release.capabilities.includes('renderer-bootstrap.v1'));
+    release.capabilities.includes('terrain-style.v1'), release.capabilities.includes('renderer-bootstrap.v1'),
+    release.capabilities.includes('route-planning.v1'));
 }
 
 // The Demo is already loaded from a pinned bundle and uses its own module URL as the base.
 export function createBundledClient(): AtlasClient {
   const base = new URL('./', import.meta.url);
-  return new AtlasClient(base, paths, base.pathname.split('/').at(-2) ?? '', true, true, true);
+  return new AtlasClient(base, paths, base.pathname.split('/').at(-2) ?? '', true, true, true, true);
 }
 
 export class AtlasClient {
@@ -119,18 +121,20 @@ export class AtlasClient {
   private readonly continuousWorld: boolean;
   private readonly styledTerrain: boolean;
   private readonly bundledRenderer: boolean;
+  private readonly routing: boolean;
   private bootstrap: RendererBootstrap | undefined;
   private requests = new Map<string, Request>();
   private disposed = false;
 
   constructor(base: URL, resourcePaths: typeof paths, releaseId: string, continuousWorld = false,
-    styledTerrain = false, bundledRenderer = false) {
+    styledTerrain = false, bundledRenderer = false, routing = false) {
     this.base = new URL(base);
     this.paths = { views: resourcePaths.views, catalog: resourcePaths.catalog, wasm: resourcePaths.wasm };
     this.releaseId = releaseId;
     this.continuousWorld = continuousWorld;
     this.styledTerrain = styledTerrain;
     this.bundledRenderer = bundledRenderer;
+    this.routing = routing;
   }
 
   private async request<T>(key: string, load: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<T> {
@@ -323,6 +327,30 @@ export class AtlasClient {
       }
     }
     throw new AtlasError('NOT_FOUND', 'The view has no published map data');
+  }
+
+  async listRoutingEditions({ signal }: RequestOptions = {}): Promise<readonly RoutingEdition[]> {
+    this.assertUsable(signal);
+    if (!this.routing) throw new AtlasError('UNSUPPORTED', 'This atlas release has no route planner');
+    const editions = await this.read<readonly RoutingEdition[]>('routing/index.json', signal);
+    if (!Array.isArray(editions)) throw new AtlasError('INCOMPATIBLE_VERSION', 'Invalid routing edition index');
+    return structuredClone(editions);
+  }
+
+  async planRoute(request: RouteRequest): Promise<RouteResult> {
+    this.assertUsable(request?.signal);
+    const { routeInGraph, validateRouteRequest } = await import('./route-planning.js');
+    validateRouteRequest(request);
+    const { signal, edition } = request;
+    const snapshot = { ...request, modes: request.modes && [...request.modes], prerequisites: request.prerequisites && [...request.prerequisites] };
+    const known = await this.listRoutingEditions({ signal });
+    if (!known.some(item => item.id === edition)) throw new AtlasError('NOT_FOUND', 'Unknown routing edition ' + edition);
+    const graph = await this.read<RouteGraph>('routing/' + edition + '.json', signal);
+    this.assertUsable(signal);
+    if (graph?.id !== edition || !Array.isArray(graph.nodes) || !Array.isArray(graph.ways)) {
+      throw new AtlasError('INCOMPATIBLE_VERSION', 'Invalid routing graph');
+    }
+    return routeInGraph(graph, snapshot);
   }
 
   dispose(): void {

@@ -2,6 +2,8 @@
 
 English | [中文](../zh_CN/docs/issue-roadmap.md)
 
+[Pokédex and encounter rollout schedule](pokedex-ecology.md)
+
 | Priority | Tracking issue | Deliverable |
 | --- | --- | --- |
 | P0 | [#8](https://github.com/GarfieldZHU/Pokeco/issues/8) | Initial snapshot and GitHub Actions verification |

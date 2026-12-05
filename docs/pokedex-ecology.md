@@ -1,0 +1,26 @@
+# Pokédex and encounter atlas
+
+English | [中文](../zh_CN/docs/pokedex-ecology.md) · [Roadmap](issue-roadmap.md) · [Encounter issue #6](https://github.com/GarfieldZHU/Pokeco/issues/6)
+
+## Rollout plan
+
+Dates are development checkpoints. Publication depends on reviewed data, passing CI, and the default-branch deployment.
+
+| Target | Deliverable | Acceptance |
+| --- | --- | --- |
+| Dec 5–7, 2026 | Refresh the Pokédex, deliver the shared encounter explorer and expose the headless route planner. | Profile, distribution and moves tabs. Reach a location from a species and return to that species from its map records. Match all snapshot encounter rows to both indices. Verify desktop, 360 px, keyboard and touch. Check verified routes, unmet conditions and coverage gaps. [#6](https://github.com/GarfieldZHU/Pokeco/issues/6) · [#35](https://github.com/GarfieldZHU/Pokeco/issues/35) |
+| Dec 8–11 | Investigate source coverage, map unplaced encounter locations and extend routing coverage where edition evidence supports it. | Report version and region gaps with sources. Validate each new map anchor and route segment. [#2](https://github.com/GarfieldZHU/Pokeco/issues/2) |
+| Dec 12–18 | Finish the next underground, underwater and otherworld maps. | Verify each floor, entry, return and edition against sources. Check surface alignment and portal transitions. [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) · [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) · [#43](https://github.com/GarfieldZHU/Pokeco/issues/43) · [#44](https://github.com/GarfieldZHU/Pokeco/issues/44) |
+| From Dec 19 | Extend DLC, historical and standalone work coverage, then reconcile the regional roadmap. | Count published maps by edition, verify discoverable transitions, and close each issue after its release and acceptance checks. [#4](https://github.com/GarfieldZHU/Pokeco/issues/4) · [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) · [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) |
+
+## Data and navigation
+
+The pinned PokéAPI snapshot has **117,585 encounter rows, 847 species and 627 recorded locations**. Of those locations, 423 have authored atlas placements. Every row retains its game version, Pokémon variety, method, levels, area and condition IDs. The two indices share stable location and species identities. Map pins use existing reviewed IDs or exact same-region identifiers. See the [pinned source and license](../data/pokeapi/manifest.json).
+
+A location without a registered atlas anchor appears in the list with a coordinate gap. A species, version or region with no snapshot records is shown as uncovered. For example, the snapshot has no Scarlet / Violet encounters for Paldea. The atlas reports observed encounter records and counts, including method and conditions where sourced.
+
+The world map's **生态分布** toggle loads the encounter index. At world scale the places are clustered by region. Choose a pin or open a location from the index. The Pokédex's **分布** tab opens the same map render engine and highlights the selected species. Links carry the location, species, version, method and condition between views. The map and all data stay on the same release under a subpath.
+
+Initial atlas and profile loads defer encounter and move data until their controls are used. A species or location reads one data shard. The browser shares recent shards and keeps the published placement coordinates in sync with the map controller.
+
+In the local release build the gzip-compressed encounter index was 65.6 KiB and Pikachu's shard was 1.6 KiB. In Node.js 24, 1,000 in-memory queries per standard route fixture measured 0.03–0.07 ms at the 95th percentile, after warm-up and excluding fetch and JSON parsing. The planner ships as a lazy ES module. These figures cover the current regional graphs and leave batch Wasm for a later workload that needs it.

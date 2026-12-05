@@ -427,7 +427,15 @@ export class MapController implements AtlasController {
   }
 
   private drawOverlays(ctx: CanvasRenderingContext2D): void {
+    const [width, height] = this.renderer.viewportSize;
     for (const group of this.activeOverlays()) for (const feature of group.features) {
+      if (feature.geometry.type === 'Point') {
+        const at = this.project(feature.geometry.coordinates);
+        const [x, y] = at;
+        if (x < -38 || y < -38 || x > width + 38 || y > height + 38) continue;
+        drawOverlay(ctx, feature, () => at, sameFeature(this.selection, { namespace: group.id, id: feature.id }));
+        continue;
+      }
       drawOverlay(ctx, feature, point => this.project(point), sameFeature(this.selection, { namespace: group.id, id: feature.id }));
     }
   }

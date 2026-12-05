@@ -146,6 +146,16 @@ Opt in with the `parentOrigin` query parameter on the map URL. Use an exact orig
 
 See [the complete parent-page example](customization.md#control-an-iframe-from-the-host). Frame requests take structured-clone data. The bridge exposes `cameraidle` for host synchronization.
 
-## Future API (P3)
+## Edition route planning
 
-[Route planning #35](https://github.com/GarfieldZHU/Pokeco/issues/35) tracks `planRoute({ edition, from, to, modes, prerequisites, signal? })`. It will query the edition graph and return legs, verified transfers, sources and coverage. A future `loadChunk({ releaseId, view, layerId, key, signal })` hook can extend the atlas with bounded supplemental data. See the [map plan](map-design.md) for performance and compatibility gates. Pokédex encounters are tracked in [#6](https://github.com/GarfieldZHU/Pokeco/issues/6).
+API 1.6 advertises `route-planning.v1`. `listRoutingEditions()` lists the compiled game editions and `planRoute({ edition, from, to, modes?, prerequisites?, signal? })` queries one at a time. Use exact graph-node IDs where a named place has several entrances. A stable place ID works when it identifies a single endpoint.
+
+- `verified` returns a path with every prerequisite satisfied by the input.
+- `blocked` returns a documented candidate and the missing prerequisite IDs.
+- `unknown` describes a gap in the reviewed graph for the requested modes.
+
+Legs include the feature ID, travel mode, layer, source and a published transition ID when available. The planner minimizes the number of reviewed graph legs. Costs, time estimates, unreviewed edges and atlas-only interscene browsing links remain outside this result. [Route planning #35](https://github.com/GarfieldZHU/Pokeco/issues/35)
+
+## Future data providers
+
+A future `loadChunk({ releaseId, view, layerId, key, signal })` hook can extend the atlas with bounded supplemental data. Batch geometry and Workers depend on measured demand. [Map plan](map-design.md)

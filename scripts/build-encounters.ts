@@ -1,0 +1,114 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { Atlas } from '../typescript/map.ts';
+import type { AtlasFeature } from '../typescript/atlas-types.ts';
+import type { Encounter, EncounterIndex, EncounterLocation, EncounterOption } from '../typescript/encounter-data.ts';
+import { readTable, type CsvRow } from './pokeapi-csv.ts';
+
+export async function writeEncounters(snapshot: URL, output: string, atlas: Atlas): Promise<void> {
+  const [encounters, areas, areaProse, locations, locationNames, regions, regionNames, pokemon, speciesNames, versions,
+    versionNames, slots, methods, methodNames, flags, conditions, conditionNames, languages] = await Promise.all([
+    'encounters', 'location_areas', 'location_area_prose', 'locations', 'location_names', 'regions', 'region_names',
+    'pokemon', 'pokemon_species_names', 'versions', 'version_names', 'encounter_slots', 'encounter_methods',
+    'encounter_method_prose', 'encounter_condition_value_map', 'encounter_condition_values',
+    'encounter_condition_value_prose', 'languages',
+  ].map(name => readTable(snapshot, name)));
+  const manifest = JSON.parse(await readFile(new URL('manifest.json', snapshot), 'utf8')) as {
+    source_repository: string; source_commit: string;
+  };
+  const catalog = JSON.parse(await readFile(join(output, 'catalog.json'), 'utf8')) as AtlasFeature[];
+  const byFeature = new Map(catalog.filter(feature => feature.placements.length).map(feature => [feature.ref.id, feature]));
+  const regionSlug = new Map(regions.map(region => [region.id, region.identifier]));
+  const explicitFeatures = new Map(atlas.regions.flatMap(region => region.locations.flatMap(location =>
+    location.upstream_id ? [[String(location.upstream_id), region.id + '/' + location.id] as const] : [])));
+  const languageOrder = ['zh-hans', 'zh-hant', 'en'].map(slug => languages.find(item => item.identifier === slug)?.id);
+  const localized = (rows: CsvRow[], key: string) => {
+    const grouped = Map.groupBy(rows, row => row[key]);
+    return (id: string, fallback: string) => {
+      const names = grouped.get(id);
+      for (const language of languageOrder) {
+        const match = names?.find(row => row.local_language_id === language)?.name;
+        if (match?.trim()) return match;
+      }
+      return fallback;
+    };
+  };
+  const labelLocation = localized(locationNames, 'location_id');
+  const labelArea = localized(areaProse, 'location_area_id');
+  const labelRegion = localized(regionNames, 'region_id');
+  const labelSpecies = localized(speciesNames, 'pokemon_species_id');
+  const labelVersion = localized(versionNames, 'version_id');
+  const labelMethod = localized(methodNames, 'encounter_method_id');
+  const labelCondition = localized(conditionNames, 'encounter_condition_value_id');
+  const areasById = new Map(areas.map(area => [area.id, area]));
+  const areasByLocation = Map.groupBy(areas, area => area.location_id);
+  const speciesByVariety = new Map(pokemon.map(row => [row.id, row.species_id]));
+  const varietySlug = new Map(pokemon.map(row => [row.id, row.identifier]));
+  const methodBySlot = new Map(slots.map(row => [row.id, row.encounter_method_id]));
+  const flagsByEncounter = Map.groupBy(flags, flag => flag.encounter_id);
+  const locationIds = new Set(locations.map(row => row.id));
+  const versionIds = new Set(versions.map(row => row.id));
+  const methodIds = new Set(methods.map(row => row.id));
+  const conditionIds = new Set(conditions.map(row => row.id));
+  const serialized: Encounter[] = [];
+  const encounterIds = new Set<string>();
+  for (const row of encounters) {
+    const area = areasById.get(row.location_area_id);
+    const species = speciesByVariety.get(row.pokemon_id);
+    const method = methodBySlot.get(row.encounter_slot_id);
+    const values = [...new Set(flagsByEncounter.get(row.id)?.map(flag => flag.encounter_condition_value_id) ?? [])];
+    if (!area || !locationIds.has(area.location_id) || !species || !method || !methodIds.has(method)
+      || !versionIds.has(row.version_id) || values.some(value => !conditionIds.has(value)) || encounterIds.has(row.id)) {
+      throw new Error('Unresolved PokéAPI encounter record ' + row.id);
+    }
+    encounterIds.add(row.id);
+    serialized.push([+row.id, +area.location_id, +area.id, +row.version_id, +species, +row.pokemon_id,
+      +method, +row.min_level, +row.max_level, ...values.map(Number).sort((a, b) => a - b)]);
+  }
+  if (flags.some(flag => !encounterIds.has(flag.encounter_id))) throw new Error('Unknown encounter condition owner');
+
+  const byLocation = Map.groupBy(serialized, row => row[1]);
+  const bySpecies = Map.groupBy(serialized, row => row[4]);
+  const mapped: EncounterLocation[] = locations.map(location => {
+    const region = regionSlug.get(location.region_id) ?? null;
+    const identifier = region && location.identifier.startsWith(region + '-')
+      ? location.identifier.slice(region.length + 1) : location.identifier;
+    const exactId = region ? region + '/' + identifier : '';
+    const feature = byFeature.get(explicitFeatures.get(location.id) ?? exactId);
+    return {
+      id: +location.id, region,
+      name: feature?.names.zh ?? labelLocation(location.id, location.identifier.replaceAll('-', ' ')),
+      featureId: feature?.ref.id,
+      placements: feature?.placements.map(({ view, anchor }) => ({ view, anchor })) ?? [],
+      areas: Object.fromEntries((areasByLocation.get(location.id) ?? []).map(area => [
+        +area.id, labelArea(area.id, area.identifier.replaceAll('-', ' ')),
+      ])),
+      versions: [...new Set((byLocation.get(+location.id) ?? []).map(row => row[3]))].sort((a, b) => a - b),
+    };
+  });
+  const options = (rows: CsvRow[], label: (id: string, fallback: string) => string): EncounterOption[] =>
+    rows.map(row => ({ id: +row.id, name: label(row.id, row.identifier.replaceAll('-', ' ')) }));
+  const varieties = [...new Set(serialized.map(row => row[5]))];
+  const index: EncounterIndex = {
+    schemaVersion: 1, source: { repository: manifest.source_repository, commit: manifest.source_commit },
+    locations: mapped,
+    regions: Object.fromEntries(regions.map(row => [row.identifier, labelRegion(row.id, row.identifier)])),
+    versions: options(versions, labelVersion), methods: options(methods, labelMethod), conditions: options(conditions, labelCondition),
+    species: Object.fromEntries([...new Set(speciesByVariety.values())].map(id => [id, labelSpecies(id, id)])),
+    speciesAvailable: [...bySpecies.keys()].sort((a, b) => a - b),
+    varieties: Object.fromEntries(varieties.map(id => [id, varietySlug.get(String(id))!])),
+    recordCount: serialized.length,
+  };
+  const root = join(output, 'encounters');
+  await Promise.all(['places', 'species'].map(dir => mkdir(join(root, dir), { recursive: true })));
+  await writeFile(join(root, 'index.json'), JSON.stringify(index));
+  // Bounded write fan-out keeps the build under small runner descriptor limits.
+  for (const [kind, groups] of [['places', byLocation], ['species', bySpecies]] as const) {
+    const rows = [...groups];
+    for (let offset = 0; offset < rows.length; offset += 64) {
+      await Promise.all(rows.slice(offset, offset + 64).map(([id, rows]) =>
+        writeFile(join(root, kind, id + '.json'), JSON.stringify(rows))));
+    }
+  }
+  console.log(`Indexed ${serialized.length} encounter rows, ${bySpecies.size} species, and ${byLocation.size} locations.`);
+}

@@ -2,6 +2,8 @@
 
 [English](../../docs/issue-roadmap.md) | 中文
 
+[图鉴与生态分布交付排期](pokedex-ecology.md)
+
 | 优先级 | 进度入口 | 交付目标 |
 | --- | --- | --- |
 | P0 | [#8](https://github.com/GarfieldZHU/Pokeco/issues/8) | 首次快照推送和 GitHub Actions 验证 |

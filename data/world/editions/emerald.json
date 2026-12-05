@@ -306,7 +306,7 @@
     {"feature":"hoenn/fiery-path","paths":[{"nodes":["hoenn/r112-east-cave","hoenn/r112-west-cave"],"mode":"cave","direction":"unreviewed"}]},
     {"feature":"hoenn/meteor-falls","paths":[{"nodes":["hoenn/r114-falls","hoenn/r115-falls"],"mode":"cave","direction":"unreviewed"}]},
     {"feature":"hoenn/rusturf-tunnel","paths":[{"nodes":["hoenn/r116-rusturf","hoenn/verdanturf-town"],"mode":"cave","direction":"unreviewed"}]},
-    {"feature":"hoenn/sootopolis-underwater","paths":[{"nodes":["hoenn/route-126/seabed","hoenn/sootopolis-city/seabed"],"mode":"underwater","direction":"unreviewed","requires":["dive"]},{"nodes":["hoenn/sootopolis-city/seabed","hoenn/sootopolis-city"],"mode":"dive","direction":"both","requires":["surf","dive"]}]},
+    {"feature":"hoenn/sootopolis-underwater","paths":[{"nodes":["hoenn/route-126/seabed","hoenn/sootopolis-city/seabed"],"mode":"underwater","direction":"both","requires":["dive"]},{"nodes":["hoenn/sootopolis-city/seabed","hoenn/sootopolis-city"],"mode":"dive","direction":"both","requires":["surf","dive"]}]},
     {"feature":"hoenn/seafloor-access","paths":[{"nodes":["hoenn/route-128/seabed","hoenn/seafloor-cavern"],"mode":"cave","direction":"unreviewed","requires":["dive"]}]},
     {"feature":"hoenn/sealed-chamber-access","paths":[{"nodes":["hoenn/route-134/seabed","hoenn/sealed-chamber"],"mode":"cave","direction":"unreviewed","requires":["dive"]}]},
     {"feature":"hoenn/abandoned-ship-dive","paths":[{"nodes":["hoenn/abandoned-ship","hoenn/abandoned-ship/flooded"],"mode":"dive","direction":"both","requires":["surf","dive"]}]},

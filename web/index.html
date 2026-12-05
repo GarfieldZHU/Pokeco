@@ -9,7 +9,7 @@
   <link rel="icon" href="./__POKECO_ASSETS__/pokeco-mark.png" type="image/png">
   <link rel="stylesheet" href="./__POKECO_ASSETS__/style.css">
   <script>
-    if (!/^#pokedex(?:\/\d+)?$/.test(location.hash)) {
+    if (!/^#pokedex(?:\/\d+)?(?:\?.*)?$/.test(location.hash)) {
       for (const file of ['renderer.json', 'world.wasm']) {
         const link = document.createElement('link');
         link.rel = 'preload';
@@ -110,7 +110,10 @@
         <aside class="region-panel" aria-labelledby="region-panel-title">
           <div class="panel-head">
             <h2 id="region-panel-title">地区索引</h2>
+            <button id="ecology-toggle" class="subtle-button ecology-toggle" type="button"
+              aria-pressed="false" aria-controls="map-ecology" disabled>生态分布</button>
           </div>
+          <section id="map-ecology" class="map-ecology" aria-label="生态分布" hidden></section>
           <div class="panel-toggle" id="region-layers" role="group" aria-label="地区索引筛选">
             <button type="button" id="core-layers" aria-pressed="true">核心地区</button>
             <button type="button" id="extra-layers" aria-pressed="false">其他图层</button>

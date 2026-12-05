@@ -39,7 +39,7 @@ try {
   };
   const client = await createAtlasClient({ manifestUrl, manifest });
   const world: ViewRef = { kind: 'world' };
-  assert.equal(manifest.apiVersion, '1.5.0');
+  assert.equal(manifest.apiVersion, '1.6.0');
   for (const capability of ['continuous-world.v1', 'world-ocean.v1', 'renderer-bootstrap.v1', 'registered-layers.v1']) {
     assert.ok(manifest.capabilities.includes(capability));
   }
@@ -191,6 +191,44 @@ try {
   const legacyDive = await client.getView({ kind: 'scene', sceneId: 'hoenn-route-126-seabed' });
   assert.deepEqual(legacyDive.bounds, [0, 0, 96, 64]);
   assert.equal(legacyDive.coordinates, undefined);
+  assert.ok(manifest.capabilities.includes('route-planning.v1'));
+  assert.equal((await client.listRoutingEditions()).length, 8);
+  const johto = { edition: 'hgss', from: 'johto/new-bark-town', to: 'kanto/league-reception-gate' };
+  const blocked = await client.planRoute(johto);
+  assert.equal(blocked.status, 'blocked');
+  assert.deepEqual(blocked.missing, ['surf', 'waterfall']);
+  assert.ok(blocked.conditions.waterfall?.source.startsWith('https://'));
+  const passage = await client.planRoute({ ...johto, prerequisites: blocked.missing });
+  assert.equal(passage.status, 'verified');
+  assert.ok(passage.legs.some(leg => leg.featureId === 'kanto/tohjo-passage' && leg.mode === 'cave'));
+  assert.ok(passage.legs.every(leg => leg.source.startsWith('https://')));
+  await assert.rejects(client.planRoute({ ...johto, to: 'kanto/tohjo-falls' }), { code: 'INVALID_ARGUMENT' });
+  const diveRoute = await client.planRoute({ edition: 'emerald', from: 'hoenn/route-126/dive-entry', to: 'hoenn/sootopolis-city',
+    prerequisites: ['surf', 'dive'] });
+  assert.deepEqual(diveRoute.legs.map(leg => [leg.mode, leg.fromLayer, leg.toLayer, leg.transferId]), [
+    ['dive', 'surface', 'underwater', 'route-126-down'],
+    ['underwater', 'underwater', 'underwater', undefined],
+    ['dive', 'underwater', 'surface', 'sootopolis-up'],
+  ]);
+  const diveReturn = await client.planRoute({ edition: 'emerald', from: 'hoenn/sootopolis-city', to: 'hoenn/route-126/dive-entry',
+    prerequisites: ['surf', 'dive'] });
+  assert.equal(diveReturn.status, 'verified');
+  assert.deepEqual(diveReturn.legs.map(leg => [leg.mode, leg.fromLayer, leg.toLayer, leg.transferId]), [
+    ['dive', 'surface', 'underwater', 'sootopolis-down'],
+    ['underwater', 'underwater', 'underwater', undefined],
+    ['dive', 'underwater', 'surface', 'route-126-up'],
+  ]);
+  const cycle = { edition: 'emerald', from: 'hoenn/cycling-south-gate', to: 'hoenn/cycling-north-gate', modes: ['bike'] as const };
+  assert.equal((await client.planRoute(cycle)).status, 'blocked');
+  const groundRoute = await client.planRoute({ ...cycle, modes: ['walk'] });
+  assert.equal(groundRoute.status, 'verified');
+  assert.ok(groundRoute.legs.some(leg => leg.featureId === 'hoenn/route-110'));
+  assert.ok(groundRoute.legs.every(leg => leg.mode === 'walk' && leg.featureId !== 'hoenn/cycling-road'));
+  assert.equal((await client.planRoute({ ...cycle, prerequisites: ['bicycle'] })).status, 'verified');
+  const acro = { edition: 'emerald', from: 'hoenn/r112-pass', to: 'hoenn/mt-chimney', modes: ['trail'] as const };
+  assert.equal((await client.planRoute(acro)).status, 'unknown');
+  assert.equal((await client.planRoute({ ...acro, from: acro.to, to: acro.from })).status, 'verified');
+  await assert.rejects(client.planRoute({ ...johto, edition: 'not-a-game' }), { code: 'NOT_FOUND' });
   const unplaced = await client.getFeature({ namespace: 'pokeco', id: 'paldea/area-zero-interior' });
   assert.equal(unplaced?.placements.length, 0);
   assert.deepEqual((await client.search({ text: 'paldea/area-zero-interior', view: world })).items, []);

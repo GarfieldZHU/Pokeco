@@ -270,3 +270,59 @@ input[type='search'] { padding-inline-start: 36px; }
 .view-layers { margin: .6rem 0 0; padding: .35rem 0; border: 0; display: grid; grid-template-columns: 1fr 1fr; font-size: .78rem; gap: .15rem .45rem; }
 .view-layers label { display: flex; gap: .25rem; align-items: center; }
 .view-layers .sub-layer { color: var(--muted); }
+
+/* Encyclopedia and encounter atlas */
+.dex-masthead {
+  padding: clamp(12px, 2.6vw, 23px);
+  border: 1px solid #ceded3;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at top right, #edf3ce, transparent 64%), linear-gradient(145deg, #e8f5ed, #f2faf3 62%, #faf6eb);
+}
+.dex-masthead h2 { margin-top: 7px; }
+.dex-masthead .dex-number { padding: 4px 7px; border: 1px solid #cfe0d6; border-radius: 6px; background: #ffffffa8; }
+.dex-tabs { display: flex; gap: 4px; padding: 4px; margin-top: 13px; border: 1px solid var(--line); border-radius: 12px; background: #edf3ee; }
+.dex-tabs button { flex: 1 1 0; min-height: 40px; border: 0; border-radius: 8px; color: #42655a; background: transparent; font: inherit; font-weight: 650; cursor: pointer; }
+.dex-tabs button[aria-selected='true'] { color: #174e40; background: white; box-shadow: 0 1px 4px #284a3420; }
+.dex-tab-panel { margin-top: 12px; }
+.dex-tab-panel .dex-profile-art { background: linear-gradient(165deg, #eef5e9, #f9f4e4); }
+.dex-tab-panel .dex-overview:empty { display: none; }
+.dex-tab-panel > div > .dex-panel { margin-top: 13px; }
+.pokemon-result { grid-template-columns: 43px minmax(0, 1fr) auto; min-height: 62px; }
+.pokemon-result > .evolution-image { width: 42px; height: 42px; border-radius: 10px; background: #eaf2e9; }
+.pokemon-result .pokemon-name { display: grid; gap: 2px; }
+.pokemon-result .pokemon-name > .dex-number { font-size: .64rem; }
+.ecology-toggle[aria-pressed='true'] { color: #155444; border-color: #79ac99; background: #e1f4e9; }
+.map-ecology { flex: 1 1 auto; overflow: auto; scrollbar-gutter: stable; min-height: 12rem; max-height: 45dvh; padding: 10px; border-block: 1px solid var(--line); background: #f4faf5; }
+.ecology-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ecology-field { display: grid; gap: 3px; min-width: 0; font-size: .75rem; color: #456656; }
+.ecology-field select, .ecology-field input { width: 100%; min-width: 0; }
+.ecology-search { grid-column: 1 / -1; }
+.ecology-advanced { grid-column: 1 / -1; color: #36594a; font-size: .78rem; }
+.ecology-advanced[open] { display: grid; gap: 7px; }
+.ecology-advanced summary, .ecology-encounter-details summary { cursor: pointer; }
+.ecology-summary { font-size: .8rem; color: #456656; margin: 9px 0; }
+.ecology-active-species { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0; font-weight: 700; }
+.ecology-atlas { position: relative; height: clamp(230px, 38vh, 365px); overflow: hidden; border: 1px solid #244e4b; border-radius: 13px; background: #1a3d4c; }
+.ecology-atlas canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.ecology-map-controls { position: absolute; display: flex; flex-wrap: wrap; gap: 3px; inset: auto 6px 6px auto; }
+.ecology-map-controls .subtle-button { background: #f5faf1; }
+.ecology-records:not(:empty) { padding: 11px; margin: 11px 0; border: 1px solid #cfe2d4; border-radius: 11px; background: #eff7ef; }
+.ecology-records h4 { margin: 0; color: #1d5344; }
+.ecology-list, .ecology-conditions { list-style: none; margin: 0; padding: 0; }
+.ecology-location, .ecology-record { border-bottom: 1px solid #dbe8df; }
+.ecology-location { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 3px 0; }
+.ecology-location-button { flex: 1 1 10rem; display: grid; gap: 2px; min-height: 43px; padding: 5px 7px; border: 0; border-radius: 7px; color: var(--ink); background: transparent; text-align: start; cursor: pointer; }
+.ecology-location-button[aria-pressed='true'], .ecology-location-button:hover { background: #dfeee4; }
+.ecology-location-button small { color: #557269; }
+.ecology-link { padding: 3px; color: #185b4a; font-weight: 650; font-size: .8rem; text-underline-offset: 3px; }
+.ecology-record { padding: 7px 2px; }
+.ecology-encounter-details { color: #486458; font-size: .75rem; }
+.ecology-conditions > li { padding: 4px 0 4px 7px; border-inline-start: 2px solid #9dcbb9; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .map-ecology { max-height: 52svh; }
+  .ecology-atlas { height: 245px; }
+  .pokemon-result { grid-template-columns: 40px minmax(0, 1fr) auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dex-tabs button, .ecology-location-button { transition: background-color 130ms ease, color 130ms ease; }
+}
