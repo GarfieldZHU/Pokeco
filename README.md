@@ -27,6 +27,8 @@ pnpm run dev
 
 Open <http://127.0.0.1:4173/>. Click a region or place to focus it. Keep zooming to reveal terrain textures, roads, and the cell grid across all nine core regions. Drag to pan, and use the wheel or a two-finger pinch to zoom. Double-click or double-tap a mapped entrance to open its available local scene. Use the [layer directory](docs/layered-atlas.md) to enter linked depths and otherworlds. Escape from a layer restores the previous view. The region index lists places and sources. The [expansion plan](docs/atlas-expansion-plan.md) lists the surface editions, local scenes, and coverage gaps.
 
+Hover over a region to highlight its outline. Town dots appear at regional scale and fade at close range while town labels remain available. The button below the zoom controls toggles the north arrow and reference scale. The scale uses atlas units in the world view and cells in detail views.
+
 The Johto–Kanto border scene uses original 16 × 16 pixel tiles and follows the documented connection between New Bark Town, Tohjo Falls, and Routes 27 and 26.
 
 Node.js 24 runs the TypeScript scripts and tests directly. The web build removes types from browser source and emits native `.js` modules. The TypeScript compiler checks types in development and CI.

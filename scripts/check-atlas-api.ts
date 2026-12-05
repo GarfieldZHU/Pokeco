@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { readTable } from './pokeapi-csv.ts';
 import type * as Api from '../typescript/api.ts';
-import type { AtlasManifestV1, Bounds, Point, ViewRef } from '../typescript/atlas-types.ts';
+import type { AtlasFeature, AtlasManifestV1, AtlasTransfer, Bounds, Point, ViewRef } from '../typescript/atlas-types.ts';
 
 const base = new URL('../dist/', import.meta.url);
 const manifest: AtlasManifestV1 = JSON.parse(await readFile(new URL('api/v1/manifest.json', base), 'utf8'));
@@ -204,7 +204,8 @@ try {
   for (const entry of worldTransfers) {
     assert.deepEqual(entry.from.view, world);
     const target = await client.getView(entry.to.view);
-    assert.ok(target.transfers?.some(transfer => transfer.id === entry.reverseId && transfer.reverseId === entry.id), entry.id);
+    if (entry.reverseId) assert.ok(target.transfers?.some(transfer => transfer.id === entry.reverseId && transfer.reverseId === entry.id), entry.id);
+    else assert.equal(entry.id, 'spear-pillar-distortion-story');
     if (entry.names) layeredRegions.add(entry.from.feature.id.split('/')[0]);
     if (target.coordinates && entry.mode !== 'portal') {
       const [surface, detail] = await Promise.all([client.getFeature(entry.from.feature), client.getFeature(entry.to.feature)]);
@@ -256,6 +257,124 @@ try {
   assert.equal(lower.coordinates?.cell, upper.coordinates?.cell);
   assert.equal(upper.transfers?.find(link => link.id === 'zero-gate-exit')?.from.feature.id, 'paldea/research-station-1');
   assert.deepEqual(upper.transfers?.find(link => link.id === 'zero-gate-exit')?.requires, ['visited-research-station']);
+  for (const [id, from, to, requirements] of [
+    ['abandoned-ship-board', 'emerald', 'hoenn-abandoned-ship-b1', ['surf']],
+    ['abandoned-ship-dive', 'hoenn-abandoned-ship-b1', 'hoenn-abandoned-ship-flooded', ['surf', 'dive']],
+    ['abandoned-ship-hidden-cabins', 'hoenn-abandoned-ship-flooded', 'hoenn-abandoned-ship-cabins', ['dive']],
+    ['sealed-chamber-dig', 'hoenn-sealed-chamber-entry', 'hoenn-sealed-chamber-inner', ['dig']],
+    ['seafloor-depths', 'hoenn-seafloor-cavern-entry', 'hoenn-seafloor-cavern-depths', ['surf', 'rock-smash', 'strength']],
+    ['zero-lab-entry', 'sv-area-zero-lower', 'sv-zero-lab', ['disable-four-locks']],
+    ['area-zero-underdepths', 'sv-zero-lab', 'sv-area-zero-underdepths', ['indigo-disk']],
+  ] as const) {
+    const fromView = from === 'emerald' ? { kind: 'world' } as const : { kind: 'scene', sceneId: from } as const;
+    const entry: AtlasTransfer | undefined = (await client.getView(fromView)).transfers?.find(link => link.id === id);
+    assert.ok(entry, id);
+    assert.deepEqual(entry.requires, requirements);
+    const destination = { kind: 'scene', sceneId: to } as const;
+    assert.deepEqual(entry.to.view, destination);
+    const record = await client.getView(destination);
+    assert.equal(record.coordinates?.sheetId, from.startsWith('sv-') ? 'scarlet-violet' : 'emerald');
+    const exit = record.transfers?.find(link => link.id === entry.reverseId);
+    assert.equal(exit?.reverseId, id);
+    const feature = await client.getFeature(entry.from.feature);
+    const start = feature?.placements.find(placement => JSON.stringify(placement.view) === JSON.stringify(fromView))?.anchor;
+    const end = feature?.placements.find(placement => JSON.stringify(placement.view) === JSON.stringify(destination))?.anchor;
+    assert.ok(start && end && Math.hypot(start[0] - end[0], start[1] - end[1]) < 1e-8, id);
+  }
+  for (const [a, b] of [[1, 4], [2, 3], [2, 4]]) {
+    const target = { kind: 'scene', sceneId: 'sv-area-zero-lower' } as const;
+    const warp: AtlasTransfer | undefined = upper.transfers?.find(link => link.id === `area-zero-warp-${a}-${b}`);
+    assert.ok(warp);
+    assert.equal(warp.mode, 'portal');
+    assert.equal(warp.from.feature.id, `paldea/research-station-${a}`);
+    assert.deepEqual(warp.to.view, target);
+    assert.deepEqual(warp.requires, [`visited-research-station-${b}`]);
+    assert.deepEqual(lower.transfers?.find(link => link.id === warp.reverseId)?.requires, [`visited-research-station-${a}`]);
+  }
+  const story = { kind: 'scene', sceneId: 'platinum-distortion-story' } as const;
+  const storyEntry = worldTransfers.find(link => link.id === 'spear-pillar-distortion-story');
+  assert.deepEqual(storyEntry?.to.view, story);
+  assert.deepEqual(storyEntry?.requires, ['spear-pillar-story-portal']);
+  assert.equal(storyEntry?.reverseId, undefined);
+  const storyMap = await client.getView(story);
+  assert.equal(storyMap.coordinates, undefined);
+  assert.equal(storyMap.layer, 'otherworld');
+  assert.deepEqual(storyMap.transfers?.map(link => [link.id, link.to.feature.id, link.reverseId, link.requires]),
+    [['distortion-story-sendoff-spring', 'sinnoh/sendoff-spring', undefined, ['distortion-story-resolved']]]);
+  assert.ok(manifest.capabilities.includes('directed-layer-transfers.v1'));
+
+  const sceneView = (sceneId: string) => ({ kind: 'scene' as const, sceneId });
+  async function checkRegisteredPassage(fromView: ViewRef, id: string, destination: ViewRef, requirements: readonly string[]) {
+    const entry = (await client.getView(fromView)).transfers?.find(link => link.id === id);
+    assert.ok(entry && entry.reverseId, id);
+    assert.deepEqual(entry.requires, requirements);
+    assert.deepEqual(entry.to.view, destination);
+    const detail = await client.getView(destination);
+    assert.equal(detail.layer, 'underground');
+    assert.ok(detail.coordinates);
+    const reverse = detail.transfers?.find(link => link.id === entry.reverseId);
+    assert.equal(reverse?.reverseId, id);
+    const a = await client.getFeature(entry.from.feature);
+    const b = await client.getFeature(entry.to.feature);
+    const anchor = (feature: AtlasFeature | null, view: ViewRef) =>
+      feature?.placements.find(spot => JSON.stringify(spot.view) === JSON.stringify(view))?.anchor;
+    const start = anchor(a, fromView);
+    const end = anchor(b, destination);
+    assert.ok(start && end && Math.hypot(start[0] - end[0], start[1] - end[1]) < 1e-8, id);
+  }
+  for (const [from, id, to, requirements] of [
+    ['hgss-cerulean-cave-1f', 'cerulean-cave-2f', 'hgss-cerulean-cave-2f', []],
+    ['hgss-cerulean-cave-2f', 'cerulean-cave-northwest-ladder', 'hgss-cerulean-cave-1f', []],
+    ['hgss-cerulean-cave-1f', 'cerulean-cave-b1f', 'hgss-cerulean-cave-b1f', []],
+    ['world', 'galar-mine-2-hulbury', 'swsh-galar-mine-2', []],
+    ['world', 'galar-mine-2-outskirts', 'swsh-galar-mine-2', []],
+    ['world', 'shoal-high-tide', 'emerald-shoal-high', ['high-tide']],
+    ['world', 'shoal-low-tide', 'emerald-shoal-low', ['low-tide']],
+    ['emerald-shoal-low', 'shoal-ice-room', 'emerald-shoal-ice', ['low-tide', 'strength']],
+    ['xy-terminus-cave-b1', 'terminus-cave-deep', 'xy-terminus-deep', []],
+    ['xy-terminus-deep', 'terminus-zygarde-chamber', 'xy-terminus-zygarde', ['hall-of-fame']],
+    ['world', 'eterna-underground', 'platinum-eterna-underground', ['explorer-kit']],
+    ['world', 'sinnoh-underground-northwest', 'platinum-underground-northwest', ['explorer-kit']],
+    ['world', 'sinnoh-underground-northeast', 'platinum-underground-northeast', ['explorer-kit']],
+    ['world', 'sinnoh-underground-southwest', 'platinum-underground-southwest', ['explorer-kit']],
+    ['world', 'sinnoh-underground-southeast', 'platinum-underground-southeast', ['explorer-kit']],
+    ['world', 'sinnoh-underground-small-center', 'platinum-underground-small-center', ['explorer-kit']],
+  ] as const) {
+    await checkRegisteredPassage(from === 'world' ? world : sceneView(from), id, sceneView(to), requirements);
+  }
+  for (const [id, origin, destination, party, time] of [
+    ['sun', 'sunne', 'moone', 'solgaleo-in-party', 'night'],
+    ['moon', 'moone', 'sunne', 'lunala-in-party', 'day'],
+  ] as const) {
+    const key = id + '-reverse-alola';
+    const entry = worldTransfers.find(link => link.id === key);
+    assert.equal(entry?.from.feature.id, 'alola/altar-of-the-' + origin);
+    assert.deepEqual(entry?.requires, [id + '-only', 'alola-champion', party, time]);
+    assert.deepEqual(entry?.to.view, sceneView(key));
+    const detail = await client.getView(sceneView(key));
+    assert.equal(detail.edition, id === 'sun' ? 'Sun' : 'Moon');
+    assert.equal(detail.coordinates, undefined);
+    const exit = detail.transfers?.find(link => link.id === entry?.reverseId);
+    assert.deepEqual(exit?.requires, []);
+    assert.equal(exit?.to.feature.id, 'alola/altar-of-the-' + origin);
+    const counterpart = await client.getFeature({ namespace: 'pokeco', id: 'alola/altar-of-the-' + destination });
+    assert.ok(counterpart?.placements.some(spot => JSON.stringify(spot.view) === JSON.stringify(sceneView(key))));
+  }
+  for (const [id, representative] of [
+    ['orre-colosseum-opening', 'orre/phenac-city'],
+    ['sv-indigo-terarium', 'terarium/central-plaza'],
+    ['pla-hisui-overview', 'hisui/jubilife-village'],
+    ['sv-kitakami-opening', 'kitakami/mossui-town'],
+    ['za-lumiose-districts', 'lumiose/centrico-plaza'],
+  ] as const) {
+    const view = sceneView(id);
+    const map = await client.getView(view);
+    assert.equal(map.coordinates, undefined);
+    assert.equal(map.coverage, 'schematic');
+    const landmark = await client.getFeature({ namespace: 'pokeco', id: representative });
+    assert.deepEqual(landmark?.placements.map(spot => spot.view), [view]);
+    assert.ok(landmark?.sources.length);
+  }
   const legacyDive = await client.getView({ kind: 'scene', sceneId: 'hoenn-route-126-seabed' });
   assert.deepEqual(legacyDive.bounds, [0, 0, 96, 64]);
   assert.equal(legacyDive.coordinates, undefined);

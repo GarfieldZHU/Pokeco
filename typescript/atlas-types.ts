@@ -35,7 +35,7 @@ export type AtlasLayer = { id: string; parent?: string; visible?: boolean; names
 export type AtlasTransfer = {
   id: string;
   names?: Readonly<{ en: string; zh: string }>;
-  reverseId: string;
+  reverseId?: string;
   from: { view: ViewRef; feature: FeatureRef };
   to: { view: ViewRef; feature: FeatureRef };
   mode: string;

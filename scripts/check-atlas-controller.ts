@@ -211,6 +211,7 @@ try {
   worldMap.setCamera({ center: diveCenter, scale: 8 }, { animate: false });
   await worldMap.followTransfer(worldDive.id);
   assert.deepEqual(worldMap.getState().view, worldDive.to.view);
+  assert.ok(worldDive.reverseId);
   await worldMap.followTransfer(worldDive.reverseId);
   assert.deepEqual(worldMap.getState(), {
     view: { kind: 'world' }, selection: worldDive.from.feature, camera: { center: diveCenter, scale: 8 },
@@ -240,6 +241,7 @@ try {
       assert.ok(worldMap.queryRenderedFeatures(screen).some(ref => ref.id === entry.to.feature.id), id);
       assert.ok(Math.hypot(...worldMap.unproject(screen).map((value, axis) => value - center[axis])) < 1e-8, id);
     }
+    assert.ok(entry.reverseId);
     await worldMap.followTransfer(entry.reverseId);
     assert.equal(worldMap.getState().view.kind, 'world', id);
     assert.equal(worldMap.getState().selection?.id, entry.from.feature.id, id);
@@ -323,6 +325,7 @@ try {
   await map.followTransfer(dive.id);
   assert.deepEqual(map.getState().view, dive.to.view);
   assert.deepEqual(map.getState().selection, dive.to.feature);
+  assert.ok(dive.reverseId);
   await map.followTransfer(dive.reverseId);
   assert.deepEqual(map.getState().view, surface);
   assert.deepEqual(map.getState().selection, dive.from.feature);
@@ -357,6 +360,7 @@ try {
   await worldMap.followTransfer(down.id);
   assert.deepEqual(worldMap.getState().view, registered);
   assertCustomHit(worldMap, 'reef-study', 'sample', placed);
+  assert.ok(down.reverseId);
   await worldMap.followTransfer(down.reverseId);
   assertCustomHit(worldMap, 'reef-study', 'sample', placed, false);
 

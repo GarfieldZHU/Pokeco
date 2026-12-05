@@ -602,6 +602,8 @@
     {"id":"johto/slowpoke-well-b1","name":"呆呆兽之井 · 地下一层","en":"Slowpoke Well B1F","source":"slowpoke-well"},
     {"id":"johto/slowpoke-well-b2","name":"呆呆兽之井 · 地下二层","en":"Slowpoke Well B2F","source":"slowpoke-well"},
     {"id":"johto/slowpoke-well-b2-stairs","name":"地下二层阶梯","en":"Stairs to Slowpoke Well B2F","source":"slowpoke-well"},
+    {"id":"kanto/cerulean-cave-upper-return","name":"华蓝洞窟 · 西北楼梯","en":"Cerulean Cave · Northwest ladder","source":"cerulean-cave"},
+    {"id":"kanto/cerulean-cave-mewtwo-platform","name":"超梦平台","en":"Mewtwo’s platform","source":"cerulean-cave"},
     {"id":"kanto/cerulean-cave-upper-passage","name":"华蓝洞窟 · 上层通道口","en":"Cerulean Cave Upper Passage","source":"cerulean-cave"},
     {"id":"kanto/cerulean-cave-basement-passage","name":"华蓝洞窟 · 地下通道口","en":"Cerulean Cave Basement Passage","source":"cerulean-cave"}
   ],

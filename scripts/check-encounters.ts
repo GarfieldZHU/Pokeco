@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { readTable } from './pokeapi-csv.ts';
 import type { AtlasFeature } from '../typescript/atlas-types.ts';
-import type { Encounter, EncounterIndex } from '../typescript/encounter-data.ts';
+import type { Encounter, EncounterCoverage, EncounterIndex } from '../typescript/encounter-data.ts';
 
 const dist = new URL('../dist/', import.meta.url);
 const release = JSON.parse(await readFile(new URL('release.json', dist), 'utf8')) as { assets: string };
@@ -42,6 +42,34 @@ for (const location of index.locations) {
       assert.ok(features.get(area.featureId)?.placements.some(({ view, anchor }) => JSON.stringify({ view, anchor }) === JSON.stringify(spot)));
     }
   }
+}
+const coverage = await json<EncounterCoverage>('encounters/coverage.json');
+assert.deepEqual(coverage.source, index.source);
+assert.equal(coverage.versions.length, index.versions.length);
+assert.equal(coverage.versions.reduce((total, version) => total + version.rows, 0), records.size);
+assert.ok(coverage.speciesWithoutRecords.length);
+const reportedMissing = new Set(coverage.speciesWithoutRecords);
+const available = new Set(index.speciesAvailable);
+for (const row of await readTable(snapshot, 'pokemon_species')) assert.equal(reportedMissing.has(+row.id), !available.has(+row.id));
+const byVersion = Map.groupBy([...records.values()], row => row[3]);
+const byLocation = new Map(index.locations.map(location => [location.id, location]));
+for (const version of coverage.versions) {
+  const rows = byVersion.get(version.id) ?? [];
+  const locations = new Set(rows.map(row => row[1]));
+  assert.equal(version.rows, rows.length);
+  assert.equal(version.species, new Set(rows.map(row => row[4])).size);
+  assert.equal(version.locations, locations.size);
+  assert.equal(version.mappedLocations, [...locations].filter(id => byLocation.get(Number(id))?.placements.length).length);
+  assert.equal(version.methods.reduce((count, method) => count + method.rows, 0), rows.length);
+  assert.equal(version.status, rows.length ? 'source_records' : 'no_source_data');
+}
+for (const slug of ['scarlet', 'violet', 'the-teal-mask-scarlet', 'the-teal-mask-violet', 'the-indigo-disk-scarlet', 'the-indigo-disk-violet']) {
+  assert.equal(coverage.versions.find(version => version.slug === slug)?.status, 'no_source_data');
+}
+const expectedAliases = JSON.parse(await readFile(new URL('../data/world/encounter-location-aliases.json', import.meta.url), 'utf8')) as Record<string, string>;
+for (const { id, identifier } of await readTable(snapshot, 'locations')) {
+  const expected = expectedAliases[identifier];
+  if (expected) assert.equal(byLocation.get(+id)?.featureId, expected);
 }
 for (const [directory, selector] of [['places', 1], ['species', 4]] as const) {
   const observed = new Set<number>();

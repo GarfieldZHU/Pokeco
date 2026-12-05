@@ -15,13 +15,15 @@ Dates are development checkpoints. Publication depends on reviewed data, passing
 
 ## Data and navigation
 
-The pinned PokéAPI snapshot has **117,585 encounter rows, 847 species and 627 recorded locations**. Of those locations, 423 have authored atlas placements. Every row retains its game version, Pokémon variety, method, levels, area and condition IDs. The two indices share stable location and species identities. Map pins use existing reviewed IDs or exact same-region identifiers. See the [pinned source and license](../data/pokeapi/manifest.json).
+The pinned PokéAPI snapshot has **117,585 encounter rows, 847 species and 627 recorded locations**. Of those locations, 439 have authored atlas placements. Every row retains its game version, Pokémon variety, method, levels, area and condition IDs. The two indices share stable location and species identities. Map pins use existing reviewed IDs or exact same-region identifiers. See the [pinned source and license](../data/pokeapi/manifest.json).
 
 A location without a registered atlas anchor appears in the list with a coordinate gap. A species, version or region with no snapshot records is shown as uncovered. For example, the snapshot has no Scarlet / Violet encounters for Paldea. The atlas reports observed encounter records and counts, including method and conditions where sourced.
 
 The world map's **生态分布** toggle loads the encounter index. Dense results are grouped by region at world scale. Choose a numbered cluster to zoom in, or choose a pin or a list entry to frame a location. The Pokédex's **分布** tab uses the same pins and camera behavior for the selected species. Pins stay visible at rest, with a short staggered ripple on visible results and a static view when reduced motion is enabled. Links carry the location, mapped subarea, species, version, method and condition between views. The map and all data stay on the same release under a subpath.
 
 The guide distinguishes location pins, mapped subareas and highlighted atlas routes. Route selection frames the authored line and its surroundings. Encounter records identify the game version and named area, and only registered subareas receive their own map coordinates. The two published subarea pins for Hoenn Routes 124 and 126 open the registered seabed scenes. This follows the separation of encounter tables by [surface and underwater area](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_124) and by [named habitat area and version](https://bulbapedia.bulbagarden.net/wiki/Safari_Zone_(Johto)).
+
+The asset build also emits `encounters/coverage.json`. It counts rows, species, locations, mapped locations and method rows per version, and lists the 178 species without snapshot records. Of the 53 version IDs, 41 have records and 12 use `no_source_data`, including Scarlet, Violet and both editions of both expansions. Of the 627 recorded locations, 188 still need a map placement. The 16 new placements match published sea routes, mines, trial sites and the Colosseum opening locations.
 
 Initial atlas and profile loads defer encounter and move data until their controls are used. A species or location reads one data shard. The browser shares recent shards and keeps the published placement coordinates in sync with the map controller.
 

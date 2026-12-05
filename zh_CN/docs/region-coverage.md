@@ -6,6 +6,8 @@
 
 [分层地图与可进入的入口](layered-atlas.md)记录九个核心地区的水下、地下、巨坑及异世界示意图。
 
+「附加图层」中的生态巨蛋、欧雷、洗翠、北上乡与《传说 Z-A》密阿雷市归在各自版本下，可从条目打开独立示意图。生态巨蛋覆盖四大生态区与中央广场，欧雷覆盖《圆形竞技场》序章三处地点。洗翠概览标出祝庆村与五个调查区域，北上乡示意图连接翠绿镇、起舞山道和北上中心，《传说 Z-A》密阿雷示意图标出五个城区、棱镜塔和 Z 酒店。其余未配图目录条目显示「待绘」，公开来源和适用作品见下表。
+
 ## 核心游戏与追加内容
 
 | 地区或地理实体 | 代表作品或内容 | 地理关系与建议地图层 | 核对来源 |
@@ -79,3 +81,5 @@
 | PokéAPI | 用 `region`、`location`、`location-area`、`version-group`、`version` 连接地点和版本；从遇敌端点读取已收录的版本、方法与条件。 | 固定数据快照日期，保留外部 ID 与内部稳定 ID 的映射。用人工记录补齐新作、DLC、外传、地理拓扑和坐标。遇敌字段缺值标为未收录，未知与确认无遇敌分别呈现。[文档](https://pokeapi.co/docs/v2) · [遇敌端点](https://pokeapi.co/v2/openapi/operations/pokemon_encounters_list) · [仓库许可证](https://github.com/PokeAPI/pokeapi/blob/master/LICENSE.md) |
 | Bulbapedia 等社区资料 | 初步发现地点、地图版本和游戏台词出处。 | 在记录中标明社区来源；有冲突时优先采用对应版本的游戏或官方发行资料。摘录事实并保留引用，图像及文字许可按各来源核验。 |
 | 项目原创或经许可素材 | 地区示意图、色板、图例、坐标、图标和渲染资源。 | 保存作者、创作或许可来源、许可范围与版本。官方指南包含对项目使用其知识产权的限制，媒体素材另有使用条款。发布范围按已确认的许可决定。[Pokémon Support](https://support.pokemon.com/hc/en-us/articles/360000634094-Can-I-use-Pok%C3%A9mon-images-or-materials) · [官方媒体素材条款](https://press.pokemon.com/en/Assets-Use-Terms) |
+
+《传说 Z-A》异次元密阿雷通过胡帕扩大城市里的扭曲进入，属于《超次元爆涌》DLC，单独于《X／Y》登记。地图入口会随剧情与扭曲变化，具体区域位置待逐项核对。[官方入口说明](https://legends.pokemon.com/en-us/news/december-09-mega-dimension-trailer)

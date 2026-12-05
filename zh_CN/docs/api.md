@@ -39,6 +39,8 @@ API 1.4 还提供 `renderer-bootstrap.v1`。同一客户端挂载多张地图时
 
 API 1.5 提供 `registered-layers.v1`。用 `getView({ kind: 'world' }).transfers` 发现世界图中的附加图层入口。已登记场景公开 `coordinates: { kind: 'world', sheetId, origin, cell }`，相机、要素、边界、空间查询和覆盖层用世界坐标。格中心的转换为 `origin + ([x, y] + 0.5) × cell`。具名返回线路可以从另一个已核实的地点出发，例如观测站传送面板。用 `goBack()` 可恢复前一视图和相机。[分层覆盖](layered-atlas.md)
 
+带 `directed-layer-transfers.v1` 能力的发布版可提供单向 `AtlasTransfer`。有配对返回时包含 `reverseId`。单向故事入口省略该字段，出口按当前视图的 `transfers` 发布。浏览器和 SDK 的历史返回仍可恢复此前浏览位置。
+
 ### 当前地图视图
 
 世界地图用八张版本图覆盖九个核心地区。用 `listViews({ regionId, edition? })` 查询版本与视图，再选取返回的 `ViewRef`。世界视图和独立地区图共用登记几何，可将地区格坐标投影到世界坐标。城都和关都共用一张版本图，各地区的世界边界在内部切线处分开。纵向伽勒尔地图保留自身的边界范围。
