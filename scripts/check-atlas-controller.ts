@@ -108,10 +108,23 @@ try {
   assert.deepEqual(worldMap.getState().view, { kind: 'world' });
 
   const worldDive = (await client.getView(surface)).transfers!.find(transfer => transfer.id === 'route-126-down')!;
+  const diveCenter = worldMap.renderer.featurePoint(worldDive.from.feature.id)!;
+  worldMap.setCamera({ center: diveCenter, scale: 8 }, { animate: false });
   await worldMap.followTransfer(worldDive.id);
   assert.deepEqual(worldMap.getState().view, worldDive.to.view);
+  await worldMap.followTransfer(worldDive.reverseId);
+  assert.deepEqual(worldMap.getState(), {
+    view: { kind: 'world' }, selection: worldDive.from.feature, camera: { center: diveCenter, scale: 8 },
+  });
   await worldMap.goBack();
   assert.deepEqual(worldMap.getState().view, { kind: 'world' });
+  await worldMap.followTransfer(worldDive.id);
+  await worldMap.followTransfer('sootopolis-up');
+  const sootopolis = 'hoenn/sootopolis-city';
+  assert.deepEqual(worldMap.getState(), {
+    view: { kind: 'world' }, selection: { namespace: 'pokeco', id: sootopolis },
+    camera: { center: worldMap.renderer.featurePoint(sootopolis), scale: 8 },
+  });
 
   const events: string[] = [];
   const stop = map.on('viewchange', ({ view }) => events.push(view.kind));

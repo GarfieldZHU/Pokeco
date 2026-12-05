@@ -110,7 +110,7 @@ API 1.1 声明 `layers.v1`、`spatial.v1`、`transfers.v1` 和 `iframe.v1` 能�
 | `client.queryFeatures({ view, bounds, kinds?, layerIds?, limit?, signal? })` | 按视图矩形与要素落图范围相交查询，返回 `{ items, coverage, truncated }`。数据查询不受渲染可见性影响。 |
 | `map.queryRenderedFeatures(screenPoint)` | 命中当前视图中指定容器 CSS 像素位置的可见要素。先按从前到后返回交互覆盖层，再返回内置标记、地区及有名称的地区路段。 |
 | `map.updateOverlay(groupId, { upsert?, remove? })` | 以稳定 ID 增量更新现有组，沿用原子替换和数据校验。 |
-| `map.followTransfer(id, { signal? })` | 从当前视图的明确端点转场，并聚焦目标锚点。通过 `getView(view).transfers` 读取可用转换。每项提供反向 ID、来源、通行方式和游戏条件，浏览地图时通行条件供查阅。 |
+| `map.followTransfer(id, { signal? })` | 从当前视图的明确端点转场，并聚焦目标锚点。通过 `getView(view).transfers` 读取可用转换。连续世界地图使用已发布地区图的转场 ID。从世界地图进入水下场景后，上浮会回到世界视图，保留潜水前的倍率并聚焦出口。每项提供反向 ID、来源、通行方式和游戏条件，浏览地图时通行条件供查阅。 |
 
 《绿宝石》试点支持从 126 号道路进入水下，经过琉璃市通道的示意场景，或从两端的明确入口返回。其余海底区域和详情由 [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) 继续追踪。
 
