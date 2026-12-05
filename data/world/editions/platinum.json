@@ -10,6 +10,7 @@
     "sinnoh"
   ],
   "sources": {
+    "distortion-story": "https://bulbapedia.bulbagarden.net/wiki/Distortion_World",
     "underground": "https://bulbapedia.bulbagarden.net/wiki/Underground",
     "region": "https://bulbapedia.bulbagarden.net/wiki/Sinnoh#Locations",
     "official": "https://www.pokemon.jp/special/moyadoga/guide/world4.html",
@@ -126,6 +127,7 @@
     {"id":"sinnoh/celestic-town","kind":"settlement","name":"神和镇","en":"Celestic Town","source":"region"},
     {"id":"sinnoh/canalave-city","kind":"settlement","name":"水脉市","en":"Canalave City","source":"region"},
     {"id":"sinnoh/snowpoint-city","kind":"settlement","name":"雪峰市","en":"Snowpoint City","source":"region","overview":"sinnoh/snowpoint-city"},
+    {"id":"sinnoh/sunyshore-south-underground","kind":"landmark","name":"滨海市南部地下入口","en":"Southern Sunyshore Underground access","source":"underground"},
     {"id":"sinnoh/sunyshore-city","kind":"settlement","name":"滨海市","en":"Sunyshore City","source":"region"},
     {"id":"sinnoh/fight-area","kind":"settlement","name":"战斗区","en":"Fight Area","source":"region"},
     {"id":"sinnoh/survival-area","kind":"settlement","name":"生存区","en":"Survival Area","source":"region"},
@@ -215,6 +217,7 @@
     {"id":"sinnoh/celestic-town","kind":"entry","place":"sinnoh/celestic-town"},
     {"id":"sinnoh/canalave-city","kind":"entry","place":"sinnoh/canalave-city"},
     {"id":"sinnoh/snowpoint-city","kind":"entry","place":"sinnoh/snowpoint-city"},
+    {"id":"sinnoh/sunyshore-south-underground","kind":"entry","place":"sinnoh/sunyshore-south-underground"},
     {"id":"sinnoh/sunyshore-city","kind":"entry","place":"sinnoh/sunyshore-city"},
     {"id":"sinnoh/fight-area","kind":"entry","place":"sinnoh/fight-area"},
     {"id":"sinnoh/survival-area","kind":"entry","place":"sinnoh/survival-area"},
@@ -342,7 +345,7 @@
     {"feature":"sinnoh/route-220","paths":[{"mode":"surf","direction":"both","nodes":["sinnoh/r219-r220","sinnoh/r220-r221"],"requires":["surf"]}]},
     {"feature":"sinnoh/route-221","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/r220-r221","sinnoh/pal-park-gate"]}]},
     {"feature":"sinnoh/pal-park","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/pal-park-gate","sinnoh/pal-park"],"requires":["national-dex"]}]},
-    {"feature":"sinnoh/route-222","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/valor-lakefront","sinnoh/sunyshore-city"],"requires":["galactic-cleared"]}]},
+    {"feature":"sinnoh/route-222","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/valor-lakefront","sinnoh/sunyshore-south-underground","sinnoh/sunyshore-city"],"requires":["galactic-cleared"]}]},
     {"feature":"sinnoh/route-223","paths":[{"mode":"surf","direction":"both","nodes":["sinnoh/sunyshore-city","sinnoh/r223-waterfall"],"requires":["surf"]},{"mode":"surf","direction":"both","nodes":["sinnoh/r223-waterfall","sinnoh/r223-cave"],"requires":["surf","waterfall"]}]},
     {"feature":"sinnoh/victory-road","paths":[{"mode":"cave","direction":"unreviewed","nodes":["sinnoh/r223-cave","sinnoh/victory-road","sinnoh/pokemon-league"]},{"mode":"cave","direction":"both","nodes":["sinnoh/victory-road","sinnoh/r224-gate"],"requires":["national-dex"]}]},
     {"feature":"sinnoh/route-224","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/r224-gate","sinnoh/white-rock"],"requires":["national-dex"]}]},
@@ -358,6 +361,8 @@
     {"id":"sinnoh/battle-park","name":"对战公园（在白金中由对战开拓区取代）","en":"Battle Park (replaced by the Battle Frontier in Platinum)","source":"battle-zone"}
   ],
   "indexed": [
+    {"id":"sinnoh/distortion-story-arrival","name":"枪之柱剧情入口","en":"Spear Pillar story arrival","source":"distortion-story"},
+    {"id":"sinnoh/distortion-story-exit","name":"送行之泉剧情出口","en":"Sendoff Spring story exit","source":"distortion-story"},
     {"id":"sinnoh/distortion-world","name":"毁坏的世界","en":"Distortion World","source":"distortion"},
     {"id":"sinnoh/underground","name":"地下通道","en":"Sinnoh Underground","source":"official"},
     {"id":"sinnoh/seabreak-path","name":"海割之路（大木博士的信事件）","en":"Seabreak Path (Oak’s Letter event)","source":"oak-letter"},

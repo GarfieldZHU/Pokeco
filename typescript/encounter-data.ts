@@ -25,6 +25,22 @@ export type EncounterIndex = {
   varieties: Record<number, string>;
   recordCount: number;
 };
+export type EncounterCoverage = {
+  schemaVersion: 1;
+  source: EncounterIndex['source'];
+  speciesWithoutRecords: number[];
+  versions: {
+    id: number;
+    slug: string;
+    name: string;
+    status: 'source_records' | 'no_source_data';
+    rows: number;
+    species: number;
+    locations: number;
+    mappedLocations: number;
+    methods: { id: number; rows: number }[];
+  }[];
+};
 export type Encounter = [
   id: number, location: number, area: number, version: number, species: number, variety: number,
   method: number, minLevel: number, maxLevel: number, ...conditions: number[],

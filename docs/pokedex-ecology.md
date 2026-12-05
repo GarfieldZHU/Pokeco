@@ -15,11 +15,13 @@ Dates are development checkpoints. Publication depends on reviewed data, passing
 
 ## Data and navigation
 
-The pinned PokéAPI snapshot has **117,585 encounter rows, 847 species and 627 recorded locations**. Of those locations, 423 have authored atlas placements. Every row retains its game version, Pokémon variety, method, levels, area and condition IDs. The two indices share stable location and species identities. Map pins use existing reviewed IDs or exact same-region identifiers. See the [pinned source and license](../data/pokeapi/manifest.json).
+The pinned PokéAPI snapshot has **117,585 encounter rows, 847 species and 627 recorded locations**. Of those locations, 439 have authored atlas placements. Every row retains its game version, Pokémon variety, method, levels, area and condition IDs. The two indices share stable location and species identities. Map pins use existing reviewed IDs or exact same-region identifiers. See the [pinned source and license](../data/pokeapi/manifest.json).
 
 A location without a registered atlas anchor appears in the list with a coordinate gap. A species, version or region with no snapshot records is shown as uncovered. For example, the snapshot has no Scarlet / Violet encounters for Paldea. The atlas reports observed encounter records and counts, including method and conditions where sourced.
 
 The world map's **生态分布** toggle loads the encounter index. At world scale the places are clustered by region. Choose a pin or open a location from the index. The Pokédex's **分布** tab opens the same map render engine and highlights the selected species. Links carry the location, mapped subarea, species, version, method and condition between views. The water routes with snapshot areas for underwater encounters (Routes 124 and 126) have separate pins in the registered seabed maps. The map and all data stay on the same release under a subpath.
+
+The asset build also emits `encounters/coverage.json`. It counts rows, species, locations, mapped locations and method rows per version, and lists the 178 species without snapshot records. Of the 53 version IDs, 41 have records and 12 use `no_source_data`, including Scarlet, Violet and both editions of both expansions. Of the 627 recorded locations, 188 still need a map placement. The 16 new placements match published sea routes, mines, trial sites and the Colosseum opening locations.
 
 Initial atlas and profile loads defer encounter and move data until their controls are used. A species or location reads one data shard. The browser shares recent shards and keeps the published placement coordinates in sync with the map controller.
 

@@ -131,7 +131,12 @@ pub fn validate_scenes(
             let region = atlas
                 .regions
                 .iter()
-                .find(|region| &region.id == id && region.placement.is_some())
+                .find(|region| {
+                    &region.id == id
+                        && (region.placement.is_some()
+                            || (matches!(region.role.as_str(), "work" | "inset" | "era")
+                                && scene.layer.is_none()))
+                })
                 .ok_or_else(|| format!("unknown scene region: {id}"))?;
             if !region_ids.insert(id) {
                 return Err(format!("duplicate scene region: {id}"));

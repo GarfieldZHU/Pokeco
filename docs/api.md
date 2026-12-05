@@ -39,6 +39,8 @@ API 1.4 also advertises `renderer-bootstrap.v1`. The bundled client shares the r
 
 API 1.5 adds `registered-layers.v1`. Discover layer entrances in `getView({ kind: 'world' }).transfers`. A registered scene exposes `coordinates: { kind: 'world', sheetId, origin, cell }`. Its camera, feature placements, bounds, spatial queries and overlays use atlas world units. Convert a scene cell center using `origin + ([x, y] + 0.5) × cell`. A paired return can start at another documented feature, such as a research station warp panel. Use `goBack()` to restore the preceding view and camera. [Layer coverage](layered-atlas.md)
 
+A release with `directed-layer-transfers.v1` can publish a one-way `AtlasTransfer`. Paired transfers include `reverseId`. A one-way story entry omits it and publishes any onward exit in the current view’s `transfers`. Browser and SDK history can still restore the previous browsing position.
+
 ### Current map views
 
 The continuous world contains nine core regions on eight edition sheets. Discover availability with `listViews({ regionId, edition? })` and select a returned `ViewRef`. World view placements use the same registered geometry as the corresponding edition sheet. The shared Johto–Kanto sheet has separate world region bounds at the internal cut. The portrait Galar sheet retains its own bounds at either zoom.

@@ -21,6 +21,7 @@ English | [中文](../zh_CN/docs/issue-roadmap.md)
 | P2 | [#43](https://github.com/GarfieldZHU/Pokeco/issues/43) | Edition and story-specific otherworld portals and exits |
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | Core region and DLC coverage by game edition |
 | P2 | [#6](https://github.com/GarfieldZHU/Pokeco/issues/6) | Encounter index by game edition |
+| P2 | [#46](https://github.com/GarfieldZHU/Pokeco/issues/46) | Audited version coverage, new encounter sources and coordinates |
 | P3 | [#4](https://github.com/GarfieldZHU/Pokeco/issues/4) | Index of spin-off, animation, and card-game settings |
 
 Each issue lists its acceptance criteria. When work spans multiple regions or editions, link its subtasks from the parent issue and record coverage and references for each one.
