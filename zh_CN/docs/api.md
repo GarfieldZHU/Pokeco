@@ -161,3 +161,21 @@ API 1.6 提供 `route-planning.v1`。用 `listRoutingEditions()` 查询可用版
 ## 后续数据提供器
 
 后续可通过 `loadChunk({ releaseId, view, layerId, key, signal })` 接入有界的补充数据。Worker 和批处理 Wasm 根据实测需求推进。[地图规划](map-design.md)
+
+## 地图语言
+
+API 1.7 的 `map-locales.v1` 支持简体中文（`zh`、`zh-CN`）、英语（`en`）和日语（`ja`）。用 `mountAtlas(container, { client, locale, viewLocales, layerLocales })` 设置初始语言。优先级为图层、具体视图、视图类型、全局语言。视图键例如 `world`、`region`、`region/emerald`、`scene/hoenn-route-124-seabed`。图层键包括 `ui`、`regions`、`places`、`routes`、`terrain`、`scenes`、`annotations`，并可为 `route:surf` 等子图层单独配置。
+
+```ts
+const map = await mountAtlas(container, {
+  client, locale: 'en',
+  viewLocales: { scene: 'ja', 'scene/hoenn-route-124-seabed': 'zh' },
+  layerLocales: { routes: 'ja', 'route:surf': 'en' },
+});
+map.setLocale('ja');
+const settings = map.getLocale();
+```
+
+传入语言字符串只改全局默认。传入配置对象则替换语言设置。相机、选择和图层可见性在切换时保留。SDK 与受控 iframe 支持 `setLocale`、`getLocale` 和 `localechange`。要素、图层、视图和转接的 `names` 保留 `zh` 和 `en`，并提供可用的 `ja`。查询支持三语和日文平片假名。自定义覆盖要素可提供 `labels: { zh, en, ja }`，单个 `label` 仍可使用。
+
+地名优先匹配固定 PokéAPI 快照中的日文，另有核校过的名称与项目自绘要素描述。`map-language-coverage.json` 记录已绘要素与视图标题的覆盖情况。部分生态元数据会回退到英文。[日文地图资料](https://www.pokemoncenter-online.com/feature/20261112.html) · [双语地点索引](https://bulbapedia.bulbagarden.net/wiki/List_of_locations_in_other_languages) · [生态数据翻译进度](https://github.com/GarfieldZHU/Pokeco/issues/50)

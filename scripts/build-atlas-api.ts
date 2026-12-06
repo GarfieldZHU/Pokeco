@@ -1,3 +1,4 @@
+import { mapLocaleSource } from './build-map-locales.ts';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Atlas, Terrain } from '../typescript/map.ts';
@@ -66,6 +67,7 @@ const sameView = (a: ViewRef, b: ViewRef) => a.kind === b.kind && viewId(a) === 
 const encodeEndpoint = (end: LayerEndpoint) => ({ view: end.view, feature: { namespace: 'pokeco', id: end.feature } });
 
 export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: readonly TileScene[], worldDirectory: URL): Promise<void> {
+  const locales = await mapLocaleSource(worldDirectory, atlas);
   const world: ViewRef = { kind: 'world' };
   const views: PublishedView[] = [{
     view: world, names: { en: 'World atlas', zh: '世界总览' }, regions: atlas.regions.map(region => region.id),
@@ -308,6 +310,55 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
     ...views.flatMap(({ view }) => view.kind === 'region' ? ['sheet:' + view.sheetId]
       : view.kind === 'scene' ? ['scene:' + view.sceneId] : []),
   ]);
+  const japanese: Record<string, string> = Object.create(null);
+  for (const [id, name] of Object.entries(locales.terrain)) japanese['terrain:' + id] = name;
+  const nameSources = { pokeapi: 0, reviewed: 0, composed: 0 };
+  const unresolved: { id: string; en: string; zh: string; mapped: boolean }[] = [];
+  for (const feature of features.values()) {
+    const { name, source } = locales.nameFor(feature);
+    if (name && (source === 'pokeapi' || source === 'reviewed')) {
+      japanese[feature.ref.id] = name;
+      feature.names = { ...feature.names, ja: name };
+      nameSources[source]++;
+    }
+  }
+  const reviewed = { ...japanese };
+  for (const feature of features.values()) {
+    if (feature.names.ja || !feature.placements.length) continue;
+    const name = locales.compose(feature, reviewed, features);
+    if (name) {
+      japanese[feature.ref.id] = name;
+      feature.names = { ...feature.names, ja: name };
+      nameSources.composed++;
+    } else {
+      unresolved.push({ id: feature.ref.id, en: feature.names.en, zh: feature.names.zh, mapped: true });
+    }
+  }
+  const unresolvedViews: string[] = [];
+  const layerJapanese: Record<string, string> = {
+    terrain: '地形', 'terrain:textures': '地形の質感', 'terrain:ocean': '海の質感', places: '地点', routes: 'ルート',
+    annotations: '注記', land: '陸路', walk: '徒歩', trail: '山道', surf: 'なみのり', bike: '自転車',
+    cave: '洞窟', rail: '鉄道', ferry: '船', portal: '転送', air: '空路', cable_car: 'ロープウェイ',
+    dive: 'ダイビング', underwater: '水中', dig: '探検セット', descent: '下り道',
+  };
+  for (const view of views) {
+    const id = viewId(view.view);
+    const parts = view.regions.map(locales.regionName);
+    const title = view.view.kind === 'region' && parts.every(Boolean) ? parts.join('・') : locales.views[id];
+    if (title) view.names = { ...view.names, ja: title };
+    else unresolvedViews.push(id);
+    view.layers = view.layers?.map(layer => ({
+      ...layer, names: { ...layer.names, ja: layerJapanese[layer.id] ?? layerJapanese[layer.id.replace(/^route:/, '')] },
+    }));
+    view.transfers = view.transfers?.map(transfer => {
+      const destination = japanese[transfer.to.feature.id];
+      const origin = japanese[transfer.from.feature.id];
+      if (!transfer.names || !destination) return transfer;
+      const from = origin && origin !== destination ? origin + ' → ' : '';
+      const role = transfer.id.includes('exit') ? 'へ戻る' : 'へ';
+      return { ...transfer, names: { ...transfer.names, ja: from + destination + role } };
+    });
+  }
   const labeledScenes = scenes.map(scene => {
     const featureLabels = Object.fromEntries(scene.places.map(({ location }) => {
       const { names, kind } = features.get(location)!;
@@ -331,7 +382,8 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
     writeFile(join(assets, 'views.json'), JSON.stringify(views)),
     writeFile(join(assets, 'scenes.json'), JSON.stringify(labeledScenes)),
     writeFile(join(assets, 'renderer.json'),
-      JSON.stringify({ atlas, terrain, scenes: labeledScenes, worldSheets, terrainStyle: style, views })),
+      JSON.stringify({ atlas, terrain, scenes: labeledScenes, worldSheets, terrainStyle: style, views, japanese })),
+    writeFile(join(assets, 'map-language-coverage.json'), JSON.stringify({ nameSources, unresolvedViews, unresolved })),
     writeFile(join(assets, 'catalog.json'), JSON.stringify([...features.values()])),
   ]);
 }
@@ -340,11 +392,11 @@ function cellCenter([x, y]: Point): Point { return [x + 0.5, y + 0.5]; }
 
 export async function writeAtlasDiscovery(directory: string, assetRoot: string): Promise<void> {
   const manifest: AtlasManifestV1 = {
-    apiVersion: '1.6.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
+    apiVersion: '1.7.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
     assetBase: '../../' + assetRoot + '/', entry: 'api.js', types: 'types/api.d.ts', wasm: 'world.wasm',
     catalog: 'catalog.json', views: 'views.json', capabilities: ['overlays.v1', 'geometry.v1', 'layers.v1', 'spatial.v1',
       'transfers.v1', 'iframe.v1', 'continuous-world.v1', 'terrain-style.v1', 'world-ocean.v1', 'renderer-bootstrap.v1',
-      'registered-layers.v1', 'directed-layer-transfers.v1', 'route-planning.v1'],
+      'registered-layers.v1', 'directed-layer-transfers.v1', 'route-planning.v1', 'map-locales.v1'],
   };
   const destination = join(directory, 'api', 'v1');
   await mkdir(destination, { recursive: true });

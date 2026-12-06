@@ -3,9 +3,9 @@ import { AtlasError, type AtlasController, type AtlasErrorCode, type AtlasEvent,
 const CHANNEL = 'pokeco-atlas';
 const LIMIT = 65536;
 const TIMEOUT = 8000;
-const METHODS = ['getState', 'setView', 'goBack', 'setCamera', 'fitBounds', 'focusFeature', 'setSelection',
+const METHODS = ['getState', 'getLocale', 'setLocale', 'setView', 'goBack', 'setCamera', 'fitBounds', 'focusFeature', 'setSelection',
   'setLayerVisibility', 'listLayers', 'followTransfer', 'setOverlay', 'updateOverlay', 'removeOverlay', 'queryRenderedFeatures'] as const;
-const EVENTS = ['viewchange', 'selectionchange', 'cameraidle', 'layerchange', 'featureactivate', 'error'] as const;
+const EVENTS = ['localechange', 'viewchange', 'selectionchange', 'cameraidle', 'layerchange', 'featureactivate', 'error'] as const;
 type Method = typeof METHODS[number];
 type EventName = typeof EVENTS[number];
 type Arguments<K extends Method> = Parameters<AtlasController[K]>;

@@ -1,6 +1,8 @@
+import { localizedName, normalizeMapSearch, localeTags } from './map-locale.js';
+import { mapCopy } from './map-copy.js';
 import type { AtlasClient } from './atlas-client.js';
 import { attachAtlas, type MapController } from './atlas-controller.js';
-import { viewKey, type Bounds, type FeatureRef, type OverlayFeature, type Point } from './atlas-types.js';
+import { viewKey, type AtlasLocale, type AtlasNames, type Bounds, type FeatureRef, type OverlayFeature, type Point } from './atlas-types.js';
 import { element } from './dom.js';
 import { encounterCamera, encounterHref, matchesEncounter, type Encounter, type EncounterIndex, type EncounterLink,
   type EncounterLocation, type EncounterOption } from './encounter-data.js';
@@ -112,32 +114,49 @@ export class EncounterPanel {
   private waveFrame = 0;
   private routeKey: string | undefined;
 
-  constructor(root: HTMLElement, client: AtlasClient, kind: 'map' | 'dex', map?: MapController, viewport?: HTMLElement) {
+  private language: AtlasLocale;
+  private displayedRecord?: { item: EncounterLocation; rows: Encounter[]; status: HTMLElement; empty?: string };
+  private t(key: string): string { return mapCopy(key, this.language); }
+  private name(names: AtlasNames | undefined, fallback = ''): string {
+    return names ? localizedName(names, this.language) : fallback;
+  }
+  private locationName(item: EncounterLocation): string { return this.name(item.names, item.name); }
+  private areaName(item: EncounterLocation, id: number): string { return this.name(item.areaNames?.[id], item.areas[id]); }
+  private speciesName(id: number): string {
+    return this.name(this.index?.speciesNames?.[id], this.index?.species[id] ?? String(id));
+  }
+
+  constructor(root: HTMLElement, client: AtlasClient, kind: 'map' | 'dex', map?: MapController, viewport?: HTMLElement, language: AtlasLocale = map?.language() ?? 'zh') {
     this.root = root;
     this.client = client;
     this.kind = kind;
+    this.language = language;
     this.summary.setAttribute('role', 'status');
-    this.records.setAttribute('aria-label', '地点遭遇记录');
-    this.legend.setAttribute('aria-label', '分布图例');
+    this.records.setAttribute('aria-label', this.t('地点遭遇记录'));
+    this.legend.setAttribute('aria-label', this.t('分布图例'));
     this.legend.hidden = true;
     this.wave.setAttribute('aria-hidden', 'true');
     this.dock.hidden = true;
     this.atlasHost.hidden = true;
     if (kind === 'dex') {
-      this.canvas.setAttribute('aria-label', '宝可梦分布地图，可用下方地点列表定位');
+      this.canvas.setAttribute('aria-label', this.t('宝可梦分布地图'));
       const zoom = element('div', 'ecology-map-controls');
       const zoomIn = action('+', () => this.map?.renderer.zoomBy(1.3));
       const zoomOut = action('−', () => this.map?.renderer.zoomBy(1 / 1.3));
-      zoomIn.setAttribute('aria-label', '放大分布图');
-      zoomOut.setAttribute('aria-label', '缩小分布图');
-      zoom.append(zoomIn, zoomOut, action('总览', () => {
+      zoomIn.dataset.localeLabel = '放大';
+      zoomIn.setAttribute('aria-label', this.t('放大'));
+      zoomOut.dataset.localeLabel = '缩小';
+      zoomOut.setAttribute('aria-label', this.t('缩小'));
+      const overview = action(this.t('总览'), () => {
         this.map?.showWorld();
         this.map?.renderer.reset();
-      }));
+      });
+      overview.dataset.localeText = '总览';
+      zoom.append(zoomIn, zoomOut, overview);
       this.atlasHost.append(this.canvas, this.wave, zoom);
     } else {
-      const detail = action('看遭遇', () => this.records.querySelector('h4')?.focus());
-      detail.setAttribute('aria-label', '查看当前地点的遭遇记录');
+      const detail = action(this.t('看遭遇'), () => this.records.querySelector('h4')?.focus());
+      detail.setAttribute('aria-label', this.t('查看当前地点的遭遇记录'));
       const place = element('div');
       place.append(this.dockName, this.dockPrecision);
       this.dock.append(place, detail);
@@ -153,13 +172,15 @@ export class EncounterPanel {
     this.placeRequest?.abort();
     this.link = { ...next };
     this.region = undefined;
+    this.lookup.value = '';
+    this.displayedRecord = undefined;
     this.limit = PAGE;
     this.speciesRows = undefined;
     this.records.replaceChildren();
     this.places.replaceChildren();
     this.controls.replaceChildren();
     this.dock.hidden = true;
-    this.summary.textContent = '正在载入生态分布…';
+    this.summary.textContent = this.t('正在载入生态分布…');
     try {
       const index = await loadIndex();
       const rows = next.species && index.speciesAvailable.includes(next.species)
@@ -174,7 +195,7 @@ export class EncounterPanel {
       if (this.kind === 'dex') await this.openPreview();
     } catch {
       if (revision !== this.revision || this.lifetime.signal.aborted) return;
-      this.summary.replaceChildren('生态分布载入失败。', action('重试', () => void this.show(next)));
+      this.summary.replaceChildren(this.t('生态分布载入失败。'), action(this.t('重试'), () => void this.show(next)));
     }
   }
 
@@ -197,7 +218,7 @@ export class EncounterPanel {
   private async openPreview(): Promise<void> {
     if (this.map || !this.candidates().some(item => item.placements.length)) return;
     this.atlasHost.hidden = false;
-    const map = await attachAtlas(this.canvas, { client: this.client, activation: 'notify', signal: this.lifetime.signal });
+    const map = await attachAtlas(this.canvas, { client: this.client, activation: 'notify', locale: this.language, signal: this.lifetime.signal });
     if (this.lifetime.signal.aborted) { map.destroy(); return; }
     this.ownedMap = true;
     this.useMap(map);
@@ -210,7 +231,13 @@ export class EncounterPanel {
     this.map = map;
     this.unbind.push(
       map.presentOverlayPoints(NAMESPACE, { draw: drawEncounterPoint, pick: feature => this.pickMarker(feature) }),
-      map.on('viewchange', () => this.scheduleMarkers()),
+      map.on('viewchange', () => {
+        if (this.kind === 'map') queueMicrotask(() => this.setLanguage(map.language()));
+        this.scheduleMarkers();
+      }),
+      map.on('localechange', () => {
+        if (this.kind === 'map') queueMicrotask(() => this.setLanguage(map.language()));
+      }),
       map.on('camerachange', ({ view, payload: { camera } }) => {
         if (this.wave.hasChildNodes()) this.wave.replaceChildren();
         const mode = this.clustersAt(view.kind, camera.scale) ? ':region' : ':places';
@@ -241,38 +268,70 @@ export class EncounterPanel {
     }
   }
 
+  setLanguage(language: AtlasLocale): void {
+    if (this.language === language || this.lifetime.signal.aborted) return;
+    this.language = language;
+    if (this.ownedMap) this.map?.setLocale(language);
+    this.records.setAttribute('aria-label', this.t('地点遭遇记录'));
+    this.canvas.setAttribute('aria-label', this.t('宝可梦分布地图'));
+    this.legend.setAttribute('aria-label', this.t('分布图例'));
+    for (const button of this.atlasHost.querySelectorAll<HTMLButtonElement>('[data-locale-text], [data-locale-label]')) {
+      if (button.dataset.localeText) button.textContent = this.t(button.dataset.localeText);
+      if (button.dataset.localeLabel) button.setAttribute('aria-label', this.t(button.dataset.localeLabel));
+    }
+    const detail = this.dock.querySelector('button');
+    if (detail) {
+      detail.textContent = this.t('看遭遇');
+      detail.setAttribute('aria-label', this.t('查看当前地点的遭遇记录'));
+    }
+    if (!this.index || !this.controls.childElementCount) return;
+    this.renderControls();
+    this.refresh();
+    const title = this.records.querySelector('h4');
+    const item = this.link.location && this.locations.get(this.link.location);
+    if (title && item) title.textContent = this.link.area ? this.areaName(item, this.link.area) : this.locationName(item);
+    const record = this.displayedRecord;
+    if (record) {
+      for (const child of [...this.records.children].slice(2)) child.remove();
+      this.renderPlaceContext(record.item);
+      this.renderRecordContent(record.item, record.rows, record.status, record.empty);
+    }
+  }
+
   private renderControls(): void {
     const index = this.index!;
-    const [version, versionInput] = selector('版本', index.versions, '全部版本');
-    const [method, methodInput] = selector('方式', index.methods, '全部方式');
-    const [condition, conditionInput] = selector('条件', index.conditions, '全部条件');
+    const labels = (options: EncounterOption[]) => options.map(option => ({ ...option, name: this.name(option.names, option.name) }));
+    const [version, versionInput] = selector(this.t('版本'), labels(index.versions), this.t('全部版本'));
+    const [method, methodInput] = selector(this.t('方式'), labels(index.methods), this.t('全部方式'));
+    const [condition, conditionInput] = selector(this.t('条件'), labels(index.conditions), this.t('全部条件'));
+    const previousAdvanced = this.controls.querySelector<HTMLDetailsElement>('.ecology-advanced')?.open;
     const advanced = element('details', 'ecology-advanced');
-    advanced.append(element('summary', '', '方式与条件'), method, condition);
+    advanced.append(element('summary', '', this.t('方式与条件')), method, condition);
     const region = element('label', 'ecology-field');
     const regionInput = element('select');
-    regionInput.setAttribute('aria-label', '地区');
-    const any = element('option', '', '全部地区');
+    regionInput.setAttribute('aria-label', this.t('地区'));
+    const any = element('option', '', this.t('全部地区'));
     any.value = '';
     regionInput.append(any);
     for (const [id, name] of Object.entries(index.regions)) {
-      const option = element('option', '', name);
+      const option = element('option', '', this.name(index.regionNames?.[id], name));
       option.value = id;
       regionInput.append(option);
     }
-    const unknown = element('option', '', '待归属地点');
+    const unknown = element('option', '', this.t('待归属地点'));
     unknown.value = 'unassigned';
     regionInput.append(unknown);
-    region.append(element('span', '', '地区'), regionInput);
+    region.append(element('span', '', this.t('地区')), regionInput);
     const search = element('label', 'ecology-field ecology-search');
     this.lookup.type = 'search';
-    this.lookup.setAttribute('aria-label', '地点');
-    this.lookup.value = '';
-    this.lookup.placeholder = '搜索地点';
-    search.append(element('span', '', '地点'), this.lookup);
+    this.lookup.setAttribute('aria-label', this.t('地点'));
+    this.lookup.placeholder = this.t('搜索地点');
+    search.append(element('span', '', this.t('地点')), this.lookup);
+    regionInput.value = this.region ?? '';
     versionInput.value = String(this.link.version ?? '');
     methodInput.value = String(this.link.method ?? '');
     conditionInput.value = String(this.link.condition ?? '');
-    advanced.open = Boolean(this.link.method || this.link.condition);
+    advanced.open = previousAdvanced ?? Boolean(this.link.method || this.link.condition);
     const update = () => {
       this.link.version = Number(versionInput.value) || undefined;
       this.link.method = Number(methodInput.value) || undefined;
@@ -289,8 +348,8 @@ export class EncounterPanel {
     };
     this.controls.replaceChildren(version, region, search, advanced);
     if (this.kind === 'map' && this.link.species) {
-      const active = element('p', 'ecology-active-species', index.species[this.link.species] ?? '当前宝可梦');
-      active.append(action('显示全部宝可梦', () => {
+      const active = element('p', 'ecology-active-species', this.speciesName(this.link.species));
+      active.append(action(this.t('显示全部宝可梦'), () => {
         this.link.species = undefined;
         this.speciesRows = undefined;
         this.renderControls();
@@ -312,18 +371,20 @@ export class EncounterPanel {
 
   private refresh(): void {
     const candidates = this.candidates();
-    const query = this.lookup.value.trim().normalize('NFKC').toLowerCase();
-    this.searchResults = candidates.filter(item => !query || item.name.toLowerCase().includes(query)
-      || item.featureId?.includes(query) || this.regionName(item).toLowerCase().includes(query)
-      || Object.values(item.areas).some(name => name.toLowerCase().includes(query)));
+    const query = normalizeMapSearch(this.lookup.value);
+    this.searchResults = query ? candidates.filter(item => normalizeMapSearch([
+      item.featureId, this.regionName(item), item.name, ...Object.values(item.names ?? {}), ...Object.values(item.areas),
+      ...Object.values(item.areaNames ?? {}).flatMap(Object.values),
+    ].join(' ')).includes(query)) : candidates;
     const claimed = this.searchResults.filter(location => location.placements.length).length;
     const hasVersion = !this.link.version || this.index?.locations.some(item => item.versions.includes(this.link.version!));
     const hasRegion = !this.region || this.index?.locations.some(item => (item.region ?? 'unassigned') === this.region && item.versions.length);
     this.summary.textContent = candidates.length
-      ? `${this.searchResults.length} 个${query ? '匹配' : ''}地点 · ${claimed} 个可定位`
-      : this.speciesRows?.length === 0 ? '当前快照没有收录此宝可梦的遭遇资料。'
-        : !hasVersion ? '当前快照没有收录此版本的遭遇资料。'
-          : !hasRegion ? '当前快照没有收录此地区的遭遇资料。' : '当前筛选没有匹配的遭遇地点。';
+      ? (this.language === 'zh' ? `${this.searchResults.length} 个${query ? '匹配' : ''}地点 · ${claimed} 个可定位`
+        : this.searchResults.length + this.t('地点数') + ' · ' + claimed + this.t('可定位数'))
+      : this.speciesRows?.length === 0 ? this.t('当前快照没有收录此宝可梦的遭遇资料。')
+        : !hasVersion ? this.t('当前快照没有收录此版本的遭遇资料。')
+          : !hasRegion ? this.t('当前快照没有收录此地区的遭遇资料。') : this.t('当前筛选没有匹配的遭遇地点。');
     this.renderPlaceList();
     this.markerKey = undefined;
     this.renderMarkers();
@@ -332,7 +393,7 @@ export class EncounterPanel {
   private renderPlaceList(): void {
     const matches = [...this.searchResults];
     matches.sort((a, b) => Number(Boolean(b.placements.length)) - Number(Boolean(a.placements.length))
-      || this.regionName(a).localeCompare(this.regionName(b), 'zh') || a.name.localeCompare(b.name, 'zh', { numeric: true }));
+      || this.regionName(a).localeCompare(this.regionName(b), localeTags[this.language]) || this.locationName(a).localeCompare(this.locationName(b), localeTags[this.language], { numeric: true }));
     const list = element('ul', 'ecology-list');
     for (const item of matches.slice(0, this.limit)) {
       const row = element('li', 'ecology-location');
@@ -340,25 +401,25 @@ export class EncounterPanel {
       button.type = 'button';
       button.dataset.encounterLocation = String(item.id);
       button.setAttribute('aria-pressed', String(item.id === this.link.location));
-      button.append(element('strong', '', item.name), element('small', '',
-        this.regionName(item) + (item.placements.length ? '' : ' · 坐标待绘')));
+      button.append(element('strong', '', this.locationName(item)), element('small', '',
+        this.regionName(item) + (item.placements.length ? '' : ' · ' + this.t('坐标待绘'))));
       button.addEventListener('click', () => void this.openLocation(item.id, Boolean(item.placements.length)));
       row.append(button);
-      if (this.kind === 'dex') row.append(link('在大地图查看', encounterHref('map', {
+      if (this.kind === 'dex') row.append(link(this.t('在大地图查看'), encounterHref('map', {
         ...this.link, location: item.id, area: this.link.location === item.id ? this.link.area : undefined,
       })));
       list.append(row);
     }
     this.places.replaceChildren(list);
-    if (!matches.length && this.lookup.value.trim()) this.places.append(element('p', 'empty-copy', '没有匹配的地点。'));
-    if (matches.length > this.limit) this.places.append(action('查看更多地点', () => {
+    if (!matches.length && this.lookup.value.trim()) this.places.append(element('p', 'empty-copy', this.t('没有匹配的地点。')));
+    if (matches.length > this.limit) this.places.append(action(this.t('查看更多地点'), () => {
       this.limit += PAGE;
       this.renderPlaceList();
     }));
   }
 
   private regionName(location: EncounterLocation): string {
-    return this.index?.regions[location.region ?? ''] ?? location.region ?? '待归属';
+    return this.name(this.index?.regionNames?.[location.region ?? ''], this.index?.regions[location.region ?? ''] ?? location.region ?? this.t('待归属'));
   }
 
   private scheduleMarkers(force = false): void {
@@ -407,7 +468,7 @@ export class EncounterPanel {
           style: { markerSize: group.length > 99 ? 15 : 12 }, properties: { count: group.length } };
       })
       : points.map(({ location, at, area }) => ({
-        id: 'loc-' + location.id + (area ? '-area-' + area : ''), label: area ? location.areas[area] : location.name, interactive: true,
+        id: 'loc-' + location.id + (area ? '-area-' + area : ''), label: area ? this.areaName(location, area) : this.locationName(location), interactive: true,
         geometry: { type: 'Point', coordinates: at }, style: { markerSize: area ? 8 : 6.5 }, properties: { area: Boolean(area) },
       }));
     const groups = Math.ceil(features.length / 512);
@@ -473,7 +534,7 @@ export class EncounterPanel {
     if ([...this.markerRefs.keys()].some(key => key.includes('-area-'))) entries.push(['area', '已绘遭遇分区']);
     if (routeKey) entries.push(['route', '已绘线路范围']);
     this.legend.replaceChildren(...entries.map(([kind, label]) => {
-      const entry = element('li', '', label);
+      const entry = element('li', '', this.t(label));
       const icon = element('span', 'ecology-key-' + kind);
       icon.setAttribute('aria-hidden', 'true');
       entry.prepend(icon);
@@ -482,34 +543,29 @@ export class EncounterPanel {
     this.legend.hidden = !this.markerRefs.size || !visible;
     this.dock.hidden = !selected;
     if (selected) {
-      this.dockName.textContent = area ? selected.areas[area] : selected.name;
-      this.dockPrecision.textContent = area ? '已绘遭遇分区' : routeKey ? '已绘线路范围' : '地点定位';
+      this.dockName.textContent = area ? this.areaName(selected, area) : this.locationName(selected);
+      this.dockPrecision.textContent = this.t(area ? '已绘遭遇分区' : routeKey ? '已绘线路范围' : '地点定位');
     }
   }
 
   private async openLocation(id: number, locate = false, area?: number): Promise<void> {
     const item = this.locations.get(id);
     if (!item) return;
-    const areaName = area ? item.areas[area] : undefined;
+    const areaName = area ? this.areaName(item, area) : undefined;
     this.link.area = areaName ? area : undefined;
     this.link.location = id;
     this.placeRequest?.abort();
     const request = new AbortController();
     this.placeRequest = request;
     const revision = ++this.placeRevision;
-    const title = element('h4', '', areaName ?? item.name);
+    this.displayedRecord = undefined;
+    const title = element('h4', '', areaName ?? this.locationName(item));
     title.tabIndex = -1;
-    const status = element('p', 'ecology-summary', '正在载入地点…');
+    const status = element('p', 'ecology-summary', this.t('正在载入地点…'));
     status.setAttribute('role', 'status');
     this.records.replaceChildren(title, status);
     this.updateMapDetail();
-    const mappedArea = this.link.area && item.areaAnchors?.[this.link.area];
-    if (item.placements.length) this.records.append(element('p', 'ecology-precision', mappedArea
-      ? '定位到已绘制的遭遇分区。' : item.placements.some(spot => spot.bounds)
-        ? '沿已绘线路定位，具体遇敌条件见下方版本记录。' : '定位到地点，具体遇敌分区见下方版本记录。'));
-    if (this.kind === 'dex' && this.link.area && item.areaAnchors?.[this.link.area]) {
-      this.records.append(link('在大地图查看此处', encounterHref('map', this.link)));
-    }
+    this.renderPlaceContext(item);
     for (const button of this.places.querySelectorAll<HTMLButtonElement>('[data-encounter-location]')) {
       button.setAttribute('aria-pressed', String(Number(button.dataset.encounterLocation) === id));
     }
@@ -518,15 +574,13 @@ export class EncounterPanel {
       const all = this.speciesRows ?? (item.versions.length ? await loadRows('places', id) : []);
       if (revision !== this.placeRevision || this.lifetime.signal.aborted) return;
       const rows = all.filter(row => row[1] === id && (!this.link.area || row[2] === this.link.area) && matchesEncounter(row, this.link));
-      if (!rows.length) {
-        status.textContent = all.some(row => row[1] === id) ? '当前筛选没有匹配的记录。' : '快照未收录此地点的遭遇资料。';
-        return;
-      }
-      status.textContent = rows.length + ' 条来源记录' + (item.placements.length ? '' : ' · 坐标待绘');
-      this.renderRecords(item, rows);
+      const empty = rows.length ? undefined : all.some(row => row[1] === id)
+        ? '当前筛选没有匹配的记录。' : '快照未收录此地点的遭遇资料。';
+      this.displayedRecord = { item, rows, status, empty };
+      this.renderRecordContent(item, rows, status, empty);
     } catch {
       if (revision !== this.placeRevision || this.lifetime.signal.aborted) return;
-      status.replaceChildren('遭遇记录载入失败。', action('重试', () => void this.openLocation(id, locate, area)));
+      status.replaceChildren(this.t('遭遇记录载入失败。'), action(this.t('重试'), () => void this.openLocation(id, locate, area)));
     }
   }
 
@@ -548,38 +602,55 @@ export class EncounterPanel {
     this.updateMapDetail();
   }
 
+  private renderPlaceContext(item: EncounterLocation): void {
+    const mappedArea = this.link.area && item.areaAnchors?.[this.link.area];
+    if (item.placements.length) this.records.append(element('p', 'ecology-precision', this.t(mappedArea
+      ? '定位到已绘制的遭遇分区。' : item.placements.some(spot => spot.bounds)
+        ? '沿已绘线路定位，具体遇敌条件见下方版本记录。' : '定位到地点，具体遇敌分区见下方版本记录。')));
+    if (this.kind === 'dex' && this.link.area && item.areaAnchors?.[this.link.area]) {
+      this.records.append(link(this.t('在大地图查看此处'), encounterHref('map', this.link)));
+    }
+  }
+
+  private renderRecordContent(item: EncounterLocation, rows: Encounter[], status: HTMLElement, empty?: string): void {
+    status.textContent = empty ? this.t(empty) : rows.length
+      + (this.language === 'zh' ? ' 条来源记录' : this.t('来源记录数'))
+      + (item.placements.length ? '' : ' · ' + this.t('坐标待绘'));
+    if (rows.length) this.renderRecords(item, rows);
+  }
+
   private renderRecords(item: EncounterLocation, rows: Encounter[]): void {
     const data = this.index!;
-    const versions = new Map(data.versions.map(option => [option.id, option.name]));
-    const methods = new Map(data.methods.map(option => [option.id, option.name]));
-    const conditions = new Map(data.conditions.map(option => [option.id, option.name]));
+    const versions = new Map(data.versions.map(option => [option.id, this.name(option.names, option.name)]));
+    const methods = new Map(data.methods.map(option => [option.id, this.name(option.names, option.name)]));
+    const conditions = new Map(data.conditions.map(option => [option.id, this.name(option.names, option.name)]));
     const groups = [...Map.groupBy(rows, row => row[4])].sort((a, b) => a[0] - b[0]);
     if (!this.link.area) for (const area of [...new Set(rows.map(row => row[2]))]) {
       if (!item.areaAnchors?.[area]) continue;
-      this.records.append(action('查看' + item.areas[area], () => void this.openLocation(item.id, true, area)));
+      this.records.append(action(this.language === 'ja' ? this.areaName(item, area) + 'を表示' : this.t('查看') + (this.language === 'en' ? ' ' : '') + this.areaName(item, area), () => void this.openLocation(item.id, true, area)));
     }
     const list = element('ul', 'ecology-list ecology-species-list');
     let cursor = 0;
-    const more = action('查看更多宝可梦', () => append());
+    const more = action(this.t('查看更多宝可梦'), () => append());
     const append = () => {
       const end = Math.min(groups.length, cursor + PAGE);
       for (; cursor < end; cursor++) {
         const [species, found] = groups[cursor];
         const block = element('li', 'ecology-record');
-        const name = data.species[species] ?? String(species);
+        const name = this.speciesName(species);
         const title = this.kind === 'map' ? link(name, encounterHref('dex', { ...this.link, location: item.id, species }))
           : element('strong', '', name);
         block.append(title);
         const signatures = new Map<string, Encounter>();
         for (const row of found) signatures.set(row.slice(2).join('/'), row);
         const details = element('details', 'ecology-encounter-details');
-        details.append(element('summary', '', `${signatures.size} 种记录组合`));
+        details.append(element('summary', '', (signatures.size + (this.language === 'zh' ? ' 种记录组合' : this.t('记录组合数')))));
         details.addEventListener('toggle', () => {
           if (!details.open || details.childElementCount > 1) return;
           const entries = element('ul', 'ecology-conditions');
           for (const [, , area, version, , variety, method, low, high, ...flags] of signatures.values()) {
             const level = low === high ? `Lv. ${low}` : `Lv. ${low}–${high}`;
-            entries.append(element('li', '', [versions.get(version), item.areas[area], methods.get(method), level,
+            entries.append(element('li', '', [versions.get(version), this.areaName(item, area), methods.get(method), level,
               variety !== species ? data.varieties[variety] : '', ...flags.map(id => conditions.get(id))].filter(Boolean).join(' · ')));
           }
           details.append(entries);

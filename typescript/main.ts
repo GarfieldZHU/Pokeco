@@ -1,7 +1,9 @@
+import { canonicalLocale, localeTags, localizedName, normalizeMapSearch } from './map-locale.js';
+import { mapCopy } from './map-copy.js';
 import type { Atlas, AtlasSelection, Region } from './map.js';
 import { createBundledClient } from './atlas-client.js';
 import { attachAtlas, type MapController } from './atlas-controller.js';
-import { AtlasError, viewKey, type AtlasTransfer } from './atlas-types.js';
+import { AtlasError, viewKey, type AtlasLocale, type AtlasNames, type AtlasTransfer } from './atlas-types.js';
 import { exposeAtlasFrame } from './atlas-frame.js';
 import { sceneTerrainMaterial, type TileScene } from './scene.js';
 import { surfaceColor } from './regional-terrain.js';
@@ -23,7 +25,7 @@ const PLACE_KINDS: Record<string, string> = { city: '城市', town: '城镇', ro
 const CONNECTION_KINDS: Record<string, string> = {
   land: '陆路', surf: '冲浪', cave: '洞内通道', ferry: '水路', air: '空路', portal: '传送',
 };
-type RegionalMap = { id: string; title: string; edition: string; regions: readonly string[] };
+type RegionalMap = { id: string; names: AtlasNames; edition: string; regions: readonly string[] };
 let regionalMaps: RegionalMap[] = [];
 
 function regionalMapFor(regionId: string): RegionalMap | undefined {
@@ -59,6 +61,7 @@ async function fetchJson<T>(url: string): Promise<T> {
 
 const mapView = byId('map-view');
 const dexView = byId('dex-view');
+const languageInput = byId<HTMLSelectElement>('map-language');
 const mapNav = byId('map-nav');
 const dexNav = byId('dex-nav');
 const canvas = byId<HTMLCanvasElement>('atlas-canvas');
@@ -123,6 +126,62 @@ let selectedVarietyId: number | undefined;
 let dexResults: Species[] = [];
 let view: 'map' | 'dex' = 'map';
 
+const languageParam = canonicalLocale(new URLSearchParams(location.search).get('lang'));
+let language: AtlasLocale = languageParam ?? 'zh';
+if (!languageParam) {
+  try { language = canonicalLocale(localStorage.getItem('pokeco-map-language')) ?? 'zh'; } catch { /* Storage is optional. */ }
+}
+
+const t = (key: string, layer = 'ui') => mapCopy(key, map?.language(layer) ?? language);
+const mapName = (id: string, names: AtlasNames | { name: string; en: string }, layer = 'places') =>
+  map?.name(id, names, layer) ?? localizedName(names, language);
+const regionName = (region: Region) => mapName(region.id, region, 'regions');
+
+function applyMapLanguage(): void {
+  const locale = map?.language() ?? language;
+  languageInput.value = language;
+  document.documentElement.lang = localeTags[locale];
+  document.title = t('Pokéco · 宝可梦世界地图');
+  for (const item of document.querySelectorAll<HTMLElement>('[data-map-text], [data-map-title], [data-map-aria]')) {
+    const { mapText, mapTitle, mapAria } = item.dataset;
+    const route = item.closest<HTMLElement>('[data-regional-route], [data-scene-route]');
+    const mode = route?.dataset.regionalRoute ?? route?.dataset.sceneRoute;
+    const layer = mode ? 'route:' + mode : 'ui';
+    if (mapText) item.textContent = t(mapText, layer);
+    if (mapTitle) item.title = t(mapTitle, layer);
+    if (mapAria) item.setAttribute('aria-label', t(mapAria, layer));
+  }
+}
+
+function refreshMapLanguage(): void {
+  const search = regionPreview.querySelector<HTMLInputElement>('.region-search')?.value ?? '';
+  const directoryOpen = regionPreview.querySelector<HTMLDetailsElement>('.layer-directory')?.open;
+  const scroll = regionIndex.scrollTop;
+  applyMapLanguage();
+  dexDistribution?.setLanguage(language);
+  if (!map) { mapStatus.textContent = t('正在载入地图…'); return; }
+  renderRegions(false);
+  renderMapView();
+  if (directoryOpen) regionPreview.querySelector<HTMLDetailsElement>('.layer-directory')?.setAttribute('open', '');
+  const replacement = regionPreview.querySelector<HTMLInputElement>('.region-search');
+  if (search && replacement) {
+    replacement.value = search;
+    replacement.dispatchEvent(new Event('input'));
+  }
+  regionIndex.scrollTop = scroll;
+}
+
+languageInput.addEventListener('change', () => {
+  language = canonicalLocale(languageInput.value) ?? 'zh';
+  try { localStorage.setItem('pokeco-map-language', language); } catch { /* Storage is optional. */ }
+  const url = new URL(location.href);
+  url.searchParams.set('lang', language);
+  history.replaceState(history.state, '', url);
+  if (map) map.setLocale(language);
+  else refreshMapLanguage();
+});
+applyMapLanguage();
+
 function mapRegion(region = selectedRegion): Region | undefined {
   while (region && !region.placement) {
     region = region.parent ? regionById.get(region.parent) : undefined;
@@ -142,12 +201,11 @@ function drawRegionSelection(): void {
   activeRegional = undefined;
   if (map && map.getState().view.kind !== 'world') map.showWorld();
   map?.renderer.setRegion(mapped?.id ?? null);
-  frameTitle.textContent = mapped ? mapped.name : '';
+  frameTitle.textContent = mapped ? regionName(mapped) : '';
   sceneLegend.hidden = true;
   updateMapLegend();
-  canvas.setAttribute('aria-label', mapped
-    ? `宝可梦世界示意地图，当前标出${mapped.name}。可用地区索引浏览地点。`
-    : '宝可梦世界示意地图。可用旁边的地区索引选择地区。');
+  canvas.setAttribute('aria-label', mapped ? regionName(mapped)
+    : t('宝可梦世界示意地图。可用旁边的地区索引选择地区。'));
 }
 
 const TERRAIN_NAMES: Record<string, string> = {
@@ -168,9 +226,11 @@ function renderLayerControls(): void {
   for (const layer of map.listLayers()) {
     const visible = !layer.id.startsWith('route:') || legendModes.has(layer.id.slice(6));
     const previous = old.get(layer.id);
+    const name = localizedName(layer.names, map.language(layer.id));
     if (previous) {
       previous.closest('label')!.hidden = !visible;
       previous.checked = layer.visible !== false;
+      previous.nextSibling!.textContent = name;
       old.delete(layer.id);
     } else {
       const label = element('label', layer.parent ? 'sub-layer' : '');
@@ -180,7 +240,7 @@ function renderLayerControls(): void {
       checkbox.dataset.layer = layer.id;
       checkbox.checked = layer.visible !== false;
       checkbox.addEventListener('change', () => map?.setLayerVisibility(layer.id, checkbox.checked));
-      label.append(checkbox, document.createTextNode(layer.names.zh));
+      label.append(checkbox, document.createTextNode(name));
       layersPanel.append(label);
     }
   }
@@ -218,8 +278,8 @@ function updateMapLegend(force = false): void {
   }
   const coordinateNote = sceneLegend.querySelector<HTMLElement>('[data-scene-coordinate]')!;
   const record = map.views.find(item => viewKey(item.view) === viewKey(key));
-  coordinateNote.textContent = record?.coordinates ? '与地表共用坐标'
-    : activeScene?.layer === 'otherworld' ? '独立坐标 · 通过传送口返回' : '局部格坐标';
+  coordinateNote.textContent = record?.coordinates ? t('与地表共用坐标')
+    : activeScene?.layer === 'otherworld' ? t('独立坐标 · 通过传送口返回') : t('局部格坐标');
   const colors = new Map<string, string>();
   function add(material: string, fallback?: string): void {
     const color = style?.materials[material]?.fill ?? fallback;
@@ -245,7 +305,7 @@ function updateMapLegend(force = false): void {
     swatch.style.backgroundColor = color;
     const item = element('li');
     item.dataset.terrain = material;
-    item.append(swatch, document.createTextNode(TERRAIN_NAMES[material] ?? material));
+    item.append(swatch, document.createTextNode(t(TERRAIN_NAMES[material] ?? material, 'terrain:' + material)));
     return item;
   }));
   renderLayerControls();
@@ -258,7 +318,7 @@ function renderScaleBar(): void {
   const bar = scaleBar(renderer.fitScale * camera.scale * renderer.referenceUnitSize);
   mapScale.hidden = !bar;
   if (!bar) return;
-  const label = `${bar.distance}${view.kind === 'world' ? ' 图集单位' : ' 格'}`;
+  const label = bar.distance + ' ' + t(view.kind === 'world' ? '图集单位' : '格');
   const width = Math.round(bar.width) + 'px';
   if (mapScaleLabel.textContent !== label) mapScaleLabel.textContent = label;
   if (mapScaleLine.style.width !== width) mapScaleLine.style.width = width;
@@ -275,7 +335,7 @@ function renderMapCoverage(): void {
   const needsNetwork = view.kind === 'world' && regionId && camera.scale >= 3 && !regionalMapFor(regionId);
   const needsDetail = view.kind === 'region' && nearFieldScale
     || view.kind === 'world' && regionId && renderer.worldDetailVisible(regionId);
-  const message = needsNetwork ? '示意地形 · 路网待绘' : needsDetail ? '局部详图施工中' : '';
+  const message = needsNetwork ? t('示意地形 · 路网待绘') : needsDetail ? t('局部详图施工中') : '';
   if (mapWorkStatus.textContent !== message) mapWorkStatus.textContent = message;
   mapWorkStatus.hidden = !message;
 }
@@ -292,8 +352,10 @@ function renderMapView(): void {
     selectedPlaceId = placeId;
   }
   const record = map.views.find(item => viewKey(item.view) === viewKey(key));
-  frameTitle.textContent = current.kind === 'world' ? (mapRegion()?.name ?? '') : (record?.names.zh ?? '');
-  canvas.setAttribute('aria-label', record?.names.zh ?? '宝可梦世界示意地图');
+  const region = mapRegion();
+  const name = record && localizedName(record.names, map.language(key.kind === 'world' ? 'regions' : 'scenes'));
+  frameTitle.textContent = current.kind === 'world' ? (region ? regionName(region) : '') : (name ?? '');
+  canvas.setAttribute('aria-label', name ?? t('宝可梦世界示意地图。可用旁边的地区索引选择地区。'));
   updateMapLegend(true);
   renderRegionPreview();
   renderMapCoverage();
@@ -308,7 +370,7 @@ async function openScene(scene: TileScene, focus?: AtlasSelection): Promise<void
     canvas.focus({ preventScroll: true });
   } catch (error) {
     if (error instanceof AtlasError && error.code === 'ABORTED') return;
-    loadingError(mapStatus, '详图载入失败。', () => openScene(scene, focus));
+    loadingError(mapStatus, t('详图载入失败。'), () => openScene(scene, focus));
   }
 }
 
@@ -341,7 +403,7 @@ async function followMapTransfer(transfer: AtlasTransfer): Promise<void> {
     if (narrowLayout.matches) canvas.scrollIntoView({ block: 'nearest' });
   } catch (error) {
     if (!(error instanceof AtlasError && error.code === 'ABORTED')) {
-      loadingError(mapStatus, '地图转场失败。', () => followMapTransfer(transfer));
+      loadingError(mapStatus, t('地图转场失败。'), () => followMapTransfer(transfer));
     }
   }
 }
@@ -354,16 +416,18 @@ function layerLinks(regionId?: string, sceneId?: string): HTMLElement | undefine
     && (item.names || !named.has(item.from.feature.id)));
   if (!rows.length) return;
   const section = element('section', 'region-subsection');
-  section.append(element('h4', '', activeScene?.layer ? '入口与出口' : '水下、地下与异空间'));
+  section.append(element('h4', '', t(activeScene?.layer ? '入口与出口' : '水下、地下与异空间')));
   for (const transfer of rows) {
     const to = map?.views.find(view => viewKey(view.view) === viewKey(transfer.to.view));
     const [region] = transfer.from.feature.id.split('/');
-    const title = transfer.names?.zh ?? (activeScene?.layer ? '返回地表' : to?.names.zh ?? '进入相连地图');
+    const title = transfer.names ? localizedName(transfer.names, map?.language('routes') ?? language)
+      : activeScene?.layer ? t('返回地表') : to ? localizedName(to.names, map?.language('scenes') ?? language) : t('进入相连地图');
     const button = element('button', 'region-choice scene-choice layer-transfer');
     button.type = 'button';
     button.dataset.transfer = transfer.id;
-    button.append(element('strong', '', title), element('small', '',
-      !regionId && !activeScene?.layer ? regionById.get(region)?.name ?? '' : to?.names.zh ?? ''));
+    const sourceRegion = regionById.get(region);
+    button.append(element('strong', '', title), element('small', '', !regionId && !activeScene?.layer && sourceRegion
+      ? regionName(sourceRegion) : to ? localizedName(to.names, map?.language('scenes') ?? language) : ''));
     button.addEventListener('click', () => void followMapTransfer(transfer));
     section.append(button);
   }
@@ -374,7 +438,7 @@ function regionalButton(edition: RegionalMap): HTMLButtonElement {
   const button = element('button', 'region-choice scene-choice');
   button.type = 'button';
   button.disabled = !map;
-  button.append(element('strong', '', edition.title), element('small', '', edition.edition));
+  button.append(element('strong', '', localizedName(edition.names, map?.language('scenes') ?? language) + ' · ' + t('线路示意')), element('small', '', edition.edition));
   button.addEventListener('click', () => {
     openWorldSheet(edition);
     if (narrowLayout.matches) canvas.scrollIntoView({ block: 'nearest' });
@@ -386,7 +450,9 @@ function sceneButton(scene: TileScene): HTMLButtonElement {
   const button = element('button', 'region-choice scene-choice');
   button.type = 'button';
   button.disabled = !map;
-  button.append(element('strong', '', `${scene.name}详图`), element('small', '', scene.edition));
+  const view = map?.views.find(item => item.view.kind === 'scene' && item.view.sceneId === scene.id);
+  const name = view ? localizedName(view.names, map?.language('scenes') ?? language) : mapName(scene.id, scene, 'scenes');
+  button.append(element('strong', '', (map?.language('scenes') ?? language) === 'zh' ? name + t('详图') : name), element('small', '', scene.edition));
   button.addEventListener('click', () => void openScene(scene));
   return button;
 }
@@ -406,7 +472,7 @@ function returnFromMap(): void {
   if (activeScene?.layer && map?.canGoBack()) {
     void map.goBack().then(() => canvas.focus({ preventScroll: true }), error => {
       if (!(error instanceof AtlasError && error.code === 'ABORTED')) {
-        loadingError(mapStatus, '返回上一视图失败。', returnFromMap);
+        loadingError(mapStatus, t('返回上一视图失败。'), returnFromMap);
       }
     });
   } else returnToOverview();
@@ -487,7 +553,9 @@ function regionButton(region: Region): HTMLButtonElement {
   button.dataset.region = region.id;
   button.setAttribute('aria-pressed', String(region === selectedRegion));
   button.setAttribute('aria-controls', 'region-preview');
-  button.append(element('strong', '', region.name), element('small', '', region.en));
+  const name = regionName(region);
+  button.append(element('strong', '', name));
+  if (name !== region.en) button.append(element('small', '', region.en));
   button.addEventListener('click', () => {
     selectMapTarget({ regionId: region.id });
     if (narrowLayout.matches && region.placement) canvas.scrollIntoView({ block: 'nearest' });
@@ -507,21 +575,22 @@ function regionConnections(region: Region): HTMLElement | undefined {
   const list = element('ul', 'region-list');
   const placeName = (key: string) => {
     const [regionId, placeId] = key.split('/');
-    return regionById.get(regionId)?.locations.find(place => place.id === placeId)?.name ?? key;
+    const place = regionById.get(regionId)?.locations.find(item => item.id === placeId);
+    return place ? mapName(key, place) : key;
   };
   for (const link of connections) {
     const label = `${placeName(link.from)} ↔ ${placeName(link.to)}`;
     const item = element('li', 'place-row');
-    item.append(sourceLink(link.source, label), element('span', 'place-kind', CONNECTION_KINDS[link.kind] ?? link.kind));
+    item.append(sourceLink(link.source, label), element('span', 'place-kind', t(CONNECTION_KINDS[link.kind] ?? link.kind)));
     list.append(item);
   }
-  container.append(element('h4', '', '已核实通路'), list);
+  container.append(element('h4', '', t('已核实通路')), list);
   return container;
 }
 
 function regionDetail(region: Region): HTMLElement {
   const card = element('section', 'region-detail');
-  card.append(element('h3', '', region.name));
+  card.append(element('h3', '', regionName(region)));
 
   if (region.placement) {
     const list = element('ul', 'region-list');
@@ -533,14 +602,17 @@ function regionDetail(region: Region): HTMLElement {
       button.dataset.place = place.id;
       button.setAttribute('aria-pressed', String(place.id === selectedPlaceId));
       const names = element('span', 'place-names');
-      names.append(element('strong', '', place.name), element('small', '', place.en));
-      button.append(names, element('span', 'place-kind', PLACE_KINDS[place.kind] ?? place.kind));
+      const id = place.id.includes('/') ? place.id : region.id + '/' + place.id;
+      const title = mapName(id, place, place.kind === 'route' ? 'routes' : 'places');
+      names.append(element('strong', '', title));
+      if (title !== place.en) names.append(element('small', '', place.en));
+      button.append(names, element('span', 'place-kind', t(PLACE_KINDS[place.kind] ?? place.kind)));
       bindMapRow(button, { regionId: region.id, placeId: place.id });
       item.append(button);
       list.append(item);
     }
     const places = element('div', 'region-subsection');
-    places.append(element('h4', '', '已绘地点'), list);
+    places.append(element('h4', '', t('已绘地点')), list);
     const edition = regionalMapFor(region.id);
     if (edition) card.append(regionalButton(edition));
     const layers = layerLinks(region.id);
@@ -557,15 +629,15 @@ function regionDetail(region: Region): HTMLElement {
     const workMaps = scenes.filter(scene => !scene.layer && scene.regions.includes(region.id));
     if (entry) card.append(entry);
     else if (workMaps.length) {
-      card.append(element('p', 'coverage-copy', '独立地图 · 示意覆盖'), ...workMaps.map(sceneButton));
+      card.append(element('p', 'coverage-copy', t('独立地图 · 示意覆盖')), ...workMaps.map(sceneButton));
     } else card.append(element('p', 'coverage-copy', region.role === 'announced'
-      ? '已公布舞台。地区名称、位置和可探索范围待核实。'
-      : '资料索引条目，局部地图与探索路线待绘。'));
+      ? t('已公布舞台。地区名称、位置和可探索范围待核实。')
+      : t('资料索引条目，局部地图与探索路线待绘。')));
     if (region.parent) {
       const parent = regionById.get(region.parent);
       if (parent) {
         const related = element('div', 'region-subsection');
-        related.append(element('h4', '', parent.placement ? '所属地区' : '上级图层'), regionButton(parent));
+        related.append(element('h4', '', t(parent.placement ? '所属地区' : '上级图层')), regionButton(parent));
         card.append(related);
       }
     }
@@ -577,10 +649,10 @@ function regionDetail(region: Region): HTMLElement {
     const list = element('ul', 'region-list');
     for (const ridge of ridges) {
       const item = element('li', 'place-row');
-      item.append(sourceLink(ridge.source, `${ridge.name} · ${ridge.en}`), element('span', 'place-kind', '跨区山脉'));
+      item.append(sourceLink(ridge.source, mapName('terrain:' + ridge.id, ridge, 'terrain')), element('span', 'place-kind', t('跨区山脉', 'terrain')));
       list.append(item);
     }
-    terrain.append(element('h4', '', '地形'), list);
+    terrain.append(element('h4', '', t('地形', 'terrain')), list);
     card.append(terrain);
   }
   const connections = regionConnections(region);
@@ -590,14 +662,14 @@ function regionDetail(region: Region): HTMLElement {
     const layers = element('div', 'region-subsection');
     const grid = element('div', 'region-grid');
     grid.append(...children.map(regionButton));
-    layers.append(element('h4', '', '关联图层'), grid);
+    layers.append(element('h4', '', t('关联图层')), grid);
     card.append(layers);
   }
-  card.append(sourceLink(region.source, '资料来源'));
+  card.append(sourceLink(region.source, t('资料来源')));
   return card;
 }
 
-function renderRegions(): void {
+function renderRegions(updatePreview = true): void {
   if (!atlas) return;
   coreLayers.setAttribute('aria-pressed', String(activeLayers === 'core'));
   extraLayers.setAttribute('aria-pressed', String(activeLayers === 'extra'));
@@ -619,31 +691,34 @@ function renderRegions(): void {
       const group = element('section', 'layer-group');
       const grid = element('div', 'region-grid');
       grid.append(...regions.map(regionButton));
-      group.append(element('h3', '', label), grid);
+      group.append(element('h3', '', t(label)), grid);
       fragment.append(group);
     }
   }
   regionChoices.replaceChildren(fragment);
-  renderRegionPreview();
+  if (updatePreview) renderRegionPreview();
 }
 
 function regionalIndex(sheet: RegionalSheet): HTMLElement {
   const section = element('section', 'region-subsection');
   const search = element('input', 'region-search');
   search.type = 'search';
-  search.placeholder = '搜索城镇、道路或地标';
+  search.placeholder = t('搜索城镇、道路或地标');
   search.setAttribute('aria-label', search.placeholder);
-  const places = [...sheet.places].sort((a, b) => (
-    Number(b.kind === 'settlement') - Number(a.kind === 'settlement') || a.en.localeCompare(b.en, 'en', { numeric: true })
-  ));
+  const collator = new Intl.Collator(localeTags[map?.language('places') ?? language], { numeric: true });
+  const places = sheet.places.map(place => ({
+    place,
+    names: normalizeMapSearch([place.name, place.en, place.id, map?.data.japanese?.[place.id] ?? ''].join(' ')),
+    title: mapName(place.id, place, place.kind === 'route' ? 'routes' : 'places'),
+  })).sort((a, b) => Number(b.place.kind === 'settlement') - Number(a.place.kind === 'settlement') || collator.compare(a.title, b.title));
   const status = element('p', 'region-search-status');
   status.setAttribute('role', 'status');
   const list = element('ul', 'region-list');
   const renderPlaces = () => {
-    const query = search.value.trim().toLowerCase();
+    const query = normalizeMapSearch(search.value);
     const rows = document.createDocumentFragment();
-    for (const place of places) {
-      if (query && !`${place.name} ${place.en} ${place.id}`.toLowerCase().includes(query)) continue;
+    for (const { place, names: searchable, title } of places) {
+      if (query && !searchable.includes(query)) continue;
       const [regionId, placeId] = place.id.split('/');
       const row = element('li', 'place-row');
       const button = element('button', 'place-choice');
@@ -652,17 +727,20 @@ function regionalIndex(sheet: RegionalSheet): HTMLElement {
       button.dataset.placeRegion = regionId;
       button.setAttribute('aria-pressed', String(regionId === selectedRegion?.id && placeId === selectedPlaceId));
       const names = element('span', 'place-names');
-      names.append(element('strong', '', place.name), element('small', '', place.en));
-      button.append(names, element('span', 'place-kind', PLACE_KINDS[place.kind]));
+      names.append(element('strong', '', title));
+      if (title !== place.en) names.append(element('small', '', place.en));
+      button.append(names, element('span', 'place-kind', t(PLACE_KINDS[place.kind])));
       bindMapRow(button, { regionId, placeId });
       const source = sourceLink(place.url, '↗');
-      source.setAttribute('aria-label', `${place.name}的资料来源`);
+      source.setAttribute('aria-label', title + ' · ' + t('资料来源'));
       row.append(button, source);
       rows.append(row);
     }
     const count = rows.childElementCount;
     list.replaceChildren(rows);
-    status.textContent = count ? `找到 ${count} 个地点` : '未找到匹配的地点';
+    const currentLocale = map?.language() ?? language;
+    const unit = currentLocale === 'zh' ? ' 个地点' : count === 1 && currentLocale === 'en' ? ' place' : t('地点数');
+    status.textContent = count ? count + unit : t('未找到匹配的地点');
   };
   section.append(search, status, list);
   search.addEventListener('input', renderPlaces);
@@ -689,13 +767,13 @@ function renderRegionPreview(): void {
       for (const [id, record] of data.features) {
         const [regionId, placeId] = id.split('/');
         const row = element('li');
-        const button = element('button', 'place-choice', record.name);
+        const button = element('button', 'place-choice', mapName(id, record));
         button.type = 'button';
         bindMapRow(button, { regionId, placeId });
         row.append(button);
         list.append(row);
       }
-      const back = element('button', 'region-choice scene-choice', '返回上一视图');
+      const back = element('button', 'region-choice scene-choice', t('返回上一视图'));
       back.type = 'button';
       back.addEventListener('click', returnFromMap);
       const linked = layerLinks();
@@ -707,10 +785,10 @@ function renderRegionPreview(): void {
     regionPreview.replaceChildren(regionDetail(selectedRegion));
   } else if (activeLayers === 'core') {
     const section = element('section', 'region-subsection');
-    section.append(element('h4', '', '地区地图'), ...regionalMaps.map(regionalButton), ...scenes.filter(scene => !scene.layer).map(sceneButton));
+    section.append(element('h4', '', t('地区地图')), ...regionalMaps.map(regionalButton), ...scenes.filter(scene => !scene.layer).map(sceneButton));
     const layers = layerLinks();
     const directory = element('details', 'region-subsection layer-directory');
-    directory.append(element('summary', '', '探索水下、地下与异空间'));
+    directory.append(element('summary', '', t('探索水下、地下与异空间')));
     if (layers) directory.append(layers);
     regionPreview.replaceChildren(...layers ? [directory, section] : [section]);
   } else {
@@ -740,14 +818,15 @@ async function loadMap(): Promise<void> {
   if (map || mapLoading) return;
   mapLoading = true;
   mapStatus.hidden = false;
-  mapStatus.textContent = '正在载入地图…';
+  mapStatus.textContent = t('正在载入地图…');
   try {
-    map = await attachAtlas(canvas, { client: atlasClient, target: selectMapTarget, back: returnFromMap, minimap });
+    const initialLanguage = language;
+    map = await attachAtlas(canvas, { client: atlasClient, target: selectMapTarget, back: returnFromMap, minimap, locale: language });
     atlas = map.data.atlas;
     scenes = map.data.scenes;
     const worldSheetIds = new Set(map.data.worldSheets.map(sheet => sheet.id));
     regionalMaps = map.views.flatMap(item => item.view.kind === 'region' && worldSheetIds.has(item.view.sheetId)
-      ? [{ id: item.view.sheetId, title: item.names.zh + ' · 线路示意', edition: item.edition ?? '', regions: item.regions }]
+      ? [{ id: item.view.sheetId, names: item.names, edition: item.edition ?? '', regions: item.regions }]
       : []);
     regionById = new Map(atlas.regions.map(region => [region.id, region]));
     const regions = atlas.regions.filter(region => region.role === 'region');
@@ -757,7 +836,11 @@ async function loadMap(): Promise<void> {
     const count = regions.reduce((total, region) => total + (detailed.has(region.id) ? 0 : region.locations.length), 0)
       + sheets.reduce((total, { sheet }) => total + sheet.places.length, 0);
     byId('location-count').textContent = String(count);
-    map.on('viewchange', renderMapView);
+    map.on('viewchange', () => { applyMapLanguage(); renderMapView(); });
+    map.on('localechange', ({ payload }) => {
+      language = canonicalLocale(payload.locale.locale) ?? 'zh';
+      refreshMapLanguage();
+    });
     map.on('camerachange', renderMapCoverage);
     map.on('layerchange', () => updateMapLegend(true));
     new ResizeObserver(renderScaleBar).observe(canvas);
@@ -768,8 +851,8 @@ async function loadMap(): Promise<void> {
         window.addEventListener('pagehide', event => { if (!event.persisted) closeBridge(); });
       } catch (error) { console.error(error); }
     }
-    updateMapLegend(true);
-    renderRegions();
+    if (language === initialLanguage) refreshMapLanguage();
+    else map.setLocale(language);
     mapStatus.hidden = true;
     canvas.tabIndex = 0;
     for (const control of [zoomIn, zoomOut, resetMap, mapAidsToggle]) control.disabled = false;
@@ -779,8 +862,8 @@ async function loadMap(): Promise<void> {
     if (location.hash.startsWith('#map/ecology')) void showMapEcology(encounterLink(location.hash));
   } catch (error) {
     console.error(error);
-    loadingError(mapStatus, '地图载入失败。', loadMap);
-    if (!atlas) regionChoices.replaceChildren(element('p', 'loading-copy', '地区资料载入失败。'));
+    loadingError(mapStatus, t('地图载入失败。'), loadMap);
+    if (!atlas) regionChoices.replaceChildren(element('p', 'loading-copy', t('地区资料载入失败。')));
   } finally {
     mapLoading = false;
   }
@@ -800,7 +883,7 @@ async function showMapEcology(next: EncounterLink = {}): Promise<void> {
       ecologyPanel.featureSelected(selectedRegion.id + '/' + selectedPlaceId);
     }
   } catch {
-    if (revision === ecologyRevision) loadingError(mapEcology, '生态图层载入失败。', () => void showMapEcology(next));
+    if (revision === ecologyRevision) loadingError(mapEcology, t('生态图层载入失败。'), () => void showMapEcology(next));
   }
 }
 
@@ -816,7 +899,7 @@ ecologyToggle.addEventListener('click', () => {
 });
 
 function loadingError(container: HTMLElement, message: string, retry: () => void): void {
-  const button = element('button', 'subtle-button', '重试');
+  const button = element('button', 'subtle-button', container.closest('#map-view') ? t('重试') : '重试');
   button.type = 'button';
   button.addEventListener('click', retry);
   container.replaceChildren(element('span', '', message), button);
@@ -976,7 +1059,7 @@ function renderDexDetail(): void {
     try {
       const { EncounterPanel } = await import('./encounters.js');
       if (revision !== distributionRevision || !distribution.isConnected || distribution.hidden || dexView.hidden) return;
-      dexDistribution ??= new EncounterPanel(distribution, atlasClient, 'dex');
+      dexDistribution ??= new EncounterPanel(distribution, atlasClient, 'dex', undefined, undefined, language);
       await dexDistribution.show({ ...next, species: currentSpecies.id });
     } catch {
       if (revision === distributionRevision && distribution.isConnected) {

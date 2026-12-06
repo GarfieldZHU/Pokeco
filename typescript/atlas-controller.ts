@@ -1,21 +1,25 @@
+import { localizedName, localeTags, resolveLocale, validLocaleOptions } from './map-locale.js';
 import { AtlasMap, type AtlasSelection, type MapTarget } from './map.js';
 import { drawOverlay, hitOverlay, isPoint, orderedOverlays, overlayAnchor, sameFeature, validateOverlay } from './atlas-overlays.js';
 import { AtlasError, viewKey } from './atlas-types.js';
 import { checkAbort, type AtlasClient, type ViewData } from './atlas-client.js';
-import type { AtlasController, AtlasEvent, AtlasEventPayloads, AtlasLayer, AtlasState, AtlasTransfer, Bounds, Camera,
+import type { AtlasController, AtlasEvent, AtlasEventPayloads, AtlasLayer, AtlasLocale, AtlasLocaleInput, AtlasLocaleOptions, AtlasNames, AtlasState, AtlasTransfer, Bounds, Camera,
   EventSource, FeatureRef, Overlay, OverlayFeature, OverlayPatch, Point, RequestOptions, ViewMetadata, ViewRef } from './atlas-types.js';
 
 export type MountOptions = RequestOptions & {
   client: AtlasClient;
   initialView?: ViewRef;
-  locale?: 'en' | 'zh' | 'zh-CN';
+  locale?: AtlasLocaleInput;
+  viewLocales?: AtlasLocaleOptions['viewLocales'];
+  layerLocales?: AtlasLocaleOptions['layerLocales'];
   activation?: 'navigate' | 'notify';
 };
 
-type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation'> & {
+type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation' | 'locale' | 'viewLocales' | 'layerLocales'> & {
   target?: (target: AtlasSelection, open: boolean) => void;
   back?: () => void;
   controls?: HTMLElement;
+  updateLanguage?: (locale: AtlasLocale) => void;
   minimap?: HTMLCanvasElement;
   disposeDOM?: () => void;
 };
@@ -58,6 +62,8 @@ export class MapController implements AtlasController {
   private readonly history: AtlasState[] = [];
   private readonly queue: (() => void)[] = [];
   private view: ViewRef = WORLD;
+  private locale: AtlasLocaleOptions;
+  private readonly languageByLayer = new Map<string, AtlasLocale>();
   private viewData: ViewData = { kind: 'world' };
   private selection: FeatureRef | null = null;
   private pending: AbortController | undefined;
@@ -72,6 +78,9 @@ export class MapController implements AtlasController {
     this.client = options.client;
     this.data = data;
     this.views = views;
+    const locale = { locale: options.locale, viewLocales: options.viewLocales, layerLocales: options.layerLocales };
+    if (!validLocaleOptions(locale)) throw new AtlasError('INVALID_ARGUMENT', 'Invalid atlas locale');
+    this.locale = structuredClone(locale);
     this.renderer = new AtlasMap(canvas, data.atlas, data.terrain, data.geometry,
       (target, open, point) => this.activate(target, open, 'pointer', point),
       source => options.back ? options.back() : void this.goBack({}, source).catch(error => this.backgroundError(error, source)),
@@ -84,6 +93,8 @@ export class MapController implements AtlasController {
         frame: (moving, source) => this.cameraFrame(moving, source),
         error: (error, source) => this.backgroundError(error, source),
         show: layer => this.shows(layer),
+        label: (id, label, layer) => this.name(id, label, layer),
+        language: layer => this.language(layer),
       });
     canvas.tabIndex = 0;
     canvas.addEventListener('keydown', event => {
@@ -93,6 +104,37 @@ export class MapController implements AtlasController {
       }
     }, { signal: this.lifecycle.signal });
     this.syncControls();
+  }
+
+  getLocale(): AtlasLocaleOptions {
+    this.assertLive();
+    return structuredClone(this.locale);
+  }
+
+  setLocale(value: AtlasLocaleInput | AtlasLocaleOptions): void {
+    this.assertLive();
+    if (!validLocaleOptions(value)) throw new AtlasError('INVALID_ARGUMENT', 'Invalid atlas locale');
+    const next = typeof value === 'string' ? { ...this.locale, locale: value } : structuredClone(value);
+    this.change(() => {
+      this.locale = next;
+      this.languageByLayer.clear();
+      this.renderer.redraw();
+      this.syncControls();
+      this.emit('localechange', { locale: next }, 'api');
+    });
+  }
+
+  language(layer = 'ui', view = this.view): AtlasLocale {
+    if (view !== this.view) return resolveLocale(this.locale, view, layer);
+    const cached = this.languageByLayer.get(layer);
+    if (cached) return cached;
+    const locale = resolveLocale(this.locale, view, layer);
+    this.languageByLayer.set(layer, locale);
+    return locale;
+  }
+
+  name(id: string, names: AtlasNames | { name: string; en: string }, layer = 'places'): string {
+    return localizedName(names, this.language(layer), this.data.japanese?.[id]);
   }
 
   currentData(): ViewData { return this.viewData; }
@@ -186,6 +228,7 @@ export class MapController implements AtlasController {
   }
 
   private viewCommitted(previous: AtlasState, preferred: FeatureRef | null, source: EventSource): void {
+    this.languageByLayer.clear();
     this.selection = preferred && this.anchor(preferred) ? preferred : null;
     this.renderer.markFeature(this.selection?.namespace === 'pokeco' ? this.selection.id : null);
     this.lastCamera = previous.camera;
@@ -494,42 +537,49 @@ export class MapController implements AtlasController {
   }
 
   private syncControls(): void {
+    const locale = this.language();
+    this.canvas.lang = localeTags[locale];
+    this.options.updateLanguage?.(locale);
     const container = this.options.controls;
     if (!container) return;
     const choices = container.ownerDocument.createElement('select');
-    choices.setAttribute('aria-label', container.dataset.locale === 'en' ? 'Map features' : '地图要素');
+    container.lang = localeTags[locale];
+    const text = (zh: string, en: string, ja: string) => localizedName({ zh, en, ja }, locale);
+    choices.setAttribute('aria-label', text('地图要素', 'Map features', '地図の地点'));
     const placeholder = container.ownerDocument.createElement('option');
-    placeholder.textContent = container.dataset.locale === 'en' ? 'Choose a place or annotation' : '选择地点或注记';
+    placeholder.textContent = text('选择地点或注记', 'Choose a place or annotation', '地点・注記を選択');
     placeholder.value = '';
     choices.append(placeholder);
     const features: { ref: FeatureRef; label: string }[] = [];
-    const locale = container.dataset.locale === 'en' ? 'en' : 'name';
     const add = (id: string, label: string) => features.push({ ref: { namespace: 'pokeco', id }, label });
+    const addPlace = (id: string, place: { name: string; en: string; kind: string }) =>
+      add(id, this.name(id, place, this.renderer.featureLabelLayer(id, place.kind)));
     if (this.viewData.kind === 'world') {
       for (const region of this.data.atlas.regions) if (region.placement) {
-        add(region.id, region[locale]);
-        for (const place of region.locations) add(region.id + '/' + place.id, place[locale]);
+        add(region.id, this.name(region.id, region, 'regions'));
+        for (const place of region.locations) addPlace(region.id + '/' + place.id, place);
       }
       const known = new Set(features.map(({ ref }) => ref.id));
       for (const transfer of this.availableTransfers()) {
         const { id } = transfer.from.feature;
         if (known.has(id) || !transfer.names) continue;
         known.add(id);
-        add(id, locale === 'en' ? transfer.names.en : transfer.names.zh);
+        add(id, localizedName(transfer.names, this.language('routes')));
       }
     } else if (this.viewData.kind === 'region') {
-      for (const place of this.viewData.sheet.places) if (this.renderer.featurePoint(place.id)) add(place.id, place[locale]);
+      for (const place of this.viewData.sheet.places) if (this.renderer.featurePoint(place.id)) addPlace(place.id, place);
     } else {
       for (const place of this.viewData.scene.places) {
         const [region, id] = place.location.split('/');
         const record = this.viewData.features.get(place.location)
           ?? this.data.atlas.regions.find(item => item.id === region)?.locations.find(item => item.id === id);
-        add(place.location, record?.[locale] ?? place.location);
+        if (record) addPlace(place.location, record);
+        else add(place.location, place.location);
       }
     }
     if (!this.shows('places')) features.length = 0;
     for (const group of this.activeOverlays()) for (const feature of group.features) {
-      if (feature.interactive) features.push({ ref: { namespace: group.id, id: feature.id }, label: feature.label! });
+      if (feature.interactive) features.push({ ref: { namespace: group.id, id: feature.id }, label: feature.labels ? localizedName(feature.labels, this.language('annotations')) : feature.label! });
     }
     for (const [index, feature] of features.entries()) {
       const option = container.ownerDocument.createElement('option');
@@ -547,13 +597,13 @@ export class MapController implements AtlasController {
     choices.addEventListener('change', () => { if (choices.value !== '') focus(); });
     const open = container.ownerDocument.createElement('button');
     open.type = 'button';
-    open.textContent = locale === 'en' ? 'Open' : '打开';
+    open.textContent = text('打开', 'Open', '開く');
     open.addEventListener('click', () => {
       if (choices.value !== '') this.activate(features[Number(choices.value)].ref, true, 'keyboard');
     });
     const back = container.ownerDocument.createElement('button');
     back.type = 'button';
-    back.textContent = locale === 'en' ? 'Back' : '返回';
+    back.textContent = text('返回', 'Back', '戻る');
     back.disabled = !this.history.length;
     back.addEventListener('click', () => void this.goBack({}, 'keyboard').catch(error => this.backgroundError(error, 'keyboard')));
     container.replaceChildren(choices, open, back);

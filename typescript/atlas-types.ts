@@ -5,13 +5,22 @@ export type ViewRef =
   | { kind: 'region'; sheetId: string }
   | { kind: 'scene'; sceneId: string };
 
+export type AtlasLocale = 'zh' | 'en' | 'ja';
+export type AtlasLocaleInput = AtlasLocale | 'zh-CN';
+export type AtlasNames = Readonly<{ en: string; zh: string; ja?: string }>;
+export type AtlasLocaleOptions = Readonly<{
+  locale?: AtlasLocaleInput;
+  viewLocales?: Readonly<Record<string, AtlasLocaleInput>>;
+  layerLocales?: Readonly<Record<string, AtlasLocaleInput>>;
+}>;
+
 export type FeatureRef = { namespace: string; id: string };
 export type Camera = { center: Point; scale: number };
 export type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds; layers?: readonly string[] };
 export type SurfaceCoordinates = { kind: 'world'; sheetId: string; origin: Point; cell: number };
 export type AtlasFeature = {
   ref: FeatureRef;
-  names: Readonly<{ en: string; zh: string }>;
+  names: AtlasNames;
   kind: string;
   sources: readonly string[];
   coverage: string;
@@ -20,7 +29,7 @@ export type AtlasFeature = {
 
 export type ViewMetadata = {
   view: ViewRef;
-  names: Readonly<{ en: string; zh: string }>;
+  names: AtlasNames;
   bounds: Bounds;
   regions: readonly string[];
   edition?: string;
@@ -31,10 +40,10 @@ export type ViewMetadata = {
   transfers?: readonly AtlasTransfer[];
 };
 
-export type AtlasLayer = { id: string; parent?: string; visible?: boolean; names: Readonly<{ en: string; zh: string }> };
+export type AtlasLayer = { id: string; parent?: string; visible?: boolean; names: AtlasNames };
 export type AtlasTransfer = {
   id: string;
-  names?: Readonly<{ en: string; zh: string }>;
+  names?: AtlasNames;
   reverseId?: string;
   from: { view: ViewRef; feature: FeatureRef };
   to: { view: ViewRef; feature: FeatureRef };
@@ -85,6 +94,7 @@ export type OverlayFeature = {
   id: string;
   geometry: OverlayGeometry;
   label?: string;
+  labels?: AtlasNames;
   style?: { color?: string; strokeWidth?: number; markerSize?: number; alpha?: number };
   interactive?: boolean;
   properties?: Readonly<Record<string, JsonValue>>;
@@ -94,6 +104,7 @@ export type Overlay = { id: string; view: ViewRef; order?: number; features: rea
 
 export type EventSource = 'pointer' | 'keyboard' | 'api';
 export type AtlasEventPayloads = {
+  localechange: { locale: AtlasLocaleOptions };
   viewchange: { previousView: ViewRef };
   camerachange: { camera: Camera };
   cameraidle: { camera: Camera };
@@ -114,6 +125,8 @@ export type AtlasEvent<K extends keyof AtlasEventPayloads> = {
 export type AtlasState = { view: ViewRef; camera: Camera; selection: FeatureRef | null };
 export interface AtlasController {
   getState(): AtlasState;
+  getLocale(): AtlasLocaleOptions;
+  setLocale(locale: AtlasLocaleInput | AtlasLocaleOptions): void;
   setView(view: ViewRef, options?: RequestOptions): Promise<void>;
   goBack(options?: RequestOptions): Promise<void>;
   setCamera(camera: Camera, options?: { animate?: boolean }): void;

@@ -96,6 +96,8 @@ type RenderHooks = {
   frame?(moving: boolean, source: EventSource): void;
   error?(error: unknown, source: EventSource): void;
   show?(layer: string): boolean;
+  label?(id: string, names: { name: string; en: string }, layer: string): string;
+  language?(layer: string): string;
   worldSheets?: readonly WorldSheetData[];
   terrainStyle?: TerrainStyle;
   minimap?: HTMLCanvasElement;
@@ -440,6 +442,12 @@ export class AtlasMap {
     const place = this.locations.get(id);
     if (place) return this.placeVisible(place) ? place.point : undefined;
     return this.regions.find(region => region.record.id === id)?.label;
+  }
+
+  featureLabelLayer(id: string, kind: string): string {
+    if (kind !== 'route') return 'places';
+    const place = this.detail ? this.detail.locations.find(place => place.key === id) : this.locations.get(id);
+    return place?.layers?.find(layer => this.shows(layer)) ?? 'routes';
   }
 
   markFeature(id: string | null): void {
@@ -1125,7 +1133,7 @@ export class AtlasMap {
     const [viewWidth, viewHeight] = this.viewport;
     const textSize = Math.max(12, Math.min(19, viewWidth / 46));
     this.labels.clear();
-    ctx.font = `750 ${textSize}px ${SANS}`;
+    ctx.font = `750 ${textSize}px ${this.labelFont('regions')}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
 
@@ -1134,17 +1142,23 @@ export class AtlasMap {
       : this.regions;
     const placed: Bounds[] = [];
     for (const region of regions) {
-      const [x, y] = this.toScreen(region.label);
-      if (y + textSize < 0 || y > viewHeight) continue;
-      const width = this.textWidth(ctx, region.record.name) + 12;
-      const bounds = { x: x - width / 2, y: y - 3, width, height: textSize + 8 };
-      if (bounds.x + width < 0 || bounds.x > viewWidth || placed.some(label => intersects(bounds, label))) continue;
+      const [anchorX, anchorY] = this.toScreen(region.label);
+      if (anchorX < -4 || anchorX > viewWidth + 4 || anchorY < -textSize || anchorY > viewHeight) continue;
+      const name = this.hooks.label?.(region.record.id, region.record, 'regions') ?? region.record.name;
+      const width = Math.min(viewWidth - 8, this.textWidth(ctx, name) + 12);
+      const x = Math.min(viewWidth - width / 2 - 4, Math.max(width / 2 + 4, anchorX));
+      const y = Math.min(viewHeight - textSize - 5, Math.max(3, anchorY));
+      const height = textSize + 8;
+      const offsets = this.scale <= 1.05 ? [0, height, -height, height * 2, -height * 2] : [0, height, -height];
+      const bounds = offsets.map(offset => ({ x: x - width / 2, y: y - 3 + offset, width, height }))
+        .find(box => box.y >= 0 && box.y + height <= viewHeight && !placed.some(label => intersects(box, label)));
+      if (!bounds) continue;
       ctx.lineJoin = "round";
       ctx.lineWidth = 3;
       ctx.strokeStyle = "#24494a";
-      ctx.strokeText(region.record.name, x, y);
+      ctx.strokeText(name, x, bounds.y + 3, width - 12);
       ctx.fillStyle = region === this.selected ? "#ffdb88" : "#f2e6be";
-      ctx.fillText(region.record.name, x, y);
+      ctx.fillText(name, x, bounds.y + 3, width - 12);
       this.labels.set(region, bounds);
       placed.push(bounds);
     }
@@ -1161,14 +1175,19 @@ export class AtlasMap {
     });
     const textSize = Math.max(10, Math.min(13, viewWidth / 65));
     const height = textSize + 5;
-    ctx.font = `600 ${textSize}px ${SANS}`;
+    let face = '';
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
 
     for (const { place, screen: [x, y] } of visible) {
       const { record } = place;
-      const name = record.kind === "route" ? record.name.split(/[（(]/)[0] : record.name;
-      const width = Math.ceil(this.textWidth(ctx, name)) + 9;
+      const route = record.kind === 'route';
+      const layer = route ? place.layers?.find(layer => this.shows(layer)) ?? 'routes' : 'places';
+      const font = `600 ${textSize}px ${this.labelFont(layer)}`;
+      if (face !== font) ctx.font = face = font;
+      const label = this.hooks.label?.(place.key, record, layer) ?? record.name;
+      const name = route ? label.split(/[（(]/)[0] : label;
+      const width = Math.min(Math.floor(viewWidth * .65), Math.ceil(this.textWidth(ctx, name)) + 9);
       const positions = [
         { x: x + 7, y: y - height / 2, width, height },
         { x: x - width - 7, y: y - height / 2, width, height },
@@ -1189,8 +1208,12 @@ export class AtlasMap {
       ctx.lineWidth = 1;
       ctx.strokeRect(bounds.x + 0.5, bounds.y + 0.5, width - 1, height - 1);
       ctx.fillStyle = "#f6e9c3";
-      ctx.fillText(name, bounds.x + 4, bounds.y + height / 2);
+      ctx.fillText(name, bounds.x + 4, bounds.y + height / 2, width - 9);
     }
+  }
+
+  private labelFont(layer: string): string {
+    return this.hooks.language?.(layer) === 'ja' ? '"Hiragino Sans", "Yu Gothic", ' + SANS : SANS;
   }
 
   private textWidth(ctx: CanvasRenderingContext2D, label: string): number {
