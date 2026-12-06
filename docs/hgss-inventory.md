@@ -11,7 +11,7 @@ The first regional map covers the shared geography of HeartGold and SoulSilver, 
 | Other features | Selected landmarks, terrain passages, and transfer facilities | Selected landmarks, terrain passages, and transfer facilities |
 | Terrain and fine access | Coastline, elevation, local streets, minor branches, and facility entrances await geometry and inventory review | Same scope as Johto |
 
-The regional map has 161 named features, including all 20 settlements and 47 standalone numbered routes. Its 159 nodes and 176 segments form a connected graph when checked without direction and prerequisites. The [map register](hgss-register.md) lists the evidence, ways, and exclusions for every feature. Another 17 cave interiors, facility subdivisions, and event areas are indexed. Minor entrances, local streets, building interiors, and floor-by-floor ways still need review and drawing.
+The regional map has 161 named features, including all 20 settlements and 47 standalone numbered routes. Its 165 nodes and 182 segments form a connected graph when checked without direction and prerequisites. The [map register](hgss-register.md) lists the evidence, ways, and exclusions for every feature. Another 17 cave interiors, facility subdivisions, and event areas are indexed. Minor entrances, local streets, building interiors, and floor-by-floor ways still need review and drawing.
 
 ## Edition decisions
 
@@ -24,6 +24,8 @@ The regional map has 161 named features, including all 20 settlements and 47 sta
 | Rail and ferry | The Magnet Train connects the Goldenrod and Saffron stations after restoration of the Power Plant and acquisition of the Pass. S.S. Aqua connects Olivine and Vermilion ports after the Johto League and S.S. Ticket, with sailing schedules after the first crossing. The track passing above Route 32 has no road-to-rail junction. [Magnet Train](https://bulbapedia.bulbagarden.net/wiki/Magnet_Train) · [S.S. Aqua](https://bulbapedia.bulbagarden.net/wiki/S.S._Aqua) |
 
 Gold, Silver, and Crystal share much of the layout and require their own review of the revised passages and facilities. The Generation I games, FireRed / LeafGreen, and Let's Go have different accessible versions of Kanto. Pokéwalker courses and event-only insets such as Sinjoh Ruins are tracked separately from the regional road sheet. [Remake differences](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_HeartGold_and_SoulSilver_Versions) · [Edition and inset references](region-coverage.md)
+
+The southern shore uses one edition grid. Route 21 runs from the Pallet Town shore south to Cinnabar. Route 20 uses two Surf segments and the cave passage between the Seafoam landforms. Route 19 reaches the coast south of Fuchsia. Walking approaches meet those water routes at authored shoreline cells. Cinnabar's volcanic ground, the coastal shelf and the S.S. Aqua's offshore bends are schematic. Its two port nodes and ticket requirement remain in the edition graph. [HGSS southern Kanto walkthrough](https://bulbapedia.bulbagarden.net/wiki/Appendix%3AHeartGold_and_SoulSilver_walkthrough/Section_27) · [S.S. Aqua](https://bulbapedia.bulbagarden.net/wiki/S.S._Aqua)
 
 ## Data contract
 

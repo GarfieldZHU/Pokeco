@@ -1,12 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { worldSheetTransform } from '../typescript/world-projection.ts';
 import type { Atlas } from '../typescript/map.ts';
-import type { Bounds } from '../typescript/atlas-types.ts';
+import type { Bounds, Point } from '../typescript/atlas-types.ts';
 import type { DetailAxis, SurfacePatch } from '../typescript/surface-detail.ts';
 import type { TileScene } from '../typescript/scene.ts';
 import type { WorldSheetData } from '../typescript/world-sheets.ts';
 
-type Registration = { sheetId?: string; bounds: Bounds; x?: string[]; y?: string[] };
+type Registration = { sheetId?: string; bounds: Bounds; x?: string[]; y?: string[]; sheetPlaces?: string[] };
 
 export async function buildSurfaceDetails(directory: URL, atlas: Atlas, scenes: readonly TileScene[], sheets: readonly WorldSheetData[]): Promise<SurfacePatch[]> {
   const configured = JSON.parse(await readFile(new URL('surface-details.json', directory), 'utf8')) as Record<string, Registration>;
@@ -29,7 +29,7 @@ export async function buildSurfaceDetails(directory: URL, atlas: Atlas, scenes: 
     const mapped = scene.regions.every(id => atlas.regions.some(region => region.id === id && region.placement));
     if (!isInside(bounds, sheet?.size ?? atlas.logical_size) || mapped !== Boolean(sheet)
       || (sheetId !== undefined && (!sheet || sheet.edition !== scene.edition || !scene.regions.every(id => sheet.regions.includes(id))))
-      || !sheet && (settings.x?.length || settings.y?.length)) throw new Error('Invalid surface footprint: ' + scene.id);
+      || !sheet && (settings.x?.length || settings.y?.length || settings.sheetPlaces)) throw new Error('Invalid surface footprint: ' + scene.id);
     if (!sheet) {
       if (scene.regions.length !== 1 || insetIds.has(scene.regions[0])
         || [...coreBounds, ...surfaces.filter(patch => patch.kind === 'inset').map(patch => patch.bounds)].some(other => overlaps(bounds, other))) {
@@ -55,8 +55,25 @@ export async function buildSurfaceDetails(directory: URL, atlas: Atlas, scenes: 
     }
     const grid = sheet && worldSheetTransform(sheet, atlas.regions);
     const worldBounds: Bounds = grid ? [...grid.project([bounds[0], bounds[1]]), ...grid.project([bounds[2], bounds[3]])] : bounds;
+    let sheetAnchors: Record<string, Point> | undefined;
+    if (settings.sheetPlaces && grid && sheet) {
+      const places = new Set(settings.sheetPlaces);
+      if (settings.x || settings.y || places.size !== settings.sheetPlaces.length
+        || scene.places.some(place => !places.has(place.location))) {
+        throw new Error('Incomplete sheet registration: ' + scene.id);
+      }
+      sheetAnchors = Object.fromEntries(settings.sheetPlaces.map(id => {
+        const place = sheet.places.find(place => place.id === id);
+        if (!place) throw new Error(`Unknown sheet anchor in ${scene.id}: ${id}`);
+        const anchor: Point = [place.cell[0] + 0.5, place.cell[1] + 0.5];
+        if (anchor[0] <= bounds[0] || anchor[0] >= bounds[2] || anchor[1] <= bounds[1] || anchor[1] >= bounds[3]) {
+          throw new Error(`Sheet anchor outside ${scene.id}: ${id}`);
+        }
+        return [id, grid.project(anchor)];
+      }));
+    }
     surfaces.push({ sceneId: scene.id, kind: sheet ? 'surface' : 'inset', sheetId, bounds: worldBounds,
-      x: knots(0, settings.x), y: knots(1, settings.y) });
+      x: knots(0, settings.x), y: knots(1, settings.y), sheetAnchors });
   }
   return surfaces;
 }

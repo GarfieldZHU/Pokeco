@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { scaleBar, worldTownMarkerOpacity } from '../typescript/map-display.ts';
+import { scaleBar, worldRegionOutlineOpacity, worldTownMarkerOpacity } from '../typescript/map-display.ts';
 
 test('world town markers share one overview, regional, and close-up scale policy', () => {
   assert.equal(worldTownMarkerOpacity(1), 0);
@@ -22,4 +22,11 @@ test('the scale uses readable distances and fits its CSS width at every scale', 
     assert.ok(bar.width > 0 && bar.width <= 86);
     assert.equal(bar.width, bar.distance * pixels);
   }
+});
+
+test('region highlights remain visible at overview scale and clear the close coastlines', () => {
+  assert.equal(worldRegionOutlineOpacity(1), 1);
+  assert.equal(worldRegionOutlineOpacity(4.5), 1);
+  assert.equal(worldRegionOutlineOpacity(6.25), .5);
+  assert.equal(worldRegionOutlineOpacity(8), 0);
 });

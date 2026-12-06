@@ -175,13 +175,34 @@ try {
     const feature = await client.getFeature({ namespace: 'pokeco', id: scene.places[0].location });
     assert.ok(feature?.placements.some(item => item.view.kind === 'world'));
   }
-  for (const [sceneId, id] of [['johto-kanto-border', 'johto/new-bark-town'], ['hgss-seafoam-crossing', 'kanto/cinnabar-island']]) {
-    const scene = scenes.find(item => item.id === sceneId)!;
-    const { cell } = scene.places.find(item => item.location === id)!;
-    const target = (await client.getFeature({ namespace: 'pokeco', id }))?.placements.find(item => item.view.kind === 'world')?.anchor;
-    assert.ok(target);
-    const point = project.projectSurfacePatch(patches.get(sceneId)!, [(cell[0] + 0.5) / scene.size[0], (cell[1] + 0.5) / scene.size[1]]);
-    assert.ok(Math.hypot(point[0] - target[0], point[1] - target[1]) < 1e-8, id);
+  const sharedDetails = surfacePatches.filter(patch => patch.sheetAnchors);
+  assert.deepEqual(sharedDetails.map(patch => patch.sceneId).sort(),
+    ['hgss-cycling-road', 'hgss-seafoam-crossing', 'johto-kanto-border']);
+  for (const patch of sharedDetails) {
+    const scene = scenes.find(item => item.id === patch.sceneId)!;
+    assert.ok(scene.places.every(place => patch.sheetAnchors![place.location]), 'All scene places must be matched');
+    for (const [id, anchor] of Object.entries(patch.sheetAnchors!)) {
+      const feature = (await client.getFeature({ namespace: 'pokeco', id }))!;
+      assert.deepEqual(feature.placements.find(item => item.view.kind === 'world')?.anchor, anchor, id);
+    }
+  }
+  const hgss = worldSheets.find(item => item.id === 'hgss')!.sheet;
+  const onLand = (point: Point) => hgss.layers.some(layer => layer.terrain === 'land' && insidePolygon(point, layer.polygon));
+  assert.ok(!onLand([541.5, 423.5]), 'Seafoam Islands must have a water gap');
+  for (const y of [272.5, 308.5, 345.5, 373.5]) assert.ok(!onLand([518.5, y]), 'Cycling Road must span an open inlet');
+  assert.ok(onLand([518.5, 250.5]) && onLand([548.5, 363.5]), 'The Cycling Road gates stay on land');
+  for (const segment of hgss.segments.filter(item => item.offshore_only ||
+    item.mode === 'surf' && ['kanto/route-19', 'kanto/route-20', 'kanto/route-21'].includes(item.feature))) {
+    const points = segment.offshore_only ? segment.points.slice(1, -1) : segment.points;
+    for (let index = 1; index < points.length; index++) {
+      const [x, y] = points[index - 1];
+      const [endX, endY] = points[index];
+      const steps = Math.abs(endX - x) + Math.abs(endY - y);
+      for (let tick = 0; tick <= steps; tick++) {
+        const cell: Point = [x + (endX - x) * tick / steps + .5, y + (endY - y) * tick / steps + .5];
+        assert.ok(!onLand(cell), `${segment.feature} crosses land at ${cell}`);
+      }
+    }
   }
 
   assert.deepEqual((await client.getFeature({ namespace: 'pokeco', id: 'kanto/cerulean-city' }))?.names, {
