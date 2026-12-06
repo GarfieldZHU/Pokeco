@@ -8,7 +8,7 @@ import { fieldViewScale, interpolateCamera, MapGestures, OverviewZoom, zoomCamer
 import { prepareWorldSheet, type WorldSheetData } from './world-sheets.js';
 import { traceContour } from './map-lines.js';
 import { encodeRouteLines, jsRenderGeometry, type LabelAnchor, type RenderGeometry, type RouteLines, type ScreenBox as Bounds } from './render-geometry.js';
-import { worldTownMarkerOpacity } from './map-display.js';
+import { worldRegionOutlineOpacity, worldTownMarkerOpacity } from './map-display.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { Bounds as WorldBounds, EventSource, FeatureRef, SurfaceCoordinates } from './atlas-types.js';
 import { createOceanSwell, OCEAN_BASE, paintOcean } from './world-ocean.js';
@@ -703,6 +703,7 @@ export class AtlasMap {
     const visible = [];
     for (const entry of this.surfacePatches.values()) {
       const { patch } = entry;
+      if (patch.sheetAnchors) continue;
       const [left, top, right, bottom] = patch.bounds;
       const [x, y] = this.toScreen([left, top]);
       const width = (right - left) * zoom;
@@ -1116,6 +1117,7 @@ export class AtlasMap {
         base.strokeStyle = '#e6cd8b86';
         base.lineWidth = 1;
         for (const { patch } of this.surfacePatches.values()) {
+          if (patch.sheetAnchors) continue;
           const [left, top, right, bottom] = patch.bounds;
           const rect: [number, number, number, number] = [origin[0] + left * zoom, origin[1] + top * zoom,
             (right - left) * zoom, (bottom - top) * zoom];
@@ -1238,12 +1240,16 @@ export class AtlasMap {
     ctx.translate(...origin);
     ctx.scale(zoom, zoom);
     if (this.shows('routes')) this.drawLinks(ctx, this.links.filter(link => this.shows('route:' + link.kind)));
-    if (terrain && this.hover && this.hover !== this.selected) {
-      this.drawRegionOutline(ctx, this.hover, zoom, '#d4cfab', 2);
-    }
-    if (terrain && this.selected) {
-      this.drawRegionOutline(ctx, this.selected, zoom, '#23494a', 5);
-      this.drawRegionOutline(ctx, this.selected, zoom, '#f4cd81', 2.5);
+    const outlineOpacity = worldRegionOutlineOpacity(this.scale);
+    if (terrain && outlineOpacity > 0) {
+      ctx.globalAlpha = outlineOpacity;
+      if (this.hover && this.hover !== this.selected) {
+        this.drawRegionOutline(ctx, this.hover, zoom, '#d4cfab', 2);
+      }
+      if (this.selected) {
+        this.drawRegionOutline(ctx, this.selected, zoom, '#23494a', 5);
+        this.drawRegionOutline(ctx, this.selected, zoom, '#f4cd81', 2.5);
+      }
     }
     ctx.restore();
 

@@ -23,7 +23,7 @@ export interface RegionalSheet {
   edition: string;
   layers: ReadonlyArray<{ terrain: Surface; polygon: readonly Point[] }>;
   places: readonly RegionalPlace[];
-  segments: ReadonlyArray<{ feature: string; mode: Mode; points: readonly Point[] }>;
+  segments: ReadonlyArray<{ feature: string; mode: Mode; points: readonly Point[]; offshore_only?: boolean }>;
   dive_points: readonly Point[];
 }
 
@@ -52,7 +52,11 @@ export function regionalRoutes(sheet: RegionalSheet, radius: number): RegionalSh
     ...sheet.places.map(({ cell }) => cell.join(',')),
     ...sheet.segments.flatMap(({ points }) => [points[0].join(','), points.at(-1)!.join(',')]),
   ]);
-  return sheet.segments.map(segment => ({ ...segment, points: roundRoute(segment.points, radius, anchors) }));
+  return sheet.segments.map(segment => {
+    // The dock nodes retain graph connectivity. The interior waypoints start and end at the waterline.
+    const points = segment.offshore_only ? segment.points.slice(1, -1) : segment.points;
+    return { ...segment, points: roundRoute(points, radius, anchors) };
+  });
 }
 
 export function isShore(terrain: Surface): boolean {

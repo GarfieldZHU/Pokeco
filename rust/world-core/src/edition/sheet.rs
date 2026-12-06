@@ -54,6 +54,8 @@ struct SegmentOverride {
     from: String,
     to: String,
     via: Vec<Cell>,
+    #[serde(default)]
+    offshore_only: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -89,6 +91,8 @@ struct RegionalSegment<'a> {
     feature: &'a str,
     mode: &'a Mode,
     points: Vec<Cell>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    offshore_only: bool,
 }
 
 fn default_path(from: Cell, to: Cell) -> Vec<Cell> {
@@ -135,7 +139,7 @@ impl RegionalLayout {
         let mut overrides = HashMap::new();
         for item in &self.overrides {
             let key = (item.feature.as_str(), item.from.as_str(), item.to.as_str());
-            if overrides.insert(key, &item.via).is_some() {
+            if overrides.insert(key, item).is_some() {
                 return Err(format!("duplicate segment override: {:?}", key));
             }
         }
@@ -162,9 +166,16 @@ impl RegionalLayout {
                         }
                         _ => continue,
                     };
-                    let points = match overrides.remove(&(way.feature.as_str(), a, b)) {
-                        Some(via) => std::iter::once(from)
-                            .chain(via.iter().copied())
+                    let geometry = overrides.remove(&(way.feature.as_str(), a, b));
+                    let offshore_only = geometry.is_some_and(|item| item.offshore_only);
+                    if geometry.is_some_and(|item| {
+                        item.offshore_only && (path.mode != Mode::Ferry || item.via.len() < 2)
+                    }) {
+                        return Err(format!("invalid ferry waterline: {a} to {b}"));
+                    }
+                    let points = match geometry {
+                        Some(item) => std::iter::once(from)
+                            .chain(item.via.iter().copied())
                             .chain(std::iter::once(to))
                             .collect(),
                         None => default_path(from, to),
@@ -176,7 +187,12 @@ impl RegionalLayout {
                     {
                         return Err(format!("invalid geometry of {}: {a} to {b}", way.feature));
                     }
-                    for p in points.windows(2) {
+                    let drawn = if offshore_only {
+                        &points[1..points.len() - 1]
+                    } else {
+                        &points
+                    };
+                    for p in drawn.windows(2) {
                         let [x, y] = p[0];
                         let [nx, ny] = p[1];
                         let length = x.abs_diff(nx) + y.abs_diff(ny);
@@ -188,6 +204,7 @@ impl RegionalLayout {
                         feature: &way.feature,
                         mode: &path.mode,
                         points,
+                        offshore_only,
                     });
                 }
             }

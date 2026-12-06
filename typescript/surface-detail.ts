@@ -1,7 +1,13 @@
 import type { Bounds, Point, SurfaceDetail } from './atlas-types.js';
 
 export type DetailAxis = readonly (readonly [number, number])[];
-export type SurfacePatch = SurfaceDetail & { sceneId: string; x: DetailAxis; y: DetailAxis };
+export type SurfacePatch = SurfaceDetail & {
+  sceneId: string;
+  x: DetailAxis;
+  y: DetailAxis;
+  /** Places verified against the edition sheet. This detail uses the sheet's own geometry. */
+  sheetAnchors?: Readonly<Record<string, Point>>;
+};
 
 function interpolate(value: number, knots: DetailAxis): number {
   for (let i = 1; i < knots.length; i++) {
