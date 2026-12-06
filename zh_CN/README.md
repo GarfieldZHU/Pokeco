@@ -47,7 +47,13 @@ Node.js 24 直接运行 TypeScript 脚本和测试。构建去掉浏览器源码
 cargo test --locked --workspace
 pnpm run typecheck
 pnpm run test:map
+pnpm run build
+node scripts/check-render-geometry.ts
+pnpm exec playwright install chromium
+node scripts/check-atlas-browser.ts
 ```
+
+Chromium 在三种视口宽度下检验构建后的 Demo。给脚本传入另一个构建的 `dist/` 路径，即可对比绘制与命中查询耗时。[渲染基准](docs/map-design.md#渲染基准)
 
 ## 项目结构
 

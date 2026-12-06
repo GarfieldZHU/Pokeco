@@ -24,4 +24,19 @@ English | [中文](../zh_CN/docs/issue-roadmap.md)
 | P2 | [#46](https://github.com/GarfieldZHU/Pokeco/issues/46) | Audited version coverage, new encounter sources and coordinates |
 | P3 | [#4](https://github.com/GarfieldZHU/Pokeco/issues/4) | Index of spin-off, animation, and card-game settings |
 
+## Published status · 2026-12-06
+
+The public atlas serves API 1.7 and the three-language map from #51. The release also includes distribution focus from #48 and the layers and coverage work from #49. The six earlier map and data follow-ups and the new localization issue remain open with updated acceptance details. [Release verification](https://github.com/GarfieldZHU/Pokeco/wiki/Atlas-Coverage)
+
+| Open issue | Remaining work |
+| --- | --- |
+| [#5](https://github.com/GarfieldZHU/Pokeco/issues/5), [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | Edition-by-edition geography, finer regional inventories, and physical-device acceptance |
+| [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) | Remaining dive points, room-level puzzles, the research institute and cavern branches |
+| [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) | HGSS exteriors, local entries and physical-device verification |
+| [#43](https://github.com/GarfieldZHU/Pokeco/issues/43) | Ultra Sun / Ultra Moon destinations and exact Mega Dimension portal positions and conditions |
+| [#46](https://github.com/GarfieldZHU/Pokeco/issues/46) | Encounter source coverage and 188 recorded locations awaiting placements |
+| [#50](https://github.com/GarfieldZHU/Pokeco/issues/50) | Remaining ecological vocabulary, named areas and editions in Chinese and Japanese |
+
+The main-edition cave and underground milestone [#44](https://github.com/GarfieldZHU/Pokeco/issues/44) is closed as complete. New coverage gaps remain linked from the relevant region or layer issue.
+
 Each issue lists its acceptance criteria. When work spans multiple regions or editions, link its subtasks from the parent issue and record coverage and references for each one.

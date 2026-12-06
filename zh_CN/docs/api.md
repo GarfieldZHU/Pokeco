@@ -125,7 +125,7 @@ ESM 发布从 URL 加载的 `loadGeometry({ wasmUrl, signal? })` 和接收内存
 | `project_axis` | `(origin: f64, extent: f64, local: f64) → f64`，计算 `origin + extent × local`。调用方传入有限数。 |
 | `snapped` | `(value: f64, grid: f64) → f64`，正格距时舍入到最近的格距倍数，中点向远离零方向取整。格距非正时返回原值。 |
 
-ABI v1 无需宿主管理内存缓冲，无 DOM 或网络前提。经性能评估后，可按版本增加批量几何、索引或路线搜索能力。任何缓冲区 ABI 发布前须明确内存布局、边界、所有权、分配与释放配对、状态码及内存增长的影响。JavaScript 客户端继续提供可独立使用的高阶接口。
+独立 ABI 使用上表的数值函数，无需宿主管理缓冲区。Web SDK 在 Rust/Wasm 中批量计算屏幕标签摆放及已绘路线命中。较早的 ABI 1 模块会使用 SDK 的 JavaScript 后备实现。宿主通过公开的控制器方法访问已绘几何。[渲染基准](map-design.md#渲染基准)
 
 ## 高阶地图 API（P2）
 

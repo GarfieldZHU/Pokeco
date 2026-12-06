@@ -2,6 +2,8 @@
 
 [English](../../docs/pokedex-ecology.md) | 中文 · [项目路线图](issue-roadmap.md) · [遭遇数据 #6](https://github.com/GarfieldZHU/Pokeco/issues/6)
 
+已发布分布自动取景和地图的简体中文、英语、日语切换。图鉴资料与招式页面使用中文。部分遭遇方式、条件及分区名称显示英文。[线上覆盖](https://github.com/GarfieldZHU/Pokeco/wiki/Atlas-Coverage#中文) · [翻译跟踪 #50](https://github.com/GarfieldZHU/Pokeco/issues/50)
+
 ## 交付排期
 
 日期是开发检查点。发布以数据审核、CI 通过及默认分支部署为准。
@@ -27,4 +29,4 @@
 
 地图和资料页首次打开时延后读取遭遇和招式。选择物种或地点时只读相应文件，浏览器复用最近读取的数据。
 
-本机发布构建中，遭遇索引经 gzip 压缩为 65.6 KiB，皮卡丘数据为 1.6 KiB。Node.js 24 预热后对每条标准测试线路执行 1,000 次内存查询，95 分位为 0.03–0.07 毫秒，耗时未计入网络请求及 JSON 解析。线路规划按需加载 ES 模块，批量 Wasm 留待有相应负载时再评估。
+本机发布构建中，遭遇索引经 gzip 压缩为 124.9 KiB，皮卡丘数据为 1.7 KiB。Node.js 24 预热后对每条标准测试线路执行 1,000 次内存查询，95 分位为 0.03–0.07 毫秒，耗时未计入网络请求及 JSON 解析。线路规划按需加载 ES 模块，批量 Wasm 留待有相应负载时再评估。

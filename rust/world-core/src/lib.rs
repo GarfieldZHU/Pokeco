@@ -5,6 +5,7 @@ mod edition;
 pub use edition::{RegionalEdition, RegionalLayout};
 mod layout;
 pub use layout::{compile_overview, AtlasCatalog, WorldGeography, WorldLayout};
+mod render;
 mod scene;
 pub use scene::{validate_scenes, TileScene};
 
