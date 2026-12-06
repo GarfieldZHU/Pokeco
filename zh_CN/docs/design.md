@@ -60,6 +60,8 @@ Pokeco 是可嵌入博客的宝可梦检索与地图图集。第一条交付链�
 - 后续可添加地点和版本遭遇索引。遭遇需要 `location → location_area → encounter → pokemon → species`，按版本、方式、条件和等级可解释地过滤。通过 PokéAPI ID 连接地图地点和图鉴。记录缺失时显示 `no_source_data`，并保持与“该版本不可获得”的结论区分。
 - 分析数据可从 CSV 离线导入 SQLite，便于对照 SQL 与浏览器索引。同一上游快照可追加 Parquet 给 DuckDB 使用。浏览器保持静态 JSON，不背负数据库和全部 57 MB CSV 的初始下载。
 
+构建发布版本化数据索引，CI 对出处、坐标与拓扑关联做校验。[地图数据手册](map-data.md)记录文件职责、坐标变换、自定义入口和可复现查询。
+
 ## Web 方案
 
 | 候选 | 取舍 |

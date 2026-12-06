@@ -8,6 +8,8 @@ Reference snapshot dated **2026-11-27**. The released core games cover nine regi
 
 Open the Terarium, Orre, Hisui, Kitakami and Legends: Z-A Lumiose from their respective entries in the extra layers directory. The Terarium covers the four biomes and Central Plaza, and Orre covers the three opening locations from Pokémon Colosseum. Hisui marks Jubilife and the five survey areas. Kitakami shows the opening roads from Mossui Town to Kitakami Hall. Lumiose marks its five districts, Prism Tower and Hotel Z. Other directory entries with source information and no scene display the pending map coverage in the atlas.
 
+The [edition evidence register](../data/world/coverage-evidence.json) links each assessed claim to the relevant map, edition, source and limits. Blueberry Academy now has its own entrance and an elevator to the Terarium. Kitakami includes the Oni Mountain path, Dreaded Den and Crystal Pool. Hisui identifies Fieldlands Camp, and Legends: Z-A Lumiose identifies Coulant Waterway. The first DLC distortion has its own independent map. [Atlas data handbook](map-data.md)
+
 ## Core games and expansions
 
 | Region or geographic entity | Representative titles or content | Geography and map layers | References |

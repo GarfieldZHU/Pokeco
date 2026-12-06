@@ -68,7 +68,7 @@ The Chromium run checks the built Demo at three viewport widths. Pass a second b
 
 - [GitHub Wiki](https://github.com/GarfieldZHU/Pokeco/wiki)
 - [Integrate Pokéco](docs/integration.md) · [Customize the map](docs/customization.md) · [API reference](docs/api.md)
-- [Atlas design and delivery plan](docs/design.md)
+- [Atlas design and delivery plan](docs/design.md) · [Data handbook and offline SQL](docs/map-data.md)
 - [Region and game coverage](docs/region-coverage.md)
 - [World overview geography and sources](docs/world-geography.md)
 - [Detailed atlas expansion plan](docs/atlas-expansion-plan.md)

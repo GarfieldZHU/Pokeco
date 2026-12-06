@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { buildAtlasCatalog, writeAtlasDiscovery } from './build-atlas-api.ts';
 import { writeMapInventory } from './build-map-inventory.ts';
 import { writePokedex } from './build-pokedex.ts';
+import { writeMapData } from './build-map-data.ts';
 import { writeEncounters } from './build-encounters.ts';
 import { publishWebRelease } from './web-release.ts';
 
@@ -40,7 +41,10 @@ try {
   }
   await writeFile(join(assets, 'atlas.json'), atlas);
   await buildAtlasCatalog(assets, atlasData, JSON.parse(await readFile(join(assets, 'scenes.json'), 'utf8')), new URL('data/world/', root));
-  await writeEncounters(snapshot, assets, atlasData);
+  await Promise.all([
+    writeEncounters(snapshot, assets, atlasData),
+    writeMapData(assets, new URL('data/world/', root), atlasData),
+  ]);
   const compiler = require.resolve('typescript/bin/tsc');
   execFileSync(process.execPath, [compiler, '--declaration', '--emitDeclarationOnly', '--strict',
     '--target', 'ES2022', '--module', 'ESNext', '--moduleResolution', 'Bundler',

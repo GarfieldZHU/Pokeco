@@ -22,6 +22,7 @@ interface AtlasManifestV1 {
   wasm: string;
   catalog: string;
   views: string;
+  data?: string;
   capabilities: readonly string[];
 }
 ```
@@ -40,6 +41,10 @@ API 1.4 还提供 `renderer-bootstrap.v1`。同一客户端挂载多张地图时
 API 1.5 提供 `registered-layers.v1`。用 `getView({ kind: 'world' }).transfers` 发现世界图中的附加图层入口。已登记场景公开 `coordinates: { kind: 'world', sheetId, origin, cell }`，相机、要素、边界、空间查询和覆盖层用世界坐标。格中心的转换为 `origin + ([x, y] + 0.5) × cell`。具名返回线路可以从另一个已核实的地点出发，例如观测站传送面板。用 `goBack()` 可恢复前一视图和相机。[分层覆盖](layered-atlas.md)
 
 带 `directed-layer-transfers.v1` 能力的发布版可提供单向 `AtlasTransfer`。有配对返回时包含 `reverseId`。单向故事入口省略该字段，出口按当前视图的 `transfers` 发布。浏览器和 SDK 的历史返回仍可恢复此前浏览位置。
+
+API 1.10 增加 `atlas-data.v1`。按发布根路径解析清单中的可选 `data`，得到 NDJSON 表、行数与地图资源索引，可用于离线关联、地理审核及自定义。只有宿主显式请求时才加载这些分析表。`queryFeatures` 按视图建立落点索引，保留地点目录顺序与返回格式。发现流程与早期 1.x 版本兼容。[数据手册与 SQL 示例](map-data.md)
+
+独立地表插图之间可发布成对 `elevator` 转场。从连续世界图使用时，地图平移缩放到目标插图。从世界图进入的异空间可返回原插图或图层。共用异空间只呈现进入时对应版本的返程。宿主可读 `requires` 了解游戏条件，Demo 允许浏览所有已绘场景。
 
 ### 当前地图视图
 

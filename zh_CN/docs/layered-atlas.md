@@ -47,11 +47,18 @@
 | 绿宝石 | 浅滩洞穴涨潮、退潮及冰室。涨潮可走冲浪水道，冰室记录退潮与怪力条件。 | 零散潜水点和逐房细节。[浅滩洞穴](https://bulbapedia.bulbagarden.net/wiki/Shoal_Cave) |
 | 白金 | 枪之柱主线经独立异空间至送行之泉。两个单向转接各有剧情条件，归途洞窟通关支路单独保留。 | 浮岛逐层谜题与更多剧情点。[毁坏的世界](https://bulbapedia.bulbagarden.net/wiki/Distortion_World) · [隐泉之路](https://bulbapedia.bulbagarden.net/wiki/Spring_Path) |
 | 白金：地下通道 | 百代市进入中央大区。雪峰市、对战区、双叶镇、滨海市南部和神和镇分别进入其余五区，使用探险套装，原处返回。 | 完整走廊、可变化的秘密基地与多人玩法。[地下通道](https://bulbapedia.bulbagarden.net/wiki/Underground) |
-| 太阳／月亮 | 反转世界两张独立示意图，按版本显示对侧祭坛和湖泊。记录冠军、传说宝可梦随队与昼夜条件，原入口返程不要求上述条件。 | 究极版虫洞目的地。[反转世界](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Sun_and_Moon/Part_31) |
+| 太阳／月亮 | 反转世界两张独立示意图，按版本显示对侧祭坛和湖泊。记录冠军、传说宝可梦随队与昼夜条件，原入口返程不要求上述条件。 | 究极版虫洞的入口条件另见下方审核。[反转世界](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Sun_and_Moon/Part_31) |
 | X／Y | 终点洞窟 B2F 与需进入名人堂才能抵达的基格尔德石室。 | 18 号道路的独立小洞室。[终点洞窟](https://bulbapedia.bulbagarden.net/wiki/Terminus_Cave) |
 | 剑／盾 | 第二矿山在水舟镇与机擎市郊外之间的注册洞道。 | 区内细支路及道具点。[第二矿山](https://bulbapedia.bulbagarden.net/wiki/Galar_Mine_2) |
-| 朱／紫：蓝之圆盘 | 蓝莓学园生态巨蛋独立示意图，含四大区域及中央广场。 | 学园房间、细线路与生态数据。[官方 DLC 资料](https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo) |
+| 朱／紫：蓝之圆盘 | 两张原创建筑示意图分别绘制学园入口和生态巨蛋，电梯相连。 | 学园房间、细线路与生态数据。[官方 DLC 资料](https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo) |
 | 宝可梦圆形竞技场 | 欧雷独立示意图，收录郊外车站、菲纳斯市、派莱特镇。 | 其余场景与《XD》的地理差异。[欧雷地理](https://bulbapedia.bulbagarden.net/wiki/Orre) |
+
+## 覆盖审核
+
+- 《绿宝石》常规潜水水路为 124、126、127、128、134。进入名人堂后，海之窟可按天气研究所情报出现在 105、125、127、129 号水路。四条候选已登记，入口随存档事件变化。107、130 号水路的潜水区和海紫堇属于复刻版资料。[水下版本差异](https://bulbapedia.bulbagarden.net/wiki/Underwater) · [海之窟](https://bulbapedia.bulbagarden.net/wiki/Marine_Cave)
+- 零区研究所增加本篇时光机房间。《蓝之圆盘》将同一电梯改接零之大空洞，击败可选的星晶烈咬陆鲨后可进入隐秘洞室。新增场景沿用既有世界格网，分别记录返程。[零区研究所](https://bulbapedia.bulbagarden.net/wiki/Zero_Lab) · [零之大空洞](https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths)
+- 《究极之日》《究极之月》有各自的究极大都会剧情入口。《究极之日》独占究极丛林和森林，《究极之月》独占究极沙漠和峡谷，深海、发电厂和大厦共用场景，返程按进入版本指向波尼岛祭坛。异空间使用独立原创格坐标，已有阿罗拉地表作为两座祭坛的地理参考。[究极空间跳跃骑行](https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride)
+- 《超次元爆涌》中胡帕在库流水路打开首次扭曲。DLC 的独立场景和具名返程连接《传说 Z-A》城市插图。后续轮换扭曲继续按任务或出现条件登记。[DLC 官方介绍](https://legends.pokemon.com/en-us/news/december-09-mega-dimension-trailer) · [首次任务记录](https://bulbapedia.bulbagarden.net/wiki/Mega_Dimension)
 
 ## API 接入
 

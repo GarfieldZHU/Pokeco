@@ -41,6 +41,7 @@ jobs:
         run: |
           pnpm run build
           node scripts/check-render-geometry.ts
+          pnpm run data:analyze validate
           node scripts/check-atlas-api.ts
           node scripts/check-atlas-controller.ts
           node scripts/check-pokedex.ts

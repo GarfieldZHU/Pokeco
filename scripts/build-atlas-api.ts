@@ -56,7 +56,7 @@ const MODE_NAMES: Record<string, [string, string]> = {
   bike: ['Cycle', '自行车'], cave: ['Cave', '洞内'], rail: ['Rail', '铁路'], ferry: ['Ferry', '渡船'],
   portal: ['Portal', '传送'], air: ['Air', '空路'], cable_car: ['Cable car', '缆车'],
   dive: ['Dive', '潜水'], underwater: ['Underwater', '水下'],
-  dig: ['Explorer Kit', '探险套装'], descent: ['Descent', '下行通道'],
+  dig: ['Explorer Kit', '探险套装'], descent: ['Descent', '下行通道'], elevator: ['Elevator', '电梯'],
 };
 
 function mapLayers(modes: string[]): AtlasLayer[] {
@@ -299,15 +299,16 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
       const placement = (end: LayerEndpoint) => features.get(end.feature)?.placements.find(spot => sameView(spot.view, end.view));
       const worldAnchor = (end: LayerEndpoint, view: PublishedView) => view.coordinates ? placement(end)?.anchor
         : features.get(end.feature)?.placements.find(spot => spot.view.kind === 'world')?.anchor;
+      const independentElevator = mode === 'elevator' && start?.surfaceDetail?.kind === 'inset' && finish?.surfaceDetail?.kind === 'inset';
       if (!start || !finish || !placement(from) || !placement(to) || sameView(from.view, to.view) || ids.has(id)
-        || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || !['cave', 'dive', 'dig', 'descent', 'portal'].includes(mode)
+        || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || !['cave', 'dive', 'dig', 'descent', 'portal', 'elevator'].includes(mode)
         || !source.startsWith('https://') || !names.en.trim() || !names.zh.trim()
         || !requires.every(value => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value))
-        || ![start, finish].some(view => view.layer)
+        || (mode === 'elevator' ? !independentElevator : ![start, finish].some(view => view.layer))
         || ((start.layer === 'otherworld' || finish.layer === 'otherworld') && mode !== 'portal')) {
         throw new Error('Invalid layer passage: ' + id);
       }
-      if (mode !== 'portal') {
+      if (mode !== 'portal' && !independentElevator) {
         const a = worldAnchor(from, start);
         const b = worldAnchor(to, finish);
         if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > 1e-8) {
@@ -321,7 +322,8 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
   if (worldSheets.length !== Object.keys(worldSheetConfig).length) {
     throw new Error('Continuous world sheet configuration refers to an unknown compiled sheet');
   }
-  views[0].transfers = views.flatMap(record => record.view.kind === 'region' && worldSheets.some(sheet => sheet.id === viewId(record.view))
+  views[0].transfers = views.flatMap(record => (record.view.kind === 'region' && worldSheets.some(sheet => sheet.id === viewId(record.view)))
+    || record.surfaceDetail?.kind === 'inset'
     ? (record.transfers ?? []).map(transfer => ({ ...transfer, from: { ...transfer.from, view: world } })) : []);
   const worldLayers = mapLayers([
     ...atlas.links.map(link => link.kind),
@@ -383,7 +385,7 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
     terrain: '地形', 'terrain:textures': '地形の質感', 'terrain:ocean': '海の質感', places: '地点', routes: 'ルート',
     annotations: '注記', land: '陸路', walk: '徒歩', trail: '山道', surf: 'なみのり', bike: '自転車',
     cave: '洞窟', rail: '鉄道', ferry: '船', portal: '転送', air: '空路', cable_car: 'ロープウェイ',
-    dive: 'ダイビング', underwater: '水中', dig: '探検セット', descent: '下り道',
+    dive: 'ダイビング', underwater: '水中', dig: '探検セット', descent: '下り道', elevator: 'エレベーター',
   };
   for (const view of views) {
     const id = viewId(view.view);
@@ -437,11 +439,11 @@ function cellCenter([x, y]: Point): Point { return [x + 0.5, y + 0.5]; }
 
 export async function writeAtlasDiscovery(directory: string, assetRoot: string): Promise<void> {
   const manifest: AtlasManifestV1 = {
-    apiVersion: '1.9.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
+    apiVersion: '1.10.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
     assetBase: '../../' + assetRoot + '/', entry: 'api.js', types: 'types/api.d.ts', wasm: 'world.wasm',
-    catalog: 'catalog.json', views: 'views.json', capabilities: ['overlays.v1', 'geometry.v1', 'layers.v1', 'spatial.v1',
+    catalog: 'catalog.json', views: 'views.json', data: 'map-data/index.json', capabilities: ['overlays.v1', 'geometry.v1', 'layers.v1', 'spatial.v1',
       'transfers.v1', 'iframe.v1', 'continuous-world.v1', 'terrain-style.v1', 'world-ocean.v1', 'renderer-bootstrap.v1',
-      'registered-layers.v1', 'directed-layer-transfers.v1', 'route-planning.v1', 'map-locales.v1', 'surface-details.v1', 'town-buildings.v1'],
+      'registered-layers.v1', 'directed-layer-transfers.v1', 'route-planning.v1', 'map-locales.v1', 'surface-details.v1', 'town-buildings.v1', 'atlas-data.v1'],
   };
   const destination = join(directory, 'api', 'v1');
   await mkdir(destination, { recursive: true });

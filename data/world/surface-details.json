@@ -14,5 +14,6 @@
   "sv-indigo-terarium": { "bounds": [242, 798, 354, 881] },
   "pla-hisui-overview": { "bounds": [394, 795, 506, 885] },
   "sv-kitakami-opening": { "bounds": [546, 798, 658, 882] },
-  "za-lumiose-districts": { "bounds": [698, 798, 810, 883] }
+  "za-lumiose-districts": { "bounds": [698, 798, 810, 883] },
+  "sv-blueberry-entrance": { "bounds": [850, 799, 962, 875] }
 }

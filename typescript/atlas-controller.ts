@@ -62,6 +62,7 @@ export class MapController implements AtlasController {
   private readonly history: AtlasState[] = [];
   private readonly queue: (() => void)[] = [];
   private view: ViewRef = WORLD;
+  private arrivalExit?: string;
   private locale: AtlasLocaleOptions;
   private readonly languageByLayer = new Map<string, AtlasLocale>();
   private viewData: ViewData = { kind: 'world' };
@@ -154,10 +155,11 @@ export class MapController implements AtlasController {
     return this.navigate(view, options).then(() => {});
   }
 
-  async navigate(view: ViewRef, { signal }: RequestOptions = {}, source: EventSource = 'api', back?: AtlasState, select?: FeatureRef): Promise<ViewData> {
+  async navigate(view: ViewRef, { signal }: RequestOptions = {}, source: EventSource = 'api', back?: AtlasState,
+    select?: FeatureRef, arrivalExit?: string): Promise<ViewData> {
     this.assertLive();
     if (this.dispatching) {
-      return new Promise((resolve, reject) => this.queue.push(() => this.navigate(view, { signal }, source, back, select).then(resolve, reject)));
+      return new Promise((resolve, reject) => this.queue.push(() => this.navigate(view, { signal }, source, back, select, arrivalExit).then(resolve, reject)));
     }
     checkAbort(signal);
     const key = viewKey(view);
@@ -185,6 +187,7 @@ export class MapController implements AtlasController {
       if (back) this.history.pop();
       else this.history.push(previous);
       this.viewData = data;
+      this.arrivalExit = metadata?.layer === 'otherworld' ? arrivalExit : undefined;
       const center = select && this.anchor(select);
       if (back) this.updateCamera({ center: center ?? back.camera.center, scale: back.camera.scale }, false, source);
       else if (metadata?.coordinates) {
@@ -226,6 +229,7 @@ export class MapController implements AtlasController {
     this.renderer.closeScene();
     this.history.length = 0;
     this.view = WORLD;
+    this.arrivalExit = undefined;
     this.viewData = { kind: 'world' };
     this.viewCommitted(previous, null, 'api');
   }
@@ -364,10 +368,9 @@ export class MapController implements AtlasController {
       return;
     }
     if (!open || this.options.activation === 'notify') return;
-    const matches = this.availableTransfers().filter(item => sameFeature(item.from.feature, ref));
-    const transfer = matches.find(item => item.names) ?? matches[0];
-    if (transfer && this.shows('routes') && this.shows('route:' + transfer.mode)) {
-      void this.followTransfer(transfer.id, {}, source).catch(error => this.backgroundError(error, source));
+    const choices = this.transferChoices(ref).filter(transfer => this.shows('routes') && this.shows('route:' + transfer.mode));
+    if (choices.length) {
+      if (choices.length === 1) void this.followTransfer(choices[0].id, {}, source).catch(error => this.backgroundError(error, source));
       return;
     }
     if (ref.namespace === 'pokeco' && this.renderer.focusTownExterior(ref.id, true, source)) return;
@@ -483,6 +486,11 @@ export class MapController implements AtlasController {
   availableTransfers(): readonly AtlasTransfer[] {
     const view = this.view;
     const transfers = this.views.find(item => viewKey(item.view) === viewKey(view))?.transfers ?? [];
+    const exit = transfers.find(item => item.id === this.arrivalExit);
+    if (exit) {
+      // Several editions can share one destination. Preserve the entering altar when offering its return.
+      return transfers.filter(item => item === exit || !item.id.endsWith('-exit') || item.from.feature.id !== exit.from.feature.id);
+    }
     if (view.kind !== 'world' || transfers.length) return transfers;
     return this.views.flatMap(item => {
       const candidate = item.view;
@@ -491,12 +499,26 @@ export class MapController implements AtlasController {
     });
   }
 
+  transferChoices(ref: FeatureRef): readonly AtlasTransfer[] {
+    const matches = this.availableTransfers().filter(item => sameFeature(item.from.feature, ref));
+    const named = matches.filter(item => item.names);
+    return named.length ? named : matches;
+  }
+
   async followTransfer(id: string, options: RequestOptions = {}, source: EventSource = 'api'): Promise<void> {
     this.assertLive();
     const transfer = this.availableTransfers().find(item => item.id === id);
     if (!transfer) throw new AtlasError('NOT_FOUND', 'Transfer is unavailable in the current view');
     const { view, feature } = transfer.to;
     const previous = this.history.at(-1);
+    const inset = view.kind === 'scene' && this.views.some(record =>
+      viewKey(record.view) === viewKey(view) && record.surfaceDetail?.kind === 'inset');
+    if (inset && view.kind === 'scene' && (this.view.kind === 'world' || previous?.view.kind === 'world')) {
+      await this.navigate({ kind: 'world' }, options, source, previous?.view.kind === 'world' ? previous : undefined, feature);
+      this.focusSurfaceDetail(view.sceneId);
+      if (this.anchor(feature)) this.setSelection(feature);
+      return;
+    }
     if (previous?.view.kind === 'world' && view.kind === 'region'
       && this.data.worldSheets.some(sheet => sheet.id === view.sheetId)) {
       await this.navigate(previous.view, options, source, previous, feature);
@@ -506,7 +528,7 @@ export class MapController implements AtlasController {
       await this.navigate(view, options, source, previous, feature);
       return;
     }
-    await this.navigate(view, options, source, undefined, feature);
+    await this.navigate(view, options, source, undefined, feature, transfer.reverseId);
   }
 
   private overlaysChanged(): void {

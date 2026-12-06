@@ -25,6 +25,8 @@
 | P3 | [#4](https://github.com/GarfieldZHU/Pokeco/issues/4) | 外传、动画和卡牌舞台索引 |
 
 各任务的验收条件在对应 Issue 中维护。影响多个地区或版本时，将子任务链接在主 Issue 下，分别记录覆盖情况和资料来源。
+| P3 | [#55](https://github.com/GarfieldZHU/Pokeco/issues/55) | 地图平面编辑器原型 |
+| P3 | [#56](https://github.com/GarfieldZHU/Pokeco/issues/56) | 版本化地图数据对比与来源质量报告 |
 
 ## 当前发布 · 2026-12-06
 

@@ -419,14 +419,23 @@ function openWorldSheet(edition: RegionalMap, regionId = edition.regions[0]): vo
 
 function transferFor(target: AtlasSelection) {
   if (!map || !target.placeId) return;
-  const ref = target.regionId + '/' + target.placeId;
-  const matches = map.availableTransfers().filter(transfer => transfer.from.feature.id === ref);
-  return matches.find(transfer => transfer.names) ?? matches[0];
+  const choices = map.transferChoices({ namespace: 'pokeco', id: target.regionId + '/' + target.placeId });
+  return choices.length === 1 ? choices[0] : undefined;
 }
 
 async function followMapTransfer(transfer: AtlasTransfer): Promise<void> {
   try {
-    await map?.followTransfer(transfer.id);
+    if (!map) return;
+    await map.followTransfer(transfer.id);
+    const destination = transfer.to.view;
+    if (map.getState().view.kind === 'world' && destination.kind === 'scene' && map.views.some(record =>
+      viewKey(record.view) === viewKey(destination) && record.surfaceDetail?.kind === 'inset')) {
+      const [region, place] = transfer.to.feature.id.split('/');
+      selectedRegion = regionById.get(region);
+      selectedPlaceId = place;
+      activeLayers = 'extra';
+      renderRegions();
+    }
     mapStatus.hidden = true;
     canvas.focus({ preventScroll: true });
     if (narrowLayout.matches) canvas.scrollIntoView({ block: 'nearest' });
@@ -437,15 +446,17 @@ async function followMapTransfer(transfer: AtlasTransfer): Promise<void> {
   }
 }
 
-function layerLinks(regionId?: string, sceneId?: string): HTMLElement | undefined {
+function layerLinks(regionId?: string, sceneIds?: ReadonlySet<string>, preferredFeature?: string): HTMLElement | undefined {
   const transfers = map?.availableTransfers() ?? [];
   const named = new Set(transfers.filter(item => item.names).map(item => item.from.feature.id));
   const rows = transfers.filter(item => (!regionId || item.from.feature.id.split('/')[0] === regionId)
-    && (!sceneId || (item.to.view.kind === 'scene' && item.to.view.sceneId === sceneId))
+    && (!sceneIds || (item.to.view.kind === 'scene' && sceneIds.has(item.to.view.sceneId)))
     && (item.names || !named.has(item.from.feature.id)));
   if (!rows.length) return;
+  if (preferredFeature) rows.sort((a, b) =>
+    Number(b.from.feature.id === preferredFeature) - Number(a.from.feature.id === preferredFeature));
   const section = element('section', 'region-subsection');
-  section.append(element('h4', '', t(activeScene?.layer ? '入口与出口' : '水下、地下与异空间')));
+  section.append(element('h4', '', t(activeScene || rows.every(transfer => transfer.mode === 'elevator') ? '入口与出口' : '水下、地下与异空间')));
   for (const transfer of rows) {
     const to = map?.views.find(view => viewKey(view.view) === viewKey(transfer.to.view));
     const [region] = transfer.from.feature.id.split('/');
@@ -685,7 +696,7 @@ function regionDetail(region: Region): HTMLElement {
     if (edition) card.append(regionalButton(edition));
     const towns = !activeScene && townExteriorLinks({ regionId: region.id });
     if (towns) card.append(towns);
-    const layers = layerLinks(region.id);
+    const layers = layerLinks(region.id, undefined, selectedPlaceId ? region.id + '/' + selectedPlaceId : undefined);
     if (layers) card.append(layers);
     for (const scene of scenes.filter(candidate => !candidate.layer && candidate.regions.includes(region.id))) {
       card.append(sceneButton(scene));
@@ -693,14 +704,15 @@ function regionDetail(region: Region): HTMLElement {
     const worldSheet = map?.data.worldSheets.find(({ sheet }) => sheet.regions.includes(region.id));
     card.append(worldSheet && !activeScene ? regionalIndex(worldSheet.sheet) : places);
   } else {
-    const portal = region.role === 'portal' && region.parent && scenes.find(scene => scene.layer === 'otherworld'
-      && scene.places.some(place => place.location === region.parent + '/' + region.id));
-    const entry = portal ? layerLinks(region.parent ?? undefined, portal.id) : undefined;
+    const portalScenes = region.role === 'portal' && new Set(scenes
+      .filter(scene => scene.layer === 'otherworld' && (scene.regions.includes(region.id)
+        || scene.places.some(place => place.location === region.parent + '/' + region.id)))
+      .map(scene => scene.id));
+    const entry = portalScenes ? layerLinks(region.parent ?? undefined, portalScenes) : layerLinks(region.id);
     const workMaps = scenes.filter(scene => !scene.layer && scene.regions.includes(region.id));
+    if (workMaps.length) card.append(element('p', 'coverage-copy', t('独立地图 · 示意覆盖')), ...workMaps.map(sceneButton));
     if (entry) card.append(entry);
-    else if (workMaps.length) {
-      card.append(element('p', 'coverage-copy', t('独立地图 · 示意覆盖')), ...workMaps.map(sceneButton));
-    } else card.append(element('p', 'coverage-copy', region.role === 'announced'
+    else if (!workMaps.length) card.append(element('p', 'coverage-copy', region.role === 'announced'
       ? t('已公布舞台。地区名称、位置和可探索范围待核实。')
       : t('资料索引条目，局部地图与探索路线待绘。')));
     if (region.parent) {
