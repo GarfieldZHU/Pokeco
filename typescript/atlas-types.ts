@@ -17,6 +17,7 @@ export type AtlasLocaleOptions = Readonly<{
 export type FeatureRef = { namespace: string; id: string };
 export type Camera = { center: Point; scale: number };
 export type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds; layers?: readonly string[] };
+export type SurfaceDetail = { kind: 'surface' | 'inset'; bounds: Bounds; sheetId?: string };
 export type SurfaceCoordinates = { kind: 'world'; sheetId: string; origin: Point; cell: number };
 export type AtlasFeature = {
   ref: FeatureRef;
@@ -36,6 +37,7 @@ export type ViewMetadata = {
   coverage: string;
   layer?: 'underwater' | 'underground' | 'crater' | 'otherworld';
   coordinates?: SurfaceCoordinates;
+  surfaceDetail?: SurfaceDetail;
   layers?: readonly AtlasLayer[];
   transfers?: readonly AtlasTransfer[];
 };
@@ -133,6 +135,7 @@ export interface AtlasController {
   fitBounds(bounds: Bounds, options?: { padding?: number; animate?: boolean }): void;
   project(point: Point): Point;
   unproject(screenPoint: Point): Point;
+  focusSurfaceDetail(sceneId: string, options?: { animate?: boolean }): void;
   focusFeature(ref: FeatureRef, options?: { animate?: boolean }): void;
   setSelection(ref: FeatureRef | null): void;
   setOverlay(overlay: Overlay): void;

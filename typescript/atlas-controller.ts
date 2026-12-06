@@ -86,6 +86,8 @@ export class MapController implements AtlasController {
       source => options.back ? options.back() : void this.goBack({}, source).catch(error => this.backgroundError(error, source)),
       {
         worldSheets: data.worldSheets,
+        surfacePatches: data.surfacePatches,
+        scenes: data.scenes,
         terrainStyle: data.terrainStyle,
         minimap: options.minimap,
         draw: ctx => this.drawOverlays(ctx),
@@ -295,6 +297,18 @@ export class MapController implements AtlasController {
     }
   }
 
+  focusSurfaceDetail(sceneId: string, { animate = true }: { animate?: boolean } = {}): void {
+    this.assertLive();
+    if (typeof sceneId !== 'string' || !/^[a-z0-9][a-z0-9-]{0,95}$/.test(sceneId) || typeof animate !== 'boolean') {
+      throw new AtlasError('INVALID_ARGUMENT', 'Invalid surface detail');
+    }
+    this.change(() => {
+      if (this.view.kind !== 'world' || !this.renderer.focusSurfaceDetail(sceneId, animate)) {
+        throw new AtlasError('NOT_MAPPED', 'Surface detail requires the world view');
+      }
+    });
+  }
+
   focusFeature(ref: FeatureRef, { animate = true }: { animate?: boolean } = {}): void {
     this.assertLive();
     const center = this.requireAnchor(ref);
@@ -346,11 +360,14 @@ export class MapController implements AtlasController {
       return;
     }
     const [region] = ref.id.split('/');
-    const scene = this.data.scenes.find(item => !item.layer && item.places.some(place => place.location === ref.id));
+    const scene = this.data.scenes.find(item => !item.layer && (ref.id.includes('/')
+      ? item.places.some(place => place.location === ref.id) : item.regions.includes(ref.id)));
     const regional = this.views.find(item => item.view.kind === 'region' && item.regions.includes(region));
     const worldSheet = this.data.worldSheets.find(item => item.sheet.regions.includes(region));
     if (ref.namespace === 'pokeco' && !ref.id.includes('/') && this.view.kind === 'world'
       && worldSheet && this.renderer.focusWorldSheet(worldSheet.id)) return;
+    if (ref.namespace === 'pokeco' && scene && this.view.kind === 'world'
+      && this.renderer.focusSurfaceDetail(scene.id, true, source)) return;
     const next = ref.namespace === 'pokeco' && (scene && this.view.kind !== 'scene'
       ? { kind: 'scene' as const, sceneId: scene.id }
       : this.view.kind === 'world' && !worldSheet ? regional?.view : undefined);
@@ -558,6 +575,12 @@ export class MapController implements AtlasController {
       for (const region of this.data.atlas.regions) if (region.placement) {
         add(region.id, this.name(region.id, region, 'regions'));
         for (const place of region.locations) addPlace(region.id + '/' + place.id, place);
+      }
+      for (const patch of this.data.surfacePatches ?? []) if (patch.kind === 'inset') {
+        const scene = this.data.scenes.find(item => item.id === patch.sceneId);
+        const region = scene && this.data.atlas.regions.find(item => item.id === scene.regions[0]);
+        if (region) add(region.id, this.name(region.id, region, 'regions'));
+        for (const [id, record] of Object.entries(scene?.featureLabels ?? {})) addPlace(id, record);
       }
       const known = new Set(features.map(({ ref }) => ref.id));
       for (const transfer of this.availableTransfers()) {

@@ -120,6 +120,7 @@ h1 { margin: 0; font-size: clamp(1.375rem, 2.1vw, 1.75rem); line-height: 1.2; le
 .region-choice small { color: var(--muted); font-size: .75rem; line-height: 1.2; text-align: end; overflow-wrap: anywhere; }
 .region-choice.scene-choice { flex-direction: column; align-items: start; justify-content: center; min-height: 46px; border: 1px solid #d1e5e1; background: #edf8f6; }
 .region-choice.scene-choice:not(:disabled):hover { background: var(--selected); }
+.region-choice.scene-choice[aria-current="location"] { border-color: var(--accent); background: var(--selected); }
 .scene-choice small { text-align: start; }
 .layer-directory > summary { margin: 0 8px; font-size: .875rem; font-weight: 650; cursor: pointer; }
 .scene-choice.layer-transfer { border-inline-start: 3px solid var(--accent); }

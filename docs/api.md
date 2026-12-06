@@ -162,6 +162,12 @@ Legs include the feature ID, travel mode, layer, source and a published transiti
 
 A future `loadChunk({ releaseId, view, layerId, key, signal })` hook can extend the atlas with bounded supplemental data. Batch geometry and Workers depend on measured demand. [Map plan](map-design.md)
 
+## Continuous surface detail
+
+API 1.8 advertises `surface-details.v1`. For every surface scene, `getView({ kind: 'scene', sceneId })` returns `surfaceDetail.bounds` in world coordinates and identifies it as a regional `surface` or an independent `inset`. A regional surface includes its `sheetId`. Use `map.focusSurfaceDetail(sceneId, { animate: false })` to fit the footprint in the current world view. It changes the camera while preserving the view and selection. The controlled iframe accepts the same command.
+
+Explicit `setView({ kind: 'scene', sceneId })` retains the existing standalone view and local coordinates. Otherworld and depth navigation use their registered transfers. [Surface coverage and authoring](layered-atlas.md#continuous-surface-detail)
+
 ## Map language
 
 API 1.7 adds `map-locales.v1` for Simplified Chinese (`zh`, `zh-CN`), English (`en`), and Japanese (`ja`). Pass `locale`, `viewLocales`, and `layerLocales` to `mountAtlas`. A layer override takes precedence, followed by the exact view, the view kind, and the global language. View keys include `world`, `region`, `region/emerald`, and `scene/hoenn-route-124-seabed`. Layer keys include `ui`, `regions`, `places`, `routes`, `terrain`, `scenes`, `annotations`, and sublayers such as `route:surf`.

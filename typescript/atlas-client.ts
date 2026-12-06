@@ -1,3 +1,4 @@
+import type { SurfacePatch } from './surface-detail.js';
 import { wasmRenderGeometry } from './render-geometry.js';
 import { normalizeMapSearch } from './map-locale.js';
 import { AtlasError, viewKey } from './atlas-types.js';
@@ -15,6 +16,7 @@ type RendererBootstrap = {
   terrain: Terrain;
   scenes: readonly TileScene[];
   worldSheets: readonly WorldSheetData[];
+  surfacePatches?: readonly SurfacePatch[];
   terrainStyle?: TerrainStyle;
   japanese?: Readonly<Record<string, string>>;
   views: readonly PublishedView[];
