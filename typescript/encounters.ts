@@ -12,6 +12,7 @@ const PAGE = 30;
 const NAMESPACE = 'ecology-';
 const ROUTE_OVERLAY = NAMESPACE + 'route';
 const POINT_ZOOM = 2.65;
+export type EncounterFocus = { region: string | null; featureId?: string; names: AtlasNames };
 type RecordKind = 'places' | 'species';
 let indexRequest: Promise<EncounterIndex> | undefined;
 const shardCache = new Map<string, Promise<Encounter[]>>();
@@ -115,6 +116,7 @@ export class EncounterPanel {
   private routeKey: string | undefined;
 
   private language: AtlasLocale;
+  private readonly onLocationFocus?: (focus: EncounterFocus) => void;
   private displayedRecord?: { item: EncounterLocation; rows: Encounter[]; status: HTMLElement; empty?: string };
   private t(key: string): string { return mapCopy(key, this.language); }
   private name(names: AtlasNames | undefined, fallback = ''): string {
@@ -126,10 +128,12 @@ export class EncounterPanel {
     return this.name(this.index?.speciesNames?.[id], this.index?.species[id] ?? String(id));
   }
 
-  constructor(root: HTMLElement, client: AtlasClient, kind: 'map' | 'dex', map?: MapController, viewport?: HTMLElement, language: AtlasLocale = map?.language() ?? 'zh') {
+  constructor(root: HTMLElement, client: AtlasClient, kind: 'map' | 'dex', map?: MapController, viewport?: HTMLElement, language: AtlasLocale = map?.language() ?? 'zh',
+    onLocationFocus?: (focus: EncounterFocus) => void) {
     this.root = root;
     this.client = client;
     this.kind = kind;
+    this.onLocationFocus = onLocationFocus;
     this.language = language;
     this.summary.setAttribute('role', 'status');
     this.records.setAttribute('aria-label', this.t('地点遭遇记录'));
@@ -586,7 +590,8 @@ export class EncounterPanel {
 
   private async focusLocation(map: MapController, item: EncounterLocation, signal: AbortSignal): Promise<void> {
     const current = map.getState().view;
-    const positions = (this.link.area && item.areaAnchors?.[this.link.area]?.placements) || item.placements;
+    const area = this.link.area && item.areaAnchors?.[this.link.area] || undefined;
+    const positions = area?.placements ?? item.placements;
     const spot = positions.find(candidate => viewKey(candidate.view) === viewKey(current))
       ?? positions.find(candidate => candidate.view.kind === 'world') ?? positions[0];
     if (!spot) return;
@@ -600,6 +605,13 @@ export class EncounterPanel {
     map.setCamera(encounterCamera(spot, renderer.viewportSize, renderer.fitScale * renderer.cellScale,
       context, sameView ? map.getState().camera.scale : 1, spot.view.kind === 'world' ? POINT_ZOOM + .1 : 1));
     this.updateMapDetail();
+    const areaId = area ? this.link.area : undefined;
+    const label = areaId ? this.areaName(item, areaId) : item.name;
+    this.onLocationFocus?.({
+      region: item.region,
+      featureId: area?.featureId ?? item.featureId,
+      names: (areaId ? item.areaNames?.[areaId] : item.names) ?? { en: label, zh: label },
+    });
   }
 
   private renderPlaceContext(item: EncounterLocation): void {

@@ -2,11 +2,13 @@
 
 English | [中文](../zh_CN/docs/map-design.md) · [Public API design](api.md) · [Atlas expansion](atlas-expansion-plan.md)
 
+Use the [Atlas and field Pokédex experience design](atlas-dex-experience.md) for the current UI audit, map scale and edition interaction, and shared verification tasks.
+
 ## Runtime boundaries
 
 The Demo and embeds share a map controller. TypeScript owns view state, camera, event dispatch, accessibility, loading and rendering. Rust compiles authored data and enforces references, geometry and traversable topology at build time. The Wasm geometry module has an independent versioned entry point for numeric calculations. Add runtime Wasm work when a measured bottleneck or an independent host needs the same computation. Canvas 2D remains the first renderer.
 
-The current Demo instantiates `AtlasMap` around a canvas. `main.ts` manages data loading, a fixed regional sheet list, map controls, and view selection. It has no published mount or dispose contract. P1 extracts a controller and a compiled view catalog from these components. The existing gesture, tile and rendering code remains a single implementation. A browser wrapper handles the Demo's navigation, search panel and routing. The map must work when a host mounts two instances, removes one, or mounts another in the same container after teardown.
+The compiled view catalog supplies the Demo and the public `mountAtlas` controller. They share gesture, tile and rendering logic. The Demo wrapper owns its navigation and search. The mount owns per-view state and supports explicit teardown even when multiple maps share a release. [Controller API](api.md#browser-map-controller-p1)
 
 ## Data and geometry for new maps
 
@@ -34,6 +36,8 @@ The HGSS terrain references are Kanto's broad lowlands, Johto's land connection 
 
 
 The procedural ocean uses the authored coasts to draw depth bands, with an atlas-aligned field of swell marks. Its shading is decorative. The renderer caches the ocean and overview terrain, keeps at most two cached regional terrain images, and returns to vector terrain at close zoom. Route strokes, marker labels, selection, hit tests, and overlays remain live above the terrain. The minimap follows the same layer visibility.
+
+For new shared boundaries, see the [cartography design](evidence-led-cartography.md#terrain-geometry-hydrology-and-presentation) for topology-safe clipping, unconfirmed edges, protected anchors and minimap parity.
 
 ### Ocean release benchmark
 

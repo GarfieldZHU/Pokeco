@@ -4,6 +4,8 @@ English | [中文](../zh_CN/docs/pokedex-ecology.md) · [Roadmap](issue-roadmap.
 
 The public release includes the distribution focus update and the map's Simplified Chinese, English and Japanese selector. The Pokédex profile and moves stay in Chinese. Some encounter method, condition and area names fall back to English. [Published coverage](https://github.com/GarfieldZHU/Pokeco/wiki/Atlas-Coverage) · [Translation follow-up #50](https://github.com/GarfieldZHU/Pokeco/issues/50)
 
+The [field Pokédex experience design](atlas-dex-experience.md#pokédex-direction) explains the device view, mobile reading order and edition-aware improvements.
+
 ## Rollout plan
 
 Dates are development checkpoints. Publication depends on reviewed data, passing CI, and the default-branch deployment.

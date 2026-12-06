@@ -10,16 +10,18 @@ Pokéco is a browser-based atlas and Pokédex that can be embedded in a blog. Th
 
 A `catalogued` entry is indexed. A `schematic` region has browsable original geometry. A `reviewed` scene has had its locations and connections checked against a specific edition. All nine core regions have schematic maps. The Johto–Kanto border is the first tile scene and illustrates the verified topology with independent cartography. Announced regions stay in the index until there is enough evidence to place them.
 
+The [evidence-led terrain and map expansion design](evidence-led-cartography.md) specifies how reviewed Pokémon geography, original cartography, and computed presentation work together. It sets the next HGSS and Emerald pilots and records the alohayo-world methods they use.
+
 ## Geographic and version model
 
-| Layer | Responsibility | Current coverage |
+| Layer | Responsibility | Published API 1.10 coverage |
 | --- | --- | --- |
 | World overview | The 1440 × 900 logical sheet places the nine core regions. Each `placement = [x, y, w, h]` is a presentation rectangle. | Nine selectable regions |
-| Regional geometry | Coastlines and landmarks use local coordinates in `[0,1]` from the top left. The renderer projects them into the overview. | Original coastlines and selected settlements |
-| Local tile scene | The scene owns its own integer cell grid, ordered terrain layers, route geometry, and version label. | One shared Johto–Kanto scene |
-| Places and routes | Places have stable local IDs and optional PokéAPI IDs. Connections carry a mode and a source. | Selected landmarks and the Route 27 crossing |
-| Insets and other works | The `parent` and `role` fields describe off-map areas, eras, portals, and works. | Indexed scenes |
-| Floors and editions | Scene, floor, version group, and era fields can describe alternative depictions of the same place. | Planned |
+| Regional geometry | Coastlines and landmarks use local coordinates in `[0,1]` from the top left. The renderer projects them into the overview. | Eight edition sheets span nine core regions |
+| Local tile scene | The scene owns its own integer cell grid, ordered terrain layers, route geometry, and version label. | Embedded surface detail and independently accessible scenes |
+| Places and routes | Places have stable local IDs and optional PokéAPI IDs. Connections carry a mode and a source. | Edition routing graphs with cited conditions and directions |
+| Insets and other works | The `parent` and `role` fields describe off-map areas, eras, portals, and works. | Published insets plus indexed, unplaced settings |
+| Floors and editions | Independent views or registered overlays describe floors, settings and editions. | Shared-grid depth, local floor and independent portal views |
 
 [`atlas.json`](../data/world/atlas.json) stores stable locations and edges. [`layout.json`](../data/world/layout.json) owns presentation coordinates and [`geography.json`](../data/world/geography.json) indexes reviewed sources and relationships. The Rust build combines them into the browser atlas. [`terrain.json`](../data/world/terrain.json) stores local overview geometry and [`scenes.json`](../data/world/scenes.json) stores tile scenes. See the [geography review](world-geography.md) before editing the overview. Keep PokéAPI IDs in their own namespace. Cite the title, edition, and source for new locations and routes. Record restrictions and conditions when the source provides them.
 
@@ -35,9 +37,9 @@ Keep Kanto and Johto adjacent. Blueberry Academy belongs to Unova, while Kitakam
 | `places` | An existing `region-id/place-id` with a scene-local cell. Labels come from the atlas. |
 | `regions`, `edition`, `sources` | Region entry points, the reference edition, and sources for the depicted geography. |
 
-The border depicts Johto to the west, Kanto to the east, and a shared ridge containing Mt. Silver. The southern connection follows New Bark Town, Route 27 and Tohjo Falls, then Route 26. The overview and detail views use independent coordinates. Moving a region in the overview leaves local cell coordinates intact.
+The border depicts Johto to the west, Kanto to the east, and a shared ridge containing Mt. Silver. The southern connection follows New Bark Town, Route 27 and Tohjo Falls, then Route 26. The detail retains its native cell coordinates, and the world map projects the surface scene through its declared footprint and guides. Moving a region updates the projected placement.
 
-The browser builds the detail canvas when the scene opens. It uses nearest-neighbor sampling and overlays the grid when cells are at least 12 CSS pixels wide. The Rust validation used in CI checks scene dimensions, references, integer coordinates, terrain types, and route geometry. Terrain, scale, and contour design are original, with the games serving as references for named places and connectivity.
+The browser reveals and redraws embedded surface detail as the camera approaches. Independent scenes remain accessible through their own views. The Rust validation used in CI checks scene dimensions, references, integer coordinates, terrain types, and route geometry. Terrain, scale, and contour design are original, with the games serving as references for named places and connectivity.
 
 ## Normalizing map generations
 
@@ -55,7 +57,7 @@ World placement is cartographic and provides no geographic distance scale. Local
 - The build joins species, varieties, forms, types, and localized names by stable IDs. It makes a compact JSON index available on demand for searches by number, name, generation, or type. Species numbers and form IDs use separate fields.
 - The Pokédex opens each species by national number, for example [Eevee](https://garfieldzhu.github.io/Pokeco/#pokedex/133). It loads a profile per species with six base stats, abilities, flavor text, a species-level evolution tree, and learnsets grouped by variety, game edition, and learning method. The shared move catalog supplies type, category, and snapshot values for power, accuracy, and PP. The list of editions reflects the learnset records available in the snapshot.
 - Profile artwork is served by [PokéAPI Sprites](https://github.com/PokeAPI/sprites). The profile tries the selected variety's artwork and then its sprite. Missing variants show a placeholder. The Pokémon imagery belongs to its respective rights holders.
-- A future encounter index can link locations and editions. An encounter joins `location → location_area → encounter → pokemon → species` and can be filtered by edition, method, conditions, and level. Use `no_source_data` for missing coverage. Record confirmed unavailability separately.
+- The published encounter index links locations and editions. An encounter joins `location → location_area → encounter → pokemon → species` and can be filtered by edition, method, conditions, and level. Use `no_source_data` for missing coverage. Record confirmed unavailability separately.
 - Offline analysis can load the same CSV snapshot into SQLite with local import tools or produce Parquet for DuckDB. The browser loads static JSON as needed to keep the approximately 57 MB upstream CSV snapshot out of the initial transfer.
 
 The build publishes a versioned data index and validates source, placement and topology joins in CI. The [map data handbook](map-data.md) describes ownership, coordinate transforms, custom inputs and reproducible SQL.

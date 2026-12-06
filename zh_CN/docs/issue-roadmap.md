@@ -23,22 +23,28 @@
 | P2 | [#6](https://github.com/GarfieldZHU/Pokeco/issues/6) | 版本化遭遇索引 |
 | P2 | [#46](https://github.com/GarfieldZHU/Pokeco/issues/46) | 核对版本覆盖、补遭遇来源与地图坐标 |
 | P3 | [#4](https://github.com/GarfieldZHU/Pokeco/issues/4) | 外传、动画和卡牌舞台索引 |
-
-各任务的验收条件在对应 Issue 中维护。影响多个地区或版本时，将子任务链接在主 Issue 下，分别记录覆盖情况和资料来源。
 | P3 | [#55](https://github.com/GarfieldZHU/Pokeco/issues/55) | 地图平面编辑器原型 |
 | P3 | [#56](https://github.com/GarfieldZHU/Pokeco/issues/56) | 版本化地图数据对比与来源质量报告 |
 
 ## 当前发布 · 2026-12-06
 
-公开图集已发布 API 1.7 和 #51 的三语地图，并包含 #48 的遭遇分布聚焦与 #49 的附加地图。六项地图与数据事项以及新增的翻译事项保持开放，并已更新验收进度。[发布核验](https://github.com/GarfieldZHU/Pokeco/wiki/Atlas-Coverage#中文)
+公开图集已发布 API 1.10、17 张连续详图和地理证据索引。基础分层 [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) 和具名异空间里程碑 [#43](https://github.com/GarfieldZHU/Pokeco/issues/43) 已在 CI 与 Pages 验证后关闭。 [CI and Pages](https://github.com/GarfieldZHU/Pokeco/actions/runs/47636798137)
 
-| 开放事项 | 剩余工作 |
-| --- | --- |
-| [#5](https://github.com/GarfieldZHU/Pokeco/issues/5)、[#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | 逐版本地理差异、细化地区清单和物理设备验收 |
-| [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) | 其余潜水点、逐房机关、研究所房间和大空洞支路 |
-| [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) | 心金／魂银外景、局部入口与物理设备核验 |
-| [#43](https://github.com/GarfieldZHU/Pokeco/issues/43) | 究极版各目的地和《超次元爆涌》扭曲点的坐标与条件 |
-| [#46](https://github.com/GarfieldZHU/Pokeco/issues/46) | 遭遇来源缺口与 188 个已有记录但缺坐标的地点 |
-| [#50](https://github.com/GarfieldZHU/Pokeco/issues/50) | 生态图层的中日文术语、地点分区与版本名 |
+[地图与掌上图鉴体验审核](atlas-dex-experience.md)
 
-主版本洞窟与地下楼层里程碑 [#44](https://github.com/GarfieldZHU/Pokeco/issues/44) 已完成关闭。新发现的覆盖缺口由对应的地区或图层事项追踪。
+| 优先级 | 开放事项 | 范围 |
+| --- | --- | --- |
+| P1 | [#58](https://github.com/GarfieldZHU/Pokeco/issues/58) | 遭遇定位与地图上下文同步 |
+| P1 | [#60](https://github.com/GarfieldZHU/Pokeco/issues/60) | 原创掌机外壳与窄屏读数 |
+| P1 | [#63](https://github.com/GarfieldZHU/Pokeco/issues/63) | 地图索引、版本和缩放体验 |
+| P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | 逐版本地区及 DLC 覆盖 |
+| P2 | [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | 地区制图扩建 |
+| P2 | [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) | 心金魂银外景、局部入口和实体设备核验 |
+| P2 | [#46](https://github.com/GarfieldZHU/Pokeco/issues/46) | 遭遇资料与落点缺口 |
+| P2 | [#50](https://github.com/GarfieldZHU/Pokeco/issues/50) | 生态术语和多语覆盖 |
+| P2 | [#59](https://github.com/GarfieldZHU/Pokeco/issues/59) | 动态异空间入口 |
+| P2 | [#61](https://github.com/GarfieldZHU/Pokeco/issues/61) | 分版本遭遇与招式查询 |
+| P2 | [#62](https://github.com/GarfieldZHU/Pokeco/issues/62) | 剩余水下变体和深层房间 |
+| P3 | [#64](https://github.com/GarfieldZHU/Pokeco/issues/64) | 可选图鉴条目朗读 |
+| P3 | [#55](https://github.com/GarfieldZHU/Pokeco/issues/55) | 可选地图编辑器 |
+| P3 | [#56](https://github.com/GarfieldZHU/Pokeco/issues/56) | 版本数据与来源差异 |

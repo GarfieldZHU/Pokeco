@@ -24,6 +24,8 @@ Pokémon、Nintendo 官方资料，游戏文本、攻略，以及 Bulbapedia、S
 
 `mapped` 表示该项按记录的精度绘在相关地图上。`indexed` 表示资料足以登记地点或版本差异，尚无对应的几何记录。`dynamic` 表示位置或路径随版本、事件状态或生成结果改变。`pending` 表示已登记但仍需补证或补绘。状态始终与该条目的 `limitation` 一起解读。地点目录中的 `schematic`、`catalogued` 独立记录该地点的地图表现。
 
+拟议的逐形状证据关联、地形检视及审核契约见[地图扩建的数据能力](evidence-led-cartography.md#拟新增的数据能力)。
+
 ## 发布索引与 API
 
 从 API 1.10 开始，`api/v1/manifest.json` 可声明 `atlas-data.v1`，其可选 `data` 字段指向版本化数据索引。宿主按需加载其中任一表。Demo 和 SDK 沿用原有资源加载流程，默认页面新增 DuckDB 或分析表请求为零。
