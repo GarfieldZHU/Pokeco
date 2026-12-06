@@ -8,6 +8,8 @@ pub use layout::{compile_overview, AtlasCatalog, WorldGeography, WorldLayout};
 mod render;
 mod scene;
 pub use scene::{validate_scenes, TileScene};
+mod town_buildings;
+pub use town_buildings::TownBuildings;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Atlas {

@@ -135,6 +135,7 @@ export interface AtlasController {
   fitBounds(bounds: Bounds, options?: { padding?: number; animate?: boolean }): void;
   project(point: Point): Point;
   unproject(screenPoint: Point): Point;
+  focusTownExterior(townId: string, options?: { animate?: boolean }): void;
   focusSurfaceDetail(sceneId: string, options?: { animate?: boolean }): void;
   focusFeature(ref: FeatureRef, options?: { animate?: boolean }): void;
   setSelection(ref: FeatureRef | null): void;

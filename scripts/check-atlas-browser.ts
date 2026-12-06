@@ -186,6 +186,27 @@ async function checkDemo(browser: Browser, base: string) {
       }
       assert.match((await page.locator('#atlas-canvas').getAttribute('data-tested-detail')) ?? '', /hgss-seafoam-crossing/);
       assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.getState().view), { kind: 'world' });
+      const pilot = [['johto/new-bark-town', 'johto/elm-lab', 4], ['johto/cherrygrove-city', 'johto/cherrygrove-center', 3]] as const;
+      for (const [townId, feature, count] of pilot) {
+        await page.locator(`[data-town-exterior="${townId}"]`).click();
+        await nextDraw(page);
+        const current = await page.evaluate(({ townId, feature }) => {
+          const map = window.pokecoTestMap!()!;
+          const selected = map.renderer.focusedTownExterior();
+          const town = map.data.townBuildings!.find(item => item.townId === townId)!;
+          const allVisible = town.buildings.every(({ id }) => {
+            const anchor = map.renderer.featurePoint(id)!;
+            return map.queryRenderedFeatures(map.project(anchor)).some(hit => hit.id === id);
+          });
+          const center = map.renderer.featurePoint(feature)!;
+          map.setLayerVisibility('buildings', false);
+          const stillFocused = Boolean(map.renderer.focusedTownExterior());
+          const hidden = feature === 'johto/elm-lab' || !map.queryRenderedFeatures(map.project(center)).some(hit => hit.id === feature);
+          map.setLayerVisibility('buildings', true);
+          return { selected, view: map.getState().view, allVisible, hidden, stillFocused, count: town.buildings.length };
+        }, { townId, feature });
+        assert.deepEqual(current, { selected: townId, view: { kind: 'world' }, allVisible: true, hidden: true, stillFocused: false, count });
+      }
       const route = await page.evaluate(() => {
         const map = window.pokecoTestMap!()!;
         const sheet = (map.renderer as unknown as { worldSheets: { id: string; project(point: Point): Point;
@@ -204,7 +225,7 @@ async function checkDemo(browser: Browser, base: string) {
       });
       assert.deepEqual(route, { visible: true, hidden: true });
       assert.deepEqual(errors, []);
-      console.log(`Verified three languages, interaction state, keyboard access, 16 continuous details, route visibility and nine town zoom ranges at ${width}px.`);
+      console.log(`Verified three languages, interaction state, keyboard access, 16 continuous details, both town exteriors, route visibility and nine town zoom ranges at ${width}px.`);
     } finally {
       await page.close();
     }

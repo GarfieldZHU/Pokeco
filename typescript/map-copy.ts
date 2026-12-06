@@ -89,6 +89,7 @@ const copy: Record<string, readonly [string, string]> = {
   '当前快照没有收录此版本的遭遇资料。': ['The snapshot has no encounters for this game.', 'このバージョンの出現データは収録されていません。'],
   '当前快照没有收录此地区的遭遇资料。': ['The snapshot has no encounters for this region.', 'この地方の出現データは収録されていません。'],
   '当前筛选没有匹配的遭遇地点。': ['No encounter locations match these filters.', '条件に一致する出現地点がありません。'],
+  '城镇建筑': ['Town buildings', '町の建物'],
   '独立地图插图': ['Independent map inset', '独立地図の挿図'],
   '坐标待绘': ['Coordinates pending', '座標未登録'], '在大地图查看': ['View on world map', '世界地図で表示'],
   '没有匹配的地点。': ['No matching places.', '一致する地点がありません。'], '查看更多地点': ['Show more places', '地点をもっと表示'],

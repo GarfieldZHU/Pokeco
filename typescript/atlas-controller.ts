@@ -87,6 +87,7 @@ export class MapController implements AtlasController {
       {
         worldSheets: data.worldSheets,
         surfacePatches: data.surfacePatches,
+        townBuildings: data.townBuildings,
         scenes: data.scenes,
         terrainStyle: data.terrainStyle,
         minimap: options.minimap,
@@ -297,6 +298,16 @@ export class MapController implements AtlasController {
     }
   }
 
+  focusTownExterior(townId: string, { animate = true }: { animate?: boolean } = {}): void {
+    this.assertLive();
+    if (typeof townId !== 'string' || !/^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/.test(townId) || typeof animate !== 'boolean') {
+      throw new AtlasError('INVALID_ARGUMENT', 'Invalid town exterior');
+    }
+    this.change(() => {
+      if (!this.renderer.focusTownExterior(townId, animate)) throw new AtlasError('NOT_MAPPED', 'No exterior in the active view');
+    });
+  }
+
   focusSurfaceDetail(sceneId: string, { animate = true }: { animate?: boolean } = {}): void {
     this.assertLive();
     if (typeof sceneId !== 'string' || !/^[a-z0-9][a-z0-9-]{0,95}$/.test(sceneId) || typeof animate !== 'boolean') {
@@ -359,6 +370,7 @@ export class MapController implements AtlasController {
       void this.followTransfer(transfer.id, {}, source).catch(error => this.backgroundError(error, source));
       return;
     }
+    if (ref.namespace === 'pokeco' && this.renderer.focusTownExterior(ref.id, true, source)) return;
     const [region] = ref.id.split('/');
     const scene = this.data.scenes.find(item => !item.layer && (ref.id.includes('/')
       ? item.places.some(place => place.location === ref.id) : item.regions.includes(ref.id)));
@@ -601,6 +613,16 @@ export class MapController implements AtlasController {
       }
     }
     if (!this.shows('places')) features.length = 0;
+    const view = this.view;
+    const knownBuildings = new Set(features.map(item => item.ref.id));
+    if (this.shows('buildings') && this.shows('places')) for (const town of this.data.townBuildings ?? []) {
+      if (view.kind === 'world' || (view.kind === 'region' && view.sheetId === town.sheetId)) {
+        for (const building of town.buildings) if (!knownBuildings.has(building.id)) {
+          add(building.id, this.name(building.id, building.names, 'buildings'));
+        }
+      }
+    }
+
     for (const group of this.activeOverlays()) for (const feature of group.features) {
       if (feature.interactive) features.push({ ref: { namespace: group.id, id: feature.id }, label: feature.labels ? localizedName(feature.labels, this.language('annotations')) : feature.label! });
     }

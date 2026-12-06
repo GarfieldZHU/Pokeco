@@ -1,10 +1,12 @@
+import { buildTownBuildings } from './build-town-buildings.ts';
 import { buildSurfaceDetails } from './build-surface-details.ts';
 import { projectSurfacePatch } from '../typescript/surface-detail.ts';
 import { mapLocaleSource } from './build-map-locales.ts';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Atlas, Terrain } from '../typescript/map.ts';
-import { validateTerrainStyle, type TerrainStyle } from '../typescript/terrain-appearance.ts';
+import { validateTerrainStyle, type TerrainStyle } from '../typescript/terrain-style.ts';
+import { TERRAIN_MOTIFS } from '../typescript/terrain-motifs.ts';
 import { worldSheetTransform } from '../typescript/world-projection.ts';
 import type { WorldSheetData } from '../typescript/world-sheets.ts';
 import type { TileScene } from '../typescript/scene.ts';
@@ -175,6 +177,30 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
       }
     }
   }
+  const { towns: townBuildings, coverage: townCoverage } = await buildTownBuildings(worldDirectory, atlas, worldSheets);
+  const buildingLayer = { id: 'buildings', names: { en: 'Town buildings', zh: '城镇建筑', ja: '町の建物' } };
+  for (const town of townBuildings) {
+    const regional: ViewRef = { kind: 'region', sheetId: town.sheetId };
+    const regionalMetadata = views.find(({ view }) => sameView(view, regional))!;
+    if (!regionalMetadata.layers?.some(layer => layer.id === buildingLayer.id)) {
+      regionalMetadata.layers = [...(regionalMetadata.layers ?? []), buildingLayer];
+    }
+    for (const building of town.buildings) {
+      const feature = record(building.id, building.names.en, building.names.zh, 'building', building.source, 'schematic');
+      feature.names = { ...feature.names, ja: building.names.ja };
+      for (const [view, center, unit] of [[regional, town.center, 1], [world, town.world, town.cell]] as const) {
+        const anchor: Point = [center[0] + building.center[0] * unit, center[1] + building.center[1] * unit];
+        const halfWidth = building.size[0] * unit / 2;
+        const halfHeight = building.size[1] * unit / 2;
+        const bounds: Bounds = [anchor[0] - halfWidth, anchor[1] - halfHeight, anchor[0] + halfWidth, anchor[1] + halfHeight];
+        const placement = feature.placements.find(spot => sameView(spot.view, view));
+        if (placement) {
+          placement.bounds = bounds;
+          placement.layers = [...new Set([...(placement.layers ?? ['places']), 'buildings'])];
+        } else feature.placements.push({ view, anchor, bounds, layers: ['buildings'] });
+      }
+    }
+  }
   const surfacePatches = await buildSurfaceDetails(worldDirectory, atlas, scenes, worldSheets);
   const patches = new Map(surfacePatches.map(patch => [patch.sceneId, patch]));
   for (const scene of scenes) {
@@ -315,19 +341,24 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
   worldLayers.splice(2, 0, {
     id: 'terrain:ocean', parent: 'terrain', names: { en: 'Ocean texture', zh: '海洋纹理' },
   });
-  views[0].layers = worldLayers;
+  views[0].layers = townBuildings.length ? [...worldLayers, buildingLayer] : worldLayers;
   const style = JSON.parse(await readFile(new URL('terrain-style.json', worldDirectory), 'utf8')) as TerrainStyle;
   validateTerrainStyle(style, [
     'world',
     ...atlas.regions.filter(region => region.placement).map(region => 'region:' + region.id),
     ...views.flatMap(({ view }) => view.kind === 'region' ? ['sheet:' + view.sheetId]
       : view.kind === 'scene' ? ['scene:' + view.sceneId] : []),
-  ]);
+  ], TERRAIN_MOTIFS);
   const japanese: Record<string, string> = Object.create(null);
   for (const [id, name] of Object.entries(locales.terrain)) japanese['terrain:' + id] = name;
   const nameSources = { pokeapi: 0, reviewed: 0, composed: 0 };
   const unresolved: { id: string; en: string; zh: string; mapped: boolean }[] = [];
   for (const feature of features.values()) {
+    if (feature.names.ja) {
+      japanese[feature.ref.id] = feature.names.ja;
+      nameSources.reviewed++;
+      continue;
+    }
     const { name, source } = locales.nameFor(feature);
     if (name && (source === 'pokeapi' || source === 'reviewed')) {
       japanese[feature.ref.id] = name;
@@ -361,7 +392,7 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
     if (title) view.names = { ...view.names, ja: title };
     else unresolvedViews.push(id);
     view.layers = view.layers?.map(layer => ({
-      ...layer, names: { ...layer.names, ja: layerJapanese[layer.id] ?? layerJapanese[layer.id.replace(/^route:/, '')] },
+      ...layer, names: { ...layer.names, ja: layer.names.ja ?? layerJapanese[layer.id] ?? layerJapanese[layer.id.replace(/^route:/, '')] },
     }));
     view.transfers = view.transfers?.map(transfer => {
       const destination = japanese[transfer.to.feature.id];
@@ -395,8 +426,9 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
     writeFile(join(assets, 'views.json'), JSON.stringify(views)),
     writeFile(join(assets, 'scenes.json'), JSON.stringify(labeledScenes)),
     writeFile(join(assets, 'renderer.json'),
-      JSON.stringify({ atlas, terrain, scenes: labeledScenes, worldSheets, surfacePatches, terrainStyle: style, views, japanese })),
+      JSON.stringify({ atlas, terrain, scenes: labeledScenes, worldSheets, surfacePatches, townBuildings, terrainStyle: style, views, japanese })),
     writeFile(join(assets, 'map-language-coverage.json'), JSON.stringify({ nameSources, unresolvedViews, unresolved })),
+    writeFile(join(assets, 'town-building-coverage.json'), JSON.stringify(townCoverage)),
     writeFile(join(assets, 'catalog.json'), JSON.stringify([...features.values()])),
   ]);
 }
@@ -405,11 +437,11 @@ function cellCenter([x, y]: Point): Point { return [x + 0.5, y + 0.5]; }
 
 export async function writeAtlasDiscovery(directory: string, assetRoot: string): Promise<void> {
   const manifest: AtlasManifestV1 = {
-    apiVersion: '1.8.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
+    apiVersion: '1.9.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
     assetBase: '../../' + assetRoot + '/', entry: 'api.js', types: 'types/api.d.ts', wasm: 'world.wasm',
     catalog: 'catalog.json', views: 'views.json', capabilities: ['overlays.v1', 'geometry.v1', 'layers.v1', 'spatial.v1',
       'transfers.v1', 'iframe.v1', 'continuous-world.v1', 'terrain-style.v1', 'world-ocean.v1', 'renderer-bootstrap.v1',
-      'registered-layers.v1', 'directed-layer-transfers.v1', 'route-planning.v1', 'map-locales.v1', 'surface-details.v1'],
+      'registered-layers.v1', 'directed-layer-transfers.v1', 'route-planning.v1', 'map-locales.v1', 'surface-details.v1', 'town-buildings.v1'],
   };
   const destination = join(directory, 'api', 'v1');
   await mkdir(destination, { recursive: true });

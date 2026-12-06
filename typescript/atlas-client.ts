@@ -1,3 +1,4 @@
+import type { TownExterior } from './town-buildings.js';
 import type { SurfacePatch } from './surface-detail.js';
 import { wasmRenderGeometry } from './render-geometry.js';
 import { normalizeMapSearch } from './map-locale.js';
@@ -17,6 +18,7 @@ type RendererBootstrap = {
   scenes: readonly TileScene[];
   worldSheets: readonly WorldSheetData[];
   surfacePatches?: readonly SurfacePatch[];
+  townBuildings?: readonly TownExterior[];
   terrainStyle?: TerrainStyle;
   japanese?: Readonly<Record<string, string>>;
   views: readonly PublishedView[];

@@ -1,3 +1,4 @@
+import { paintTownExterior, townBuildingOpacity, type TownExterior } from './town-buildings.js';
 import { projectSurfacePatch, surfacePatchOpacity, type SurfacePatch } from './surface-detail.js';
 import { SurfacePatchImages } from './surface-detail-painter.js';
 import { CELL_PIXELS, createScenePainter, type TileScene } from './scene.js';
@@ -72,8 +73,11 @@ interface PlottedLocation {
   key: string;
   record: Pick<AtlasLocation, "name" | "en" | "kind">;
   point: Point;
+  labelPoint?: Point;
   layers?: readonly string[];
 }
+
+type PlottedTown = { town: TownExterior; origin: Point; unit: number; locations: PlottedLocation[] };
 
 type PlottedPatch = { patch: SurfacePatch; scene: TileScene; places: PlottedLocation[] };
 
@@ -110,6 +114,7 @@ type RenderHooks = {
   language?(layer: string): string;
   worldSheets?: readonly WorldSheetData[];
   surfacePatches?: readonly SurfacePatch[];
+  townBuildings?: readonly TownExterior[];
   scenes?: readonly TileScene[];
   terrainStyle?: TerrainStyle;
   minimap?: HTMLCanvasElement;
@@ -296,12 +301,16 @@ export class AtlasMap {
   private readonly worldSheets: (ReturnType<typeof prepareWorldSheet> & { locations: PlottedLocation[] })[];
   private readonly surfacePatches = new Map<string, PlottedPatch>();
   private readonly patchImages: SurfacePatchImages;
+  private readonly townTerrain: TerrainBrush;
+  private readonly worldTowns: PlottedTown[] = [];
+  private readonly regionalTowns = new Map<string, PlottedTown[]>();
+  private readonly buildingIds = new Set<string>();
   private readonly detailedRegions: ReadonlySet<string>;
   private readonly smallestWorldCell: number;
   private readonly locations = new Map<string, PlottedLocation>();
   private detail: DetailMap | undefined;
   private cachedScene: { scene: TileScene; detail: DetailMap } | undefined;
-  private cachedSheet: { sheet: RegionalSheet; segments: RegionalSheet['segments']; detail: DetailMap } | undefined;
+  private cachedSheet: { id: string; sheet: RegionalSheet; segments: RegionalSheet['segments']; detail: DetailMap } | undefined;
   private worldCamera: Camera | undefined;
   private readonly regions: PlottedRegion[] = [];
   private readonly selectTarget: (target: MapTarget, open: boolean, point: Point) => void;
@@ -353,6 +362,21 @@ export class AtlasMap {
     this.overview = overview;
     this.hooks = hooks;
     this.patchImages = new SurfacePatchImages(layer => this.shows(layer), hooks.terrainStyle);
+    this.townTerrain = new TerrainBrush(hooks.terrainStyle, 1);
+    for (const town of hooks.townBuildings ?? []) {
+      const plot = (origin: Point, unit: number): PlottedTown => ({ town, origin, unit, locations: town.buildings.map(building => ({
+        key: building.id,
+        record: { name: building.names.zh, en: building.names.en, kind: 'building' },
+        point: [origin[0] + building.center[0] * unit, origin[1] + building.center[1] * unit],
+        labelPoint: [origin[0] + building.center[0] * unit, origin[1] + (building.center[1] + building.size[1] / 2 + .22) * unit],
+      })) });
+      for (const building of town.buildings) this.buildingIds.add(building.id);
+      this.worldTowns.push(plot(town.world, town.cell));
+      const onSheet = this.regionalTowns.get(town.sheetId) ?? [];
+      onSheet.push(plot([town.center[0] * CELL_PIXELS, town.center[1] * CELL_PIXELS], CELL_PIXELS));
+      this.regionalTowns.set(town.sheetId, onSheet);
+    }
+
     const scenes = new Map(hooks.scenes?.map(scene => [scene.id, scene]));
     for (const patch of hooks.surfacePatches ?? []) {
       const scene = scenes.get(patch.sceneId);
@@ -465,6 +489,12 @@ export class AtlasMap {
   }
 
   featurePoint(id: string): Point | undefined {
+    if (this.buildingIds.has(id) && this.shows('buildings')) {
+      for (const town of this.currentTowns()) {
+        const place = town.locations.find(item => item.key === id);
+        if (place) return place.point;
+      }
+    }
     if (this.detail) return this.detail.locations.find(place => place.key === id && this.placeVisible(place))?.point;
     const place = this.locations.get(id);
     if (place) return this.placeVisible(place) ? place.point : undefined;
@@ -476,6 +506,7 @@ export class AtlasMap {
   }
 
   featureLabelLayer(id: string, kind: string): string {
+    if (kind === 'building') return 'buildings';
     if (kind !== 'route') return 'places';
     const place = this.detail ? this.detail.locations.find(place => place.key === id) : this.locations.get(id);
     return place?.layers?.find(layer => this.shows(layer)) ?? 'routes';
@@ -543,7 +574,7 @@ export class AtlasMap {
       const tiles = this.hooks.terrainStyle ? undefined : new RegionalTerrain(sheet.size, sheet.chunk_size, chunkBase,
         () => this.requestDraw(), error => this.hooks.error?.(error, this.source));
       const segments = regionalRoutes(sheet, terrainProfile(this.hooks.terrainStyle, 'sheet:' + id).route);
-      this.cachedSheet = { sheet, segments, detail: {
+      this.cachedSheet = { id, sheet, segments, detail: {
         size: [sheet.size[0] * CELL_PIXELS, sheet.size[1] * CELL_PIXELS],
         locations,
         paint: createRegionalPainter(sheet, () => segments, tiles, layer => this.shows(layer), this.hooks.terrainStyle, id),
@@ -601,6 +632,47 @@ export class AtlasMap {
     const scale = Math.min(this.viewport[0] / width, this.viewport[1] / height) * 0.92 / this.fit;
     this.moveTo({ focus: [x + width / 2, y + height / 2], scale });
     return true;
+  }
+
+  private currentTowns(): readonly PlottedTown[] {
+    if (!this.detail) return this.worldTowns;
+    return this.detail.regional && this.cachedSheet ? this.regionalTowns.get(this.cachedSheet.id) ?? [] : [];
+  }
+
+  focusTownExterior(townId: string, animate = true, source: EventSource = 'api'): boolean {
+    const town = this.currentTowns().find(item => item.town.townId === townId);
+    if (!town) return false;
+    const view = Math.min(...this.viewport);
+    this.updateCamera({ focus: town.origin, scale: view / (15 * town.unit * this.fit) }, animate, source);
+    return true;
+  }
+
+  private visibleTowns() {
+    if (!this.shows('buildings')) return [];
+    const zoom = this.pixelsPerUnit;
+    return this.currentTowns().flatMap(plot => {
+      const cell = zoom * plot.unit;
+      const opacity = townBuildingOpacity(cell);
+      if (!opacity) return [];
+      const screen = this.toScreen(plot.origin);
+      return this.visible(screen, cell * 16) ? [{ plot, screen, cell, opacity }] : [];
+    });
+  }
+
+  focusedTownExterior(): string | undefined {
+    const [width, height] = this.viewport;
+    return this.visibleTowns().find(({ screen: [x, y], cell, opacity }) => opacity >= .45
+      && Math.abs(x - width / 2) < cell * 7 && Math.abs(y - height / 2) < cell * 7)?.plot.town.townId;
+  }
+
+  private buildingAt(point: Point): PlottedLocation | undefined {
+    for (const { plot, screen, cell, opacity } of this.visibleTowns()) {
+      if (opacity < .45) continue;
+      const [x, y] = [(point[0] - screen[0]) / cell, (point[1] - screen[1]) / cell];
+      const index = plot.town.buildings.findIndex(({ center, size }) =>
+        Math.abs(x - center[0]) <= size[0] / 2 && Math.abs(y - center[1]) <= size[1] / 2);
+      if (index >= 0) return plot.locations[index];
+    }
   }
 
   focusSurfaceDetail(id: string, animate = true, source: EventSource = 'api'): boolean {
@@ -1086,6 +1158,15 @@ export class AtlasMap {
     ctx.fillStyle = WATER;
     ctx.fillRect(0, 0, width, height);
     this.placeLabels.clear();
+    const towns = this.visibleTowns();
+    const roofMarkers = towns.length ? new Set(towns.filter(town => town.opacity >= .45)
+      .flatMap(({ plot }) => plot.locations.map(item => item.key))) : undefined;
+    const townLabels = () => towns.filter(town => town.opacity >= .72).flatMap(({ plot }) => plot.locations);
+    const hud = { x: width - 62, y: height - 136, width: 62, height: 136 };
+    const paintTowns = () => {
+      const terrain = this.shows('terrain') ? { brush: this.townTerrain, texture: this.shows('terrain:textures') } : undefined;
+      for (const { plot, screen, cell, opacity } of towns) paintTownExterior(ctx, plot.town, screen, cell, opacity, this.selectedPlace, terrain);
+    };
 
     const origin = this.toScreen([0, 0]);
     const zoom = this.pixelsPerUnit;
@@ -1104,11 +1185,12 @@ export class AtlasMap {
           this.drawCellGrid(ctx, [x, y], [x + w, y + h], coordinates.cell);
         } else this.drawCellGrid(ctx);
       }
-      const shown = locations.filter(place => this.placeVisible(place)
+      paintTowns();
+      const shown = locations.filter(place => !roofMarkers?.has(place.key) && this.placeVisible(place)
         && (!regional || this.scale >= 1.75 || place.record.kind === 'town' || place.key === this.selectedPlace));
       if (this.shows('places')) {
         for (const place of shown) this.drawPlace(ctx, place, 3);
-        this.drawLocationLabels(ctx, shown, []);
+        this.drawLocationLabels(ctx, towns.length ? [...townLabels(), ...shown] : shown, towns.length ? [hud] : []);
       }
       this.hooks.draw?.(ctx);
       ctx.restore();
@@ -1130,12 +1212,13 @@ export class AtlasMap {
     }
 
     if (terrain || this.shows('routes')) for (const { entry: { patch, scene }, x, y, width, height, opacity } of patches) {
-      const layer = this.patchImages.image(patch, scene);
-      if (!layer) continue;
       ctx.save();
       ctx.globalAlpha = opacity;
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(layer, x, y, width, height);
+      if (!this.patchImages.draw(ctx, patch, scene, [x, y, width, height], this.viewport, dpr)) {
+        ctx.restore();
+        continue;
+      }
       if (patch.kind === 'inset' && terrain) {
         ctx.strokeStyle = '#cfbd92';
         ctx.setLineDash([4, 3]);
@@ -1164,6 +1247,7 @@ export class AtlasMap {
     }
     ctx.restore();
 
+    paintTowns();
     if (this.shows('places')) {
       const townOpacity = worldTownMarkerOpacity(this.scale);
       for (const region of this.regions) {
@@ -1173,10 +1257,15 @@ export class AtlasMap {
       }
       this.drawRegionLabels(ctx);
       const labels = [...this.labels.values()];
+      if (towns.length) {
+        labels.push(hud);
+        this.drawLocationLabels(ctx, townLabels(), labels);
+      }
       for (const sheet of visible) {
         const labelsVisible = sheet.routeOpacity(this.scale) > 0.28;
         if (!labelsVisible && townOpacity === 0 && sheet.cell * zoom < 1.25 && !this.selectedPlace) continue;
         const places = this.visibleWorldPlaces(sheet);
+        if (roofMarkers) for (let i = places.length - 1; i >= 0; i--) if (roofMarkers.has(places[i].key)) places.splice(i, 1);
         for (const place of places) this.drawPlace(ctx, place, 3, townOpacity);
         if (labelsVisible) this.drawLocationLabels(ctx, places, labels);
       }
@@ -1293,10 +1382,10 @@ export class AtlasMap {
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     for (const place of locations) {
-      const screen = this.toScreen(place.point);
+      const screen = this.toScreen(place.labelPoint ?? place.point);
       if (!this.visible(screen, 8)) continue;
       const route = place.record.kind === 'route';
-      const layer = route ? place.layers?.find(layer => this.shows(layer)) ?? 'routes' : 'places';
+      const layer = route ? place.layers?.find(layer => this.shows(layer)) ?? 'routes' : place.record.kind === 'building' ? 'buildings' : 'places';
       let style = styles.get(layer);
       if (!style) {
         style = { language: this.hooks.language?.(layer), font: `600 ${textSize}px ${this.labelFont(layer)}` };
@@ -1383,9 +1472,11 @@ export class AtlasMap {
   }
 
   private placeAt(screen: Point): PlottedLocation | undefined {
+    const building = this.buildingAt(screen);
+    if (building) return building;
     if (!this.shows('places')) return;
     for (const [place, box] of this.placeLabels) {
-      if (containsPoint(box, screen) && this.placeVisible(place)) return place;
+      if (containsPoint(box, screen) && this.placeVisible(place) && (place.record.kind !== 'building' || this.shows('buildings'))) return place;
     }
     const selected = this.selected;
     const [x, y] = this.toWorld(screen);
