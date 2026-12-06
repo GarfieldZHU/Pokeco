@@ -1,3 +1,4 @@
+import { MOTIF_TILE, paintTerrainMotif, terrainTextureResolution } from './terrain-motifs.js';
 import type { Point } from './map-gestures.js';
 
 export const OCEAN_BASE = '#1a3d4c';
@@ -27,6 +28,7 @@ function grid(ctx: CanvasRenderingContext2D, width: number, height: number): voi
 function swellMarks(ctx: CanvasRenderingContext2D, width: number, height: number): void {
   const sample = random(4687);
   const broad = new Path2D();
+  const shadows = new Path2D();
   const fine = new Path2D();
   for (let row = 24; row < height; row += 23) {
     for (let col = 16; col < width; col += 25) {
@@ -37,7 +39,11 @@ function swellMarks(ctx: CanvasRenderingContext2D, width: number, height: number
       if (sample() < 0.27) continue;
       const path = sample() < 0.72 ? fine : broad;
       path.moveTo(x, y);
-      path.quadraticCurveTo(x + length * 0.48, y - rise, x + length, y);
+      path.bezierCurveTo(x + length * .32, y + .4, x + length * .53, y - rise * 1.6, x + length, y - .42);
+      if (length > 12) {
+        shadows.moveTo(x + 1, y + 1.2);
+        shadows.quadraticCurveTo(x + length * .6, y - rise * .33, x + length - .4, y + .6);
+      }
       if (length > 13) {
         path.moveTo(x + 4, y + 3.5);
         path.quadraticCurveTo(x + length * 0.6, y + 2, x + length + 2, y + 3.5);
@@ -45,7 +51,10 @@ function swellMarks(ctx: CanvasRenderingContext2D, width: number, height: number
     }
   }
   ctx.lineCap = 'round';
-  ctx.strokeStyle = '#a2d1c41b';
+  ctx.strokeStyle = '#102e474b';
+  ctx.lineWidth = .8;
+  ctx.stroke(shadows);
+  ctx.strokeStyle = '#b9dfd322';
   ctx.lineWidth = 0.75;
   ctx.stroke(fine);
   ctx.strokeStyle = '#a2d1c42c';
@@ -98,28 +107,33 @@ export function paintOcean(ctx: CanvasRenderingContext2D, [width, height]: Point
 
 export function createOceanSwell():
   (ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point, strength: number) => void {
-  let tile: HTMLCanvasElement | undefined;
-  const patterns = new WeakMap<CanvasRenderingContext2D, CanvasPattern>();
+  const tiles = new Map<number, HTMLCanvasElement>();
+  const patterns = new WeakMap<CanvasRenderingContext2D, Map<number, CanvasPattern>>();
   return (ctx, [x, y], zoom, [width, height], strength) => {
     if (strength === 0) return;
-    if (!tile) {
-      const image = document.createElement('canvas');
-      image.width = image.height = 192;
-      const brush = image.getContext('2d');
-      if (!brush) return;
-      swellMarks(brush, 178, 172);
-      tile = image;
-    }
-    let pattern = patterns.get(ctx);
+    const scale = Math.sqrt(zoom / 4) * .95;
+    const resolution = terrainTextureResolution(scale * (window.devicePixelRatio || 1));
+    let contextPatterns = patterns.get(ctx);
+    if (!contextPatterns) patterns.set(ctx, contextPatterns = new Map());
+    let pattern = contextPatterns.get(resolution);
     if (!pattern) {
+      let tile = tiles.get(resolution);
+      if (!tile) {
+        tile = document.createElement('canvas');
+        tile.width = tile.height = MOTIF_TILE * resolution;
+        const style = tile.getContext('2d');
+        if (!style) return;
+        style.scale(resolution, resolution);
+        paintTerrainMotif(style, 'deep', '#82bbb84b');
+        tiles.set(resolution, tile);
+      }
       pattern = ctx.createPattern(tile, 'repeat') ?? undefined;
       if (!pattern) return;
-      patterns.set(ctx, pattern);
+      contextPatterns.set(resolution, pattern);
     }
     ctx.save();
-    // Keep the phase on the atlas origin and grow the marks gradually at close zoom.
-    const scale = Math.sqrt(zoom / 4);
-    pattern.setTransform({ a: scale, d: scale, e: x, f: y });
+    const units = scale / resolution;
+    pattern.setTransform({ a: units, d: units, e: x, f: y });
     ctx.globalAlpha = Math.min(0.78, (zoom - 2.6) / 2.2) * strength;
     ctx.fillStyle = pattern;
     ctx.fillRect(0, 0, width, height);

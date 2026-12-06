@@ -102,6 +102,7 @@ const narrowLayout = window.matchMedia('(max-width: 760px)');
 
 let atlas: Atlas | undefined;
 let regionById = new Map<string, Region>();
+const exteriorNames = new Map<string, { name: string; en: string }>();
 let scenes: readonly TileScene[] = [];
 let map: MapController | undefined;
 const atlasClient = createBundledClient();
@@ -337,6 +338,7 @@ function renderMapCoverage(): void {
   const nearFieldScale = camera.scale >= renderer.maxCameraScale * 0.64;
   const regionId = selectedRegion?.role === 'region' ? selectedRegion.id : undefined;
   const surface = view.kind === 'world' ? renderer.focusedSurfaceDetail() : undefined;
+  const town = renderer.focusedTownExterior();
   if (currentSurfaceId !== surface?.id) {
     currentSurfaceId = surface?.id;
     for (const button of regionPreview.querySelectorAll<HTMLElement>('[data-scene-detail]')) {
@@ -348,14 +350,14 @@ function renderMapCoverage(): void {
   if (view.kind === 'world') {
     const region = mapRegion();
     const close = surface && map.views.find(({ view }) => view.kind === 'scene' && view.sceneId === surface.id);
-    const title = close ? localizedName(close.names, map.language('scenes')) : region ? regionName(region) : '';
+    const title = town && townName(town) || (close ? localizedName(close.names, map.language('scenes')) : region ? regionName(region) : '');
     if (frameTitle.textContent !== title) frameTitle.textContent = title;
     updateMapLegend();
   }
   const needsNetwork = view.kind === 'world' && regionId && camera.scale >= 3 && !regionalMapFor(regionId);
   const needsDetail = view.kind === 'region' && nearFieldScale
     || view.kind === 'world' && !surface && regionId && renderer.worldDetailVisible(regionId);
-  const message = needsNetwork ? t('示意地形 · 路网待绘') : needsDetail ? t('局部详图施工中') : '';
+  const message = town ? '' : needsNetwork ? t('示意地形 · 路网待绘') : needsDetail ? t('局部详图施工中') : '';
   if (mapWorkStatus.textContent !== message) mapWorkStatus.textContent = message;
   mapWorkStatus.hidden = !message;
 }
@@ -473,6 +475,38 @@ function regionalButton(edition: RegionalMap): HTMLButtonElement {
   return button;
 }
 
+function townName(townId: string): string | undefined {
+  const place = exteriorNames.get(townId);
+  return place && mapName(townId, place, 'places');
+}
+
+function focusTown(townId: string): void {
+  if (!map) return;
+  cancelRegionalRequest();
+  map.focusTownExterior(townId);
+  canvas.focus({ preventScroll: true });
+  if (narrowLayout.matches) canvas.scrollIntoView({ block: 'nearest' });
+}
+
+function townExteriorLinks({ regionId, sheetId }: { regionId?: string; sheetId?: string } = {}): HTMLElement | undefined {
+  const all = map?.data.townBuildings ?? [];
+  const towns = regionId ? all.filter(town => town.townId.startsWith(regionId + '/'))
+    : sheetId ? all.filter(town => town.sheetId === sheetId) : all.slice(0, 2);
+  if (!towns.length) return;
+  const section = element('section', 'region-subsection town-exterior-links');
+  section.append(element('h4', '', t('城镇建筑')));
+  for (const { townId } of towns) {
+    const title = townName(townId);
+    if (!title) continue;
+    const button = element('button', 'region-choice scene-choice', title);
+    button.type = 'button';
+    button.dataset.townExterior = townId;
+    button.addEventListener('click', () => focusTown(townId));
+    section.append(button);
+  }
+  return section;
+}
+
 function sceneButton(scene: TileScene): HTMLButtonElement {
   const button = element('button', 'region-choice scene-choice');
   button.type = 'button';
@@ -524,6 +558,11 @@ function selectMapTarget(target: AtlasSelection, open = false): void {
   const transfer = open ? transferFor(target) : undefined;
   if (transfer && map) {
     void followMapTransfer(transfer);
+    return;
+  }
+  const townId = target.regionId + '/' + target.placeId;
+  if (open && map && map.getState().view.kind !== 'scene' && map.data.townBuildings?.some(item => item.townId === townId)) {
+    focusTown(townId);
     return;
   }
   const scene = open ? sceneFor(target) : undefined;
@@ -644,6 +683,8 @@ function regionDetail(region: Region): HTMLElement {
     places.append(element('h4', '', t('已绘地点')), list);
     const edition = regionalMapFor(region.id);
     if (edition) card.append(regionalButton(edition));
+    const towns = !activeScene && townExteriorLinks({ regionId: region.id });
+    if (towns) card.append(towns);
     const layers = layerLinks(region.id);
     if (layers) card.append(layers);
     for (const scene of scenes.filter(candidate => !candidate.layer && candidate.regions.includes(region.id))) {
@@ -785,7 +826,9 @@ function renderRegionPreview(): void {
   regionChoices.hidden = Boolean(activeRegional || layered);
   regionLayers.hidden = Boolean(activeRegional || layered);
   if (activeRegional) {
-    regionPreview.replaceChildren(regionalIndex(activeRegional));
+    const view = map?.getState().view;
+    const towns = view?.kind === 'region' && townExteriorLinks({ sheetId: view.sheetId });
+    regionPreview.replaceChildren(...(towns ? [towns] : []), regionalIndex(activeRegional));
     const linked = layerLinks();
     if (linked) regionPreview.prepend(linked);
     regionIndex.scrollTop = 0;
@@ -819,7 +862,8 @@ function renderRegionPreview(): void {
     const directory = element('details', 'region-subsection layer-directory');
     directory.append(element('summary', '', t('探索水下、地下与异空间')));
     if (layers) directory.append(layers);
-    regionPreview.replaceChildren(...layers ? [directory, section] : [section]);
+    const towns = townExteriorLinks();
+    regionPreview.replaceChildren(...(towns ? [towns] : []), ...(layers ? [directory] : []), section);
   } else {
     regionPreview.replaceChildren();
   }
@@ -858,6 +902,11 @@ async function loadMap(): Promise<void> {
       ? [{ id: item.view.sheetId, names: item.names, edition: item.edition ?? '', regions: item.regions }]
       : []);
     regionById = new Map(atlas.regions.map(region => [region.id, region]));
+    exteriorNames.clear();
+    for (const town of map.data.townBuildings ?? []) {
+      const place = map.data.worldSheets.find(({ id }) => id === town.sheetId)?.sheet.places.find(item => item.id === town.townId);
+      if (place) exteriorNames.set(town.townId, place);
+    }
     const regions = atlas.regions.filter(region => region.role === 'region');
     byId('region-count').textContent = String(regions.length);
     const sheets = map.data.worldSheets;

@@ -31,5 +31,5 @@ export function validLocaleOptions(options: unknown): options is AtlasLocaleInpu
     && Object.entries(items).every(([id, language]) => keys.test(id) && Boolean(canonicalLocale(language))));
   return (value.locale === undefined || Boolean(canonicalLocale(value.locale)))
     && Boolean(overrides(value.viewLocales, /^(?:world|(?:region|scene)(?:\/[a-z0-9][a-z0-9-]{0,95})?)$/)
-      && overrides(value.layerLocales, /^(?:ui|regions|places|routes|scenes|terrain|annotations|route:[a-z][a-z0-9_-]*|terrain:[a-z][a-z0-9_-]*)$/));
+      && overrides(value.layerLocales, /^(?:ui|regions|places|routes|scenes|terrain|annotations|buildings|route:[a-z][a-z0-9_-]*|terrain:[a-z][a-z0-9_-]*)$/));
 }

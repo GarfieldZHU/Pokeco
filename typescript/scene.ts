@@ -69,17 +69,17 @@ export function createScenePainter(scene: TileScene, show: (layer: string) => bo
     return { ...route, path };
   });
 
-  return (ctx: CanvasRenderingContext2D, origin: Point, zoom: number) => {
+  return (ctx: CanvasRenderingContext2D, origin: Point, zoom: number, _viewport?: Point, appearanceZoom = zoom) => {
     ctx.save();
     ctx.translate(...origin);
     ctx.scale(zoom, zoom);
     if (show('terrain')) {
       const texture = show('terrain:textures');
       brush.fill(ctx, ocean, scene.layer === 'underwater' ? 'deep_sea' : 'ocean', COLORS.sea,
-        { zoom, size: 1, edge: 0, texture });
+        { zoom: appearanceZoom, size: 1, edge: 0, texture });
       for (const layer of terrain) {
         brush.fill(ctx, layer.path, sceneTerrainMaterial(scene, layer.terrain), COLORS[layer.terrain],
-          { zoom, size: 0.85, edge: layer.coast ? 1.15 : 0.75, texture });
+          { zoom: appearanceZoom, size: 0.85, edge: layer.coast ? 1.15 : 0.75, texture });
       }
     }
     ctx.lineCap = 'round';
@@ -93,11 +93,11 @@ export function createScenePainter(scene: TileScene, show: (layer: string) => bo
       const solid = kind === 'land' || kind === 'trail';
       ctx.setLineDash([]);
       ctx.strokeStyle = caseColor;
-      ctx.lineWidth = solid ? width : Math.max(5, 1.6 / zoom);
+      ctx.lineWidth = solid ? width : Math.max(5, 1.6 / appearanceZoom);
       ctx.stroke(path);
-      ctx.setLineDash(solid ? [] : [Math.max(5, 1.8 / zoom), Math.max(7, 1.4 / zoom)]);
+      ctx.setLineDash(solid ? [] : [Math.max(5, 1.8 / appearanceZoom), Math.max(7, 1.4 / appearanceZoom)]);
       ctx.strokeStyle = ink;
-      ctx.lineWidth = solid ? Math.max(width - 6, 1.4 / zoom) : Math.max(2.5, 0.8 / zoom);
+      ctx.lineWidth = solid ? Math.max(width - 6, 1.4 / appearanceZoom) : Math.max(2.5, 0.8 / appearanceZoom);
       ctx.stroke(path);
     }
     ctx.restore();

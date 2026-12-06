@@ -1,4 +1,6 @@
-use pokeco_world::{compile_overview, validate_scenes, RegionalEdition, RegionalLayout, TileScene};
+use pokeco_world::{
+    compile_overview, validate_scenes, RegionalEdition, RegionalLayout, TileScene, TownBuildings,
+};
 use serde::de::DeserializeOwned;
 use std::{collections::BTreeMap, env, error::Error, fs, io, path::Path};
 
@@ -60,6 +62,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     }
     validate_scenes(&atlas, &scenes, &editions)?;
+    let buildings = directory.join("town-buildings.json");
+    if buildings.is_file() {
+        read_json::<TownBuildings>(&buildings)?.validate(&editions)?;
+    }
     let terrain: BTreeMap<String, serde_json::Value> = read_json(&directory.join("terrain.json"))?;
     for region in atlas
         .regions

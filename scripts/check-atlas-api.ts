@@ -48,8 +48,8 @@ try {
   };
   const client = await createAtlasClient({ manifestUrl, manifest });
   const world: ViewRef = { kind: 'world' };
-  assert.equal(manifest.apiVersion, '1.8.0');
-  for (const capability of ['continuous-world.v1', 'world-ocean.v1', 'renderer-bootstrap.v1', 'registered-layers.v1', 'map-locales.v1', 'surface-details.v1']) {
+  assert.equal(manifest.apiVersion, '1.9.0');
+  for (const capability of ['continuous-world.v1', 'world-ocean.v1', 'renderer-bootstrap.v1', 'registered-layers.v1', 'map-locales.v1', 'surface-details.v1', 'town-buildings.v1']) {
     assert.ok(manifest.capabilities.includes(capability));
   }
   const bundled = await createAtlasClient({ manifestUrl });
@@ -144,6 +144,19 @@ try {
   controller.abort();
   await assert.rejects(cancelled, { code: 'ABORTED' });
   delayedCatalog!();
+  const townCoverage = JSON.parse(await readFile(new URL('town-building-coverage.json', releaseDir), 'utf8')) as
+    { townId: string; mappedExteriors: number }[];
+  assert.equal(townCoverage.length, 116);
+  assert.equal(townCoverage.filter(item => item.mappedExteriors > 0).length, 2);
+  assert.equal(townCoverage.reduce((total, row) => total + row.mappedExteriors, 0), 7);
+  const clinic = await client.getFeature({ namespace: 'pokeco', id: 'johto/cherrygrove-center' });
+  assert.equal(clinic?.kind, 'building');
+  assert.equal(clinic?.names.ja, 'ポケモンセンター');
+  const clinicFootprint = clinic?.placements.find(item => item.view.kind === 'world')?.bounds;
+  assert.ok(clinicFootprint);
+  const townHits = await client.queryFeatures({ view: world, bounds: clinicFootprint, layerIds: ['buildings'] });
+  assert.ok(townHits.items.some(item => item.ref.id === clinic?.ref.id));
+
   for (const patch of surfacePatches.filter(item => item.kind === 'inset')) {
     const scene = scenes.find(item => item.id === patch.sceneId)!;
     const feature = await client.getFeature({ namespace: 'pokeco', id: scene.places[0].location });

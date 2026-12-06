@@ -162,6 +162,10 @@ API 1.6 提供 `route-planning.v1`。用 `listRoutingEditions()` 查询可用版
 
 后续可通过 `loadChunk({ releaseId, view, layerId, key, signal })` 接入有界的补充数据。Worker 和批处理 Wasm 根据实测需求推进。[地图规划](map-design.md)
 
+## 城镇建筑
+
+API 1.9 提供 `town-buildings.v1`。有已绘外景的世界或版本视图会提供 `buildings` 图层。在世界图或《心金／魂银》版本图可用 `map.focusTownExterior('johto/new-bark-town')` 聚焦城镇并保留当前视图。受控 iframe 支持同名命令。要素及空间查询提供建筑轮廓和三语名称。`town-building-coverage.json` 按城镇记录已绘外景数量。[试点和实施规划](town-buildings.md)
+
 ## 连续地表详图
 
 API 1.8 提供 `surface-details.v1`。查询地表场景 `getView({ kind: 'scene', sceneId })` 可获得世界坐标 `surfaceDetail.bounds` 及类别。`surface` 是已配准的地区详图并提供 `sheetId`，`inset` 是独立插图。用 `map.focusSurfaceDetail(sceneId, { animate: false })` 在世界视图缩放至详图，保留视图与选中要素。受控 iframe 同样支持此命令。

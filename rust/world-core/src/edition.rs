@@ -164,6 +164,12 @@ fn labeled(en: &str, name: &str) -> bool {
 }
 
 impl RegionalEdition {
+    pub(crate) fn contains_settlement(&self, id: &str) -> bool {
+        self.places
+            .iter()
+            .any(|place| place.id == id && place.kind == PlaceKind::Settlement)
+    }
+
     pub(crate) fn place_ids(&self) -> impl Iterator<Item = &str> {
         self.places
             .iter()

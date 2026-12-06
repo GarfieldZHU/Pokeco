@@ -162,6 +162,10 @@ Legs include the feature ID, travel mode, layer, source and a published transiti
 
 A future `loadChunk({ releaseId, view, layerId, key, signal })` hook can extend the atlas with bounded supplemental data. Batch geometry and Workers depend on measured demand. [Map plan](map-design.md)
 
+## Town buildings
+
+API 1.9 advertises `town-buildings.v1`. World and regional views with surveyed exteriors report the `buildings` layer. Use `map.focusTownExterior('johto/new-bark-town')` in the world view or its published HeartGold / SoulSilver regional view. It changes the camera and preserves the active view. The controlled iframe accepts the same command. Building footprints and multilingual names are available through feature and spatial queries. `town-building-coverage.json` records exterior counts per settlement. [Pilot and rollout](town-buildings.md)
+
 ## Continuous surface detail
 
 API 1.8 advertises `surface-details.v1`. For every surface scene, `getView({ kind: 'scene', sceneId })` returns `surfaceDetail.bounds` in world coordinates and identifies it as a regional `surface` or an independent `inset`. A regional surface includes its `sheetId`. Use `map.focusSurfaceDetail(sceneId, { animate: false })` to fit the footprint in the current world view. It changes the camera while preserving the view and selection. The controlled iframe accepts the same command.
