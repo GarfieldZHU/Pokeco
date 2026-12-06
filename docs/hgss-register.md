@@ -130,17 +130,17 @@ This register lists the features and connections in the [edition graph](../data/
 | Route 14 · `route-14` | walk `route-13-14-junction` ~ `route-14-15-junction` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | Route 15 · `route-15` | walk `route-14-15-junction` ~ `fuchsia-city` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | Route 16 · `route-16` | walk `celadon-city` ↔ `cycling-road-north-gate`<br>bike `cycling-road-north-gate` ↔ `route-16-17-junction` (bicycle) | [hgss-22](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_22) |
-| Route 17 · `route-17` | bike `route-16-17-junction` ↔ `route-17-18-junction` (bicycle) | [hgss-22](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_22) |
+| Route 17 · `route-17` | bike `route-16-17-junction` ↔ `route-17-18-junction` (bicycle). The bridge spans an inlet drawn on the edition sheet. | [hgss-22](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_22) |
 | Route 18 · `route-18` | bike `route-17-18-junction` ↔ `cycling-road-south-gate` (bicycle)<br>walk `cycling-road-south-gate` ↔ `fuchsia-city` | [hgss-22](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_22) |
-| Route 19 · `route-19` | surf `fuchsia-city` ~ `route-19-20-junction` (surf) | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
-| Route 20 · `route-20` | surf `route-19-20-junction` ~ `seafoam-islands/east` (surf)<br>surf `seafoam-islands/west` ~ `cinnabar-island` (surf) | [route-20](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20) |
+| Route 19 · `route-19` | Walk from Fuchsia to `route-19/fuchsia-shore`, then Surf to `route-19-20-junction`. | [HGSS southern Kanto walkthrough](https://bulbapedia.bulbagarden.net/wiki/Appendix%3AHeartGold_and_SoulSilver_walkthrough/Section_27) |
+| Route 20 · `route-20` | Surf from the Route 19 junction to Seafoam's east shore and from Seafoam's west shore to Cinnabar's east shore. Walking approaches link each shore to its island's mapped entry. | [route-20](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20#Generation_IV) |
 | Seafoam Islands crossing · `seafoam-passage` | cave `seafoam-islands/east` ~ `seafoam-islands/west` | [route-20](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20) |
-| Route 21 · `route-21` | surf `cinnabar-island` ~ `pallet-town` (surf) | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
+| Route 21 · `route-21` | Surf between `route-21/cinnabar-shore` and `route-21/pallet-shore`. Walking approaches connect each shore to its settlement. | [Route 21](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_21#Generation_IV) |
 | Route 22 · `route-22` | walk `viridian-city` ~ `league-reception-gate` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | Route 24 · `route-24` | walk `cerulean-city` ~ `route-24-cave-junction` ~ `route-24-25-junction` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | Route 25 · `route-25` | walk `route-24-25-junction` ~ `sea-cottage` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | Route 26 · `route-26` | walk `route-26-27-junction` ~ `league-reception-gate` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
-| Route 27 · `route-27` | surf `johto/new-bark-town` ~ `tohjo-falls/west` (surf)<br>walk `tohjo-falls/east` ~ `route-27-east-junction` ~ `route-26-27-junction` | [route-27](https://www.serebii.net/pokearth/kanto/route27.shtml) |
+| Route 27 · `route-27` | Walk from New Bark to `route-27/new-bark-shore`, then Surf to `tohjo-falls/west`. East of the falls, Surf to the eastern junction and walk toward Route 26. | [Route 27](https://www.serebii.net/pokearth/kanto/route27.shtml) |
 | Route 28 · `route-28` | trail `league-reception-gate` ↔ `johto/mt-silver` (kanto-badges) | [route-28](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_28) |
 | Tohjo Falls crossing · `tohjo-passage` | cave `tohjo-falls/west` ~ `tohjo-falls/east` (surf, waterfall) | [tohjo-falls](https://bulbapedia.bulbagarden.net/wiki/Tohjo_Falls) |
 | Viridian Forest · `viridian-forest` | walk `route-2-south-junction` ~ `route-2-north-junction` | [game-edition](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_HeartGold_and_SoulSilver_Versions) |

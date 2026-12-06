@@ -32,6 +32,8 @@ Demo 和公开的 `mountAtlas` 控制器使用编译生成的视图目录，共�
 
 几何仍由[世界地形](../../data/world/terrain.json)、[版本布局](../../data/world/regional-layouts/)和[局部场景](../../data/world/scenes.json)维护。地形圆角只在相邻短边允许的范围内收角，路线的原有端点、路口与具名锚点保留。地区路网的命中检测沿绘制曲线计算。构建继续发布原始格网地形分类，供分块读取使用。
 
+已融合的详图入口直接在对应版本底图中取景。场景内每个具名地点都须按稳定 ID 在取景范围内找到对应锚点，否则构建失败。世界图和小地图在各级缩放共用版本底图的海岸、地形和道路。独立场景使用各自发布的局部坐标。进入近景时地区高亮淡出。[配准审核与发布门禁](map-fusion-review.md)
+
 《心金／魂银》地形参考关都的平原、都城瀑布一带与城都的陆路连接，以及白银山附近的寒冷高地，并为白银山顶附近区分雪地。《绿宝石》参考丰缘本岛、离岛、潜水海域和仍活跃的烟囱山。两张图的轮廓、各类地形范围和起伏为原创示意。[关都官方资料](https://www.pokemon.jp/special/moyadoga/guide/world1.html) · [城都官方资料](https://www.pokemon.jp/special/moyadoga/guide/world2.html) · [任天堂《心金／魂银》指南](https://www.nintendo.com/eu/media/downloads/migration_1/BROCHURE_POK_GOLD_SILVER_EN.pdf) · [丰缘官方资料](https://www.pokemon.jp/special/moyadoga/guide/world3.html) · [《绿宝石》版本资料](https://www.pokemon.com/us/pokemon-video-games/pokemon-emerald-version)
 
 

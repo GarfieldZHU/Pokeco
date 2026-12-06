@@ -39,6 +39,59 @@ async function mapPage(browser: Browser, width: number) {
 
 const nextDraw = (page: Page) => page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 
+async function checkSouthKantoCoast(page: Page) {
+  const result = await page.evaluate(async () => {
+    const map = window.pokecoTestMap!()!;
+    const world = (map.renderer as unknown as { worldSheets: { id: string; project(point: Point): Point }[] })
+      .worldSheets.find(sheet => sheet.id === 'hgss')!;
+    const canvas = document.querySelector<HTMLCanvasElement>('#atlas-canvas')!;
+    const ink = canvas.getContext('2d')!;
+    const layers = ['terrain:ocean', 'terrain:textures', 'places', 'routes'];
+    const previous = new Map(map.listLayers().map(layer => [layer.id, layer.visible]));
+    for (const id of layers) map.setLayerVisibility(id, false);
+    const samples: { name: string; expected: string; actual: string }[] = [];
+    const frame = () => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    for (const scale of [6, 12, 20]) {
+      for (const [name, [x, y], expected] of [
+        ['Pallet mainland', [477.5, 348.5], 'land'],
+        ['Route 21 water', [477.5, 372.5], 'water'],
+        ['Cycling Road bay', [518.5, 333.5], 'water'],
+        ['Cycling Road bay opening', [518.5, 373.5], 'water'],
+        ['Pallet-facing bank', [493.5, 333.5], 'land'],
+        ['Cycling Road south gate', [548.5, 363.5], 'land'],
+        ['Cinnabar volcanic terrain', [474.5, 425.5], 'land'],
+        ['west Seafoam', [528.5, 424.5], 'land'],
+        ['Seafoam channel', [541.5, 423.5], 'water'],
+        ['east Seafoam', [551.5, 420.5], 'land'],
+        ['offshore west of detail bounds', [434.5, 397.5], 'water'],
+        ['offshore inside detail bounds', [438.5, 397.5], 'water'],
+        ['offshore inside southern detail bounds', [475.5, 459.5], 'water'],
+        ['offshore beyond southern detail bounds', [475.5, 463.5], 'water'],
+      ] as const) {
+        const center = world.project([x, y]);
+        map.setCamera({ center, scale }, { animate: false });
+        await frame();
+        const [screenX, screenY] = map.project(center);
+        const [r, g, b] = ink.getImageData(Math.round(screenX * canvas.width / canvas.clientWidth),
+          Math.round(screenY * canvas.height / canvas.clientHeight), 1, 1).data;
+        const actual = r > 125 && b < r - 10 ? 'land' : r < g - 10 && b > r + 8 ? 'water' : [r, g, b].join('/');
+        samples.push({ name: name + ' at ' + scale + '×', expected, actual });
+      }
+    }
+    for (const id of layers) map.setLayerVisibility(id, previous.get(id) !== false);
+    const ferryHits = [];
+    for (const at of [[478.5, 316.5], [380.5, 466.5]] as const) {
+      const center = world.project(at);
+      map.setCamera({ center, scale: 12 }, { animate: false });
+      await frame();
+      ferryHits.push(map.queryRenderedFeatures(map.project(center)).some(feature => feature.id === 'johto/ss-aqua'));
+    }
+    return { samples, ferryHits };
+  });
+  for (const { name, expected, actual } of result.samples) assert.equal(actual, expected, name);
+  assert.deepEqual(result.ferryHits, [false, true], 'S.S. Aqua is hittable offshore and clear of Pallet');
+}
+
 async function checkDemo(browser: Browser, base: string) {
   for (const width of scenarios) {
     const page = await mapPage(browser, width);
@@ -133,18 +186,27 @@ async function checkDemo(browser: Browser, base: string) {
       }
       const surfaceIds = await page.evaluate(() => {
         const map = window.pokecoTestMap!()!;
-        const renderer = map.renderer as unknown as { patchImages: { image(...args: unknown[]): HTMLCanvasElement | undefined } };
+        const renderer = map.renderer as unknown as { patchImages: {
+          image(...args: unknown[]): HTMLCanvasElement | undefined;
+          draw(...args: unknown[]): boolean;
+        } };
         const images = renderer.patchImages;
         const render = images.image.bind(images);
+        const draw = images.draw.bind(images);
         document.querySelector('#atlas-canvas')!.setAttribute('data-tested-detail', '');
+        const record = ({ sceneId }: { sceneId: string }) => {
+          const canvas = document.querySelector('#atlas-canvas')!;
+          canvas.setAttribute('data-tested-detail', (canvas.getAttribute('data-tested-detail') ?? '') + ',' + sceneId);
+        };
         images.image = (...args) => {
           const image = render(...args);
-          if (image) {
-            const { sceneId } = args[0] as { sceneId: string };
-            const canvas = document.querySelector('#atlas-canvas')!;
-            canvas.setAttribute('data-tested-detail', (canvas.getAttribute('data-tested-detail') ?? '') + ',' + sceneId);
-          }
+          if (image) record(args[0] as { sceneId: string });
           return image;
+        };
+        images.draw = (...args) => {
+          const drawn = draw(...args);
+          if (drawn) record(args[1] as { sceneId: string });
+          return drawn;
         };
         return map.views.flatMap(item => item.surfaceDetail && item.view.kind === 'scene' ? [item.view.sceneId] : []);
       });
@@ -152,16 +214,40 @@ async function checkDemo(browser: Browser, base: string) {
       for (const sceneId of surfaceIds) {
         await page.locator(`#region-preview [data-scene-detail="${sceneId}"]`).click();
         await nextDraw(page);
-        const { view, centered, images } = await page.evaluate(id => {
+        const { view, centered, painted, usesSheet } = await page.evaluate(id => {
           const map = window.pokecoTestMap!()!;
           const { camera, view } = map.getState();
           const record = map.views.find(item => item.view.kind === 'scene' && item.view.sceneId === id)!.surfaceDetail!;
           const [left, top, right, bottom] = record.bounds;
           return { view, centered: Math.hypot(camera.center[0] - (left + right) / 2, camera.center[1] - (top + bottom) / 2) < 0.01,
-            images: document.querySelector('#atlas-canvas')!.getAttribute('data-tested-detail')!.split(',') };
+            painted: document.querySelector('#atlas-canvas')!.getAttribute('data-tested-detail')!.split(',').includes(id),
+            usesSheet: Boolean(map.data.surfacePatches?.find(patch => patch.sceneId === id)?.sheetAnchors) };
         }, sceneId);
         assert.deepEqual(view, { kind: 'world' });
-        assert.ok(centered && images.includes(sceneId), `${width}px did not focus and paint ${sceneId}`);
+        assert.ok(centered, `${width}px did not focus ${sceneId}`);
+        assert.equal(painted, !usesSheet, `${width}px used the wrong terrain source for ${sceneId}`);
+        if (usesSheet) {
+          const review = await page.evaluate(async id => {
+            const map = window.pokecoTestMap!()!;
+            const { camera } = map.getState();
+            const { bounds, sheetAnchors } = map.data.surfacePatches!.find(patch => patch.sceneId === id)!;
+            const [left, top, right, bottom] = bounds;
+            const span = [(right - left) * .16, (bottom - top) * .16];
+            const frame = () => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+            for (const [factor, sign] of [[.75, -1], [1.2, 1], [1.7, 0]]) {
+              const center: Point = [camera.center[0] + span[0] * sign, camera.center[1] - span[1] * sign];
+              map.setCamera({ center, scale: camera.scale * factor }, { animate: false });
+              await frame();
+            }
+            const anchors = Object.entries(sheetAnchors!).filter(([id, [x, y]]) => {
+              const point = map.renderer.featurePoint(id);
+              return point?.[0] !== x || point?.[1] !== y;
+            }).map(([id]) => id);
+            const paint = document.querySelector('#atlas-canvas')!.getAttribute('data-tested-detail')!.split(',');
+            return { anchors, painted: paint.includes(id) };
+          }, sceneId);
+          assert.deepEqual(review, { anchors: [], painted: false }, `${width}px shared geography drift at ${sceneId}`);
+        }
         await page.locator('#atlas-canvas').evaluate(canvas => canvas.setAttribute('data-tested-detail', ''));
       }
       await page.evaluate(() => {
@@ -184,7 +270,9 @@ async function checkDemo(browser: Browser, base: string) {
         });
         await nextDraw(page);
       }
-      assert.match((await page.locator('#atlas-canvas').getAttribute('data-tested-detail')) ?? '', /hgss-seafoam-crossing/);
+      assert.equal(await page.evaluate(() => window.pokecoTestMap!()!.renderer.focusedSurfaceDetail()?.id), 'hgss-seafoam-crossing');
+      assert.doesNotMatch((await page.locator('#atlas-canvas').getAttribute('data-tested-detail')) ?? '', /hgss-seafoam-crossing/);
+      await checkSouthKantoCoast(page);
       assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.getState().view), { kind: 'world' });
       const pilot = [['johto/new-bark-town', 'johto/elm-lab', 4], ['johto/cherrygrove-city', 'johto/cherrygrove-center', 3]] as const;
       for (const [townId, feature, count] of pilot) {
@@ -206,6 +294,26 @@ async function checkDemo(browser: Browser, base: string) {
           return { selected, view: map.getState().view, allVisible, hidden, stillFocused, count: town.buildings.length };
         }, { townId, feature });
         assert.deepEqual(current, { selected: townId, view: { kind: 'world' }, allVisible: true, hidden: true, stillFocused: false, count });
+        const edge = await page.evaluate(async townId => {
+          const map = window.pokecoTestMap!()!;
+          const town = map.data.townBuildings!.find(item => item.townId === townId)!;
+          const sample: Point = [town.world[0] - 6.7 * town.cell, town.world[1] - 4.7 * town.cell];
+          const canvas = document.querySelector<HTMLCanvasElement>('#atlas-canvas')!;
+          const frame = () => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+          const pixel = () => {
+            const [x, y] = map.project(sample);
+            return [...canvas.getContext('2d')!.getImageData(Math.round(x * canvas.width / canvas.clientWidth),
+              Math.round(y * canvas.height / canvas.clientHeight), 1, 1).data];
+          };
+          await frame();
+          const shown = pixel();
+          map.setLayerVisibility('buildings', false);
+          await frame();
+          const hidden = pixel();
+          map.setLayerVisibility('buildings', true);
+          return { shown, hidden };
+        }, townId);
+        assert.deepEqual(edge.shown, edge.hidden, `${width}px building layer changed terrain at ${townId}`);
       }
       const route = await page.evaluate(() => {
         const map = window.pokecoTestMap!()!;

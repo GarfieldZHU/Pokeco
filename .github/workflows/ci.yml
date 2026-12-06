@@ -46,7 +46,7 @@ jobs:
           node scripts/check-atlas-controller.ts
           node scripts/check-pokedex.ts
           node scripts/check-encounters.ts
-      - name: Verify rendered atlas in Chromium
+      - name: Verify rendered atlas and map seams in Chromium
         run: |
           pnpm exec playwright install --with-deps chromium
           node scripts/check-atlas-browser.ts

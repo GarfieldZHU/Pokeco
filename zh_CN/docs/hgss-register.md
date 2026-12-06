@@ -130,17 +130,17 @@
 | 14号道路 · `route-14` | 步行 `route-13-14-junction` ~ `route-14-15-junction` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | 15号道路 · `route-15` | 步行 `route-14-15-junction` ~ `fuchsia-city` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | 16号道路 · `route-16` | 步行 `celadon-city` ↔ `cycling-road-north-gate`<br>骑行 `cycling-road-north-gate` ↔ `route-16-17-junction` (bicycle) | [hgss-22](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_22) |
-| 17号道路 · `route-17` | 骑行 `route-16-17-junction` ↔ `route-17-18-junction` (bicycle) | [hgss-22](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_22) |
+| 17号道路 · `route-17` | 骑行 `route-16-17-junction` ↔ `route-17-18-junction` (bicycle)。跨海桥下的海湾直接画在版本底图中。 | [hgss-22](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_22) |
 | 18号道路 · `route-18` | 骑行 `route-17-18-junction` ↔ `cycling-road-south-gate` (bicycle)<br>步行 `cycling-road-south-gate` ↔ `fuchsia-city` | [hgss-22](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_22) |
-| 19号道路 · `route-19` | 冲浪 `fuchsia-city` ~ `route-19-20-junction` (surf) | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
-| 20号道路 · `route-20` | 冲浪 `route-19-20-junction` ~ `seafoam-islands/east` (surf)<br>冲浪 `seafoam-islands/west` ~ `cinnabar-island` (surf) | [route-20](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20) |
+| 19号道路 · `route-19` | 从浅红市步行到 `route-19/fuchsia-shore`，再冲浪至 `route-19-20-junction`。 | [《心金／魂银》关都南岸攻略](https://bulbapedia.bulbagarden.net/wiki/Appendix%3AHeartGold_and_SoulSilver_walkthrough/Section_27) |
+| 20号道路 · `route-20` | 分别从 19 号水路交汇点冲浪至双子岛东岸、从双子岛西岸冲浪至红莲岛东岸。各岸边点与已登记的岛上入口通过步行连接。 | [20 号水路第四世代资料](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20#Generation_IV) |
 | 双子岛穿行 · `seafoam-passage` | 洞内 `seafoam-islands/east` ~ `seafoam-islands/west` | [route-20](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20) |
-| 21号道路 · `route-21` | 冲浪 `cinnabar-island` ~ `pallet-town` (surf) | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
+| 21号道路 · `route-21` | 在 `route-21/cinnabar-shore` 与 `route-21/pallet-shore` 之间冲浪，两端步行连接城镇。 | [21 号水路第四世代资料](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_21#Generation_IV) |
 | 22号道路 · `route-22` | 步行 `viridian-city` ~ `league-reception-gate` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | 24号道路 · `route-24` | 步行 `cerulean-city` ~ `route-24-cave-junction` ~ `route-24-25-junction` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | 25号道路 · `route-25` | 步行 `route-24-25-junction` ~ `sea-cottage` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | 26号道路 · `route-26` | 步行 `route-26-27-junction` ~ `league-reception-gate` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
-| 27号道路 · `route-27` | 冲浪 `johto/new-bark-town` ~ `tohjo-falls/west` (surf)<br>步行 `tohjo-falls/east` ~ `route-27-east-junction` ~ `route-26-27-junction` | [route-27](https://www.serebii.net/pokearth/kanto/route27.shtml) |
+| 27号道路 · `route-27` | 从若叶镇步行到 `route-27/new-bark-shore`，再冲浪到 `tohjo-falls/west`。瀑布东侧冲浪至交汇点，再步行前往 26 号道路。 | [27 号道路](https://www.serebii.net/pokearth/kanto/route27.shtml) |
 | 28号道路 · `route-28` | 山路 `league-reception-gate` ↔ `johto/mt-silver` (kanto-badges) | [route-28](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_28) |
 | 都城瀑布穿行 · `tohjo-passage` | 洞内 `tohjo-falls/west` ~ `tohjo-falls/east` (surf, waterfall) | [tohjo-falls](https://bulbapedia.bulbagarden.net/wiki/Tohjo_Falls) |
 | 常青森林 · `viridian-forest` | 步行 `route-2-south-junction` ~ `route-2-north-junction` | [game-edition](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_HeartGold_and_SoulSilver_Versions) |

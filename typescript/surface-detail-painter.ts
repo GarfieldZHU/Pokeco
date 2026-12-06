@@ -6,22 +6,6 @@ import type { TerrainStyle } from './terrain-appearance.js';
 const RASTER_EDGE = 1152;
 const CACHE_SIZE = 5;
 
-function maskEdges(ctx: CanvasRenderingContext2D, [x, y, width, height]: readonly [number, number, number, number], [paintWidth, paintHeight]: Point): void {
-  ctx.globalCompositeOperation = 'destination-in';
-  for (const [endX, endY] of [[width, 0], [0, height]]) {
-    const fade = ctx.createLinearGradient(x, y, x + endX, y + endY);
-    fade.addColorStop(0, 'transparent');
-    fade.addColorStop(0.07, '#0008');
-    fade.addColorStop(0.17, '#000');
-    fade.addColorStop(0.83, '#000');
-    fade.addColorStop(0.93, '#0008');
-    fade.addColorStop(1, 'transparent');
-    ctx.fillStyle = fade;
-    ctx.fillRect(0, 0, paintWidth, paintHeight);
-  }
-  ctx.globalCompositeOperation = 'source-over';
-}
-
 export class SurfacePatchImages {
   private readonly canvases = new Map<string, HTMLCanvasElement>();
   private readonly raw = document.createElement('canvas');
@@ -44,10 +28,10 @@ export class SurfacePatchImages {
     this.sharp.width = this.sharp.height = 0;
   }
 
-  private painter(patch: SurfacePatch, scene: TileScene) {
+  private painter(scene: TileScene) {
     let painter = this.painters.get(scene);
     if (!painter) {
-      painter = createScenePainter(scene, id => this.show(id === 'route:land' ? 'route:walk' : id), this.style, patch.kind === 'surface');
+      painter = createScenePainter(scene, id => this.show(id === 'route:land' ? 'route:walk' : id), this.style);
       this.painters.set(scene, painter);
     }
     return painter;
@@ -55,6 +39,7 @@ export class SurfacePatchImages {
 
   draw(ctx: CanvasRenderingContext2D, patch: SurfacePatch, scene: TileScene,
     rect: readonly [number, number, number, number], viewport: Point, dpr: number): boolean {
+    if (patch.kind !== 'inset') return false;
     const [x, y, width, height] = rect;
     if (Math.max(width, height) * dpr <= RASTER_EDGE * 1.42) {
       const asset = this.image(patch, scene);
@@ -75,7 +60,7 @@ export class SurfacePatchImages {
     if (!ink) return false;
     ink.setTransform(density, 0, 0, density, 0, 0);
     ink.clearRect(0, 0, viewWidth, viewHeight);
-    const painter = this.painter(patch, scene);
+    const painter = this.painter(scene);
     const axis = (knots: SurfacePatch['x'], start: number, span: number, size: number, limit: number) =>
       knots.slice(1).flatMap(([to, end], index) => {
         const [from, begin] = knots[index];
@@ -96,12 +81,12 @@ export class SurfacePatchImages {
       painter(ink, [0, 0], 1, viewport, Math.sqrt(u.scale * v.scale));
       ink.restore();
     }
-    if (patch.kind === 'surface') maskEdges(ink, rect, viewport);
     ctx.drawImage(this.sharp, 0, 0, viewWidth * density, viewHeight * density, 0, 0, viewWidth, viewHeight);
     return true;
   }
 
   image(patch: SurfacePatch, scene: TileScene): HTMLCanvasElement | undefined {
+    if (patch.kind !== 'inset') return;
     const state = ['terrain', 'terrain:textures', 'routes', 'route:walk', 'route:trail', 'route:bike', 'route:surf', 'route:cave']
       .map(id => Number(this.show(id))).join('');
     if (state !== this.layerKey) {
@@ -126,7 +111,7 @@ export class SurfacePatchImages {
     image.height = Math.ceil((bottom - top) * factor);
     const context = image.getContext('2d');
     if (!source || !context) return;
-    this.painter(patch, scene)(source, [0, 0], localScale);
+    this.painter(scene)(source, [0, 0], localScale);
     const cuts = (values: SurfacePatch['x'], input: number, output: number) =>
       values.map(([from, to]) => [Math.round(from * input), Math.round(to * output)] as Point);
     const x = cuts(patch.x, sourceWidth, image.width);
@@ -140,7 +125,6 @@ export class SurfacePatchImages {
       const dh = y[row][1] - dy;
       if (sw && sh && dw && dh) context.drawImage(this.raw, sx, sy, sw, sh, dx, dy, dw, dh);
     }
-    if (patch.kind === 'surface') maskEdges(context, [0, 0, image.width, image.height], [image.width, image.height]);
     this.raw.width = 0;
     this.raw.height = 0;
     if (this.canvases.size === CACHE_SIZE) {

@@ -190,7 +190,9 @@
     {"id":"kalos/battle-maison","kind":"entry","place":"kalos/battle-maison"},
     {"id":"kalos/friend-safari","kind":"entry","place":"kalos/friend-safari"},
     {"id":"kalos/azure-bay","kind":"entry","place":"kalos/azure-bay"},
+    {"id":"kalos/azure-bay/route-12-shore","kind":"entry","place":"kalos/azure-bay"},
     {"id":"kalos/sea-spirits-den","kind":"entry","place":"kalos/sea-spirits-den"},
+    {"id":"kalos/sea-spirits-den/shore","kind":"entry","place":"kalos/sea-spirits-den"},
     {"id":"kalos/lost-hotel","kind":"entry","place":"kalos/lost-hotel"},
     {"id":"kalos/lost-hotel-south","kind":"entry","place":"kalos/lost-hotel"},
     {"id":"kalos/r7-r6","kind":"junction"},
@@ -229,7 +231,11 @@
     {"feature":"kalos/reflection-cave","paths":[{"mode":"cave","direction":"both","nodes":["kalos/reflection-cave","kalos/reflection-north","kalos/shalour-city"]}]},
     {"feature":"kalos/tower-of-mastery","paths":[{"mode":"walk","direction":"both","nodes":["kalos/shalour-city","kalos/tower-of-mastery"]}]},
     {"feature":"kalos/route-12","paths":[{"mode":"walk","direction":"both","nodes":["kalos/shalour-city","kalos/r12-bay","kalos/coumarine-city"]}]},
-    {"feature":"kalos/azure-bay","paths":[{"mode":"surf","direction":"both","nodes":["kalos/r12-bay","kalos/azure-bay","kalos/sea-spirits-den"],"requires":["surf"]}]},
+    {"feature":"kalos/azure-bay","paths":[
+      {"mode":"walk","direction":"both","nodes":["kalos/r12-bay","kalos/azure-bay/route-12-shore"]},
+      {"mode":"surf","direction":"both","nodes":["kalos/azure-bay/route-12-shore","kalos/azure-bay","kalos/sea-spirits-den/shore"],"requires":["surf"]}
+    ]},
+    {"feature":"kalos/sea-spirits-den","paths":[{"mode":"walk","direction":"both","nodes":["kalos/sea-spirits-den/shore","kalos/sea-spirits-den"]}]},
     {"feature":"kalos/coumarine-monorail","paths":[{"mode":"rail","direction":"both","nodes":["kalos/coumarine-city","kalos/coumarine-hill"]}]},
     {"feature":"kalos/route-13","paths":[{"mode":"walk","direction":"both","nodes":["kalos/coumarine-hill","kalos/r13-power","kalos/lumiose-city"]}]},
     {"feature":"kalos/kalos-power-plant","paths":[{"mode":"walk","direction":"both","nodes":["kalos/r13-power","kalos/kalos-power-plant"]}]},

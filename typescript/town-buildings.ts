@@ -1,10 +1,11 @@
-import type { TerrainBrush } from './terrain-appearance.js';
 import type { AtlasNames, Point } from './atlas-types.js';
 
 export type RoofKind = 'lab' | 'house' | 'center' | 'shop' | 'gym';
 export type Building = { id: string; kind: RoofKind; center: Point; size: Point; source: string; names: AtlasNames };
 export type TownExterior = { sheetId: string; townId: string; center: Point; world: Point; cell: number;
-  land?: readonly Point[]; paths: readonly (readonly Point[])[]; buildings: readonly Building[] };
+  paths: readonly (readonly Point[])[]; buildings: readonly Building[] };
+
+export const townStreetWidth = .82;
 
 const ROOFS: Record<RoofKind, readonly [roof: string, shadow: string, light: string]> = {
   lab: ['#327673', '#245856', '#7cb3a8'], house: ['#aa634c', '#784536', '#d28e6a'],
@@ -17,7 +18,6 @@ export function townBuildingOpacity(cellPixels: number): number {
   return t * t * (3 - 2 * t);
 }
 
-const parcels = new WeakMap<TownExterior, Path2D>();
 const streetPaths = new WeakMap<TownExterior, Path2D>();
 
 function polygon(ctx: CanvasRenderingContext2D, fill: string, points: readonly Point[]): void {
@@ -84,27 +84,11 @@ function paintRoof(ctx: CanvasRenderingContext2D, building: Building, selected: 
 }
 
 export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExterior, origin: Point,
-  cell: number, opacity: number, selection?: string, terrain?: { brush: TerrainBrush; texture: boolean }): void {
+  cell: number, opacity: number, selection?: string): void {
   ctx.save();
   ctx.globalAlpha *= opacity;
   ctx.translate(...origin);
   ctx.scale(cell, cell);
-  if (terrain && town.land) {
-    let land = parcels.get(town);
-    if (!land) {
-      const path = new Path2D();
-      const mid = ([x, y]: Point, [otherX, otherY]: Point): Point => [(x + otherX) / 2, (y + otherY) / 2];
-      path.moveTo(...mid(town.land.at(-1)!, town.land[0]));
-      for (const [index, vertex] of town.land.entries()) {
-        path.quadraticCurveTo(...vertex, ...mid(vertex, town.land[(index + 1) % town.land.length]));
-      }
-      path.closePath();
-      parcels.set(town, path);
-      land = path;
-    }
-    terrain.brush.fill(ctx, land, 'grass', '#a5b87b', { zoom: cell, size: .065, edge: 0, texture: terrain.texture });
-  }
-
   let streets = streetPaths.get(town);
   if (!streets) {
     streets = new Path2D();
@@ -117,7 +101,7 @@ export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExter
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.strokeStyle = '#5b694967';
-  ctx.lineWidth = .82;
+  ctx.lineWidth = townStreetWidth;
   ctx.stroke(streets);
   ctx.strokeStyle = '#e6d2a7';
   ctx.lineWidth = .59;
