@@ -2,6 +2,8 @@
 
 English | [中文](../zh_CN/docs/pokedex-ecology.md) · [Roadmap](issue-roadmap.md) · [Encounter issue #6](https://github.com/GarfieldZHU/Pokeco/issues/6)
 
+The public release includes the distribution focus update and the map's Simplified Chinese, English and Japanese selector. The Pokédex profile and moves stay in Chinese. Some encounter method, condition and area names fall back to English. [Published coverage](https://github.com/GarfieldZHU/Pokeco/wiki/Atlas-Coverage) · [Translation follow-up #50](https://github.com/GarfieldZHU/Pokeco/issues/50)
+
 ## Rollout plan
 
 Dates are development checkpoints. Publication depends on reviewed data, passing CI, and the default-branch deployment.
@@ -27,4 +29,4 @@ The asset build also emits `encounters/coverage.json`. It counts rows, species, 
 
 Initial atlas and profile loads defer encounter and move data until their controls are used. A species or location reads one data shard. The browser shares recent shards and keeps the published placement coordinates in sync with the map controller.
 
-In the local release build the gzip-compressed encounter index was 65.6 KiB and Pikachu's shard was 1.6 KiB. In Node.js 24, 1,000 in-memory queries per standard route fixture measured 0.03–0.07 ms at the 95th percentile, after warm-up and excluding fetch and JSON parsing. The planner ships as a lazy ES module. These figures cover the current regional graphs and leave batch Wasm for a later workload that needs it.
+In the local release build the gzip-compressed encounter index was 124.9 KiB and Pikachu's shard was 1.7 KiB. In Node.js 24, 1,000 in-memory queries per standard route fixture measured 0.03–0.07 ms at the 95th percentile, after warm-up and excluding fetch and JSON parsing. The planner ships as a lazy ES module. These figures cover the current regional graphs and leave batch Wasm for a later workload that needs it.

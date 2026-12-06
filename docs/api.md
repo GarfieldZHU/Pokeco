@@ -125,7 +125,7 @@ Publish `loadGeometry({ wasmUrl, signal? })` and the in-memory form `loadGeometr
 | `project_axis` | `(origin: f64, extent: f64, local: f64) → f64`. Computes `origin + extent × local`. Callers supply finite values. |
 | `snapped` | `(value: f64, grid: f64) → f64`. Rounds to the nearest multiple for positive `grid`, ties away from zero. A nonpositive grid returns the value. |
 
-ABI v1 requires no host-managed buffers. It contains no DOM or network assumptions. Higher-throughput batch geometry, indexing and route search can use an explicitly versioned capability after profiling. A buffer ABI must specify layout, bounds and ownership, allocator pairing, status codes, and the effect of memory growth before publication. The JavaScript client remains usable without mastering the buffer ABI.
+The standalone ABI uses the numeric exports above and requires no host-managed buffers. The Web SDK batches screen label placement and rendered route hit testing in internal Rust/Wasm kernels. Earlier ABI 1 modules use the SDK's JavaScript fallback. Use the controller's public methods to access rendered geometry. [Renderer benchmarks](map-design.md#renderer-benchmarks)
 
 ## Advanced map API (P2)
 

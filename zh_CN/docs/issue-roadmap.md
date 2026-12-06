@@ -25,3 +25,18 @@
 | P3 | [#4](https://github.com/GarfieldZHU/Pokeco/issues/4) | 外传、动画和卡牌舞台索引 |
 
 各任务的验收条件在对应 Issue 中维护。影响多个地区或版本时，将子任务链接在主 Issue 下，分别记录覆盖情况和资料来源。
+
+## 当前发布 · 2026-12-06
+
+公开图集已发布 API 1.7 和 #51 的三语地图，并包含 #48 的遭遇分布聚焦与 #49 的附加地图。六项地图与数据事项以及新增的翻译事项保持开放，并已更新验收进度。[发布核验](https://github.com/GarfieldZHU/Pokeco/wiki/Atlas-Coverage#中文)
+
+| 开放事项 | 剩余工作 |
+| --- | --- |
+| [#5](https://github.com/GarfieldZHU/Pokeco/issues/5)、[#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | 逐版本地理差异、细化地区清单和物理设备验收 |
+| [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) | 其余潜水点、逐房机关、研究所房间和大空洞支路 |
+| [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) | 心金／魂银外景、局部入口与物理设备核验 |
+| [#43](https://github.com/GarfieldZHU/Pokeco/issues/43) | 究极版各目的地和《超次元爆涌》扭曲点的坐标与条件 |
+| [#46](https://github.com/GarfieldZHU/Pokeco/issues/46) | 遭遇来源缺口与 188 个已有记录但缺坐标的地点 |
+| [#50](https://github.com/GarfieldZHU/Pokeco/issues/50) | 生态图层的中日文术语、地点分区与版本名 |
+
+主版本洞窟与地下楼层里程碑 [#44](https://github.com/GarfieldZHU/Pokeco/issues/44) 已完成关闭。新发现的覆盖缺口由对应的地区或图层事项追踪。

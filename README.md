@@ -47,7 +47,13 @@ Read the [Web and Wasm integration guide](docs/integration.md), [customization g
 cargo test --locked --workspace
 pnpm run typecheck
 pnpm run test:map
+pnpm run build
+node scripts/check-render-geometry.ts
+pnpm exec playwright install chromium
+node scripts/check-atlas-browser.ts
 ```
+
+The Chromium run checks the built Demo at three viewport widths. Pass a second build's `dist/` path to compare map drawing and hit-query timings. [Renderer benchmarks](docs/map-design.md#renderer-benchmarks)
 
 ## Project layout
 

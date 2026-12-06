@@ -78,3 +78,22 @@ P0 records the contract. P1 is the required integration release. P2 and P3 exten
 | P3 · Large maps and route planning ([#35](https://github.com/GarfieldZHU/Pokeco/issues/35)) | Evidence-aware route planning, extension data providers, optional worker or batch Wasm capabilities, and edition-scale navigation as the [map catalog](https://github.com/GarfieldZHU/Pokeco/issues/15) expands. | Verify route conditions, directions, layers and unknown coverage; benchmark larger editions and provider cancellation. Test backwards-compatible clients and version/capability negotiation from a pinned release. |
 
 Map data work can continue while the API is built. A new sheet intended for the P1 API needs stable IDs, edition and coverage metadata, and its own bounds. A navigable dive, cave or floor intended for P2 needs documented entry and return nodes. A route intended for P3 needs a verified graph edge and its conditions as well as a visible line. Update the [map expansion issue](https://github.com/GarfieldZHU/Pokeco/issues/15) and regional plan when a dataset advances one of these fixtures.
+
+## Renderer benchmarks
+
+The browser batches route-stroke hit tests and screen label collision checks in Rust/Wasm. Routes are packed from rounded cell geometry and reused across queries. Label collision checks use screen rows to limit comparisons. The Canvas renderer measures and draws text and keeps the existing label priority. Geometry ABI 1 still supports the standalone projection and snapping functions, and older Wasm modules use the JavaScript fallback.
+
+Measured against the published `8225643` build with macOS arm64 Chrome 158. Each result is the median of three runs with 20 warm-up and 80 sampled frames per workload. Each sampled frame includes 40 rendered-feature queries over the viewport. Both versions returned the same ordered hits in all workload samples. Draw is CPU time in the Canvas submit callback, and frame interval is measured with `requestAnimationFrame`.
+
+| CSS width | Workload | 40 queries p95, before → after | Mean draw + queries speed-up | Draw p95, before → after |
+| --- | --- | --- | --- | --- |
+| 1366 | Overview | 1.5 → 0.4 ms | 2.3× | 0.5 → 0.5 ms |
+| 1366 | Regional | 8.5 → 1.0 ms | 7.2× | 0.7 → 0.9 ms |
+| 1366 | Close-up | 8.1 → 1.0 ms | 8.0× | 0.3 → 0.5 ms |
+| 360, DPR 2 | Overview | 1.5 → 0.4 ms | 2.6× | 0.5 → 0.5 ms |
+| 360, DPR 2 | Regional | 8.4 → 0.9 ms | 7.2× | 0.9 → 1.4 ms |
+| 360, DPR 2 | Close-up | 8.1 → 0.9 ms | 8.5× | 0.3 → 0.4 ms |
+
+Frame-interval p95 was 16.7–16.8 ms before and 16.7 ms after. The Wasm transfer increased by 9.6 KiB in gzip. The 360 px run uses desktop Chrome's mobile emulation.
+
+Run the comparison with `node scripts/check-atlas-browser.ts /path/to/baseline/dist` after building both versions. CI runs `node scripts/check-render-geometry.ts` to compare published Wasm results with the fallback and runs the browser script without a baseline to verify behavior at 320, 360 and 1366 px.

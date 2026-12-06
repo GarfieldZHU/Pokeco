@@ -44,6 +44,9 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 pnpm run typecheck
 pnpm run test:map
 pnpm run build
+node scripts/check-render-geometry.ts
+pnpm exec playwright install chromium
+node scripts/check-atlas-browser.ts
 ```
 
 - For atlas data changes, `cargo test --locked -p pokeco-world` runs the bundled schema and route checks. For frontend changes, run `pnpm run preview` after building. Check the changed map or Pokédex interaction, keyboard navigation, and a narrow viewport at `http://127.0.0.1:4173/`. Report what you could verify when a browser or local port is unavailable.

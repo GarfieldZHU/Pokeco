@@ -1,0 +1,236 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { chromium, type Browser, type Page } from 'playwright';
+import { previewServer } from './preview.ts';
+import type { MapController } from '../typescript/atlas-controller.ts';
+import type { Point } from '../typescript/map-gestures.ts';
+
+declare global {
+  interface Window {
+    pokecoTestMap?: () => MapController | undefined;
+    pokecoPaint: { towns: [number, number][]; names: string[] };
+  }
+}
+
+const towns = ['johto/new-bark-town', 'kanto/viridian-city', 'hoenn/mauville-city', 'sinnoh/jubilife-city',
+  'unova/castelia-city', 'kalos/lumiose-city', 'alola/hauoli-city', 'galar/motostoke', 'paldea/mesagoza'];
+const scenarios = [1366, 360, 320];
+
+async function serve(directory?: string) {
+  const server = previewServer(directory ? pathToFileURL(resolve(directory) + '/') : undefined);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  return { base: `http://127.0.0.1:${address.port}/`, close: () => server.close() };
+}
+
+async function mapPage(browser: Browser, width: number) {
+  const page = await browser.newPage({ viewport: { width, height: width > 760 ? 920 : 800 },
+    deviceScaleFactor: width > 760 ? 1 : 2, hasTouch: width < 760, isMobile: width < 760, reducedMotion: 'reduce' });
+  await page.route('**/main.js', async route => {
+    const result = await route.fetch({ maxRetries: 2 });
+    await route.fulfill({ response: result, body: (await result.text()) + '\nwindow.pokecoTestMap=()=>map;' });
+  });
+  return page;
+}
+
+const nextDraw = (page: Page) => page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+
+async function checkDemo(browser: Browser, base: string) {
+  for (const width of scenarios) {
+    const page = await mapPage(browser, width);
+    try {
+      const errors: string[] = [];
+      const assets: string[] = [];
+      page.on('pageerror', error => errors.push(error.message));
+      page.on('request', request => { if (/\.(json|wasm)$/.test(request.url())) assets.push(request.url()); });
+      await page.addInitScript(() => {
+        const circles = new WeakMap<Path2D, [number, number]>();
+        const originalArc = Path2D.prototype.arc;
+        Path2D.prototype.arc = function(...args: Parameters<Path2D['arc']>) {
+          circles.set(this, [args[0], args[1]]);
+          originalArc.apply(this, args);
+        };
+        const save = CanvasRenderingContext2D.prototype.save;
+        const stroke = CanvasRenderingContext2D.prototype.stroke;
+        const fillText = CanvasRenderingContext2D.prototype.fillText;
+        let inFrame = false;
+        window.pokecoPaint = { towns: [], names: [] };
+        CanvasRenderingContext2D.prototype.save = function() {
+          if (this.canvas.id === 'atlas-canvas' && !inFrame) {
+            inFrame = true;
+            window.pokecoPaint = { towns: [], names: [] };
+            queueMicrotask(() => { inFrame = false; });
+          }
+          save.call(this);
+        };
+        CanvasRenderingContext2D.prototype.stroke = function(path?: Path2D) {
+          if (path) {
+            const center = circles.get(path);
+            if (center && this.canvas.id === 'atlas-canvas' && this.strokeStyle === '#203e3e') window.pokecoPaint.towns.push(center);
+            stroke.call(this, path);
+          } else (stroke as (this: CanvasRenderingContext2D) => void).call(this);
+        };
+        CanvasRenderingContext2D.prototype.fillText = function(...args: Parameters<CanvasRenderingContext2D['fillText']>) {
+          if (this.canvas.id === 'atlas-canvas') window.pokecoPaint.names.push(args[0]);
+          fillText.apply(this, args);
+        };
+      });
+      const locale = page.locator('#map-language');
+      let seen!: () => void;
+      let resume!: () => void;
+      const requestSeen = new Promise<void>(resolve => { seen = resolve; });
+      const allowRenderer = new Promise<void>(resolve => { resume = resolve; });
+      await page.route('**/renderer.json', async route => { seen(); await allowRenderer; await route.continue(); }, { times: 1 });
+      await page.goto(base + '#map', { waitUntil: 'domcontentloaded' });
+      const timeout = setTimeout(resume, 10_000);
+      try {
+        await Promise.race([requestSeen, page.waitForFunction(() => window.pokecoTestMap?.(), undefined, { timeout: 10_000 })]);
+        await locale.selectOption('ja');
+      } finally {
+        clearTimeout(timeout);
+        resume();
+      }
+      await page.waitForFunction(() => window.pokecoTestMap?.()?.language() === 'ja');
+      await nextDraw(page);
+      assert.equal(await page.evaluate(() => window.pokecoPaint.towns.length), 0, `${width}px total-world town dots`);
+      await page.locator('#dex-nav').focus();
+      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(() => document.activeElement?.id), 'map-language');
+      for (const [lang, heading, kanto, directory] of [
+        ['en', 'World Atlas', 'Kanto', 'Explore underwater, underground and other worlds'],
+        ['ja', '世界地図', 'カントー', '水中・地下・異世界を探索'],
+        ['zh', '世界地图', '关都', '探索水下、地下与异空间'],
+      ]) {
+        const state = await page.evaluate(() => window.pokecoTestMap!()!.getState());
+        const requests = assets.length;
+        await locale.selectOption(lang);
+        await nextDraw(page);
+        assert.equal(await page.locator('#map-heading').textContent(), heading);
+        assert.equal(await page.locator('.layer-directory summary').textContent(), directory);
+        assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.getState()), state);
+        assert.equal(assets.length, requests, 'Switching language should reuse loaded map data');
+        const labels = await page.evaluate(() => window.pokecoPaint.names);
+        assert.equal(labels.length, 9, `${width}px ${lang} overview names`);
+        assert.ok(labels.includes(kanto));
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      }
+      for (const id of towns) {
+        for (const [scale, expected] of [[1.55, false], [1.76, true], [4, true], [13, true], [15, false]] as const) {
+          const actual = await page.evaluate(async ({ id, scale }) => {
+            const map = window.pokecoTestMap!()!;
+            const center = map.renderer.featurePoint(id)!;
+            map.setCamera({ center, scale }, { animate: false });
+            await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+            const [x, y] = map.project(center);
+            return window.pokecoPaint.towns.some(([tx, ty]) => Math.hypot(tx - x, ty - y) < 1);
+          }, { id, scale });
+          assert.equal(actual, expected, `${width}px ${id} town dot at ${scale}×`);
+        }
+      }
+      const route = await page.evaluate(() => {
+        const map = window.pokecoTestMap!()!;
+        const sheet = (map.renderer as unknown as { worldSheets: { id: string; project(point: Point): Point;
+          sheet: MapController['data']['worldSheets'][number]['sheet'] }[] }).worldSheets.find(item => item.id === 'hgss')!;
+        const feature = 'kanto/route-27';
+        const segment = sheet.sheet.segments.find(item => item.feature === feature && item.mode === 'surf')!;
+        const [[ax, ay], [bx, by]] = segment.points;
+        const center = sheet.project([(ax + bx) / 2 + 0.5, (ay + by) / 2 + 0.5]);
+        map.setCamera({ center, scale: 7 }, { animate: false });
+        map.setLayerVisibility('places', false);
+        const screen = map.project(center);
+        const hasRoute = () => map.queryRenderedFeatures(screen).some(hit => hit.id === feature);
+        const visible = hasRoute();
+        map.setLayerVisibility('route:' + segment.mode, false);
+        return { visible, hidden: !hasRoute() };
+      });
+      assert.deepEqual(route, { visible: true, hidden: true });
+      assert.deepEqual(errors, []);
+      console.log(`Verified three languages, interaction state, keyboard access, route visibility and nine town zoom ranges at ${width}px.`);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
+async function sample(browser: Browser, base: string, width: number) {
+  const page = await mapPage(browser, width);
+  try {
+    await page.goto(base + '?lang=ja#map');
+    await page.waitForFunction(() => window.pokecoTestMap?.());
+    return await page.evaluate(async () => {
+      const map = window.pokecoTestMap!()!;
+      const renderer = map.renderer as unknown as { draw(): void; viewport: Point };
+      const draw = renderer.draw.bind(renderer);
+      const paint: number[] = [];
+      renderer.draw = () => { const start = performance.now(); draw(); paint.push(performance.now() - start); };
+      const frame = () => new Promise<number>(resolve => requestAnimationFrame(resolve));
+      const quantile = (values: number[], p: number) => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) * p)];
+      const kanto = map.renderer.featurePoint('kanto/viridian-city')!;
+      const measurements = [];
+      for (const [label, scale, center, span] of [
+        ['overview', 1.03, [720, 465], 28], ['regional', 5.2, kanto, 45], ['close', 20, kanto, 8],
+      ] as const) {
+        paint.length = 0;
+        let previous = await frame();
+        let signature = 0;
+        let totalQueries = 0;
+        const queries: number[] = [];
+        const frames: number[] = [];
+        for (let i = 0; i < 100; i++) {
+          map.setCamera({ center: [center[0] + Math.sin(i / 9) * span, center[1] + Math.cos(i / 12) * span / 2], scale }, { animate: false });
+          const now = await frame();
+          if (i >= 20) frames.push(now - previous);
+          previous = now;
+          const [w, h] = renderer.viewport;
+          const start = performance.now();
+          for (let j = 0; j < 40; j++) {
+            const x = w * (0.15 + 0.7 * (j % 8) / 7);
+            const y = h * (0.15 + 0.7 * Math.floor(j / 8) / 4);
+            const hits = map.queryRenderedFeatures([x, y]);
+            if (i >= 20) for (const { id } of hits) {
+              for (let k = 0; k < id.length; k++) signature = (Math.imul(signature, 31) + id.charCodeAt(k)) | 0;
+            }
+          }
+          if (i >= 20) {
+            queries.push(performance.now() - start);
+            totalQueries += 40;
+          }
+        }
+        const draws = paint.slice(-80);
+        measurements.push({ label, frames: frames.length, queries: totalQueries, signature,
+          meanDrawMs: +(draws.reduce((sum, item) => sum + item, 0) / draws.length).toFixed(3),
+          p95DrawMs: +quantile(draws, .95).toFixed(3), p95FrameMs: +quantile(frames, .95).toFixed(3),
+          meanQueriesMs: +(queries.reduce((sum, item) => sum + item, 0) / queries.length).toFixed(3),
+          p95QueriesMs: +quantile(queries, .95).toFixed(3) });
+      }
+      return measurements;
+    });
+  } finally {
+    await page.close();
+  }
+}
+
+const actual = await serve();
+const baselineArgument = process.argv[2];
+const baseline = baselineArgument && await serve(baselineArgument);
+const browser = await chromium.launch({ executablePath: process.env.POKECO_CHROMIUM });
+try {
+  if (baseline) {
+    for (const [round, reverse] of [false, true, false].entries()) for (const width of [1366, 360]) {
+      const [first, second] = reverse ? [actual.base, baseline.base] : [baseline.base, actual.base];
+      const a = await sample(browser, first, width);
+      const b = await sample(browser, second, width);
+      const [previous, current] = reverse ? [b, a] : [a, b];
+      assert.deepEqual(current.map(row => row.signature), previous.map(row => row.signature), 'Rendered hit results changed');
+      console.log(JSON.stringify({ round: round + 1, width, baseline: previous, current }));
+    }
+  } else await checkDemo(browser, actual.base);
+} finally {
+  await browser.close();
+  if (baseline) baseline.close();
+  actual.close();
+}

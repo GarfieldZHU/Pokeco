@@ -1,3 +1,4 @@
+import { wasmRenderGeometry } from './render-geometry.js';
 import { normalizeMapSearch } from './map-locale.js';
 import { AtlasError, viewKey } from './atlas-types.js';
 import type { AtlasFeature, AtlasManifestV1, FeatureRef, RequestOptions, SpatialQuery, SpatialResult, ViewMetadata, ViewRef } from './atlas-types.js';
@@ -78,6 +79,7 @@ export async function loadGeometry(input: GeometryInput): Promise<Geometry> {
   return {
     project_axis: (origin, extent, local) => project_axis(origin, extent, local),
     snapped: (value, grid) => snapped(value, grid),
+    render: wasmRenderGeometry(instance.exports),
   };
 }
 

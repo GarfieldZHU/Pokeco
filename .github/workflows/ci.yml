@@ -40,10 +40,15 @@ jobs:
       - name: Build and verify the frontend API
         run: |
           pnpm run build
+          node scripts/check-render-geometry.ts
           node scripts/check-atlas-api.ts
           node scripts/check-atlas-controller.ts
           node scripts/check-pokedex.ts
           node scripts/check-encounters.ts
+      - name: Verify rendered atlas in Chromium
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          node scripts/check-atlas-browser.ts
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
         if: >-
           github.repository == 'GarfieldZHU/Pokeco'

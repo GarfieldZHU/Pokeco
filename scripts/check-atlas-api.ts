@@ -103,6 +103,7 @@ try {
     ['atlas.json', 'scenes.json', 'terrain-style.json', 'terrain.json', manifest.views, manifest.wasm, 'world-sheets.json'].sort());
   legacyScenes = false;
   const geometry = await loadGeometry({ wasmUrl: new URL(manifest.wasm, assets) });
+  assert.ok(geometry.render, 'The current release enables the Wasm renderer kernels');
   assert.equal(geometry.project_axis(10, 100, 0.42), 52);
   assert.equal(geometry.snapped(-0.5, 1), -1);
   const wasmBytes = new Uint8Array(await readFile(new URL(manifest.wasm, releaseDir)));
