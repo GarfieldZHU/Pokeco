@@ -3,15 +3,20 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "engines": { "node": ">=24", "pnpm": "12.3.4" },
+  "engines": {
+    "node": ">=24",
+    "pnpm": "12.3.4"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test:map": "node --test",
+    "data:analyze": "node scripts/analyze-map-data.ts",
     "build": "node scripts/build-web.ts",
     "dev": "pnpm run build && pnpm run preview",
     "preview": "node scripts/preview.ts"
   },
   "devDependencies": {
+    "@duckdb/node-api": "2.0.1-r.1",
     "@types/node": "24.10.1",
     "playwright": "1.61.1",
     "typescript": "5.9.3"

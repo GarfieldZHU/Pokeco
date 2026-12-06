@@ -129,3 +129,16 @@ Use alohayo-world as an engineering reference for authored overlays, terrain lay
 - [Pokéco region coverage matrix](region-coverage.md) links edition references and has the source inventory starting points.
 
 [The Johto–Kanto detail milestone](hgss-inventory.md) is tracked in [#39](https://github.com/GarfieldZHU/Pokeco/issues/39). Its [map register](hgss-register.md) records edition evidence, connectivity, conditions, and unfinished areas.
+
+## Edition data roadmap
+
+The [atlas data handbook](map-data.md) specifies editable inputs, evidence scope, coordinate transforms, the API index and SQL workflow. The checked inventory for issues #5, #7 and #43 ships with this implementation.
+
+| Stage | Scope and acceptance |
+| --- | --- |
+| Current | Publish versioned evidence and analytical tables. Validate feature and view joins, route nodes, names, sources, entry/exit direction and registration. Verify the map without loading analytics dependencies in the browser. |
+| Next edition pass · #5 / #15 | Record edition differences by landmark and route, beginning with HGSS, Emerald and documented remakes. For DLC and historical maps, audit Hisui’s camp and area transitions, Terarium interiors and biome entrances, the rest of Kitakami and further Lumiose districts. Require one source and a declared coordinate or uncertainty policy per added scene or connection. |
+| Deeper geometry · #7 | Record the Marine Cave’s conditional entry variants, remake-specific Dive sheets, remaining Hoenn room/puzzle links and verified Area Zero side rooms. Validate aligned anchors in both directions and keep unknown entrances out of fixed picks. Capture the distinction between a story prerequisite and a game-state-dependent route. |
+| Variable portals · #43 | Inventory Mega Dimension’s fixed mission portals and rotating distortion families. Extend the four coloured Ultra Space Wilds groups with generated encounter rules before linking a browsing view. Verify postgame versus story requirements and named returns without inventing permanent entrance coordinates. |
+| Data tools · [#55](https://github.com/GarfieldZHU/Pokeco/issues/55), [#56](https://github.com/GarfieldZHU/Pokeco/issues/56) | Compare release snapshots in CI-visible reports. Prototype optional grid editing and geometry round trips using OpenLayers. Keep angle, alignment and route regression checks as editor exit criteria and keep dependencies out of the public Demo. |
+| Scale | Materialize Parquet only when repeated queries or release comparisons justify it. Benchmark an indexed or tiled map when the verified viewport budget is exceeded. Preserve the planar schema and renderer behavior in any backend change. |

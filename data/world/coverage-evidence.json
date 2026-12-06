@@ -1,0 +1,557 @@
+[
+  {
+    "id": "core-hgss",
+    "issue": 5,
+    "edition": "HeartGold / SoulSilver",
+    "subject": "Johto–Kanto / Routes 29 and 27",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Johto_Route_29",
+    "claim": "The cited route, settlement or subregion anchors the edition sheet. See the edition routing graph for individually cited places and ways.",
+    "limitation": "One representative check per regional sheet. Alternate editions, smaller paths, city interiors and map extents need separate review.",
+    "views": [
+      "region/hgss"
+    ]
+  },
+  {
+    "id": "core-emerald",
+    "issue": 5,
+    "edition": "Emerald",
+    "subject": "Hoenn / Route 126",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_126",
+    "claim": "The cited route, settlement or subregion anchors the edition sheet. See the edition routing graph for individually cited places and ways.",
+    "limitation": "One representative check per regional sheet. Alternate editions, smaller paths, city interiors and map extents need separate review.",
+    "views": [
+      "region/emerald"
+    ]
+  },
+  {
+    "id": "core-platinum",
+    "issue": 5,
+    "edition": "Platinum",
+    "subject": "Sinnoh / Route 201",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_201",
+    "claim": "The cited route, settlement or subregion anchors the edition sheet. See the edition routing graph for individually cited places and ways.",
+    "limitation": "One representative check per regional sheet. Alternate editions, smaller paths, city interiors and map extents need separate review.",
+    "views": [
+      "region/platinum"
+    ]
+  },
+  {
+    "id": "core-black-white",
+    "issue": 5,
+    "edition": "Black / White",
+    "subject": "Unova / Skyarrow Bridge",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Skyarrow_Bridge",
+    "claim": "The cited route, settlement or subregion anchors the edition sheet. See the edition routing graph for individually cited places and ways.",
+    "limitation": "One representative check per regional sheet. Alternate editions, smaller paths, city interiors and map extents need separate review.",
+    "views": [
+      "region/black-white"
+    ]
+  },
+  {
+    "id": "core-x-y",
+    "issue": 5,
+    "edition": "X / Y",
+    "subject": "Kalos / Coumarine City",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Coumarine_City",
+    "claim": "The cited route, settlement or subregion anchors the edition sheet. See the edition routing graph for individually cited places and ways.",
+    "limitation": "One representative check per regional sheet. Alternate editions, smaller paths, city interiors and map extents need separate review.",
+    "views": [
+      "region/x-y"
+    ]
+  },
+  {
+    "id": "core-sun-moon",
+    "issue": 5,
+    "edition": "Sun / Moon",
+    "subject": "Alola / Route 1",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Alola_Route_1",
+    "claim": "The cited route, settlement or subregion anchors the edition sheet. See the edition routing graph for individually cited places and ways.",
+    "limitation": "One representative check per regional sheet. Alternate editions, smaller paths, city interiors and map extents need separate review.",
+    "views": [
+      "region/sun-moon"
+    ]
+  },
+  {
+    "id": "core-sword-shield",
+    "issue": 5,
+    "edition": "Sword / Shield",
+    "subject": "Galar / Wild Area",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Wild_Area",
+    "claim": "The cited route, settlement or subregion anchors the edition sheet. See the edition routing graph for individually cited places and ways.",
+    "limitation": "One representative check per regional sheet. Alternate editions, smaller paths, city interiors and map extents need separate review.",
+    "views": [
+      "region/sword-shield"
+    ]
+  },
+  {
+    "id": "core-scarlet-violet",
+    "issue": 5,
+    "edition": "Scarlet / Violet",
+    "subject": "Paldea / South Province",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Paldea",
+    "claim": "The cited route, settlement or subregion anchors the edition sheet. See the edition routing graph for individually cited places and ways.",
+    "limitation": "One representative check per regional sheet. Alternate editions, smaller paths, city interiors and map extents need separate review.",
+    "views": [
+      "region/scarlet-violet"
+    ]
+  },
+  {
+    "id": "hisui-fieldlands-camp",
+    "issue": 5,
+    "edition": "Pokémon Legends: Arceus",
+    "subject": "Hisui / Fieldlands Camp",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Obsidian_Fieldlands",
+    "claim": "The camp provides initial access to the Obsidian Fieldlands. Hisui has its own survey-area schematic.",
+    "limitation": "The camp is an annotated entry to a survey area. Its placement is illustrative and does not lay out a continuous route across loading screens.",
+    "views": [
+      "scene/pla-hisui-overview"
+    ],
+    "features": [
+      "hisui/fieldlands-camp"
+    ]
+  },
+  {
+    "id": "kitakami-oni-mountain",
+    "issue": 5,
+    "edition": "Scarlet / Violet · The Teal Mask",
+    "subject": "Kitakami / Oni Mountain",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Oni_Mountain",
+    "claim": "Dreaded Den is on Oni Mountain and Crystal Pool is at its summit.",
+    "limitation": "The scene illustrates the journey from the eastern approach and relative climb. Game trails and exact elevation remain unregistered.",
+    "views": [
+      "scene/sv-kitakami-opening"
+    ],
+    "features": [
+      "kitakami/oni-mountain",
+      "kitakami/dreaded-den",
+      "kitakami/crystal-pool"
+    ]
+  },
+  {
+    "id": "blueberry-terarium-entry",
+    "issue": 5,
+    "edition": "Scarlet / Violet · The Indigo Disk",
+    "subject": "Blueberry Academy / Terarium",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://www.pokeballinsider.com/pokemon-scarlet-violet-walkthrough/the-indigo-disk/",
+    "claim": "Blueberry Academy admits the player as an exchange student. After the first battle with Lacey, the player selects the Terarium at the entrance gate.",
+    "limitation": "The source identifies the destination choice. The link and lobby use authored schematic positions and suggest no exact campus or indoor coordinates.",
+    "views": [
+      "scene/sv-blueberry-entrance",
+      "scene/sv-indigo-terarium"
+    ],
+    "features": [
+      "blueberry/entrance",
+      "blueberry/elevator",
+      "terarium/elevator"
+    ]
+  },
+  {
+    "id": "lumiose-vert-waterway",
+    "issue": 5,
+    "edition": "Pokémon Legends: Z-A",
+    "subject": "Lumiose City / Vert District",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Coulant_Waterway",
+    "claim": "Coulant Waterway branches from Saison Canal and reaches Vert Street, between Vert Sectors 3 and 6.",
+    "limitation": "The city overview identifies the canal’s district. Street geometry, sectors, rooftops and interiors are only partially catalogued.",
+    "views": [
+      "scene/za-lumiose-districts"
+    ],
+    "features": [
+      "lumiose/coulant-waterway"
+    ]
+  },
+  {
+    "id": "zero-lab-time-machine",
+    "issue": 7,
+    "edition": "Scarlet / Violet",
+    "subject": "Zero Lab / Time Machine Room",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Zero_Lab",
+    "claim": "The elevator accesses the Time Machine Room in the base game. The Indigo Disk redirect makes that room inaccessible.",
+    "limitation": "The scene captures the elevator and room with an authored interior plan, excluding story battle stages.",
+    "views": [
+      "scene/sv-zero-lab",
+      "scene/sv-zero-lab-time-machine"
+    ],
+    "features": [
+      "paldea/zero-lab-elevator",
+      "paldea/zero-lab-time-machine"
+    ]
+  },
+  {
+    "id": "underdepths-optional-cavern",
+    "issue": 7,
+    "edition": "Scarlet / Violet · The Indigo Disk",
+    "subject": "Area Zero Underdepths / Secret Cavern",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths",
+    "claim": "Defeating the optional Stellar Tera Garchomp shrinks the barrier to a side chamber. It is distinct from the required Garganacl at the crystal tree.",
+    "limitation": "The branch aligns to the local atlas grid. Encounter timing, collectible coordinates and other obstacles remain outside this plan.",
+    "views": [
+      "scene/sv-area-zero-underdepths",
+      "scene/sv-underdepths-secret-cavern"
+    ],
+    "features": [
+      "paldea/underdepths-garchomp-barrier",
+      "paldea/underdepths-secret-cavern"
+    ]
+  },
+  {
+    "id": "hoenn-emerald-fixed-dive",
+    "issue": 7,
+    "edition": "Emerald",
+    "subject": "Hoenn / ordinary numbered Dive routes",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Underwater",
+    "claim": "Routes 124, 126, 127, 128 and 134 have fixed Dive areas alongside distinct indoor or destination transitions.",
+    "limitation": "Seabed drawings, individual Dive tiles and wild spawn positions are schematic.",
+    "views": [
+      "scene/hoenn-route-124-seabed",
+      "scene/hoenn-route-126-seabed",
+      "scene/hoenn-route-127-seabed",
+      "scene/hoenn-route-128-seabed",
+      "scene/hoenn-route-134-seabed"
+    ]
+  },
+  {
+    "id": "hoenn-emerald-marine-cave-entrances",
+    "issue": 7,
+    "edition": "Emerald",
+    "subject": "Hoenn / Marine Cave candidate routes",
+    "status": "dynamic",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Marine_Cave",
+    "claim": "After the Hall of Fame, Marine Cave can appear on routes 105, 125, 127 or 129 according to abnormal weather. It ceases to appear once Kyogre is caught or defeated.",
+    "limitation": "Record all four route candidates without a fixed entrance. Exact position variants, separate cave drawings and current weather state are pending.",
+    "features": [
+      "hoenn/route-105",
+      "hoenn/route-125",
+      "hoenn/route-127",
+      "hoenn/route-129"
+    ]
+  },
+  {
+    "id": "hoenn-oras-dive-differences",
+    "issue": 7,
+    "edition": "Omega Ruby / Alpha Sapphire",
+    "subject": "Hoenn / remake Dive differences",
+    "status": "indexed",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Underwater",
+    "claim": "The remake adds Route 107, Route 130, Route 129 Dive coverage and Sea Mauville as a separate destination. Routes 105 and 125 only have Emerald’s Marine Cave event Dive coverage.",
+    "limitation": "This edition has no verified sheet registration. Individual underwater routes and Sea Mauville require remake-specific source review and geometry."
+  },
+  {
+    "id": "za-coulant-distortion",
+    "issue": 43,
+    "edition": "Pokémon Legends: Z-A · Mega Dimension",
+    "subject": "Coulant Waterway / first hyperspace visit",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Mega_Dimension",
+    "claim": "Ansha leads Team MZ to the Coulant distortion after crafting a donut. Hoopa opens the way; the group returns after the first story encounter.",
+    "limitation": "The portal is located only to the named canal. The hyperspace interior has its own illustrative local coordinates.",
+    "views": [
+      "scene/za-lumiose-districts",
+      "scene/za-hyperspace-coulant"
+    ],
+    "features": [
+      "lumiose/coulant-waterway",
+      "hyperspace-lumiose/coulant-distortion"
+    ]
+  },
+  {
+    "id": "za-repeatable-distortions",
+    "issue": 43,
+    "edition": "Pokémon Legends: Z-A · Mega Dimension",
+    "subject": "Hyperspace Lumiose / repeatable distortions",
+    "status": "dynamic",
+    "basis": "official",
+    "source": "https://legends.pokemon.com/en-us/news/december-09-mega-dimension-trailer",
+    "claim": "Distortions around the city are enlarged by Hoopa; they lead to hyperspace.",
+    "limitation": "Other mission-specific and rotating distortions, timers, requirements and exact entrances need their own inventory. No permanent world coordinates are asserted."
+  },
+  {
+    "id": "usum-us-story-megalopolis",
+    "issue": 43,
+    "edition": "Ultra Sun",
+    "subject": "Ultra Megalopolis / Megalo Tower",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride",
+    "claim": "The Poni altar opens Ultra Warp Ride. The initial white wormhole leads to Ultra Megalopolis. After the Necrozma battle it can be revisited directly.",
+    "limitation": "The Sun / Moon surface is reused only as a shared Poni altar reference; the traversal conditions and destination belong to this Ultra edition. Interior geometry is illustrative.",
+    "views": [
+      "scene/usum-us-megalopolis"
+    ],
+    "features": [
+      "alola/altar-of-the-sunne",
+      "ultra-space/megalopolis",
+      "ultra-space/megalo-tower"
+    ]
+  },
+  {
+    "id": "usum-um-story-megalopolis",
+    "issue": 43,
+    "edition": "Ultra Moon",
+    "subject": "Ultra Megalopolis / Megalo Tower",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride",
+    "claim": "The Poni altar opens Ultra Warp Ride. The initial white wormhole leads to Ultra Megalopolis. After the Necrozma battle it can be revisited directly.",
+    "limitation": "The Sun / Moon surface is reused only as a shared Poni altar reference; the traversal conditions and destination belong to this Ultra edition. Interior geometry is illustrative.",
+    "views": [
+      "scene/usum-um-megalopolis"
+    ],
+    "features": [
+      "alola/altar-of-the-moone",
+      "ultra-space/megalopolis",
+      "ultra-space/megalo-tower"
+    ]
+  },
+  {
+    "id": "usum-ultra-deep-sea",
+    "issue": 43,
+    "edition": "Ultra Sun / Ultra Moon",
+    "subject": "Ultra Deep Sea",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Deep_Sea",
+    "claim": "Ultra Deep Sea is a white-wormhole destination for Nihilego after the Ultra Necrozma story segment.",
+    "limitation": "The white wormhole destination depends on the ride. The atlas depicts the habitat schematically without a permanent surface entrance.",
+    "views": [
+      "scene/usum-ultra-deep-sea"
+    ],
+    "features": [
+      "ultra-space/deep-sea",
+      "ultra-space/deep-sea-habitat"
+    ]
+  },
+  {
+    "id": "usum-ultra-jungle",
+    "issue": 43,
+    "edition": "Ultra Sun",
+    "subject": "Ultra Jungle",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Jungle",
+    "claim": "Ultra Jungle is a white-wormhole destination for Buzzwole after the Ultra Necrozma story segment.",
+    "limitation": "The white wormhole destination depends on the ride. The atlas depicts the habitat schematically without a permanent surface entrance.",
+    "views": [
+      "scene/usum-ultra-jungle"
+    ],
+    "features": [
+      "ultra-space/jungle",
+      "ultra-space/jungle-habitat"
+    ]
+  },
+  {
+    "id": "usum-ultra-desert",
+    "issue": 43,
+    "edition": "Ultra Moon",
+    "subject": "Ultra Desert",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Desert",
+    "claim": "Ultra Desert is a white-wormhole destination for Pheromosa after the Ultra Necrozma story segment.",
+    "limitation": "The white wormhole destination depends on the ride. The atlas depicts the habitat schematically without a permanent surface entrance.",
+    "views": [
+      "scene/usum-ultra-desert"
+    ],
+    "features": [
+      "ultra-space/desert",
+      "ultra-space/desert-habitat"
+    ]
+  },
+  {
+    "id": "usum-ultra-plant",
+    "issue": 43,
+    "edition": "Ultra Sun / Ultra Moon",
+    "subject": "Ultra Plant",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Plant",
+    "claim": "Ultra Plant is a white-wormhole destination for Xurkitree after the Ultra Necrozma story segment.",
+    "limitation": "The white wormhole destination depends on the ride. The atlas depicts the habitat schematically without a permanent surface entrance.",
+    "views": [
+      "scene/usum-ultra-plant"
+    ],
+    "features": [
+      "ultra-space/plant",
+      "ultra-space/plant-habitat"
+    ]
+  },
+  {
+    "id": "usum-ultra-forest",
+    "issue": 43,
+    "edition": "Ultra Sun",
+    "subject": "Ultra Forest",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Forest",
+    "claim": "Ultra Forest is a white-wormhole destination for Kartana after the Ultra Necrozma story segment.",
+    "limitation": "The white wormhole destination depends on the ride. The atlas depicts the habitat schematically without a permanent surface entrance.",
+    "views": [
+      "scene/usum-ultra-forest"
+    ],
+    "features": [
+      "ultra-space/forest",
+      "ultra-space/forest-habitat"
+    ]
+  },
+  {
+    "id": "usum-ultra-crater",
+    "issue": 43,
+    "edition": "Ultra Moon",
+    "subject": "Ultra Crater",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Crater",
+    "claim": "Ultra Crater is a white-wormhole destination for Celesteela after the Ultra Necrozma story segment.",
+    "limitation": "The white wormhole destination depends on the ride. The atlas depicts the habitat schematically without a permanent surface entrance.",
+    "views": [
+      "scene/usum-ultra-crater"
+    ],
+    "features": [
+      "ultra-space/crater",
+      "ultra-space/crater-habitat"
+    ]
+  },
+  {
+    "id": "usum-ultra-ruin",
+    "issue": 43,
+    "edition": "Ultra Sun / Ultra Moon",
+    "subject": "Ultra Ruin",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Ruin",
+    "claim": "Ultra Ruin is a white-wormhole destination for Guzzlord after the Ultra Necrozma story segment.",
+    "limitation": "The white wormhole destination depends on the ride. The atlas depicts the habitat schematically without a permanent surface entrance.",
+    "views": [
+      "scene/usum-ultra-ruin"
+    ],
+    "features": [
+      "ultra-space/ruin",
+      "ultra-space/ruin-habitat"
+    ]
+  },
+  {
+    "id": "usum-coloured-wormholes",
+    "issue": 43,
+    "edition": "Ultra Sun / Ultra Moon",
+    "subject": "Ultra Space Wilds / four colour groups",
+    "status": "dynamic",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride",
+    "claim": "Red, blue, green and yellow wormholes lead to Cliff, Water, Rocky and Cave worlds respectively.",
+    "limitation": "Generated choices and version-specific encounter tables are not positioned as fixed points."
+  },
+  {
+    "id": "sun-reverse-alola",
+    "issue": 43,
+    "edition": "Sun",
+    "subject": "Reverse Alola",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Sun_and_Moon/Part_31",
+    "claim": "Reverse Alola has its opposite altar and lake, with champion, party and time conditions.",
+    "limitation": "Independent schematic separates the two versions, including their direction and time requirements.",
+    "views": [
+      "scene/sun-reverse-alola"
+    ]
+  },
+  {
+    "id": "moon-reverse-alola",
+    "issue": 43,
+    "edition": "Moon",
+    "subject": "Reverse Alola",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Sun_and_Moon/Part_31",
+    "claim": "Reverse Alola has its opposite altar and lake, with champion, party and time conditions.",
+    "limitation": "Independent schematic separates the two versions, including their direction and time requirements.",
+    "views": [
+      "scene/moon-reverse-alola"
+    ]
+  },
+  {
+    "id": "hisui-survey-local-layouts",
+    "issue": 5,
+    "edition": "Pokémon Legends: Arceus",
+    "subject": "Hisui / individual survey district inventories",
+    "status": "pending",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Hisui",
+    "claim": "The five survey areas are distinct destinations with named places.",
+    "limitation": "Camp-to-camp and area-by-area paths, historical correspondences and indoor coverage require further review.",
+    "views": [
+      "scene/pla-hisui-overview"
+    ]
+  },
+  {
+    "id": "lumiose-street-inventory",
+    "issue": 5,
+    "edition": "Pokémon Legends: Z-A",
+    "subject": "Lumiose / streets, rooftops and interiors",
+    "status": "pending",
+    "basis": "official",
+    "source": "https://legends.pokemon.com/en-ca/story-world/lumiose-city",
+    "claim": "The Legends: Z-A city includes multiple districts and explorable rooftops.",
+    "limitation": "Roads, stairs, rooftops, sewers and game access conditions require individual evidence and placements.",
+    "views": [
+      "scene/za-lumiose-districts"
+    ]
+  },
+  {
+    "id": "underdepths-remaining-branches",
+    "issue": 7,
+    "edition": "Scarlet / Violet · The Indigo Disk",
+    "subject": "Area Zero Underdepths / crystal tree and remaining branches",
+    "status": "pending",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths",
+    "claim": "A required Stellar Tera Garganacl at the giant crystal tree gates further descent, separately from the optional cavern.",
+    "limitation": "Branch geometry, exact locations, item coordinates and all edition differences remain pending.",
+    "views": [
+      "scene/sv-area-zero-underdepths"
+    ]
+  },
+  {
+    "id": "za-other-story-portals",
+    "issue": 43,
+    "edition": "Pokémon Legends: Z-A · Mega Dimension",
+    "subject": "Hyperspace Lumiose / other fixed mission distortions",
+    "status": "pending",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Main_Mission",
+    "claim": "Later missions include named story distortions and unlock conditions.",
+    "limitation": "Each fixed mission requires reviewed entry and return points. No automatic coordinate registration is established."
+  }
+]

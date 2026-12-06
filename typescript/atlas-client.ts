@@ -111,6 +111,10 @@ export async function createAtlasClient({ manifestUrl, manifest }: Discovery, { 
   }
   const base = new URL(release.assetBase, manifestUrl);
   for (const path of [release.entry, release.types, release.wasm, release.catalog, release.views]) assetUrl(base, path);
+  if (release.data !== undefined || release.capabilities.includes('atlas-data.v1')) {
+    if (typeof release.data !== 'string') throw new AtlasError('INVALID_ARGUMENT', 'Missing map data index');
+    assetUrl(base, release.data);
+  }
   return new AtlasClient(base, release, release.releaseId, release.capabilities.includes('continuous-world.v1'),
     release.capabilities.includes('terrain-style.v1'), release.capabilities.includes('renderer-bootstrap.v1'),
     release.capabilities.includes('route-planning.v1'));
@@ -130,6 +134,7 @@ export class AtlasClient {
   private readonly styledTerrain: boolean;
   private readonly bundledRenderer: boolean;
   private readonly routing: boolean;
+  private readonly spatialByView = new Map<string, { feature: AtlasFeature; placements: AtlasFeature['placements'] }[]>();
   private indexedCatalog?: readonly { item: AtlasFeature; names: string[]; views: Set<string> }[];
   private featureByKey = new Map<string, AtlasFeature>();
   private bootstrap: RendererBootstrap | undefined;
@@ -222,9 +227,15 @@ export class AtlasClient {
     if (!this.indexedCatalog) {
       this.indexedCatalog = markers.map((item: AtlasFeature) => {
         this.featureByKey.set(JSON.stringify([item.ref.namespace, item.ref.id]), item);
+        const placementsByView = Map.groupBy(item.placements, placement => viewKey(placement.view));
+        for (const [key, placements] of placementsByView) {
+          let entries = this.spatialByView.get(key);
+          if (!entries) this.spatialByView.set(key, entries = []);
+          entries.push({ feature: item, placements });
+        }
         return {
           item, names: [item.ref.id, ...Object.values(item.names)].map(normalizeMapSearch),
-          views: new Set(item.placements.map(placement => viewKey(placement.view))),
+          views: new Set(placementsByView.keys()),
         };
       });
     }
@@ -278,15 +289,22 @@ export class AtlasClient {
       throw new AtlasError('INVALID_ARGUMENT', 'Invalid atlas spatial query');
     }
     const key = viewKey(view);
-    const [metadata, features] = await Promise.all([this.published(view, signal), this.catalog(signal)]);
+    const [metadata] = await Promise.all([this.published(view, signal), this.catalog(signal)]);
     const [left, top, right, bottom] = bounds;
-    const items = features.filter(feature => (!kinds || kinds.includes(feature.kind)) && feature.placements.some(placement => {
-      if (viewKey(placement.view) !== key || (layerIds && !layerIds.some(layer => (placement.layers ?? ['places']).includes(layer)))) return false;
-      const [x, y] = placement.anchor;
-      const [minX, minY, maxX, maxY] = placement.bounds ?? [x, y, x, y];
-      return minX <= right && minY <= bottom && maxX >= left && maxY >= top;
-    }));
-    return { items: structuredClone(items.slice(0, limit)), coverage: metadata.coverage, truncated: items.length > limit };
+    const items: AtlasFeature[] = [];
+    for (const { feature, placements } of this.spatialByView.get(key) ?? []) {
+      if (kinds && !kinds.includes(feature.kind)) continue;
+      const found = placements.some(placement => {
+        if (layerIds && !layerIds.some(layer => (placement.layers ?? ['places']).includes(layer))) return false;
+        const [x, y] = placement.anchor;
+        const [minX, minY, maxX, maxY] = placement.bounds ?? [x, y, x, y];
+        return minX <= right && minY <= bottom && maxX >= left && maxY >= top;
+      });
+      if (!found) continue;
+      if (items.length === limit) return { items: structuredClone(items), coverage: metadata.coverage, truncated: true };
+      items.push(feature);
+    }
+    return { items: structuredClone(items), coverage: metadata.coverage, truncated: false };
   }
 
   private assertUsable(signal?: AbortSignal): void {
@@ -377,6 +395,7 @@ export class AtlasClient {
     for (const request of this.requests.values()) if (!request.ready) request.controller.abort();
     this.requests.clear();
     this.indexedCatalog = undefined;
+    this.spatialByView.clear();
     this.featureByKey.clear();
   }
 }

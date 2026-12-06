@@ -23,6 +23,8 @@ English | [中文](../zh_CN/docs/issue-roadmap.md)
 | P2 | [#6](https://github.com/GarfieldZHU/Pokeco/issues/6) | Encounter index by game edition |
 | P2 | [#46](https://github.com/GarfieldZHU/Pokeco/issues/46) | Audited version coverage, new encounter sources and coordinates |
 | P3 | [#4](https://github.com/GarfieldZHU/Pokeco/issues/4) | Index of spin-off, animation, and card-game settings |
+| P3 | [#55](https://github.com/GarfieldZHU/Pokeco/issues/55) | Optional planar atlas editor |
+| P3 | [#56](https://github.com/GarfieldZHU/Pokeco/issues/56) | Versioned map data comparisons and evidence reports |
 
 ## Published status · 2026-12-06
 

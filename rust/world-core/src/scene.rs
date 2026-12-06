@@ -135,7 +135,9 @@ pub fn validate_scenes(
                     &region.id == id
                         && (region.placement.is_some()
                             || (matches!(region.role.as_str(), "work" | "inset" | "era")
-                                && scene.layer.is_none()))
+                                && scene.layer.is_none())
+                            || (region.role == "portal"
+                                && scene.layer == Some(SceneLayer::Otherworld)))
                 })
                 .ok_or_else(|| format!("unknown scene region: {id}"))?;
             if !region_ids.insert(id) {

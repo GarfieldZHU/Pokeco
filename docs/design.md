@@ -58,6 +58,8 @@ World placement is cartographic and provides no geographic distance scale. Local
 - A future encounter index can link locations and editions. An encounter joins `location → location_area → encounter → pokemon → species` and can be filtered by edition, method, conditions, and level. Use `no_source_data` for missing coverage. Record confirmed unavailability separately.
 - Offline analysis can load the same CSV snapshot into SQLite with local import tools or produce Parquet for DuckDB. The browser loads static JSON as needed to keep the approximately 57 MB upstream CSV snapshot out of the initial transfer.
 
+The build publishes a versioned data index and validates source, placement and topology joins in CI. The [map data handbook](map-data.md) describes ownership, coordinate transforms, custom inputs and reproducible SQL.
+
 ## Web architecture
 
 | Option | Decision |

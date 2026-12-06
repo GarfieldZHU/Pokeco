@@ -519,7 +519,8 @@
         {"id":"crimson-mirelands","name":"红莲湿地","en":"Crimson Mirelands","kind":"landmark","point":[0.5,0.777778],"upstream_id":null},
         {"id":"cobalt-coastlands","name":"群青海岸","en":"Cobalt Coastlands","kind":"landmark","point":[0.775641,0.507937],"upstream_id":null},
         {"id":"coronet-highlands","name":"天冠山麓","en":"Coronet Highlands","kind":"landmark","point":[0.5,0.492063],"upstream_id":null},
-        {"id":"alabaster-icelands","name":"纯白冻土","en":"Alabaster Icelands","kind":"landmark","point":[0.416667,0.214286],"upstream_id":null}
+        {"id":"alabaster-icelands","name":"纯白冻土","en":"Alabaster Icelands","kind":"landmark","point":[0.416667,0.214286],"upstream_id":null},
+        {"id":"fieldlands-camp","name":"原野基地","en":"Fieldlands Camp","kind":"landmark","point":[0.2,0.58],"upstream_id":null}
       ]
     },
     {
@@ -530,7 +531,10 @@
       "parent": "unova",
       "coverage": "catalogued",
       "terrain": "green",
-      "locations": []
+      "locations": [
+        {"id":"entrance","name":"蓝莓学园入口","en":"Blueberry Academy Entrance","kind":"facility","point":[0.19,0.62],"upstream_id":null},
+        {"id":"elevator","name":"蓝莓学园电梯","en":"Academy Elevator","kind":"facility","point":[0.71,0.46],"upstream_id":null}
+      ]
     },
     {
       "id": "lumiose",
@@ -547,7 +551,8 @@
         {"id":"bleu-district","name":"蓝色区","en":"Bleu District","kind":"landmark","point":[0.294872,0.737288],"upstream_id":null},
         {"id":"jaune-district","name":"黄色区","en":"Jaune District","kind":"landmark","point":[0.782051,0.347458],"upstream_id":null},
         {"id":"vert-district","name":"绿色区","en":"Vert District","kind":"landmark","point":[0.673077,0.762712],"upstream_id":null},
-        {"id":"hotel-z","name":"Z 酒店","en":"Hotel Z","kind":"facility","point":[0.801282,0.70339],"upstream_id":null}
+        {"id":"hotel-z","name":"Z 酒店","en":"Hotel Z","kind":"facility","point":[0.801282,0.70339],"upstream_id":null},
+        {"id":"coulant-waterway","name":"库流水路","en":"Coulant Waterway","kind":"landmark","point":[0.71,0.83],"upstream_id":null}
       ]
     },
     {
@@ -558,7 +563,10 @@
       "parent": "lumiose",
       "coverage": "catalogued",
       "terrain": "green",
-      "locations": []
+      "locations": [
+        {"id":"coulant-distortion","name":"库流水路扭曲点","en":"Coulant Distortion","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"ansha-meeting","name":"寻找安馨儿","en":"Ansha’s Trail","kind":"landmark","point":[0.5,0.5],"upstream_id":null}
+      ]
     },
     {
       "id": "ultra-space",
@@ -568,7 +576,25 @@
       "parent": "alola",
       "coverage": "catalogued",
       "terrain": "green",
-      "locations": []
+      "locations": [
+        {"id":"megalopolis","name":"究极大都会","en":"Ultra Megalopolis","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"megalo-tower","name":"究极大都会塔","en":"Megalo Tower","kind":"facility","point":[0.5,0.5],"upstream_id":null},
+        {"id":"white-wormhole","name":"白色虫洞","en":"White Wormhole","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"deep-sea","name":"究极深海","en":"Ultra Deep Sea","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"deep-sea-habitat","name":"虚吾伊德栖地","en":"Nihilego Habitat","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"jungle","name":"究极丛林","en":"Ultra Jungle","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"jungle-habitat","name":"爆肌蚊栖地","en":"Buzzwole Habitat","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"desert","name":"究极沙漠","en":"Ultra Desert","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"desert-habitat","name":"费洛美螂栖地","en":"Pheromosa Habitat","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"plant","name":"究极发电厂","en":"Ultra Plant","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"plant-habitat","name":"电束木栖地","en":"Xurkitree Habitat","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"forest","name":"究极森林","en":"Ultra Forest","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"forest-habitat","name":"纸御剑栖地","en":"Kartana Habitat","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"crater","name":"究极峡谷","en":"Ultra Crater","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"crater-habitat","name":"铁火辉夜栖地","en":"Celesteela Habitat","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"ruin","name":"究极大厦","en":"Ultra Ruin","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"ruin-habitat","name":"恶食大王栖地","en":"Guzzlord Habitat","kind":"landmark","point":[0.5,0.5],"upstream_id":null}
+      ]
     },
     {
       "id": "isle-of-armor",
@@ -603,7 +629,10 @@
         {"id":"kitakami-road","name":"北上街道","en":"Kitakami Road","kind":"landmark","point":[0.433333,0.875],"upstream_id":null},
         {"id":"loyalty-plaza","name":"宝伴广场","en":"Loyalty Plaza","kind":"landmark","point":[0.16,0.491071],"upstream_id":null},
         {"id":"revelers-road","name":"起舞山道","en":"Reveler’s Road","kind":"landmark","point":[0.626667,0.5625],"upstream_id":null},
-        {"id":"kitakami-hall","name":"北上中心","en":"Kitakami Hall","kind":"facility","point":[0.866667,0.357143],"upstream_id":null}
+        {"id":"kitakami-hall","name":"北上中心","en":"Kitakami Hall","kind":"facility","point":[0.866667,0.357143],"upstream_id":null},
+        {"id":"oni-mountain","name":"鬼山","en":"Oni Mountain","kind":"landmark","point":[0.65,0.35],"upstream_id":null},
+        {"id":"dreaded-den","name":"恐洞","en":"Dreaded Den","kind":"landmark","point":[0.75,0.4],"upstream_id":null},
+        {"id":"crystal-pool","name":"晶光池","en":"Crystal Pool","kind":"landmark","point":[0.59,0.2],"upstream_id":null}
       ]
     },
     {
@@ -619,7 +648,8 @@
         {"id":"coastal","name":"海岸区","en":"Coastal Biome","kind":"landmark","point":[0.6829268292682927,0.36885245901639346],"upstream_id":null},
         {"id":"canyon","name":"峡谷区","en":"Canyon Biome","kind":"landmark","point":[0.2865853658536585,0.7459016393442623],"upstream_id":null},
         {"id":"savanna","name":"草原区","en":"Savanna Biome","kind":"landmark","point":[0.7134146341463414,0.7213114754098361],"upstream_id":null},
-        {"id":"central-plaza","name":"中央广场","en":"Central Plaza","kind":"landmark","point":[0.5060975609756098,0.5],"upstream_id":null}
+        {"id":"central-plaza","name":"中央广场","en":"Central Plaza","kind":"landmark","point":[0.5060975609756098,0.5],"upstream_id":null},
+        {"id":"elevator","name":"生态巨蛋电梯","en":"Terarium Elevator","kind":"facility","point":[0.53,0.56],"upstream_id":null}
       ]
     },
     {

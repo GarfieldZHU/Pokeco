@@ -989,13 +989,15 @@
       {"terrain":"crystal","polygon":[[89,68],[99,69],[104,82],[92,90],[83,84],[84,75]]}
     ],
     "routes": [
-      {"kind":"trail","width":3,"points":[[43,31],[53,31],[53,49],[67,49],[67,64],[80,64],[80,80]]}
+      {"kind":"trail","width":3,"points":[[43,31],[53,31],[53,49],[67,49],[67,64],[80,64],[80,80]]},
+      {"kind":"trail","width":1,"points":[[67,56],[86,56],[86,58]]}
     ],
     "places": [
       {"location":"paldea/zero-lab-elevator","cell":[43,31]},
       {"location":"paldea/area-zero-underdepths","cell":[53,43]},
       {"location":"paldea/underdepths-stellar-barriers","cell":[67,56]},
-      {"location":"paldea/underdepths-terapagos-chamber","cell":[80,80]}
+      {"location":"paldea/underdepths-terapagos-chamber","cell":[80,80]},
+      {"location":"paldea/underdepths-garchomp-barrier","cell":[86,58]}
     ],
     "sources": ["https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths","https://bulbapedia.bulbagarden.net/wiki/Zero_Lab","https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo"]
   },
@@ -1331,9 +1333,10 @@
       {"location":"terarium/coastal","cell":[112,45]},
       {"location":"terarium/canyon","cell":[47,91]},
       {"location":"terarium/savanna","cell":[117,88]},
-      {"location":"terarium/central-plaza","cell":[83,61]}
+      {"location":"terarium/central-plaza","cell":[83,61]},
+      {"location":"terarium/elevator","cell":[89,70]}
     ],
-    "sources": ["https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo","https://bulbapedia.bulbagarden.net/wiki/Terarium","https://bulbapedia.bulbagarden.net/wiki/Polar_Biome","https://bulbapedia.bulbagarden.net/wiki/Coastal_Biome","https://bulbapedia.bulbagarden.net/wiki/Canyon_Biome","https://bulbapedia.bulbagarden.net/wiki/Savanna_Biome"]
+    "sources": ["https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo","https://bulbapedia.bulbagarden.net/wiki/Terarium","https://bulbapedia.bulbagarden.net/wiki/Polar_Biome","https://bulbapedia.bulbagarden.net/wiki/Coastal_Biome","https://bulbapedia.bulbagarden.net/wiki/Canyon_Biome","https://bulbapedia.bulbagarden.net/wiki/Savanna_Biome","https://bulbapedia.bulbagarden.net/wiki/Blueberry_Academy"]
   },
   {
     "id": "platinum-underground-northwest",
@@ -1536,9 +1539,10 @@
       {"location":"hisui/crimson-mirelands","cell":[78,98]},
       {"location":"hisui/cobalt-coastlands","cell":[121,64]},
       {"location":"hisui/coronet-highlands","cell":[78,62]},
-      {"location":"hisui/alabaster-icelands","cell":[65,27]}
+      {"location":"hisui/alabaster-icelands","cell":[65,27]},
+      {"location":"hisui/fieldlands-camp","cell":[32,76]}
     ],
-    "sources": ["https://legends.arceus.pokemon.com/en-ca/story/","https://bulbapedia.bulbagarden.net/wiki/Hisui"]
+    "sources": ["https://legends.arceus.pokemon.com/en-ca/story/","https://bulbapedia.bulbagarden.net/wiki/Hisui","https://bulbapedia.bulbagarden.net/wiki/Obsidian_Fieldlands"]
   },
   {
     "id": "sv-kitakami-opening",
@@ -1554,21 +1558,29 @@
       {"terrain":"summit","polygon":[[50,19],[70,14],[89,17],[91,32],[74,41],[56,36]]},
       {"terrain":"water","polygon":[[106,40],[112,37],[116,43],[118,60],[127,68],[130,80],[141,88],[146,100],[138,102],[131,92],[121,87],[116,75],[109,65],[108,49]]},
       {"terrain":"roof","polygon":[[57,51],[70,48],[78,53],[76,64],[64,66],[53,62]]},
-      {"terrain":"roof","polygon":[[121,34],[137,31],[142,40],[135,48],[123,47],[117,40]]}
+      {"terrain":"roof","polygon":[[121,34],[137,31],[142,40],[135,48],[123,47],[117,40]]},
+      {"terrain":"foothill","polygon":[[68,34],[78,20],[90,14],[113,19],[123,34],[116,48],[104,56],[87,51],[75,47]]},
+      {"terrain":"cliff","polygon":[[79,31],[92,18],[112,23],[117,34],[106,47],[88,44]]},
+      {"terrain":"water","polygon":[[81,20],[91,18],[99,21],[97,26],[89,28],[82,25]]}
     ],
     "routes": [
       {"kind":"land","width":3,"points":[[65,98],[65,81],[67,81],[67,58],[77,58],[77,63],[94,63]]},
       {"kind":"trail","width":3,"points":[[94,63],[100,63],[100,54],[119,54],[119,40],[130,40]]},
-      {"kind":"trail","width":1,"points":[[67,58],[41,58],[41,55],[24,55]]}
+      {"kind":"trail","width":1,"points":[[67,58],[41,58],[41,55],[24,55]]},
+      {"kind":"trail","width":1,"points":[[94,63],[94,51],[97,51],[97,39],[110,39],[110,44]]},
+      {"kind":"trail","width":1,"points":[[97,39],[97,29],[89,29],[89,23]]}
     ],
     "places": [
       {"location":"kitakami/mossui-town","cell":[67,58]},
       {"location":"kitakami/kitakami-road","cell":[65,98]},
       {"location":"kitakami/loyalty-plaza","cell":[24,55]},
       {"location":"kitakami/revelers-road","cell":[94,63]},
-      {"location":"kitakami/kitakami-hall","cell":[130,40]}
+      {"location":"kitakami/kitakami-hall","cell":[130,40]},
+      {"location":"kitakami/oni-mountain","cell":[97,39]},
+      {"location":"kitakami/dreaded-den","cell":[110,44]},
+      {"location":"kitakami/crystal-pool","cell":[89,23]}
     ],
-    "sources": ["https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-1-The-Teal-Mask-DLC-for-Pokemon-","https://bulbapedia.bulbagarden.net/wiki/Kitakami","https://bulbapedia.bulbagarden.net/wiki/Reveler%27s_Road","https://bulbapedia.bulbagarden.net/wiki/Loyalty_Plaza"]
+    "sources": ["https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-1-The-Teal-Mask-DLC-for-Pokemon-","https://bulbapedia.bulbagarden.net/wiki/Kitakami","https://bulbapedia.bulbagarden.net/wiki/Reveler%27s_Road","https://bulbapedia.bulbagarden.net/wiki/Loyalty_Plaza","https://bulbapedia.bulbagarden.net/wiki/Oni_Mountain","https://bulbapedia.bulbagarden.net/wiki/Dreaded_Den","https://bulbapedia.bulbagarden.net/wiki/Crystal_Pool"]
   },
   {
     "id": "za-lumiose-districts",
@@ -1586,7 +1598,8 @@
       {"terrain":"water","polygon":[[14,67],[35,61],[53,65],[66,72],[81,69],[98,61],[125,57],[144,60],[145,67],[126,64],[101,68],[82,76],[65,79],[51,72],[35,68],[15,74]]},
       {"terrain":"roof","polygon":[[27,77],[42,72],[61,83],[64,98],[48,98],[33,91]]},
       {"terrain":"roof","polygon":[[94,81],[114,72],[130,77],[134,87],[116,98],[99,103],[87,96]]},
-      {"terrain":"crystal","polygon":[[69,47],[83,43],[94,50],[98,61],[93,73],[79,79],[68,73],[62,59]]}
+      {"terrain":"crystal","polygon":[[69,47],[83,43],[94,50],[98,61],[93,73],[79,79],[68,73],[62,59]]},
+      {"terrain":"water","polygon":[[96,117],[101,110],[110,104],[111,98],[115,93],[124,94],[120,98],[116,100],[116,106],[106,112],[102,117]]}
     ],
     "routes": [
 
@@ -1598,8 +1611,370 @@
       {"location":"lumiose/bleu-district","cell":[46,87]},
       {"location":"lumiose/jaune-district","cell":[122,41]},
       {"location":"lumiose/vert-district","cell":[105,90]},
-      {"location":"lumiose/hotel-z","cell":[125,83]}
+      {"location":"lumiose/hotel-z","cell":[125,83]},
+      {"location":"lumiose/coulant-waterway","cell":[110,99]}
     ],
-    "sources": ["https://legends.pokemon.com/en-ca/story-world/lumiose-city","https://bulbapedia.bulbagarden.net/wiki/Lumiose_City"]
+    "sources": ["https://legends.pokemon.com/en-ca/story-world/lumiose-city","https://bulbapedia.bulbagarden.net/wiki/Lumiose_City","https://bulbapedia.bulbagarden.net/wiki/Coulant_Waterway"]
+  },
+  {
+    "id": "sv-blueberry-entrance",
+    "name": "蓝莓学园 · 入口",
+    "en": "Blueberry Academy · Entrance",
+    "edition": "Scarlet / Violet · The Indigo Disk",
+    "regions": ["blueberry"],
+    "size": [116, 78],
+    "layers": [
+      {"terrain":"shallows","polygon":[[7,44],[47,23],[75,19],[101,27],[109,44],[101,60],[76,68],[36,66],[6,58]]},
+      {"terrain":"foothill","polygon":[[15,45],[47,38],[66,22],[90,22],[104,36],[103,52],[78,63],[50,58],[16,56]]},
+      {"terrain":"roof","polygon":[[69,28],[88,27],[96,34],[96,47],[85,51],[70,47],[64,38]]},
+      {"terrain":"grass","polygon":[[31,46],[49,40],[59,43],[62,55],[47,57],[31,53]]}
+    ],
+    "routes": [
+      {"kind":"land","width":3,"points":[[23,49],[41,49],[41,46],[56,46],[56,36],[82,36]]}
+    ],
+    "places": [
+      {"location":"blueberry/entrance","cell":[23,49]},
+      {"location":"blueberry/elevator","cell":[82,36]}
+    ],
+    "sources": [
+      "https://bulbapedia.bulbagarden.net/wiki/Blueberry_Academy",
+      "https://bulbapedia.bulbagarden.net/wiki/Terarium",
+      "https://www.pokeballinsider.com/pokemon-scarlet-violet-walkthrough/the-indigo-disk/"
+    ]
+  },
+  {
+    "id": "sv-zero-lab-time-machine",
+    "name": "零区研究所 · 时光机房间",
+    "en": "Zero Lab · Time Machine Room",
+    "edition": "Scarlet / Violet",
+    "regions": ["paldea"],
+    "size": [82, 72],
+    "layer": "underground",
+    "grid": {"sheetId": "scarlet-violet", "origin": [443, 317]},
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[82,0],[82,72],[0,72]]},
+      {"terrain":"cavefloor","polygon":[[12,14],[42,7],[67,11],[75,23],[75,48],[62,57],[51,59],[42,65],[22,58],[11,45]]},
+      {"terrain":"crystal","polygon":[[23,19],[34,15],[50,20],[55,30],[49,37],[31,39],[19,32]]},
+      {"terrain":"roof","polygon":[[24,22],[36,18],[48,22],[51,29],[42,34],[31,34],[23,29]]}
+    ],
+    "routes": [
+      {"kind":"land","width":1,"points":[[44,43],[44,37],[37,37],[37,28]]}
+    ],
+    "places": [
+      {"location":"paldea/zero-lab-elevator","cell":[44,43]},
+      {"location":"paldea/zero-lab-time-machine","cell":[37,28]}
+    ],
+    "sources": [
+      "https://bulbapedia.bulbagarden.net/wiki/Zero_Lab"
+    ]
+  },
+  {
+    "id": "sv-underdepths-secret-cavern",
+    "name": "零之大空洞 · 隐秘洞室",
+    "en": "Underdepths · Secret Cavern",
+    "edition": "Scarlet / Violet",
+    "regions": ["paldea"],
+    "size": [120, 104],
+    "layer": "underground",
+    "grid": {"sheetId": "scarlet-violet", "origin": [444, 329]},
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[120,0],[120,104],[0,104]]},
+      {"terrain":"cavefloor","polygon":[[73,50],[88,47],[104,47],[115,57],[114,76],[103,88],[92,88],[80,80],[76,69]]},
+      {"terrain":"crystal","polygon":[[82,52],[91,51],[94,57],[89,64],[84,62]]},
+      {"terrain":"crystal","polygon":[[101,65],[108,68],[108,80],[100,83],[96,75]]}
+    ],
+    "routes": [
+      {"kind":"trail","width":1,"points":[[86,58],[86,66],[97,66],[97,78]]}
+    ],
+    "places": [
+      {"location":"paldea/underdepths-garchomp-barrier","cell":[86,58]},
+      {"location":"paldea/underdepths-secret-cavern","cell":[97,78]}
+    ],
+    "sources": [
+      "https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths"
+    ]
+  },
+  {
+    "id": "za-hyperspace-coulant",
+    "name": "异次元密阿雷 · 首次扭曲",
+    "en": "Hyperspace Lumiose · First Distortion",
+    "edition": "Pokémon Legends: Z-A · Mega Dimension",
+    "regions": ["hyperspace-lumiose"],
+    "size": [144, 104],
+    "layer": "otherworld",
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[144,0],[144,104],[0,104]]},
+      {"terrain":"foothill","polygon":[[11,73],[25,61],[43,54],[42,38],[55,25],[89,24],[99,13],[126,23],[135,39],[122,57],[127,78],[108,90],[83,86],[71,97],[53,87],[33,93],[15,87]]},
+      {"terrain":"roof","polygon":[[57,30],[72,29],[77,34],[75,48],[60,45]]},
+      {"terrain":"roof","polygon":[[94,20],[113,19],[126,27],[123,34],[103,37]]},
+      {"terrain":"crystal","polygon":[[25,67],[35,63],[42,66],[42,73],[31,78],[22,74]]},
+      {"terrain":"crystal","polygon":[[94,49],[104,43],[115,50],[114,57],[103,63],[94,58]]},
+      {"terrain":"water","polygon":[[21,88],[39,80],[59,79],[74,66],[89,66],[105,73],[122,69],[125,77],[105,79],[89,71],[76,71],[61,86],[39,87],[24,94]]}
+    ],
+    "routes": [
+      {"kind":"land","width":1,"points":[[31,72],[49,72],[49,58],[67,58],[67,51],[97,51],[97,41],[112,41]]}
+    ],
+    "places": [
+      {"location":"hyperspace-lumiose/coulant-distortion","cell":[31,72]},
+      {"location":"hyperspace-lumiose/ansha-meeting","cell":[112,41]}
+    ],
+    "sources": [
+      "https://legends.pokemon.com/en-us/news/december-09-mega-dimension-trailer",
+      "https://bulbapedia.bulbagarden.net/wiki/Mega_Dimension",
+      "https://bulbapedia.bulbagarden.net/wiki/Coulant_Waterway",
+      "https://www.pokemon.co.jp/ex/legends_z-a_dlc/sc/characters/"
+    ]
+  },
+  {
+    "id": "usum-us-megalopolis",
+    "name": "究极大都会 · 究极之日",
+    "en": "Ultra Megalopolis · Ultra Sun",
+    "edition": "Ultra Sun",
+    "regions": ["ultra-space"],
+    "size": [132, 101],
+    "layer": "otherworld",
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[132,0],[132,101],[0,101]]},
+      {"terrain":"cavefloor","polygon":[[15,81],[40,59],[48,44],[60,34],[61,15],[74,14],[80,32],[91,42],[94,61],[117,83],[93,91],[70,86],[37,91]]},
+      {"terrain":"crystal","polygon":[[54,38],[62,30],[63,20],[73,19],[77,31],[84,39],[83,51],[54,52]]},
+      {"terrain":"foothill","polygon":[[28,81],[42,68],[54,65],[49,79],[39,86]]},
+      {"terrain":"roof","polygon":[[81,63],[94,66],[102,81],[91,84],[85,76]]},
+      {"terrain":"roof","polygon":[[40,57],[48,45],[55,48],[53,57]]}
+    ],
+    "routes": [
+      {"kind":"land","width":3,"points":[[66,81],[66,69],[70,69],[70,51],[68,51],[68,34]]}
+    ],
+    "places": [
+      {"location":"ultra-space/megalopolis","cell":[66,81]},
+      {"location":"ultra-space/megalo-tower","cell":[68,34]}
+    ],
+    "sources": [
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride",
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Megalopolis"
+    ]
+  },
+  {
+    "id": "usum-um-megalopolis",
+    "name": "究极大都会 · 究极之月",
+    "en": "Ultra Megalopolis · Ultra Moon",
+    "edition": "Ultra Moon",
+    "regions": ["ultra-space"],
+    "size": [132, 101],
+    "layer": "otherworld",
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[132,0],[132,101],[0,101]]},
+      {"terrain":"cavefloor","polygon":[[15,81],[40,59],[48,44],[60,34],[61,15],[74,14],[80,32],[91,42],[94,61],[117,83],[93,91],[70,86],[37,91]]},
+      {"terrain":"crystal","polygon":[[54,38],[62,30],[63,20],[73,19],[77,31],[84,39],[83,51],[54,52]]},
+      {"terrain":"foothill","polygon":[[28,81],[42,68],[54,65],[49,79],[39,86]]},
+      {"terrain":"roof","polygon":[[81,63],[94,66],[102,81],[91,84],[85,76]]},
+      {"terrain":"roof","polygon":[[40,57],[48,45],[55,48],[53,57]]}
+    ],
+    "routes": [
+      {"kind":"land","width":3,"points":[[66,81],[66,69],[70,69],[70,51],[68,51],[68,34]]}
+    ],
+    "places": [
+      {"location":"ultra-space/megalopolis","cell":[66,81]},
+      {"location":"ultra-space/megalo-tower","cell":[68,34]}
+    ],
+    "sources": [
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride",
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Megalopolis"
+    ]
+  },
+  {
+    "id": "usum-ultra-deep-sea",
+    "name": "究极深海",
+    "en": "Ultra Deep Sea",
+    "edition": "Ultra Sun / Ultra Moon",
+    "regions": ["ultra-space"],
+    "size": [130, 103],
+    "layer": "otherworld",
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[130,0],[130,103],[0,103]]},
+      {"terrain":"cavefloor","polygon":[[12,74],[20,51],[31,29],[48,29],[58,45],[72,28],[97,19],[109,32],[117,52],[102,72],[92,83],[65,80],[47,90],[27,86]]},
+      {"terrain":"crystal","polygon":[[27,52],[48,34],[55,38],[51,51],[61,59],[50,68],[37,60],[32,70],[24,64]]},
+      {"terrain":"crystal","polygon":[[76,28],[104,38],[109,46],[99,55],[91,51],[80,57],[68,45]]},
+      {"terrain":"crystal","polygon":[[68,79],[78,67],[91,62],[103,68],[95,76],[83,82]]}
+    ],
+    "routes": [
+      {"kind":"trail","width":1,"points":[[28,76],[47,76],[47,63],[65,63],[65,49],[83,49],[83,39],[99,39]]}
+    ],
+    "places": [
+      {"location":"ultra-space/white-wormhole","cell":[28,76]},
+      {"location":"ultra-space/deep-sea","cell":[63,62]},
+      {"location":"ultra-space/deep-sea-habitat","cell":[99,39]}
+    ],
+    "sources": [
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride",
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Deep_Sea"
+    ]
+  },
+  {
+    "id": "usum-ultra-jungle",
+    "name": "究极丛林",
+    "en": "Ultra Jungle",
+    "edition": "Ultra Sun",
+    "regions": ["ultra-space"],
+    "size": [130, 103],
+    "layer": "otherworld",
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[130,0],[130,103],[0,103]]},
+      {"terrain":"grass","polygon":[[12,68],[24,47],[33,49],[41,24],[61,17],[73,28],[102,21],[116,37],[112,60],[95,77],[75,74],[67,89],[35,87],[19,81]]},
+      {"terrain":"forest","polygon":[[31,48],[48,34],[55,38],[51,51],[61,59],[50,68],[37,60],[32,70],[24,64]]},
+      {"terrain":"forest","polygon":[[76,28],[111,43],[109,46],[99,55],[91,51],[80,57],[68,45]]},
+      {"terrain":"forest","polygon":[[68,79],[78,67],[91,62],[103,68],[95,76],[83,82]]}
+    ],
+    "routes": [
+      {"kind":"trail","width":1,"points":[[28,76],[47,76],[47,63],[65,63],[65,49],[83,49],[83,39],[99,39]]}
+    ],
+    "places": [
+      {"location":"ultra-space/white-wormhole","cell":[28,76]},
+      {"location":"ultra-space/jungle","cell":[63,62]},
+      {"location":"ultra-space/jungle-habitat","cell":[99,39]}
+    ],
+    "sources": [
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride",
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Jungle"
+    ]
+  },
+  {
+    "id": "usum-ultra-desert",
+    "name": "究极沙漠",
+    "en": "Ultra Desert",
+    "edition": "Ultra Moon",
+    "regions": ["ultra-space"],
+    "size": [130, 103],
+    "layer": "otherworld",
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[130,0],[130,103],[0,103]]},
+      {"terrain":"cavefloor","polygon":[[11,65],[37,37],[51,39],[63,25],[83,27],[94,15],[114,27],[119,42],[106,58],[113,71],[95,83],[70,82],[57,91],[32,80]]},
+      {"terrain":"foothill","polygon":[[44,38],[48,34],[55,38],[51,51],[61,59],[50,68],[37,60],[32,70],[24,64]]},
+      {"terrain":"foothill","polygon":[[76,28],[114,48],[109,46],[99,55],[91,51],[80,57],[68,45]]},
+      {"terrain":"foothill","polygon":[[68,79],[78,67],[91,62],[103,68],[95,76],[83,82]]}
+    ],
+    "routes": [
+      {"kind":"trail","width":1,"points":[[28,76],[47,76],[47,63],[65,63],[65,49],[83,49],[83,39],[99,39]]}
+    ],
+    "places": [
+      {"location":"ultra-space/white-wormhole","cell":[28,76]},
+      {"location":"ultra-space/desert","cell":[63,62]},
+      {"location":"ultra-space/desert-habitat","cell":[99,39]}
+    ],
+    "sources": [
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride",
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Desert"
+    ]
+  },
+  {
+    "id": "usum-ultra-plant",
+    "name": "究极发电厂",
+    "en": "Ultra Plant",
+    "edition": "Ultra Sun / Ultra Moon",
+    "regions": ["ultra-space"],
+    "size": [130, 103],
+    "layer": "otherworld",
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[130,0],[130,103],[0,103]]},
+      {"terrain":"cavefloor","polygon":[[13,74],[16,51],[31,38],[39,47],[53,25],[66,32],[79,16],[102,13],[105,28],[119,49],[108,68],[86,77],[65,90],[38,89]]},
+      {"terrain":"crystal","polygon":[[23,52],[48,34],[55,38],[51,51],[61,59],[50,68],[37,60],[32,70],[24,64]]},
+      {"terrain":"crystal","polygon":[[76,28],[97,19],[109,46],[99,55],[91,51],[80,57],[68,45]]},
+      {"terrain":"crystal","polygon":[[68,79],[78,67],[91,62],[103,68],[95,76],[83,82]]}
+    ],
+    "routes": [
+      {"kind":"trail","width":1,"points":[[28,76],[47,76],[47,63],[65,63],[65,49],[83,49],[83,39],[99,39]]}
+    ],
+    "places": [
+      {"location":"ultra-space/white-wormhole","cell":[28,76]},
+      {"location":"ultra-space/plant","cell":[63,62]},
+      {"location":"ultra-space/plant-habitat","cell":[99,39]}
+    ],
+    "sources": [
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride",
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Plant"
+    ]
+  },
+  {
+    "id": "usum-ultra-forest",
+    "name": "究极森林",
+    "en": "Ultra Forest",
+    "edition": "Ultra Sun",
+    "regions": ["ultra-space"],
+    "size": [130, 103],
+    "layer": "otherworld",
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[130,0],[130,103],[0,103]]},
+      {"terrain":"grass","polygon":[[11,73],[24,59],[24,40],[42,31],[61,32],[71,15],[102,20],[116,41],[109,58],[115,69],[94,83],[68,85],[52,80],[32,89],[19,84]]},
+      {"terrain":"forest","polygon":[[31,60],[48,34],[55,38],[51,51],[61,59],[50,68],[37,60],[32,70],[24,64]]},
+      {"terrain":"forest","polygon":[[76,28],[111,47],[109,46],[99,55],[91,51],[80,57],[68,45]]},
+      {"terrain":"forest","polygon":[[68,79],[78,67],[91,62],[103,68],[95,76],[83,82]]}
+    ],
+    "routes": [
+      {"kind":"trail","width":1,"points":[[28,76],[47,76],[47,63],[65,63],[65,49],[83,49],[83,39],[99,39]]}
+    ],
+    "places": [
+      {"location":"ultra-space/white-wormhole","cell":[28,76]},
+      {"location":"ultra-space/forest","cell":[63,62]},
+      {"location":"ultra-space/forest-habitat","cell":[99,39]}
+    ],
+    "sources": [
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride",
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Forest"
+    ]
+  },
+  {
+    "id": "usum-ultra-crater",
+    "name": "究极峡谷",
+    "en": "Ultra Crater",
+    "edition": "Ultra Moon",
+    "regions": ["ultra-space"],
+    "size": [130, 103],
+    "layer": "otherworld",
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[130,0],[130,103],[0,103]]},
+      {"terrain":"cavefloor","polygon":[[12,76],[14,59],[33,48],[40,29],[56,21],[73,25],[84,15],[104,23],[119,42],[107,57],[110,73],[97,85],[68,86],[49,92],[28,88]]},
+      {"terrain":"cliff","polygon":[[21,60],[48,34],[55,38],[51,51],[61,59],[50,68],[37,60],[32,70],[24,64]]},
+      {"terrain":"cliff","polygon":[[76,28],[99,29],[109,46],[99,55],[91,51],[80,57],[68,45]]},
+      {"terrain":"cliff","polygon":[[68,79],[78,67],[91,62],[103,68],[95,76],[83,82]]}
+    ],
+    "routes": [
+      {"kind":"trail","width":1,"points":[[28,76],[47,76],[47,63],[65,63],[65,49],[83,49],[83,39],[99,39]]}
+    ],
+    "places": [
+      {"location":"ultra-space/white-wormhole","cell":[28,76]},
+      {"location":"ultra-space/crater","cell":[63,62]},
+      {"location":"ultra-space/crater-habitat","cell":[99,39]}
+    ],
+    "sources": [
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride",
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Crater"
+    ]
+  },
+  {
+    "id": "usum-ultra-ruin",
+    "name": "究极大厦",
+    "en": "Ultra Ruin",
+    "edition": "Ultra Sun / Ultra Moon",
+    "regions": ["ultra-space"],
+    "size": [130, 103],
+    "layer": "otherworld",
+    "layers": [
+      {"terrain":"chasm","polygon":[[0,0],[130,0],[130,103],[0,103]]},
+      {"terrain":"cavefloor","polygon":[[12,67],[26,60],[36,34],[52,37],[66,25],[82,28],[95,15],[112,23],[118,48],[105,55],[109,70],[94,84],[72,82],[56,90],[31,86]]},
+      {"terrain":"roof","polygon":[[33,61],[48,34],[55,38],[51,51],[61,59],[50,68],[37,60],[32,70],[24,64]]},
+      {"terrain":"roof","polygon":[[76,28],[107,29],[109,46],[99,55],[91,51],[80,57],[68,45]]},
+      {"terrain":"roof","polygon":[[68,79],[78,67],[91,62],[103,68],[95,76],[83,82]]}
+    ],
+    "routes": [
+      {"kind":"trail","width":1,"points":[[28,76],[47,76],[47,63],[65,63],[65,49],[83,49],[83,39],[99,39]]}
+    ],
+    "places": [
+      {"location":"ultra-space/white-wormhole","cell":[28,76]},
+      {"location":"ultra-space/ruin","cell":[63,62]},
+      {"location":"ultra-space/ruin-habitat","cell":[99,39]}
+    ],
+    "sources": [
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride",
+      "https://bulbapedia.bulbagarden.net/wiki/Ultra_Ruin"
+    ]
   }
 ]

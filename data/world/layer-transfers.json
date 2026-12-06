@@ -45,5 +45,529 @@
   {"id":"sinnoh-underground-southeast","mode":"dig","names":{"zh":"滨海市南部 · 使用探险套装","en":"Use the Explorer Kit at southern Sunyshore"},"from":{"view":{"kind":"region","sheetId":"platinum"},"feature":"sinnoh/sunyshore-south-underground"},"to":{"view":{"kind":"scene","sceneId":"platinum-underground-southeast"},"feature":"sinnoh/sunyshore-south-underground"},"source":"https://bulbapedia.bulbagarden.net/wiki/Underground","requires":["explorer-kit"],"returnNames":{"zh":"返回滨海市南部","en":"Return to southern Sunyshore"}},
   {"id":"sinnoh-underground-small-center","mode":"dig","names":{"zh":"神和镇 · 使用探险套装","en":"Use the Explorer Kit at Celestic Town"},"from":{"view":{"kind":"region","sheetId":"platinum"},"feature":"sinnoh/celestic-town"},"to":{"view":{"kind":"scene","sceneId":"platinum-underground-small-center"},"feature":"sinnoh/celestic-town"},"source":"https://bulbapedia.bulbagarden.net/wiki/Underground","requires":["explorer-kit"],"returnNames":{"zh":"返回神和镇","en":"Return to Celestic Town"}},
   {"id":"sun-reverse-alola","mode":"portal","names":{"zh":"进入反转世界 · 《太阳》","en":"Enter reverse Alola in Sun"},"from":{"view":{"kind":"region","sheetId":"sun-moon"},"feature":"alola/altar-of-the-sunne"},"to":{"view":{"kind":"scene","sceneId":"sun-reverse-alola"},"feature":"alola/reverse-world-portal"},"source":"https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Sun_and_Moon/Part_31","requires":["sun-only","alola-champion","solgaleo-in-party","night"],"returnNames":{"zh":"回到原世界 · 《太阳》","en":"Return to the original world in Sun"},"returnRequires":[]},
-  {"id":"moon-reverse-alola","mode":"portal","names":{"zh":"进入反转世界 · 《月亮》","en":"Enter reverse Alola in Moon"},"from":{"view":{"kind":"region","sheetId":"sun-moon"},"feature":"alola/altar-of-the-moone"},"to":{"view":{"kind":"scene","sceneId":"moon-reverse-alola"},"feature":"alola/reverse-world-portal"},"source":"https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Sun_and_Moon/Part_31","requires":["moon-only","alola-champion","lunala-in-party","day"],"returnNames":{"zh":"回到原世界 · 《月亮》","en":"Return to the original world in Moon"},"returnRequires":[]}
+  {"id":"moon-reverse-alola","mode":"portal","names":{"zh":"进入反转世界 · 《月亮》","en":"Enter reverse Alola in Moon"},"from":{"view":{"kind":"region","sheetId":"sun-moon"},"feature":"alola/altar-of-the-moone"},"to":{"view":{"kind":"scene","sceneId":"moon-reverse-alola"},"feature":"alola/reverse-world-portal"},"source":"https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Sun_and_Moon/Part_31","requires":["moon-only","alola-champion","lunala-in-party","day"],"returnNames":{"zh":"回到原世界 · 《月亮》","en":"Return to the original world in Moon"},"returnRequires":[]},
+  {
+    "id": "blueberry-terarium-elevator",
+    "mode": "elevator",
+    "names": {
+      "en": "Take the elevator to the Terarium",
+      "zh": "乘电梯进入生态巨蛋"
+    },
+    "from": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "sv-blueberry-entrance"
+      },
+      "feature": "blueberry/elevator"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "sv-indigo-terarium"
+      },
+      "feature": "terarium/elevator"
+    },
+    "returnNames": {
+      "en": "Return to the academy entrance",
+      "zh": "乘电梯返回蓝莓学园入口"
+    },
+    "source": "https://www.pokeballinsider.com/pokemon-scarlet-violet-walkthrough/the-indigo-disk/",
+    "requires": [
+      "indigo-disk",
+      "lacey-first-battle-complete"
+    ],
+    "returnRequires": []
+  },
+  {
+    "id": "zero-lab-time-machine",
+    "mode": "descent",
+    "names": {
+      "en": "Take the elevator to the Time Machine Room",
+      "zh": "乘电梯进入时光机房间"
+    },
+    "from": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "sv-zero-lab"
+      },
+      "feature": "paldea/zero-lab-elevator"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "sv-zero-lab-time-machine"
+      },
+      "feature": "paldea/zero-lab-elevator"
+    },
+    "returnNames": {
+      "en": "Return to Zero Lab",
+      "zh": "返回零区研究所"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Zero_Lab",
+    "requires": [
+      "base-game-elevator-route"
+    ],
+    "returnRequires": []
+  },
+  {
+    "id": "underdepths-secret-cavern",
+    "mode": "cave",
+    "names": {
+      "en": "Pass the Garchomp crystal barrier",
+      "zh": "通过烈咬陆鲨的晶体障壁"
+    },
+    "from": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "sv-area-zero-underdepths"
+      },
+      "feature": "paldea/underdepths-garchomp-barrier"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "sv-underdepths-secret-cavern"
+      },
+      "feature": "paldea/underdepths-garchomp-barrier"
+    },
+    "returnNames": {
+      "en": "Return to the Underdepths",
+      "zh": "返回零之大空洞"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths",
+    "requires": [
+      "indigo-disk",
+      "defeat-stellar-garchomp"
+    ],
+    "returnRequires": []
+  },
+  {
+    "id": "za-coulant-story-distortion",
+    "mode": "portal",
+    "names": {
+      "en": "Enter the first Coulant distortion",
+      "zh": "进入库流水路首次扭曲"
+    },
+    "from": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "za-lumiose-districts"
+      },
+      "feature": "lumiose/coulant-waterway"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "za-hyperspace-coulant"
+      },
+      "feature": "hyperspace-lumiose/coulant-distortion"
+    },
+    "returnNames": {
+      "en": "Return to Coulant Waterway",
+      "zh": "返回库流水路"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Mega_Dimension",
+    "requires": [
+      "mega-dimension",
+      "ansha-first-donut",
+      "hoopa"
+    ],
+    "returnRequires": [
+      "first-survey-story-complete"
+    ]
+  },
+  {
+    "id": "ultra-us-megalopolis",
+    "mode": "portal",
+    "names": {
+      "en": "Enter Ultra Megalopolis in Ultra Sun",
+      "zh": "进入究极大都会 · 究极之日"
+    },
+    "from": {
+      "view": {
+        "kind": "region",
+        "sheetId": "sun-moon"
+      },
+      "feature": "alola/altar-of-the-sunne"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "usum-us-megalopolis"
+      },
+      "feature": "ultra-space/megalopolis"
+    },
+    "returnNames": {
+      "en": "Return to the Altar of the Sunne",
+      "zh": "返回波尼岛祭坛 · 究极之日"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride",
+    "requires": [
+      "ultra-sun",
+      "ultra-warp-ride-unlocked"
+    ],
+    "returnRequires": []
+  },
+  {
+    "id": "ultra-um-megalopolis",
+    "mode": "portal",
+    "names": {
+      "en": "Enter Ultra Megalopolis in Ultra Moon",
+      "zh": "进入究极大都会 · 究极之月"
+    },
+    "from": {
+      "view": {
+        "kind": "region",
+        "sheetId": "sun-moon"
+      },
+      "feature": "alola/altar-of-the-moone"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "usum-um-megalopolis"
+      },
+      "feature": "ultra-space/megalopolis"
+    },
+    "returnNames": {
+      "en": "Return to the Altar of the Moone",
+      "zh": "返回波尼岛祭坛 · 究极之月"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride",
+    "requires": [
+      "ultra-moon",
+      "ultra-warp-ride-unlocked"
+    ],
+    "returnRequires": []
+  },
+  {
+    "id": "ultra-us-deep-sea",
+    "mode": "portal",
+    "names": {
+      "en": "White wormhole to Ultra Deep Sea · Ultra Sun",
+      "zh": "白色虫洞至究极深海 · 究极之日"
+    },
+    "from": {
+      "view": {
+        "kind": "region",
+        "sheetId": "sun-moon"
+      },
+      "feature": "alola/altar-of-the-sunne"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "usum-ultra-deep-sea"
+      },
+      "feature": "ultra-space/white-wormhole"
+    },
+    "returnNames": {
+      "en": "Return to the Poni altar · Ultra Sun",
+      "zh": "返回波尼岛祭坛 · 究极之日"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Deep_Sea",
+    "requires": [
+      "ultra-sun",
+      "ultra-necrozma-defeated",
+      "white-wormhole"
+    ],
+    "returnRequires": ["ultra-sun"]
+  },
+  {
+    "id": "ultra-um-deep-sea",
+    "mode": "portal",
+    "names": {
+      "en": "White wormhole to Ultra Deep Sea · Ultra Moon",
+      "zh": "白色虫洞至究极深海 · 究极之月"
+    },
+    "from": {
+      "view": {
+        "kind": "region",
+        "sheetId": "sun-moon"
+      },
+      "feature": "alola/altar-of-the-moone"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "usum-ultra-deep-sea"
+      },
+      "feature": "ultra-space/white-wormhole"
+    },
+    "returnNames": {
+      "en": "Return to the Poni altar · Ultra Moon",
+      "zh": "返回波尼岛祭坛 · 究极之月"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Deep_Sea",
+    "requires": [
+      "ultra-moon",
+      "ultra-necrozma-defeated",
+      "white-wormhole"
+    ],
+    "returnRequires": ["ultra-moon"]
+  },
+  {
+    "id": "ultra-us-jungle",
+    "mode": "portal",
+    "names": {
+      "en": "White wormhole to Ultra Jungle · Ultra Sun",
+      "zh": "白色虫洞至究极丛林 · 究极之日"
+    },
+    "from": {
+      "view": {
+        "kind": "region",
+        "sheetId": "sun-moon"
+      },
+      "feature": "alola/altar-of-the-sunne"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "usum-ultra-jungle"
+      },
+      "feature": "ultra-space/white-wormhole"
+    },
+    "returnNames": {
+      "en": "Return to the Poni altar · Ultra Sun",
+      "zh": "返回波尼岛祭坛 · 究极之日"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Jungle",
+    "requires": [
+      "ultra-sun",
+      "ultra-necrozma-defeated",
+      "white-wormhole"
+    ],
+    "returnRequires": ["ultra-sun"]
+  },
+  {
+    "id": "ultra-um-desert",
+    "mode": "portal",
+    "names": {
+      "en": "White wormhole to Ultra Desert · Ultra Moon",
+      "zh": "白色虫洞至究极沙漠 · 究极之月"
+    },
+    "from": {
+      "view": {
+        "kind": "region",
+        "sheetId": "sun-moon"
+      },
+      "feature": "alola/altar-of-the-moone"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "usum-ultra-desert"
+      },
+      "feature": "ultra-space/white-wormhole"
+    },
+    "returnNames": {
+      "en": "Return to the Poni altar · Ultra Moon",
+      "zh": "返回波尼岛祭坛 · 究极之月"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Desert",
+    "requires": [
+      "ultra-moon",
+      "ultra-necrozma-defeated",
+      "white-wormhole"
+    ],
+    "returnRequires": ["ultra-moon"]
+  },
+  {
+    "id": "ultra-us-plant",
+    "mode": "portal",
+    "names": {
+      "en": "White wormhole to Ultra Plant · Ultra Sun",
+      "zh": "白色虫洞至究极发电厂 · 究极之日"
+    },
+    "from": {
+      "view": {
+        "kind": "region",
+        "sheetId": "sun-moon"
+      },
+      "feature": "alola/altar-of-the-sunne"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "usum-ultra-plant"
+      },
+      "feature": "ultra-space/white-wormhole"
+    },
+    "returnNames": {
+      "en": "Return to the Poni altar · Ultra Sun",
+      "zh": "返回波尼岛祭坛 · 究极之日"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Plant",
+    "requires": [
+      "ultra-sun",
+      "ultra-necrozma-defeated",
+      "white-wormhole"
+    ],
+    "returnRequires": ["ultra-sun"]
+  },
+  {
+    "id": "ultra-um-plant",
+    "mode": "portal",
+    "names": {
+      "en": "White wormhole to Ultra Plant · Ultra Moon",
+      "zh": "白色虫洞至究极发电厂 · 究极之月"
+    },
+    "from": {
+      "view": {
+        "kind": "region",
+        "sheetId": "sun-moon"
+      },
+      "feature": "alola/altar-of-the-moone"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "usum-ultra-plant"
+      },
+      "feature": "ultra-space/white-wormhole"
+    },
+    "returnNames": {
+      "en": "Return to the Poni altar · Ultra Moon",
+      "zh": "返回波尼岛祭坛 · 究极之月"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Plant",
+    "requires": [
+      "ultra-moon",
+      "ultra-necrozma-defeated",
+      "white-wormhole"
+    ],
+    "returnRequires": ["ultra-moon"]
+  },
+  {
+    "id": "ultra-us-forest",
+    "mode": "portal",
+    "names": {
+      "en": "White wormhole to Ultra Forest · Ultra Sun",
+      "zh": "白色虫洞至究极森林 · 究极之日"
+    },
+    "from": {
+      "view": {
+        "kind": "region",
+        "sheetId": "sun-moon"
+      },
+      "feature": "alola/altar-of-the-sunne"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "usum-ultra-forest"
+      },
+      "feature": "ultra-space/white-wormhole"
+    },
+    "returnNames": {
+      "en": "Return to the Poni altar · Ultra Sun",
+      "zh": "返回波尼岛祭坛 · 究极之日"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Forest",
+    "requires": [
+      "ultra-sun",
+      "ultra-necrozma-defeated",
+      "white-wormhole"
+    ],
+    "returnRequires": ["ultra-sun"]
+  },
+  {
+    "id": "ultra-um-crater",
+    "mode": "portal",
+    "names": {
+      "en": "White wormhole to Ultra Crater · Ultra Moon",
+      "zh": "白色虫洞至究极峡谷 · 究极之月"
+    },
+    "from": {
+      "view": {
+        "kind": "region",
+        "sheetId": "sun-moon"
+      },
+      "feature": "alola/altar-of-the-moone"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "usum-ultra-crater"
+      },
+      "feature": "ultra-space/white-wormhole"
+    },
+    "returnNames": {
+      "en": "Return to the Poni altar · Ultra Moon",
+      "zh": "返回波尼岛祭坛 · 究极之月"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Crater",
+    "requires": [
+      "ultra-moon",
+      "ultra-necrozma-defeated",
+      "white-wormhole"
+    ],
+    "returnRequires": ["ultra-moon"]
+  },
+  {
+    "id": "ultra-us-ruin",
+    "mode": "portal",
+    "names": {
+      "en": "White wormhole to Ultra Ruin · Ultra Sun",
+      "zh": "白色虫洞至究极大厦 · 究极之日"
+    },
+    "from": {
+      "view": {
+        "kind": "region",
+        "sheetId": "sun-moon"
+      },
+      "feature": "alola/altar-of-the-sunne"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "usum-ultra-ruin"
+      },
+      "feature": "ultra-space/white-wormhole"
+    },
+    "returnNames": {
+      "en": "Return to the Poni altar · Ultra Sun",
+      "zh": "返回波尼岛祭坛 · 究极之日"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Ruin",
+    "requires": [
+      "ultra-sun",
+      "ultra-necrozma-defeated",
+      "white-wormhole"
+    ],
+    "returnRequires": ["ultra-sun"]
+  },
+  {
+    "id": "ultra-um-ruin",
+    "mode": "portal",
+    "names": {
+      "en": "White wormhole to Ultra Ruin · Ultra Moon",
+      "zh": "白色虫洞至究极大厦 · 究极之月"
+    },
+    "from": {
+      "view": {
+        "kind": "region",
+        "sheetId": "sun-moon"
+      },
+      "feature": "alola/altar-of-the-moone"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "usum-ultra-ruin"
+      },
+      "feature": "ultra-space/white-wormhole"
+    },
+    "returnNames": {
+      "en": "Return to the Poni altar · Ultra Moon",
+      "zh": "返回波尼岛祭坛 · 究极之月"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Ruin",
+    "requires": [
+      "ultra-moon",
+      "ultra-necrozma-defeated",
+      "white-wormhole"
+    ],
+    "returnRequires": ["ultra-moon"]
+  }
 ]

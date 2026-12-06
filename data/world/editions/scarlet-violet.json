@@ -25,7 +25,9 @@
     "zero": "https://bulbapedia.bulbagarden.net/wiki/Zero_Gate",
     "mount": "https://bulbapedia.bulbagarden.net/wiki/Glaseado_Mountain",
     "ride": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9_Ride#Pok%C3%A9mon_Scarlet_and_Violet",
-    "dlc": "https://scarletviolet.pokemon.com/en-us/dlc/"
+    "dlc": "https://scarletviolet.pokemon.com/en-us/dlc/",
+    "zero-lab": "https://bulbapedia.bulbagarden.net/wiki/Zero_Lab",
+    "underdepths": "https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths"
   },
   "conditions": {
     "swim": {
@@ -233,6 +235,9 @@
     {"id":"paldea/research-station-4","name":"第4观测站","en":"Research Station No. 4","source":"zero"},
     {"id":"paldea/zero-lab-elevator","name":"零区研究所电梯","en":"Zero Lab Elevator","source":"dlc"},
     {"id":"paldea/underdepths-stellar-barriers","name":"星晶障壁","en":"Stellar Crystal Barriers","source":"dlc"},
-    {"id":"paldea/underdepths-terapagos-chamber","name":"太乐巴戈斯洞室","en":"Terapagos Chamber","source":"dlc"}
+    {"id":"paldea/underdepths-terapagos-chamber","name":"太乐巴戈斯洞室","en":"Terapagos Chamber","source":"dlc"},
+    {"id":"paldea/zero-lab-time-machine","name":"时光机房间","en":"Time Machine Room","source":"zero-lab"},
+    {"id":"paldea/underdepths-garchomp-barrier","name":"星晶烈咬陆鲨障壁","en":"Stellar Garchomp Barrier","source":"underdepths"},
+    {"id":"paldea/underdepths-secret-cavern","name":"隐秘洞室","en":"Secret Cavern","source":"underdepths"}
   ]
 }

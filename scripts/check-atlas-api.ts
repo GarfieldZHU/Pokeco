@@ -48,8 +48,21 @@ try {
   };
   const client = await createAtlasClient({ manifestUrl, manifest });
   const world: ViewRef = { kind: 'world' };
-  assert.equal(manifest.apiVersion, '1.9.0');
-  for (const capability of ['continuous-world.v1', 'world-ocean.v1', 'renderer-bootstrap.v1', 'registered-layers.v1', 'map-locales.v1', 'surface-details.v1', 'town-buildings.v1']) {
+  assert.equal(manifest.apiVersion, '1.10.0');
+  assert.equal(manifest.data, 'map-data/index.json');
+  await assert.rejects(createAtlasClient({ manifestUrl, manifest: { ...manifest, data: undefined } }), { code: 'INVALID_ARGUMENT' });
+  await assert.rejects(createAtlasClient({ manifestUrl, manifest: { ...manifest, data: '../map-data/index.json' } }), { code: 'INVALID_ARGUMENT' });
+  const indexResponse = await fetch(new URL(manifest.data, assets));
+  const index = await indexResponse.json();
+  assert.equal(index.schemaVersion, 1);
+  const coverageResponse = await fetch(new URL(index.tables.coverage.path, assets));
+  const provenance = (await coverageResponse.text()).trim().split('\n').map(row => JSON.parse(row));
+  const marine = provenance.find(item => item.id === 'hoenn-emerald-marine-cave-entrances');
+  assert.equal(marine.status, 'dynamic');
+  assert.deepEqual(marine.views, []);
+  assert.ok(provenance.some(item => item.id === 'za-coulant-distortion' && item.status === 'mapped'));
+  assert.ok(provenance.some(item => item.id === 'za-repeatable-distortions' && item.status === 'dynamic'));
+  for (const capability of ['continuous-world.v1', 'world-ocean.v1', 'renderer-bootstrap.v1', 'registered-layers.v1', 'map-locales.v1', 'surface-details.v1', 'town-buildings.v1', 'atlas-data.v1']) {
     assert.ok(manifest.capabilities.includes(capability));
   }
   const bundled = await createAtlasClient({ manifestUrl });
@@ -59,9 +72,9 @@ try {
   assert.ok(surfacePatches);
   assert.deepEqual(requests.slice(bootstrapStart).sort(), ['renderer.json', manifest.wasm].sort());
   const patches = new Map(surfacePatches.map(patch => [patch.sceneId, patch]));
-  assert.equal(patches.size, 16);
+  assert.equal(patches.size, 17);
   assert.equal(surfacePatches.filter(patch => patch.kind === 'surface').length, 11);
-  assert.equal(surfacePatches.filter(patch => patch.kind === 'inset').length, 5);
+  assert.equal(surfacePatches.filter(patch => patch.kind === 'inset').length, 6);
   const project = await import(new URL('surface-detail.js', releaseDir).href) as typeof import('../typescript/surface-detail.ts');
   for (const scene of scenes) {
     const patch = patches.get(scene.id);
@@ -288,7 +301,7 @@ try {
       assert.deepEqual(target.bounds.slice(0, 2), [0, 0]);
     }
   }
-  assert.deepEqual([...layeredRegions].sort(), ['alola', 'galar', 'hoenn', 'johto', 'kalos', 'kanto', 'paldea', 'sinnoh', 'unova']);
+  assert.deepEqual([...layeredRegions].sort(), ['alola', 'blueberry', 'galar', 'hoenn', 'johto', 'kalos', 'kanto', 'lumiose', 'paldea', 'sinnoh', 'terarium', 'unova']);
   for (const number of [124, 127, 134]) {
     const prefix = 'route-' + number;
     const entry = worldTransfers.find(transfer => transfer.id === prefix + '-down');
@@ -332,6 +345,8 @@ try {
     ['seafloor-depths', 'hoenn-seafloor-cavern-entry', 'hoenn-seafloor-cavern-depths', ['surf', 'rock-smash', 'strength']],
     ['zero-lab-entry', 'sv-area-zero-lower', 'sv-zero-lab', ['disable-four-locks']],
     ['area-zero-underdepths', 'sv-zero-lab', 'sv-area-zero-underdepths', ['indigo-disk']],
+    ['zero-lab-time-machine', 'sv-zero-lab', 'sv-zero-lab-time-machine', ['base-game-elevator-route']],
+    ['underdepths-secret-cavern', 'sv-area-zero-underdepths', 'sv-underdepths-secret-cavern', ['indigo-disk', 'defeat-stellar-garchomp']],
   ] as const) {
     const fromView = from === 'emerald' ? { kind: 'world' } as const : { kind: 'scene', sceneId: from } as const;
     const entry: AtlasTransfer | undefined = (await client.getView(fromView)).transfers?.find(link => link.id === id);
@@ -427,6 +442,39 @@ try {
     const counterpart = await client.getFeature({ namespace: 'pokeco', id: 'alola/altar-of-the-' + destination });
     assert.ok(counterpart?.placements.some(spot => JSON.stringify(spot.view) === JSON.stringify(sceneView(key))));
   }
+  for (const [edition, altar, habitats] of [
+    ['us', 'sunne', ['jungle', 'forest', 'deep-sea', 'plant', 'ruin']],
+    ['um', 'moone', ['desert', 'crater', 'deep-sea', 'plant', 'ruin']],
+  ] as const) {
+    const prefix = 'ultra-' + edition + '-';
+    const version = edition === 'us' ? 'ultra-sun' : 'ultra-moon';
+    assert.deepEqual(worldTransfers.filter(entry => entry.id.startsWith(prefix)).map(entry => entry.id.slice(prefix.length)).sort(),
+      ['megalopolis', ...habitats].sort());
+    for (const destination of ['megalopolis', ...habitats]) {
+      const transfer = worldTransfers.find(link => link.id === prefix + destination)!;
+      const detail = await client.getView(transfer.to.view);
+      assert.equal(detail.coordinates, undefined);
+      assert.ok(detail.names.ja);
+      assert.equal(transfer.from.feature.id, 'alola/altar-of-the-' + altar);
+      assert.deepEqual(transfer.requires, destination === 'megalopolis' ? [version, 'ultra-warp-ride-unlocked']
+        : [version, 'ultra-necrozma-defeated', 'white-wormhole']);
+      const back = detail.transfers!.find(item => item.id === transfer.reverseId);
+      assert.equal(back?.to.feature.id, transfer.from.feature.id);
+      assert.deepEqual(back?.requires, destination === 'megalopolis' ? [] : [version]);
+    }
+  }
+  const distortion = worldTransfers.find(item => item.id === 'za-coulant-story-distortion')!;
+  assert.equal(distortion.from.feature.id, 'lumiose/coulant-waterway');
+  assert.deepEqual(distortion.requires, ['mega-dimension', 'ansha-first-donut', 'hoopa']);
+  const mirrorCity = await client.getView(distortion.to.view);
+  assert.equal(mirrorCity.edition, 'Pokémon Legends: Z-A · Mega Dimension');
+  assert.equal(mirrorCity.coordinates, undefined);
+  assert.deepEqual(mirrorCity.transfers?.[0].to.view, sceneView('za-lumiose-districts'));
+  assert.ok(!(await client.getView({ kind: 'region', sheetId: 'x-y' })).transfers?.some(item => item.id.startsWith('za-')));
+  const lift = worldTransfers.find(item => item.id === 'blueberry-terarium-elevator')!;
+  assert.equal(lift.mode, 'elevator');
+  assert.equal(lift.from.feature.id, 'blueberry/elevator');
+  assert.deepEqual(lift.to.view, sceneView('sv-indigo-terarium'));
   for (const [id, representative] of [
     ['orre-colosseum-opening', 'orre/phenac-city'],
     ['sv-indigo-terarium', 'terarium/central-plaza'],

@@ -22,11 +22,12 @@ interface AtlasManifestV1 {
   wasm: string;
   catalog: string;
   views: string;
+  data?: string;
   capabilities: readonly string[];
 }
 ```
 
-An additive API change bumps the minor version. A breaking contract gets a new major discovery path. A receiver rejects an unsupported data schema or geometry ABI before activating the map. A capability identifies optional operations independently of the discovery version. Asset hashes identify builds, and the underlying HTML, JSON internals, and Canvas renderer are private. The public contracts are this API, the discovery format, and the versioned Wasm exports.
+An additive API change bumps the minor version. A breaking contract gets a new major discovery path. A receiver rejects an unsupported data schema or geometry ABI before activating the map. A capability identifies optional operations independently of the discovery version. Asset hashes identify builds, and the underlying HTML, JSON internals, and Canvas renderer are private. The public contracts are this API, the discovery format, the versioned Wasm exports, and the versioned data tables.
 
 API 1.2 advertises `continuous-world.v1`. The world camera draws published regional sheets at their world placement using the same coordinates as the world entries in the feature catalog. Zooming preserves `{ kind: 'world' }`. The regional views remain available for hosts that need sheet-cell coordinates. A release asset named `map-inventory.json` lists the snapshot's location and area IDs, including records that have no geometry.
 
@@ -40,6 +41,10 @@ API 1.4 also advertises `renderer-bootstrap.v1`. The bundled client shares the r
 API 1.5 adds `registered-layers.v1`. Discover layer entrances in `getView({ kind: 'world' }).transfers`. A registered scene exposes `coordinates: { kind: 'world', sheetId, origin, cell }`. Its camera, feature placements, bounds, spatial queries and overlays use atlas world units. Convert a scene cell center using `origin + ([x, y] + 0.5) × cell`. A paired return can start at another documented feature, such as a research station warp panel. Use `goBack()` to restore the preceding view and camera. [Layer coverage](layered-atlas.md)
 
 A release with `directed-layer-transfers.v1` can publish a one-way `AtlasTransfer`. Paired transfers include `reverseId`. A one-way story entry omits it and publishes any onward exit in the current view’s `transfers`. Browser and SDK history can still restore the previous browsing position.
+
+API 1.10 adds `atlas-data.v1`. Resolve the manifest’s optional `data` path against its versioned asset base. The index lists the NDJSON tables, row counts and map assets for offline joins, geographic audits and custom maps. The SDK loads no analysis files unless the host requests them. `queryFeatures` indexes placements per view and retains catalog order and its existing result shape. Discovery compatibility is unchanged for earlier 1.x releases. [Data handbook and SQL examples](map-data.md)
+
+Two independent surface insets can publish paired `elevator` transfers. When followed within the continuous world view, they pan and zoom to the destination inset. A portal entered from the continuous map returns to its source inset or layer. An otherworld shared by multiple editions lists the return associated with the latest portal entry. Host routing code may read documented game requirements through `requires`; the map preview permits browsing any published scene.
 
 ### Current map views
 

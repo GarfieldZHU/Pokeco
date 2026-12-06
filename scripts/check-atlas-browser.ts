@@ -148,7 +148,7 @@ async function checkDemo(browser: Browser, base: string) {
         };
         return map.views.flatMap(item => item.surfaceDetail && item.view.kind === 'scene' ? [item.view.sceneId] : []);
       });
-      assert.equal(surfaceIds.length, 16);
+      assert.equal(surfaceIds.length, 17);
       for (const sceneId of surfaceIds) {
         await page.locator(`#region-preview [data-scene-detail="${sceneId}"]`).click();
         await nextDraw(page);
@@ -224,8 +224,94 @@ async function checkDemo(browser: Browser, base: string) {
         return { visible, hidden: !hasRoute() };
       });
       assert.deepEqual(route, { visible: true, hidden: true });
+      assert.ok(assets.every(url => !url.includes('/map-data/')), 'The default Demo must not fetch analytics tables');
       assert.deepEqual(errors, []);
-      console.log(`Verified three languages, interaction state, keyboard access, 16 continuous details, both town exteriors, route visibility and nine town zoom ranges at ${width}px.`);
+      console.log(`Verified three languages, interaction state, keyboard access, 17 continuous details, both town exteriors, route visibility and nine town zoom ranges at ${width}px.`);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
+async function checkEditionLayerFlows(browser: Browser, base: string) {
+  for (const width of [1366, 360]) {
+    const page = await mapPage(browser, width);
+    try {
+      const errors: string[] = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.goto(base + '?lang=en#map');
+      await page.waitForFunction(() => window.pokecoTestMap?.());
+      const transfer = (id: string) => page.locator(`#region-preview [data-transfer="${id}"]`);
+      const step = async (id: string) => {
+        await transfer(id).waitFor({ state: 'visible' });
+        if (width === 360) await transfer(id).tap();
+        else {
+          await transfer(id).focus();
+          await page.keyboard.press('Enter');
+        }
+      };
+      const showDirectory = async () => {
+        await page.locator('#reset-map').click();
+        await page.locator('#core-layers').click();
+        const directory = page.locator('.layer-directory');
+        if (await directory.getAttribute('open') === null) await directory.locator('summary').click();
+      };
+      const waitScene = (sceneId: string) => page.waitForFunction(id => {
+        const view = window.pokecoTestMap!()!.getState().view;
+        return view.kind === 'scene' && view.sceneId === id;
+      }, sceneId);
+      const waitInset = (sceneId: string) => page.waitForFunction(id => {
+        const map = window.pokecoTestMap!()!;
+        return map.getState().view.kind === 'world' && map.renderer.focusedSurfaceDetail()?.id === id;
+      }, sceneId);
+
+      await showDirectory();
+      await step('blueberry-terarium-elevator');
+      await waitInset('sv-indigo-terarium');
+      await step('blueberry-terarium-elevator-exit');
+      await waitInset('sv-blueberry-entrance');
+
+      await showDirectory();
+      await step('za-coulant-story-distortion');
+      await waitScene('za-hyperspace-coulant');
+      await step('za-coulant-story-distortion-exit');
+      await waitInset('za-lumiose-districts');
+
+      for (const version of ['us', 'um']) {
+        await showDirectory();
+        const id = `ultra-${version}-deep-sea`;
+        await step(id);
+        await waitScene('usum-ultra-deep-sea');
+        assert.equal(await transfer(id + '-exit').count(), 1);
+        assert.equal(await transfer(`ultra-${version === 'us' ? 'um' : 'us'}-deep-sea-exit`).count(), 0);
+        await step(id + '-exit');
+        await page.waitForFunction(edition => {
+          const { view, selection } = window.pokecoTestMap!()!.getState();
+          return view.kind === 'world' && selection?.id === 'alola/altar-of-the-' + (edition === 'us' ? 'sunne' : 'moone');
+        }, version);
+      }
+
+      await showDirectory();
+      await step('zero-gate');
+      await waitScene('sv-area-zero-upper');
+      await step('area-zero-lower');
+      await waitScene('sv-area-zero-lower');
+      await step('zero-lab-entry');
+      await waitScene('sv-zero-lab');
+      await step('zero-lab-time-machine');
+      await waitScene('sv-zero-lab-time-machine');
+      await step('zero-lab-time-machine-exit');
+      await waitScene('sv-zero-lab');
+      await step('area-zero-underdepths');
+      await waitScene('sv-area-zero-underdepths');
+      await step('underdepths-secret-cavern');
+      await waitScene('sv-underdepths-secret-cavern');
+      await step('underdepths-secret-cavern-exit');
+      await waitScene('sv-area-zero-underdepths');
+
+      assert.deepEqual(errors, []);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      console.log(`Verified Blueberry, Hyperspace Lumiose, both Ultra Warp Ride returns, and Area Zero transfers at ${width}px.`);
     } finally {
       await page.close();
     }
@@ -304,7 +390,10 @@ try {
       assert.deepEqual(current.map(row => row.signature), previous.map(row => row.signature), 'Rendered hit results changed');
       console.log(JSON.stringify({ round: round + 1, width, baseline: previous, current }));
     }
-  } else await checkDemo(browser, actual.base);
+  } else {
+    await checkDemo(browser, actual.base);
+    await checkEditionLayerFlows(browser, actual.base);
+  }
 } finally {
   await browser.close();
   if (baseline) baseline.close();

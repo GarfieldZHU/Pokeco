@@ -70,6 +70,7 @@ export interface AtlasManifestV1 {
   wasm: string;
   catalog: string;
   views: string;
+  data?: string;
   capabilities: readonly string[];
 }
 
