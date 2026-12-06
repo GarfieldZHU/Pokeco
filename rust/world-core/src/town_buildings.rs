@@ -18,8 +18,6 @@ pub struct TownBuildings {
 struct Town {
     sheet_id: String,
     town_id: String,
-    #[serde(default)]
-    land: Vec<Point>,
     paths: Vec<Vec<Point>>,
     buildings: Vec<Building>,
 }
@@ -69,20 +67,6 @@ fn exterior_point(point: Point) -> bool {
     point.into_iter().all(|n| (-16.0..=16.0).contains(&n))
 }
 
-fn within_land(ring: &[Point], [x, y]: Point) -> bool {
-    let mut inside = false;
-    for ([ax, ay], [bx, by]) in ring
-        .iter()
-        .copied()
-        .zip(ring.iter().copied().cycle().skip(1))
-    {
-        if (ay > y) != (by > y) && x < ax + (bx - ax) * (y - ay) / (by - ay) {
-            inside = !inside;
-        }
-    }
-    inside
-}
-
 impl TownBuildings {
     pub fn validate(&self, editions: &[RegionalEdition]) -> Result<(), String> {
         if self.schema_version != 1
@@ -100,8 +84,6 @@ impl TownBuildings {
             if !edition.is_some_and(|edition| edition.contains_settlement(&town.town_id))
                 || !towns.insert((&town.sheet_id, &town.town_id))
                 || town.buildings.is_empty()
-                || (!town.land.is_empty()
-                    && (town.land.len() < 3 || town.land.iter().any(|&p| !exterior_point(p))))
                 || town
                     .paths
                     .iter()
@@ -127,15 +109,6 @@ impl TownBuildings {
                     || !building.size.into_iter().all(|n| (0.5..=8.0).contains(&n))
                     || !exterior_point([bounds[0], bounds[1]])
                     || !exterior_point([bounds[2], bounds[3]])
-                    || (!town.land.is_empty()
-                        && [
-                            [bounds[0], bounds[1]],
-                            [bounds[0], bounds[3]],
-                            [bounds[2], bounds[1]],
-                            [bounds[2], bounds[3]],
-                        ]
-                        .into_iter()
-                        .any(|corner| !within_land(&town.land, corner)))
                     || town.buildings[..i].iter().any(|earlier| {
                         (x - earlier.center[0]).abs() * 2.0 < w + earlier.size[0]
                             && (y - earlier.center[1]).abs() * 2.0 < h + earlier.size[1]

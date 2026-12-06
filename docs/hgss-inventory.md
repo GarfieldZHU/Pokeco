@@ -11,7 +11,7 @@ The first regional map covers the shared geography of HeartGold and SoulSilver, 
 | Other features | Selected landmarks, terrain passages, and transfer facilities | Selected landmarks, terrain passages, and transfer facilities |
 | Terrain and fine access | Coastline, elevation, local streets, minor branches, and facility entrances await geometry and inventory review | Same scope as Johto |
 
-The regional map has 161 named features, including all 20 settlements and 47 standalone numbered routes. Its 165 nodes and 182 segments form a connected graph when checked without direction and prerequisites. The [map register](hgss-register.md) lists the evidence, ways, and exclusions for every feature. Another 17 cave interiors, facility subdivisions, and event areas are indexed. Minor entrances, local streets, building interiors, and floor-by-floor ways still need review and drawing.
+The regional map has 161 named features, including all 20 settlements and 47 standalone numbered routes. Its 166 nodes and 183 segments form a connected graph when checked without direction and prerequisites. The [map register](hgss-register.md) lists the evidence, ways, and exclusions for every feature. Another 17 cave interiors, facility subdivisions, and event areas are indexed. Minor entrances, local streets, building interiors, and floor-by-floor ways still need review and drawing.
 
 ## Edition decisions
 

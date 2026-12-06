@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { readTable } from './pokeapi-csv.ts';
 import type * as Api from '../typescript/api.ts';
 import type { AtlasFeature, AtlasManifestV1, AtlasTransfer, Bounds, Point, ViewRef } from '../typescript/atlas-types.ts';
+import type { RegionalSheet } from '../typescript/regional.ts';
 
 const base = new URL('../dist/', import.meta.url);
 const manifest: AtlasManifestV1 = JSON.parse(await readFile(new URL('api/v1/manifest.json', base), 'utf8'));
@@ -26,6 +27,23 @@ function insidePolygon([x, y]: Point, vertices: readonly Point[]): boolean {
   }
   return inside;
 }
+
+function checkCells(points: readonly Point[], accept: (cell: Point) => boolean, feature: string): void {
+  for (let index = 1; index < points.length; index++) {
+    const [x, y] = points[index - 1];
+    const [endX, endY] = points[index];
+    const steps = Math.abs(endX - x) + Math.abs(endY - y);
+    for (let tick = 0; tick <= steps; tick++) {
+      const cell: Point = [x + (endX - x) * tick / steps + .5, y + (endY - y) * tick / steps + .5];
+      assert.ok(accept(cell), `${feature} crosses the wrong terrain at ${cell}`);
+    }
+  }
+}
+
+function terrainAt(sheet: RegionalSheet, cell: Point): string {
+  return sheet.layers.findLast(layer => insidePolygon(cell, layer.polygon))?.terrain ?? 'ocean';
+}
+
 try {
   globalThis.fetch = async (input, options) => {
     const url = new URL(String(input));
@@ -175,33 +193,42 @@ try {
     const feature = await client.getFeature({ namespace: 'pokeco', id: scene.places[0].location });
     assert.ok(feature?.placements.some(item => item.view.kind === 'world'));
   }
-  const sharedDetails = surfacePatches.filter(patch => patch.sheetAnchors);
-  assert.deepEqual(sharedDetails.map(patch => patch.sceneId).sort(),
-    ['hgss-cycling-road', 'hgss-seafoam-crossing', 'johto-kanto-border']);
+  const sharedDetails = surfacePatches.filter(patch => patch.kind === 'surface');
+  let checkedAnchors = 0;
   for (const patch of sharedDetails) {
     const scene = scenes.find(item => item.id === patch.sceneId)!;
-    assert.ok(scene.places.every(place => patch.sheetAnchors![place.location]), 'All scene places must be matched');
-    for (const [id, anchor] of Object.entries(patch.sheetAnchors!)) {
+    const anchors = patch.sheetAnchors;
+    assert.ok(anchors && scene.places.every(place => anchors[place.location]), 'All scene places must be matched');
+    for (const [id, anchor] of Object.entries(anchors)) {
       const feature = (await client.getFeature({ namespace: 'pokeco', id }))!;
       assert.deepEqual(feature.placements.find(item => item.view.kind === 'world')?.anchor, anchor, id);
+      checkedAnchors++;
     }
   }
+  assert.equal(checkedAnchors, 71);
   const hgss = worldSheets.find(item => item.id === 'hgss')!.sheet;
   const onLand = (point: Point) => hgss.layers.some(layer => layer.terrain === 'land' && insidePolygon(point, layer.polygon));
   assert.ok(!onLand([541.5, 423.5]), 'Seafoam Islands must have a water gap');
   for (const y of [272.5, 308.5, 345.5, 373.5]) assert.ok(!onLand([518.5, y]), 'Cycling Road must span an open inlet');
   assert.ok(onLand([518.5, 250.5]) && onLand([548.5, 363.5]), 'The Cycling Road gates stay on land');
+  assert.ok(onLand([316.5, 334.5]) && onLand([320.5, 334.5]), 'New Bark and the walking approach stay on land');
+  const falls = hgss.segments.find(item => item.feature === 'kanto/route-27' && item.mode === 'surf')!;
+  checkCells(falls.points, cell => !onLand(cell), 'Route 27 west of Tohjo Falls');
+  const unova = worldSheets.find(item => item.id === 'black-white')!.sheet;
+  for (const x of [476.5, 484.5]) {
+    assert.equal(terrainAt(unova, [x, 337.5]), 'water', 'Skyarrow Bridge needs a water channel between its approaches');
+  }
   for (const segment of hgss.segments.filter(item => item.offshore_only ||
-    item.mode === 'surf' && ['kanto/route-19', 'kanto/route-20', 'kanto/route-21'].includes(item.feature))) {
+    item.mode === 'surf' && ['johto/route-47', 'kanto/route-19', 'kanto/route-20', 'kanto/route-21'].includes(item.feature))) {
     const points = segment.offshore_only ? segment.points.slice(1, -1) : segment.points;
-    for (let index = 1; index < points.length; index++) {
-      const [x, y] = points[index - 1];
-      const [endX, endY] = points[index];
-      const steps = Math.abs(endX - x) + Math.abs(endY - y);
-      for (let tick = 0; tick <= steps; tick++) {
-        const cell: Point = [x + (endX - x) * tick / steps + .5, y + (endY - y) * tick / steps + .5];
-        assert.ok(!onLand(cell), `${segment.feature} crosses land at ${cell}`);
-      }
+    checkCells(points, cell => !onLand(cell), segment.feature);
+  }
+  for (const [sheetId, feature] of [['platinum', 'sinnoh/lake-verity'], ['x-y', 'kalos/azure-bay']]) {
+    const { sheet } = worldSheets.find(item => item.id === sheetId)!;
+    const segments = sheet.segments.filter(segment => segment.feature === feature && segment.mode === 'surf');
+    assert.ok(segments.length > 0, feature);
+    for (const segment of segments) {
+      checkCells(segment.points, cell => ['lake', 'shallows', 'ocean'].includes(terrainAt(sheet, cell)), feature);
     }
   }
 

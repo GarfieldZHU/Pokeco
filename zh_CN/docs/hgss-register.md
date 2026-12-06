@@ -140,7 +140,7 @@
 | 24号道路 · `route-24` | 步行 `cerulean-city` ~ `route-24-cave-junction` ~ `route-24-25-junction` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | 25号道路 · `route-25` | 步行 `route-24-25-junction` ~ `sea-cottage` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | 26号道路 · `route-26` | 步行 `route-26-27-junction` ~ `league-reception-gate` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
-| 27号道路 · `route-27` | 冲浪 `johto/new-bark-town` ~ `tohjo-falls/west` (surf)<br>步行 `tohjo-falls/east` ~ `route-27-east-junction` ~ `route-26-27-junction` | [route-27](https://www.serebii.net/pokearth/kanto/route27.shtml) |
+| 27号道路 · `route-27` | 从若叶镇步行到 `route-27/new-bark-shore`，再冲浪到 `tohjo-falls/west`。瀑布东侧冲浪至交汇点，再步行前往 26 号道路。 | [27 号道路](https://www.serebii.net/pokearth/kanto/route27.shtml) |
 | 28号道路 · `route-28` | 山路 `league-reception-gate` ↔ `johto/mt-silver` (kanto-badges) | [route-28](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_28) |
 | 都城瀑布穿行 · `tohjo-passage` | 洞内 `tohjo-falls/west` ~ `tohjo-falls/east` (surf, waterfall) | [tohjo-falls](https://bulbapedia.bulbagarden.net/wiki/Tohjo_Falls) |
 | 常青森林 · `viridian-forest` | 步行 `route-2-south-junction` ~ `route-2-north-junction` | [game-edition](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_HeartGold_and_SoulSilver_Versions) |

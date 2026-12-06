@@ -224,6 +224,7 @@
     {"id":"sinnoh/resort-area","kind":"entry","place":"sinnoh/resort-area"},
     {"id":"sinnoh/verity-lakefront","kind":"entry","place":"sinnoh/verity-lakefront"},
     {"id":"sinnoh/lake-verity","kind":"entry","place":"sinnoh/lake-verity"},
+    {"id":"sinnoh/lake-verity/shore","kind":"entry","place":"sinnoh/lake-verity"},
     {"id":"sinnoh/ravaged-path","kind":"entry","place":"sinnoh/ravaged-path"},
     {"id":"sinnoh/oreburgh-gate","kind":"entry","place":"sinnoh/oreburgh-gate"},
     {"id":"sinnoh/oreburgh-mine","kind":"entry","place":"sinnoh/oreburgh-mine"},
@@ -295,7 +296,8 @@
   ],
   "ways": [
     {"feature":"sinnoh/route-201","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/twinleaf-town","sinnoh/r201-lake","sinnoh/sandgem-town"]},{"mode":"walk","direction":"both","nodes":["sinnoh/r201-lake","sinnoh/verity-lakefront"]}]},
-    {"feature":"sinnoh/verity-lakefront","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/verity-lakefront","sinnoh/lake-verity"]}]},
+    {"feature":"sinnoh/verity-lakefront","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/verity-lakefront","sinnoh/lake-verity/shore"]}]},
+    {"feature":"sinnoh/lake-verity","paths":[{"mode":"surf","direction":"both","nodes":["sinnoh/lake-verity/shore","sinnoh/lake-verity"],"requires":["surf"]}]},
     {"feature":"sinnoh/route-202","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/sandgem-town","sinnoh/jubilife-city"]}]},
     {"feature":"sinnoh/route-203","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/jubilife-city","sinnoh/oreburgh-gate"]}]},
     {"feature":"sinnoh/oreburgh-gate","paths":[{"mode":"cave","direction":"both","nodes":["sinnoh/oreburgh-gate","sinnoh/r203-gate-east","sinnoh/oreburgh-city"]}]},

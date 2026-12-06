@@ -6,9 +6,11 @@
 
 ## 首批试点
 
-《心金／魂银》若叶镇已绘空木博士研究所、主角的家、琴音或响的家及一处民居。吉花市已绘宝可梦中心、友好商店与向导老人的家，共七栋。研究所沿用原有坐标，地块、街道、屋顶和立面均为原创示意绘制。位置描述的是本图集的布局。[任天堂版本指南](https://www.nintendo.com/eu/media/downloads/migration_1/BROCHURE_POK_GOLD_SILVER_EN.pdf#page=7) · [若叶镇攻略](https://bulbapedia.bulbagarden.net/wiki/Appendix:HeartGold_and_SoulSilver_walkthrough/Section_1) · [吉花市攻略](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_2)
+《心金／魂银》若叶镇已绘空木博士研究所、主角的家、琴音或响的家及一处民居。吉花市已绘宝可梦中心、友好商店与向导老人的家，共七栋。研究所沿用原有坐标，街道、屋顶和立面均为原创示意绘制。位置描述的是本图集的布局。[任天堂版本指南](https://www.nintendo.com/eu/media/downloads/migration_1/BROCHURE_POK_GOLD_SILVER_EN.pdf#page=7) · [若叶镇攻略](https://bulbapedia.bulbagarden.net/wiki/Appendix:HeartGold_and_SoulSilver_walkthrough/Section_1) · [吉花市攻略](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_2)
 
 地区索引的「城镇建筑」可直接定位，也可以双击或按 Enter 打开试点城镇，或在地图上正常放大。当地区格子宽度达到 6–10 CSS 像素时建筑逐步出现。点击屋顶可选中建筑，图层可以单独开关。世界地图与独立版本图共用建筑轮廓。构建会生成 `town-building-coverage.json`，列出每个城镇已绘的建筑外景数量。
+
+地形和主路由版本底图提供。新增外景时按版本锚点绘制屋顶与步行支路。构建会检查完整的屋顶和街道占地是否位于陆地，以及支路是否接入版本路网。[配准与发布检查](map-fusion-review.md)
 
 地形使用 11 类原创矢量纹样，覆盖草地、林地、山脊、水面、砾石、铺装、雪、沙地、芦苇、晶体与深水。渲染器按三档像素密度缓存纹样，纹样保持地图坐标对齐。详图放大超出普通缓存的清晰度时，按屏幕像素密度只重绘可见区域。[矢量纹样源码](../../typescript/terrain-motifs.ts)
 

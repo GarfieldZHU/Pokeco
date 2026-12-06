@@ -140,7 +140,7 @@ This register lists the features and connections in the [edition graph](../data/
 | Route 24 · `route-24` | walk `cerulean-city` ~ `route-24-cave-junction` ~ `route-24-25-junction` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | Route 25 · `route-25` | walk `route-24-25-junction` ~ `sea-cottage` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | Route 26 · `route-26` | walk `route-26-27-junction` ~ `league-reception-gate` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
-| Route 27 · `route-27` | surf `johto/new-bark-town` ~ `tohjo-falls/west` (surf)<br>walk `tohjo-falls/east` ~ `route-27-east-junction` ~ `route-26-27-junction` | [route-27](https://www.serebii.net/pokearth/kanto/route27.shtml) |
+| Route 27 · `route-27` | Walk from New Bark to `route-27/new-bark-shore`, then Surf to `tohjo-falls/west`. East of the falls, Surf to the eastern junction and walk toward Route 26. | [Route 27](https://www.serebii.net/pokearth/kanto/route27.shtml) |
 | Route 28 · `route-28` | trail `league-reception-gate` ↔ `johto/mt-silver` (kanto-badges) | [route-28](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_28) |
 | Tohjo Falls crossing · `tohjo-passage` | cave `tohjo-falls/west` ~ `tohjo-falls/east` (surf, waterfall) | [tohjo-falls](https://bulbapedia.bulbagarden.net/wiki/Tohjo_Falls) |
 | Viridian Forest · `viridian-forest` | walk `route-2-south-junction` ~ `route-2-north-junction` | [game-edition](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_HeartGold_and_SoulSilver_Versions) |

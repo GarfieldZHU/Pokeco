@@ -22,6 +22,7 @@
     "sinnoh/resort-area": [820,139],
     "sinnoh/verity-lakefront": [170,420],
     "sinnoh/lake-verity": [135,403],
+    "sinnoh/lake-verity/shore": [158,403],
     "sinnoh/ravaged-path": [227,301],
     "sinnoh/oreburgh-gate": [318,358],
     "sinnoh/oreburgh-mine": [371,410],
@@ -115,6 +116,7 @@
     {"terrain":"sand","polygon":[[789,137],[809,123],[837,121],[848,130],[832,145],[796,153]]}
   ],
   "overrides": [
+    {"feature":"sinnoh/verity-lakefront","from":"sinnoh/verity-lakefront","to":"sinnoh/lake-verity/shore","via":[[170,403]]},
     {"feature":"sinnoh/route-214","from":"sinnoh/valor-lakefront","to":"sinnoh/r214-spring","via":[[631,394],[631,323],[681,323]]},
     {"feature":"sinnoh/route-223","from":"sinnoh/sunyshore-city","to":"sinnoh/r223-waterfall","via":[[793,377],[815,377],[815,260],[792,260]]},
     {"feature":"sinnoh/route-230","from":"sinnoh/fight-area","to":"sinnoh/r229-r230","via":[[679,176],[776,176],[776,154],[801,154]]},

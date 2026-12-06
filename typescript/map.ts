@@ -301,7 +301,6 @@ export class AtlasMap {
   private readonly worldSheets: (ReturnType<typeof prepareWorldSheet> & { locations: PlottedLocation[] })[];
   private readonly surfacePatches = new Map<string, PlottedPatch>();
   private readonly patchImages: SurfacePatchImages;
-  private readonly townTerrain: TerrainBrush;
   private readonly worldTowns: PlottedTown[] = [];
   private readonly regionalTowns = new Map<string, PlottedTown[]>();
   private readonly buildingIds = new Set<string>();
@@ -362,7 +361,6 @@ export class AtlasMap {
     this.overview = overview;
     this.hooks = hooks;
     this.patchImages = new SurfacePatchImages(layer => this.shows(layer), hooks.terrainStyle);
-    this.townTerrain = new TerrainBrush(hooks.terrainStyle, 1);
     for (const town of hooks.townBuildings ?? []) {
       const plot = (origin: Point, unit: number): PlottedTown => ({ town, origin, unit, locations: town.buildings.map(building => ({
         key: building.id,
@@ -703,7 +701,7 @@ export class AtlasMap {
     const visible = [];
     for (const entry of this.surfacePatches.values()) {
       const { patch } = entry;
-      if (patch.sheetAnchors) continue;
+      if (patch.kind !== 'inset') continue;
       const [left, top, right, bottom] = patch.bounds;
       const [x, y] = this.toScreen([left, top]);
       const width = (right - left) * zoom;
@@ -982,8 +980,8 @@ export class AtlasMap {
   }
 
   private drawWorldSheet(ctx: CanvasRenderingContext2D, sheet: AtlasMap['worldSheets'][number],
-    origin: Point, zoom: number, dpr: number, deferRoutes = false): void {
-    const routes = deferRoutes ? 0 : sheet.routeOpacity(this.scale);
+    origin: Point, zoom: number, dpr: number): void {
+    const routes = sheet.routeOpacity(this.scale);
     const terrain = this.shows('terrain');
     const backing = 4;
     if (!terrain || zoom * dpr > backing * 1.12) {
@@ -1117,11 +1115,11 @@ export class AtlasMap {
         base.strokeStyle = '#e6cd8b86';
         base.lineWidth = 1;
         for (const { patch } of this.surfacePatches.values()) {
-          if (patch.sheetAnchors) continue;
+          if (patch.kind !== 'inset') continue;
           const [left, top, right, bottom] = patch.bounds;
           const rect: [number, number, number, number] = [origin[0] + left * zoom, origin[1] + top * zoom,
             (right - left) * zoom, (bottom - top) * zoom];
-          if (patch.kind === 'inset' && left === x && top === y) {
+          if (left === x && top === y) {
             const inset = this.surfacePatches.get(patch.sceneId)!;
             const layer = this.patchImages.image(patch, inset.scene);
             if (layer) base.drawImage(layer, ...rect);
@@ -1166,8 +1164,7 @@ export class AtlasMap {
     const townLabels = () => towns.filter(town => town.opacity >= .72).flatMap(({ plot }) => plot.locations);
     const hud = { x: width - 62, y: height - 136, width: 62, height: 136 };
     const paintTowns = () => {
-      const terrain = this.shows('terrain') ? { brush: this.townTerrain, texture: this.shows('terrain:textures') } : undefined;
-      for (const { plot, screen, cell, opacity } of towns) paintTownExterior(ctx, plot.town, screen, cell, opacity, this.selectedPlace, terrain);
+      for (const { plot, screen, cell, opacity } of towns) paintTownExterior(ctx, plot.town, screen, cell, opacity, this.selectedPlace);
     };
 
     const origin = this.toScreen([0, 0]);
@@ -1207,10 +1204,9 @@ export class AtlasMap {
     }
 
     const patches = this.visibleSurfacePatches();
-    const detailedSheets = new Set(patches.flatMap(({ entry }) => entry.patch.sheetId ? [entry.patch.sheetId] : []));
     const visible = this.visibleWorldSheets();
     if (!overview) for (const sheet of visible) {
-      this.drawWorldSheet(ctx, sheet, this.toScreen(sheet.origin), zoom, dpr, detailedSheets.has(sheet.id));
+      this.drawWorldSheet(ctx, sheet, this.toScreen(sheet.origin), zoom, dpr);
     }
 
     if (terrain || this.shows('routes')) for (const { entry: { patch, scene }, x, y, width, height, opacity } of patches) {
@@ -1221,7 +1217,7 @@ export class AtlasMap {
         ctx.restore();
         continue;
       }
-      if (patch.kind === 'inset' && terrain) {
+      if (terrain) {
         ctx.strokeStyle = '#cfbd92';
         ctx.setLineDash([4, 3]);
         ctx.strokeRect(x, y, width, height);
@@ -1230,9 +1226,6 @@ export class AtlasMap {
     }
 
     if (!overview) for (const sheet of visible) {
-      if (detailedSheets.has(sheet.id)) {
-        sheet.paint(ctx, this.toScreen(sheet.origin), zoom, this.viewport, sheet.routeOpacity(this.scale), false);
-      }
       if (terrain) this.drawCellGrid(ctx, sheet.origin, sheet.end, sheet.cell);
     }
 
@@ -1275,7 +1268,7 @@ export class AtlasMap {
         for (const place of places) this.drawPlace(ctx, place, 3, townOpacity);
         if (labelsVisible) this.drawLocationLabels(ctx, places, labels);
       }
-      for (const { entry, opacity } of patches) if (entry.patch.kind === 'inset' && opacity >= 0.55) {
+      for (const { entry, opacity } of patches) if (opacity >= 0.55) {
         for (const place of entry.places) this.drawPlace(ctx, place, 3, townOpacity);
         this.drawLocationLabels(ctx, entry.places, labels);
       }

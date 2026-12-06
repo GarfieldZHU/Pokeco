@@ -44,7 +44,9 @@
     "kalos/battle-maison": [696,509],
     "kalos/friend-safari": [714,491],
     "kalos/azure-bay": [333,100],
+    "kalos/azure-bay/route-12-shore": [333,108],
     "kalos/sea-spirits-den": [335,68],
+    "kalos/sea-spirits-den/shore": [335,78],
     "kalos/lost-hotel": [565,225],
     "kalos/lost-hotel-south": [571,247],
     "kalos/r7-r6": [355,352],
@@ -84,6 +86,7 @@
     {"terrain":"water","polygon":[[491,421],[505,410],[522,421],[538,449],[548,462],[541,473],[527,461],[516,439],[501,434]]}
   ],
   "overrides": [
+    {"feature":"kalos/azure-bay","from":"kalos/r12-bay","to":"kalos/azure-bay/route-12-shore","via":[[333,145]]},
     {"feature":"kalos/route-9","from":"kalos/ambrette-town","to":"kalos/glittering-cave","via":[[234,365],[234,390],[269,390]]},
     {"feature":"kalos/route-12","from":"kalos/shalour-city","to":"kalos/r12-bay","via":[[293,148],[315,148],[315,145]]},
     {"feature":"kalos/tmv-rail","from":"kalos/lumiose-station","to":"kalos/kiloude-station","via":[[479,250],[479,289],[497,289],[497,441],[649,441],[649,483]]}

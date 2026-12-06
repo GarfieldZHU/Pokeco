@@ -177,7 +177,8 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
       }
     }
   }
-  const { towns: townBuildings, coverage: townCoverage } = await buildTownBuildings(worldDirectory, atlas, worldSheets);
+  const style = JSON.parse(await readFile(new URL('terrain-style.json', worldDirectory), 'utf8')) as TerrainStyle;
+  const { towns: townBuildings, coverage: townCoverage } = await buildTownBuildings(worldDirectory, atlas, worldSheets, style);
   const buildingLayer = { id: 'buildings', names: { en: 'Town buildings', zh: '城镇建筑', ja: '町の建物' } };
   for (const town of townBuildings) {
     const regional: ViewRef = { kind: 'region', sheetId: town.sheetId };
@@ -344,7 +345,6 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
     id: 'terrain:ocean', parent: 'terrain', names: { en: 'Ocean texture', zh: '海洋纹理' },
   });
   views[0].layers = townBuildings.length ? [...worldLayers, buildingLayer] : worldLayers;
-  const style = JSON.parse(await readFile(new URL('terrain-style.json', worldDirectory), 'utf8')) as TerrainStyle;
   validateTerrainStyle(style, [
     'world',
     ...atlas.regions.filter(region => region.placement).map(region => 'region:' + region.id),

@@ -10,6 +10,8 @@ The HeartGold / SoulSilver sheet includes seven exteriors in two towns. New Bark
 
 Use **Town buildings** in the region index, open a pilot settlement with Enter or double click, or zoom in normally. Buildings fade in when a sheet cell occupies 6–10 CSS pixels. Select a roof to pick the feature. The layer has its own toggle. The world map and edition views share the same authored footprints. A data build emits `town-building-coverage.json` with the number of mapped exteriors for every settlement.
 
+The edition sheet provides all terrain and through-routes. Author roof footprints and local street branches with verified edition anchors. The build checks the full roof and street envelopes against dry land and requires local branches to connect to the edition routes. [Registration and release checks](map-fusion-review.md)
+
 The terrain palette uses eleven original vector motifs for grass, trees, relief, water, gravel, paving, snow, sand, reeds, crystals and deep water. The terrain renderer caches three pixel densities while keeping the texture aligned to atlas coordinates. When a surface inset exceeds the normal texture-cache resolution, the painter redraws only the visible crop at the screen's pixel density. [Motif source](../typescript/terrain-motifs.ts)
 
 At the pilot zoom, a 70-frame local Chrome sample after warmup measured 1.4 ms P95 Canvas submission at 1366 px and 1.9 ms at 360 px with DPR 2. P95 frame intervals were 16.7 and 16.8 ms. The latter uses a desktop mobile viewport.

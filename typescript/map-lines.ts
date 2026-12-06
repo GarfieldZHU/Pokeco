@@ -15,13 +15,19 @@ function corner(before: Point, vertex: Point, after: Point, radius: number): [Po
 }
 
 export function traceContour(path: Path2D, polygon: readonly Point[], radius: number): void {
-  for (const [i, vertex] of polygon.entries()) {
-    const [enter, exit] = corner(polygon.at(i - 1)!, vertex, polygon[(i + 1) % polygon.length], radius);
+  for (const [i, [enter, vertex, exit]] of contourCorners(polygon, radius).entries()) {
     if (i === 0) path.moveTo(...enter);
     else path.lineTo(...enter);
     path.quadraticCurveTo(...vertex, ...exit);
   }
   path.closePath();
+}
+
+export function contourCorners(polygon: readonly Point[], radius: number): readonly (readonly [Point, Point, Point])[] {
+  return polygon.map((vertex, index) => {
+    const [enter, exit] = corner(polygon.at(index - 1)!, vertex, polygon[(index + 1) % polygon.length], radius);
+    return [enter, vertex, exit];
+  });
 }
 
 export function roundRoute(points: readonly Point[], radius: number, anchors?: ReadonlySet<string>): readonly Point[] {

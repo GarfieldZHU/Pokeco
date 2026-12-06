@@ -4,11 +4,13 @@ import type { Atlas } from '../typescript/map.ts';
 import type { Point } from '../typescript/atlas-types.ts';
 import type { TownExterior } from '../typescript/town-buildings.ts';
 import type { WorldSheetData } from '../typescript/world-sheets.ts';
+import type { TerrainStyle } from '../typescript/terrain-style.ts';
 import { worldSheetTransform } from '../typescript/world-projection.ts';
+import { validateTownExterior } from './validate-town-exterior.ts';
 
 type AuthoredTown = Omit<TownExterior, 'world' | 'cell' | 'center'>;
 
-export async function buildTownBuildings(world: URL, atlas: Atlas, sheets: readonly WorldSheetData[]) {
+export async function buildTownBuildings(world: URL, atlas: Atlas, sheets: readonly WorldSheetData[], style?: TerrainStyle) {
   const source = await readFile(new URL('town-buildings.json', world), 'utf8').catch(error => {
     if (!hasErrorCode(error, 'ENOENT')) throw error;
     return '{"sources":{},"towns":[]}';
@@ -22,10 +24,8 @@ export async function buildTownBuildings(world: URL, atlas: Atlas, sheets: reado
     if (!sheet || !settlement) throw new Error('Unmapped town exterior: ' + town.townId);
     const center: Point = [settlement.cell[0] + .5, settlement.cell[1] + .5];
     const worldGrid = worldSheetTransform(sheet, atlas.regions);
-    if ([...(town.land ?? []), ...town.paths.flat()].some(point => point.some((coordinate, i) =>
-      coordinate + center[i] < 0 || coordinate + center[i] > sheet.size[i]))) {
-      throw new Error('Town path exceeds edition sheet: ' + town.townId);
-    }
+    if (Object.hasOwn(town, 'land')) throw new Error('Town exterior must use the edition coastline: ' + town.townId);
+    validateTownExterior(town, center, sheet, style);
     const buildings = town.buildings.map(building => {
       const [x, y] = building.center.map((coordinate, i) => coordinate + center[i]);
       const [w, h] = building.size;

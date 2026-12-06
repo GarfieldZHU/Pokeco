@@ -9,8 +9,7 @@
     {
       "sheetId": "hgss",
       "townId": "johto/new-bark-town",
-      "land": [[-8, -7], [3.8, -7.2], [6.3, -6], [6.9, -3], [6.1, 0], [6.6, 2.8], [6.0, 5.8], [3.9, 7], [-8, 7]],
-      "paths": [[[-4, -2.5], [-4, 0], [3.5, 0], [3.5, -2.4]], [[3.5, 0], [6.0, 0]], [[-3.4, 3.1], [-3.4, 0]], [[3.5, 2.9], [3.5, 0]]],
+      "paths": [[[-3.4, 3.1], [-3.4, 0]], [[3.5, -2.4], [3.5, 2.9]]],
       "buildings": [
         { "id": "johto/elm-lab", "kind": "lab", "center": [-4, -4], "size": [3.6, 2.6], "source": "nintendo-hgss", "names": { "zh": "空木博士研究所", "en": "Professor Elm’s Lab", "ja": "ウツギけんきゅうじょ" } },
         { "id": "johto/new-bark-player-home", "kind": "house", "center": [3.5, -3.6], "size": [2.9, 2.4], "source": "hgss-new-bark", "names": { "zh": "主角的家", "en": "Player’s house", "ja": "主人公の家" } },
@@ -21,7 +20,7 @@
     {
       "sheetId": "hgss",
       "townId": "johto/cherrygrove-city",
-      "paths": [[[-4, -2.6], [-4, 0], [2.6, 0], [2.6, -2.5]], [[2.6, 2.6], [2.6, 0]]],
+      "paths": [[[-4, -2.6], [-4, 0]], [[2.6, -2.5], [2.6, 2.6]]],
       "buildings": [
         { "id": "johto/cherrygrove-center", "kind": "center", "center": [2.6, -3.8], "size": [3.5, 2.5], "source": "nintendo-hgss", "names": { "zh": "宝可梦中心", "en": "Pokémon Center", "ja": "ポケモンセンター" } },
         { "id": "johto/cherrygrove-poke-mart", "kind": "shop", "center": [-4, -3.8], "size": [3.0, 2.3], "source": "hgss-cherrygrove", "names": { "zh": "友好商店", "en": "Poké Mart", "ja": "フレンドリィショップ" } },
