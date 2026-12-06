@@ -21,7 +21,7 @@ This audit used the in-app browser, desktop and 360 CSS pixel layouts, captured 
 - Keep one short breadcrumb for place, edition and active floor or inset. Put route condition, precision and evidence within reach of the action. Let a user close the explanation without moving the camera or clearing the route filter.
 - Use three zoom intents. The world is for choosing a region, regional zoom is for reading transport and destinations, and near-field zoom reveals buildings, exits and terrain. Start with readable orientation and preserve a full keyboard-search path when map labels are decluttered. Keep regional extent and art clipping separate from the navigable bounds.
 - A location picked from the Pokédex should synchronize camera, map title, selected region and encounter highlights from a single placement event. Keep geographically registered depth views distinct from independent portals. An independent portal temporarily suspends mainland encounter UI and keeps its own exits visible. Preserve the filters when returning.
-- Review the contrast of terrain labels and the side panel at 320, 360 and desktop widths in all three map languages. Keep small-map symbol art legible, reserve room for the HUD and minimap, and validate orientation, route transitions and seam continuity against [the evidence-led cartography plan](evidence-led-cartography.md).
+- Review the contrast of terrain labels and the side panel at 320, 360 and desktop widths in all three map languages. Keep the encounter dock clear of the overview and zoom controls, reserve room for the HUD and minimap, and validate orientation, route transitions and seam continuity against [the evidence-led cartography plan](evidence-led-cartography.md).
 
 ## Pokédex direction
 

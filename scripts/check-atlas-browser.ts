@@ -357,6 +357,14 @@ async function checkEncounterAndReadout(browser: Browser, base: string) {
       assert.match(await page.locator('#map-focus-title').textContent() ?? '', /Kanto.*Route 1/);
       assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.getState().view), { kind: 'world' });
 
+      const dock = page.locator('.ecology-dock');
+      await dock.waitFor({ state: 'visible' });
+      const boxes = await Promise.all([dock.boundingBox(), page.locator('.map-caption').boundingBox()]);
+      const [dockBox, captionBox] = boxes;
+      assert.ok(dockBox && captionBox && dockBox.y >= captionBox.y + captionBox.height,
+        'The encounter dock must leave the overview control clear');
+      await dock.locator('button').click({ trial: true });
+      await page.locator('#zoom-in').click({ trial: true });
       await page.locator('#reset-map').click();
       const directory = page.locator('.layer-directory');
       if (await directory.getAttribute('open') === null) await directory.locator('summary').click();

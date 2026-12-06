@@ -357,6 +357,8 @@ input[type='search'] { padding-inline-start: 36px; }
 @media (max-width: 760px) {
   .map-ecology { max-height: 52svh; }
   .ecology-atlas { height: 245px; }
+  .ecology-dock { max-width: calc(100% - 80px); line-height: 1.35; }
+  .ecology-dock .subtle-button { min-height: 44px; max-width: 50%; font-size: .8125rem; overflow-wrap: anywhere; }
   .pokemon-result { grid-template-columns: 40px minmax(0, 1fr) auto; }
 }
 @media (prefers-reduced-motion: no-preference) {
