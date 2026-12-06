@@ -130,6 +130,8 @@ Use alohayo-world as an engineering reference for authored overlays, terrain lay
 
 [The Johto–Kanto detail milestone](hgss-inventory.md) is tracked in [#39](https://github.com/GarfieldZHU/Pokeco/issues/39). Its [map register](hgss-register.md) records edition evidence, connectivity, conditions, and unfinished areas.
 
+The [evidence-led cartography plan](evidence-led-cartography.md#incremental-rollout) sequences shared geometry, offline evidence and version-state pilots before adopting them across other regions.
+
 ## Edition data roadmap
 
 The [atlas data handbook](map-data.md) specifies editable inputs, evidence scope, coordinate transforms, the API index and SQL workflow. The checked inventory for issues #5, #7 and #43 ships with this implementation.

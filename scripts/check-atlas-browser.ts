@@ -318,6 +318,73 @@ async function checkEditionLayerFlows(browser: Browser, base: string) {
   }
 }
 
+async function checkEncounterAndReadout(browser: Browser, base: string) {
+  for (const width of [1366, 360, 320]) {
+    const page = await mapPage(browser, width);
+    try {
+      const errors: string[] = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.goto(base + '?lang=en#map');
+      await page.waitForFunction(() => window.pokecoTestMap?.());
+      const region = (id: string) => page.locator(`#region-choices [data-region="${id}"]`);
+      await region('hoenn').click();
+      assert.equal(await region('hoenn').getAttribute('aria-pressed'), 'true');
+
+      await page.locator('#dex-nav').click();
+      await page.locator('#dex-search').fill('Charizard');
+      await page.locator('[data-species="6"]').click();
+      await page.locator('#dex-detail-title').waitFor({ state: 'visible' });
+      assert.match(await page.locator('#dex-detail-title').textContent() ?? '', /喷火龙/);
+      assert.equal(await page.locator('.dex-results').isVisible(), width > 760);
+
+      if (width <= 760) {
+        assert.equal(await page.locator('#dex-browse').isVisible(), true);
+        await page.locator('#dex-browse').focus();
+        await page.keyboard.press('Enter');
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'dex-search');
+        assert.equal(await page.locator('.dex-results').isVisible(), true);
+        await page.locator('[data-species="6"]').tap();
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'dex-detail-title');
+      }
+
+      await page.locator('#dex-tab-distribution').click();
+      const routeOne = page.locator('#dex-pane-distribution a[href$="location=88"]');
+      await routeOne.waitFor({ state: 'visible' });
+      await routeOne.click();
+      await page.waitForFunction(() => document.querySelector('#region-choices [data-region="kanto"]')
+        ?.getAttribute('aria-pressed') === 'true');
+      assert.equal(await region('hoenn').getAttribute('aria-pressed'), 'false');
+      assert.match(await page.locator('#map-focus-title').textContent() ?? '', /Kanto.*Route 1/);
+      assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.getState().view), { kind: 'world' });
+
+      await page.locator('#reset-map').click();
+      const directory = page.locator('.layer-directory');
+      if (await directory.getAttribute('open') === null) await directory.locator('summary').click();
+      await page.locator('[data-transfer="za-coulant-story-distortion"]').click();
+      const exit = page.locator('[data-transfer="za-coulant-story-distortion-exit"]');
+      await exit.waitFor({ state: 'visible' });
+      assert.equal(await page.locator('#map-ecology').isVisible(), false);
+      assert.equal(await page.locator('#ecology-toggle').isVisible(), false);
+      await exit.click();
+      await page.waitForFunction(() => window.pokecoTestMap!()!.getState().view.kind === 'world');
+      assert.equal(await page.locator('#map-ecology').isVisible(), true);
+      assert.equal(await page.locator('#ecology-toggle').getAttribute('aria-pressed'), 'true');
+      assert.match(await page.locator('.ecology-active-species').textContent() ?? '', /Charizard/);
+
+      await page.goto(base + '?lang=en#pokedex/6?tab=distribution&location=88');
+      await page.locator('#dex-tab-distribution[aria-selected="true"]').waitFor();
+      assert.equal(await page.locator('.dex-results').isVisible(), width > 760);
+      await page.locator('#dex-tab-moves').click();
+      await page.locator('.dex-move-table').waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      assert.deepEqual(errors, []);
+      console.log(`Verified the encounter round trip, portal panel scope and Pokédex readout at ${width}px.`);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 async function sample(browser: Browser, base: string, width: number) {
   const page = await mapPage(browser, width);
   try {
@@ -393,6 +460,7 @@ try {
   } else {
     await checkDemo(browser, actual.base);
     await checkEditionLayerFlows(browser, actual.base);
+    await checkEncounterAndReadout(browser, actual.base);
   }
 } finally {
   await browser.close();

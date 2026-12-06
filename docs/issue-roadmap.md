@@ -28,17 +28,23 @@ English | [中文](../zh_CN/docs/issue-roadmap.md)
 
 ## Published status · 2026-12-06
 
-The public atlas serves API 1.7 and the three-language map from #51. The release also includes distribution focus from #48 and the layers and coverage work from #49. The six earlier map and data follow-ups and the new localization issue remain open with updated acceptance details. [Release verification](https://github.com/GarfieldZHU/Pokeco/wiki/Atlas-Coverage)
+The public atlas publishes API 1.10, 17 continuous details and the geography evidence index. Base layered maps [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) and the named otherworld milestone [#43](https://github.com/GarfieldZHU/Pokeco/issues/43) are closed after CI and Pages verification. [CI and Pages](https://github.com/GarfieldZHU/Pokeco/actions/runs/47636798137)
 
-| Open issue | Remaining work |
-| --- | --- |
-| [#5](https://github.com/GarfieldZHU/Pokeco/issues/5), [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | Edition-by-edition geography, finer regional inventories, and physical-device acceptance |
-| [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) | Remaining dive points, room-level puzzles, the research institute and cavern branches |
-| [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) | HGSS exteriors, local entries and physical-device verification |
-| [#43](https://github.com/GarfieldZHU/Pokeco/issues/43) | Ultra Sun / Ultra Moon destinations and exact Mega Dimension portal positions and conditions |
-| [#46](https://github.com/GarfieldZHU/Pokeco/issues/46) | Encounter source coverage and 188 recorded locations awaiting placements |
-| [#50](https://github.com/GarfieldZHU/Pokeco/issues/50) | Remaining ecological vocabulary, named areas and editions in Chinese and Japanese |
+[Experience design and audit](atlas-dex-experience.md)
 
-The main-edition cave and underground milestone [#44](https://github.com/GarfieldZHU/Pokeco/issues/44) is closed as complete. New coverage gaps remain linked from the relevant region or layer issue.
-
-Each issue lists its acceptance criteria. When work spans multiple regions or editions, link its subtasks from the parent issue and record coverage and references for each one.
+| Priority | Open issue | Remaining scope |
+| --- | --- | --- |
+| P1 | [#58](https://github.com/GarfieldZHU/Pokeco/issues/58) | Align encounter selection with map context |
+| P1 | [#60](https://github.com/GarfieldZHU/Pokeco/issues/60) | Original field device and mobile readout |
+| P1 | [#63](https://github.com/GarfieldZHU/Pokeco/issues/63) | Atlas navigation, edition context and zoom |
+| P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | Edition coverage |
+| P2 | [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | Regional cartography expansion |
+| P2 | [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) | HGSS exterior details and device checks |
+| P2 | [#46](https://github.com/GarfieldZHU/Pokeco/issues/46) | Missing encounter evidence and mapped placements |
+| P2 | [#50](https://github.com/GarfieldZHU/Pokeco/issues/50) | Encounter terminology and locale coverage |
+| P2 | [#59](https://github.com/GarfieldZHU/Pokeco/issues/59) | Dynamic alternate entrances |
+| P2 | [#61](https://github.com/GarfieldZHU/Pokeco/issues/61) | Edition-aware encounter and learnset research |
+| P2 | [#62](https://github.com/GarfieldZHU/Pokeco/issues/62) | Remaining deep terrain variants and rooms |
+| P3 | [#64](https://github.com/GarfieldZHU/Pokeco/issues/64) | Optional entry narration |
+| P3 | [#55](https://github.com/GarfieldZHU/Pokeco/issues/55) | Optional planar editor |
+| P3 | [#56](https://github.com/GarfieldZHU/Pokeco/issues/56) | Evidence and release diffs |

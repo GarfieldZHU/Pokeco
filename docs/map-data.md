@@ -24,6 +24,8 @@ Third-party references supply facts and names. Pokéco publishes original schema
 
 The edition audit uses four states. `mapped` means a named claim is represented in one or more map views at the documented level of detail. `indexed` means the place or version difference is identifiable from a source and no geometry is claimed by that row. `dynamic` means the result depends on a game variant, event state or generated choice. `pending` marks a reviewed gap awaiting further evidence or drawing. An audit status applies to its claim, including its `limitation`. The feature catalog separately uses terms such as `schematic` and `catalogued` to describe atlas representation.
 
+For proposed per-shape evidence references, inspectable terrain and future data quality checks, see the [evidence-led cartography design](evidence-led-cartography.md#proposed-discovery-contract).
+
 ## Release index and API
 
 `api/v1/manifest.json` advertises `atlas-data.v1` and an optional `data` path, introduced in API 1.10. A host can follow that path from the versioned asset base, then fetch individual tables. The Demo and SDK continue to load their usual render assets. The analytical tables and DuckDB add zero requests to the default browser flow.

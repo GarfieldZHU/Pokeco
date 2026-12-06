@@ -15,7 +15,7 @@ import { element } from './dom.js';
 import type { MoveCatalog, Pokedex, Species, SpeciesDetail, Variety } from './pokedex-data.js';
 import { artwork, dexHref, renderEvolution, renderMoves, renderVariety, speciesIdFromHash, speciesName, titleSlug, typeName, typeTags } from './pokedex-detail.js';
 import { encounterHref, encounterLink, type EncounterLink } from './encounter-data.js';
-import type { EncounterPanel } from './encounters.js';
+import type { EncounterFocus, EncounterPanel } from './encounters.js';
 
 const REGION_ORDER = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola', 'galar', 'paldea'];
 const LAYER_GROUPS = {
@@ -98,6 +98,7 @@ const dexLayout = byId('dex-layout');
 const dexList = byId<HTMLUListElement>('dex-list');
 const dexDetail = byId('dex-detail');
 const dexEnd = byId('dex-end');
+const dexBrowse = byId<HTMLButtonElement>('dex-browse');
 const narrowLayout = window.matchMedia('(max-width: 760px)');
 
 let atlas: Atlas | undefined;
@@ -110,6 +111,8 @@ const ecologyToggle = byId<HTMLButtonElement>('ecology-toggle');
 const mapEcology = byId('map-ecology');
 let ecologyPanel: EncounterPanel | undefined;
 let ecologyRevision = 0;
+let ecologyOpen = false;
+let encounterFocus: EncounterFocus | undefined;
 let dexDistribution: EncounterPanel | undefined;
 let mapLoading = false;
 let selectedRegion: Region | undefined;
@@ -350,7 +353,9 @@ function renderMapCoverage(): void {
   if (view.kind === 'world') {
     const region = mapRegion();
     const close = surface && map.views.find(({ view }) => view.kind === 'scene' && view.sceneId === surface.id);
-    const title = town && townName(town) || (close ? localizedName(close.names, map.language('scenes')) : region ? regionName(region) : '');
+    const title = encounterFocus ? [region && regionName(region), localizedName(encounterFocus.names, map.language('places'))]
+      .filter(Boolean).join(' · ')
+      : town && townName(town) || (close ? localizedName(close.names, map.language('scenes')) : region ? regionName(region) : '');
     if (frameTitle.textContent !== title) frameTitle.textContent = title;
     updateMapLegend();
   }
@@ -367,6 +372,8 @@ function renderMapView(): void {
   const current = map.currentData();
   activeRegional = current.kind === 'region' ? current.sheet : undefined;
   activeScene = current.kind === 'scene' ? current.scene : undefined;
+  encounterFocus = undefined;
+  updateEcologyVisibility();
   const { view: key, selection } = map.getState();
   if (key.kind === 'world' && selection?.namespace === 'pokeco') {
     const [regionId, placeId] = selection.id.split('/');
@@ -385,6 +392,7 @@ function renderMapView(): void {
 
 async function openScene(scene: TileScene, focus?: AtlasSelection): Promise<void> {
   if (!map) return;
+  encounterFocus = undefined;
   cancelRegionalRequest();
   try {
     const metadata = map.views.find(({ view }) => view.kind === 'scene' && view.sceneId === scene.id);
@@ -405,6 +413,7 @@ async function openScene(scene: TileScene, focus?: AtlasSelection): Promise<void
 
 function openWorldSheet(edition: RegionalMap, regionId = edition.regions[0]): void {
   if (!map) return;
+  encounterFocus = undefined;
   const region = regionById.get(regionId);
   if (!region) return;
   selectedRegion = region;
@@ -426,6 +435,7 @@ function transferFor(target: AtlasSelection) {
 async function followMapTransfer(transfer: AtlasTransfer): Promise<void> {
   try {
     if (!map) return;
+    encounterFocus = undefined;
     await map.followTransfer(transfer.id);
     const destination = transfer.to.view;
     if (map.getState().view.kind === 'world' && destination.kind === 'scene' && map.views.some(record =>
@@ -493,6 +503,7 @@ function townName(townId: string): string | undefined {
 
 function focusTown(townId: string): void {
   if (!map) return;
+  encounterFocus = undefined;
   cancelRegionalRequest();
   map.focusTownExterior(townId);
   canvas.focus({ preventScroll: true });
@@ -532,6 +543,7 @@ function sceneButton(scene: TileScene): HTMLButtonElement {
 }
 
 function returnToOverview(): void {
+  encounterFocus = undefined;
   const hasSelection = Boolean(selectedRegion || activeScene || activeRegional);
   selectedRegion = undefined;
   selectedPlaceId = undefined;
@@ -559,6 +571,7 @@ function sceneFor({ regionId, placeId }: AtlasSelection): TileScene | undefined 
 }
 
 function selectMapTarget(target: AtlasSelection, open = false): void {
+  encounterFocus = undefined;
   const { regionId, placeId } = target;
   const region = regionById.get(regionId);
   if (!region) return;
@@ -959,15 +972,43 @@ async function loadMap(): Promise<void> {
   }
 }
 
+function updateEcologyVisibility(): void {
+  const separateWorld = activeScene?.layer === 'otherworld';
+  mapEcology.hidden = separateWorld || !ecologyOpen;
+  ecologyToggle.hidden = separateWorld;
+  ecologyToggle.setAttribute('aria-pressed', String(ecologyOpen));
+  mapView.classList.toggle('ecology-suspended', separateWorld);
+}
+
+function showEncounterLocation(focus: EncounterFocus): void {
+  if (!map || map.getState().view.kind !== 'world') return;
+  encounterFocus = focus;
+  const [featureRegion, featurePlace] = focus.featureId?.split('/') ?? [];
+  const region = regionById.get(focus.region ?? featureRegion ?? '');
+  const place = region?.id === featureRegion ? featurePlace : undefined;
+  if (region !== selectedRegion || place !== selectedPlaceId) {
+    const regionChanged = selectedRegion !== region;
+    selectedRegion = region;
+    selectedPlaceId = place;
+    if (regionChanged) {
+      activeLayers = region && region.role !== 'region' ? 'extra' : 'core';
+      map.renderer.setRegion(mapRegion()?.id ?? null);
+      renderRegions();
+    }
+    updatePlaceSelection();
+  }
+  renderMapCoverage();
+}
+
 async function showMapEcology(next: EncounterLink = {}): Promise<void> {
   if (!map) return;
   const revision = ++ecologyRevision;
-  mapEcology.hidden = false;
-  ecologyToggle.setAttribute('aria-pressed', 'true');
+  ecologyOpen = true;
+  updateEcologyVisibility();
   try {
     const { EncounterPanel } = await import('./encounters.js');
     if (revision !== ecologyRevision || !map) return;
-    ecologyPanel ??= new EncounterPanel(mapEcology, atlasClient, 'map', map, canvas.parentElement ?? undefined);
+    ecologyPanel ??= new EncounterPanel(mapEcology, atlasClient, 'map', map, canvas.parentElement ?? undefined, undefined, showEncounterLocation);
     await ecologyPanel.show(next);
     if (revision === ecologyRevision && !next.location && selectedRegion && selectedPlaceId) {
       ecologyPanel.featureSelected(selectedRegion.id + '/' + selectedPlaceId);
@@ -978,12 +1019,14 @@ async function showMapEcology(next: EncounterLink = {}): Promise<void> {
 }
 
 ecologyToggle.addEventListener('click', () => {
-  if (!mapEcology.hidden) {
+  if (ecologyOpen) {
     ++ecologyRevision;
     ecologyPanel?.destroy();
     ecologyPanel = undefined;
-    mapEcology.hidden = true;
-    ecologyToggle.setAttribute('aria-pressed', 'false');
+    ecologyOpen = false;
+    encounterFocus = undefined;
+    updateEcologyVisibility();
+    renderMapCoverage();
     if (location.hash.startsWith('#map/ecology')) history.replaceState(history.state, '', '#map');
   } else void showMapEcology();
 });
@@ -1238,8 +1281,16 @@ function renderDexDetail(): void {
   });
 }
 
+function showDexReadout(open: boolean): void {
+  dexLayout.dataset.readout = String(open);
+}
+
 function selectSpecies(species: Species, open = false, fromHash = false): void {
-  if (!fromHash && location.hash !== dexHref(species.id)) history.replaceState(history.state, '', dexHref(species.id));
+  if (!fromHash && location.hash !== dexHref(species.id)) {
+    if (open && narrowLayout.matches && location.hash === '#pokedex') history.pushState(history.state, '', dexHref(species.id));
+    else history.replaceState(history.state, '', dexHref(species.id));
+  }
+  if (open || fromHash) showDexReadout(true);
   if (selectedSpecies !== species) {
     dexList.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
     dexList.querySelector(`[data-species="${species.id}"]`)?.setAttribute('aria-pressed', 'true');
@@ -1339,7 +1390,9 @@ async function loadPokedex(): Promise<void> {
     pokedex = data;
     speciesById = new Map(data.species.map(species => [species.id, species]));
     dexLayout.hidden = false;
-    renderDexResults(speciesById.get(speciesIdFromHash(location.hash) ?? 0));
+    const target = speciesById.get(speciesIdFromHash(location.hash) ?? 0);
+    showDexReadout(Boolean(target));
+    renderDexResults(target);
     dexNotice.hidden = true;
   } catch (error) {
     console.error(error);
@@ -1367,7 +1420,10 @@ function updateView(): void {
       const same = selectedSpecies === target;
       selectSpecies(target, !changingToDex, true);
       if (same) renderDexDetail();
-    } else if (changingToDex && selectedSpecies) renderDexDetail();
+    } else {
+      showDexReadout(false);
+      if (changingToDex && selectedSpecies) renderDexDetail();
+    }
     void loadPokedex();
   } else {
     dexDistribution?.destroy();
@@ -1403,16 +1459,24 @@ mapLegend.addEventListener('keydown', event => {
   mapLegend.open = false;
   mapLegend.querySelector('summary')?.focus();
 });
+function browseDex(): void {
+  showDexReadout(false);
+  if (speciesIdFromHash(location.hash) !== undefined) history.replaceState(history.state, '', '#pokedex');
+}
+dexBrowse.addEventListener('click', () => {
+  browseDex();
+  searchField.focus();
+});
 byId('dex-filters').addEventListener('submit', event => event.preventDefault());
 for (const control of [searchField, generationField, typeField]) {
   control.addEventListener('input', () => {
-    if (speciesIdFromHash(location.hash) !== undefined) history.replaceState(history.state, '', '#pokedex');
+    browseDex();
     renderDexResults();
   });
 }
 clearFilters.addEventListener('click', () => {
   searchField.value = generationField.value = typeField.value = '';
-  if (speciesIdFromHash(location.hash) !== undefined) history.replaceState(history.state, '', '#pokedex');
+  browseDex();
   renderDexResults();
   searchField.focus();
 });

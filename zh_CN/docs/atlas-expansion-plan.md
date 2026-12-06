@@ -130,6 +130,8 @@ CI 用 Rust 校验源路网与构建产物。回归样例应包含跨分块道�
 
 [关都—城都细化](hgss-inventory.md)由 [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) 追踪，[地图数据登记表](hgss-register.md)按版本记录证据、连接、条件和施工范围。
 
+[证据约束下的地貌扩建排期](evidence-led-cartography.md#分阶段落地)记录共用边界、资料审核与版本状态试点的顺序，随后按地区推广。
+
 ## 版本数据扩建计划
 
 [地图数据手册](map-data.md)记录输入职责、证据范围、坐标变换、API 索引与 SQL 操作。本轮包含 #5、#7、#43 的版本核对表。
