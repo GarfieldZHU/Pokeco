@@ -114,6 +114,7 @@ let mapLoading = false;
 let selectedRegion: Region | undefined;
 let selectedPlaceId: string | undefined;
 let activeScene: TileScene | undefined;
+let currentSurfaceId: string | undefined;
 let activeRegional: RegionalSheet | undefined;
 let activeLayers: 'core' | 'extra' = 'core';
 let pokedex: Pokedex | undefined;
@@ -251,7 +252,8 @@ function updateMapLegend(force = false): void {
   if (!map) return;
   const key = map.getState().view;
   const ids = key.kind === 'world' ? map.renderer.visibleWorldRoads() : [];
-  const context = viewKey(key) + ids.join(',');
+  const shownScene = activeScene ?? (key.kind === 'world' ? map.renderer.focusedSurfaceDetail() : undefined);
+  const context = [viewKey(key), shownScene?.id, ...ids].join(',');
   if (!force && context === legendContext) return;
   legendContext = context;
   const sheets = ids.flatMap(id => {
@@ -264,21 +266,24 @@ function updateMapLegend(force = false): void {
   legendModes = new Set(sheets.flatMap(({ sheet }) => [
     ...sheet.segments.map(segment => segment.mode), ...(sheet.dive_points.length ? ['dive'] : []),
   ]));
-  if (activeScene) for (const route of activeScene.routes) legendModes.add(route.kind);
-  worldLegend.hidden = key.kind !== 'world' || sheets.length > 0;
+  if (shownScene) for (const route of shownScene.routes) legendModes.add(route.kind);
+  worldLegend.hidden = key.kind !== 'world' || Boolean(shownScene) || sheets.length > 0;
   regionalLegend.hidden = !sheets.length;
-  sceneLegend.hidden = !activeScene;
+  sceneLegend.hidden = !shownScene;
   for (const item of mapLegend.querySelectorAll<HTMLElement>('[data-key-layer]')) {
     item.hidden = hidden.has(item.dataset.keyLayer!);
   }
   for (const item of [...regionalLegend.querySelectorAll<HTMLElement>('[data-regional-route]'),
     ...sceneLegend.querySelectorAll<HTMLElement>('[data-scene-route]')]) {
     const mode = (item.dataset.regionalRoute ?? item.dataset.sceneRoute)!;
-    item.hidden = !legendModes.has(mode) || hidden.has('routes') || hidden.has('route:' + mode);
+    const layerMode = shownScene && !activeScene && mode === 'land' ? 'walk' : mode;
+    item.hidden = !legendModes.has(mode) || hidden.has('routes') || hidden.has('route:' + layerMode);
   }
   const coordinateNote = sceneLegend.querySelector<HTMLElement>('[data-scene-coordinate]')!;
   const record = map.views.find(item => viewKey(item.view) === viewKey(key));
-  coordinateNote.textContent = record?.coordinates ? t('与地表共用坐标')
+  coordinateNote.textContent = shownScene && !activeScene ? (map.views.some(item => item.view.kind === 'scene'
+    && item.view.sceneId === shownScene.id && item.surfaceDetail?.kind === 'inset') ? t('独立地图插图') : t('与地表共用坐标'))
+    : record?.coordinates ? t('与地表共用坐标')
     : activeScene?.layer === 'otherworld' ? t('独立坐标 · 通过传送口返回') : t('局部格坐标');
   const colors = new Map<string, string>();
   function add(material: string, fallback?: string): void {
@@ -293,9 +298,9 @@ function updateMapLegend(force = false): void {
         add(terrain === 'land' ? profile.land ?? terrain : terrain, surfaceColor(terrain));
       }
     }
-    if (activeScene) {
-      add(activeScene.layer === 'underwater' ? 'deep_sea' : 'ocean');
-      for (const { terrain } of activeScene.layers) add(sceneTerrainMaterial(activeScene, terrain));
+    if (shownScene) {
+      add(shownScene.layer === 'underwater' ? 'deep_sea' : 'ocean');
+      for (const { terrain } of shownScene.layers) add(sceneTerrainMaterial(shownScene, terrain));
     }
   }
   terrainLegend.hidden = colors.size === 0;
@@ -331,10 +336,25 @@ function renderMapCoverage(): void {
   const renderer = map.renderer;
   const nearFieldScale = camera.scale >= renderer.maxCameraScale * 0.64;
   const regionId = selectedRegion?.role === 'region' ? selectedRegion.id : undefined;
-  if (view.kind === 'world') updateMapLegend();
+  const surface = view.kind === 'world' ? renderer.focusedSurfaceDetail() : undefined;
+  if (currentSurfaceId !== surface?.id) {
+    currentSurfaceId = surface?.id;
+    for (const button of regionPreview.querySelectorAll<HTMLElement>('[data-scene-detail]')) {
+      if (button.dataset.sceneDetail === currentSurfaceId) button.setAttribute('aria-current', 'location');
+      else button.removeAttribute('aria-current');
+    }
+  }
+
+  if (view.kind === 'world') {
+    const region = mapRegion();
+    const close = surface && map.views.find(({ view }) => view.kind === 'scene' && view.sceneId === surface.id);
+    const title = close ? localizedName(close.names, map.language('scenes')) : region ? regionName(region) : '';
+    if (frameTitle.textContent !== title) frameTitle.textContent = title;
+    updateMapLegend();
+  }
   const needsNetwork = view.kind === 'world' && regionId && camera.scale >= 3 && !regionalMapFor(regionId);
   const needsDetail = view.kind === 'region' && nearFieldScale
-    || view.kind === 'world' && regionId && renderer.worldDetailVisible(regionId);
+    || view.kind === 'world' && !surface && regionId && renderer.worldDetailVisible(regionId);
   const message = needsNetwork ? t('示意地形 · 路网待绘') : needsDetail ? t('局部详图施工中') : '';
   if (mapWorkStatus.textContent !== message) mapWorkStatus.textContent = message;
   mapWorkStatus.hidden = !message;
@@ -365,8 +385,15 @@ async function openScene(scene: TileScene, focus?: AtlasSelection): Promise<void
   if (!map) return;
   cancelRegionalRequest();
   try {
-    await map.setView({ kind: 'scene', sceneId: scene.id });
-    if (focus?.placeId) map.renderer.focusPlace(focus.regionId, focus.placeId);
+    const metadata = map.views.find(({ view }) => view.kind === 'scene' && view.sceneId === scene.id);
+    if (metadata?.surfaceDetail) {
+      if (map.getState().view.kind !== 'world') map.showWorld();
+      map.focusSurfaceDetail(scene.id);
+      if (narrowLayout.matches) canvas.scrollIntoView({ block: 'nearest' });
+    } else {
+      await map.setView({ kind: 'scene', sceneId: scene.id });
+      if (focus?.placeId) map.renderer.focusPlace(focus.regionId, focus.placeId);
+    }
     canvas.focus({ preventScroll: true });
   } catch (error) {
     if (error instanceof AtlasError && error.code === 'ABORTED') return;
@@ -453,6 +480,8 @@ function sceneButton(scene: TileScene): HTMLButtonElement {
   const view = map?.views.find(item => item.view.kind === 'scene' && item.view.sceneId === scene.id);
   const name = view ? localizedName(view.names, map?.language('scenes') ?? language) : mapName(scene.id, scene, 'scenes');
   button.append(element('strong', '', (map?.language('scenes') ?? language) === 'zh' ? name + t('详图') : name), element('small', '', scene.edition));
+  button.dataset.sceneDetail = scene.id;
+  if (currentSurfaceId === scene.id) button.setAttribute('aria-current', 'location');
   button.addEventListener('click', () => void openScene(scene));
   return button;
 }

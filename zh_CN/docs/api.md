@@ -162,6 +162,12 @@ API 1.6 提供 `route-planning.v1`。用 `listRoutingEditions()` 查询可用版
 
 后续可通过 `loadChunk({ releaseId, view, layerId, key, signal })` 接入有界的补充数据。Worker 和批处理 Wasm 根据实测需求推进。[地图规划](map-design.md)
 
+## 连续地表详图
+
+API 1.8 提供 `surface-details.v1`。查询地表场景 `getView({ kind: 'scene', sceneId })` 可获得世界坐标 `surfaceDetail.bounds` 及类别。`surface` 是已配准的地区详图并提供 `sheetId`，`inset` 是独立插图。用 `map.focusSurfaceDetail(sceneId, { animate: false })` 在世界视图缩放至详图，保留视图与选中要素。受控 iframe 同样支持此命令。
+
+显式调用 `setView({ kind: 'scene', sceneId })` 仍使用原有的独立视图和格坐标。深层地图和异空间继续通过登记的转接访问。[地表详图覆盖与配置](layered-atlas.md#连续地表详图)
+
 ## 地图语言
 
 API 1.7 的 `map-locales.v1` 支持简体中文（`zh`、`zh-CN`）、英语（`en`）和日语（`ja`）。用 `mountAtlas(container, { client, locale, viewLocales, layerLocales })` 设置初始语言。优先级为图层、具体视图、视图类型、全局语言。视图键例如 `world`、`region`、`region/emerald`、`scene/hoenn-route-124-seabed`。图层键包括 `ui`、`regions`、`places`、`routes`、`terrain`、`scenes`、`annotations`，并可为 `route:surf` 等子图层单独配置。

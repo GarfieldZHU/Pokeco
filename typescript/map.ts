@@ -1,3 +1,5 @@
+import { projectSurfacePatch, surfacePatchOpacity, type SurfacePatch } from './surface-detail.js';
+import { SurfacePatchImages } from './surface-detail-painter.js';
 import { CELL_PIXELS, createScenePainter, type TileScene } from './scene.js';
 import { RegionalTerrain } from './regional-terrain.js';
 import { createRegionalPainter, regionalRoutes, regionalRouteWidth, sheetPoint, type RegionalSheet } from './regional.js';
@@ -7,7 +9,7 @@ import { traceContour } from './map-lines.js';
 import { encodeRouteLines, jsRenderGeometry, type LabelAnchor, type RenderGeometry, type RouteLines, type ScreenBox as Bounds } from './render-geometry.js';
 import { worldTownMarkerOpacity } from './map-display.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
-import type { EventSource, FeatureRef, SurfaceCoordinates } from './atlas-types.js';
+import type { Bounds as WorldBounds, EventSource, FeatureRef, SurfaceCoordinates } from './atlas-types.js';
 import { createOceanSwell, OCEAN_BASE, paintOcean } from './world-ocean.js';
 type Placement = readonly [number, number, number, number];
 
@@ -73,6 +75,12 @@ interface PlottedLocation {
   layers?: readonly string[];
 }
 
+type PlottedPatch = { patch: SurfacePatch; scene: TileScene; places: PlottedLocation[] };
+
+function containsWorld([left, top, right, bottom]: WorldBounds, [x, y]: Point): boolean {
+  return x >= left && x <= right && y >= top && y <= bottom;
+}
+
 function isTown(place: PlottedLocation): boolean {
   return place.record.kind === 'town' || place.record.kind === 'city';
 }
@@ -101,6 +109,8 @@ type RenderHooks = {
   label?(id: string, names: { name: string; en: string }, layer: string): string;
   language?(layer: string): string;
   worldSheets?: readonly WorldSheetData[];
+  surfacePatches?: readonly SurfacePatch[];
+  scenes?: readonly TileScene[];
   terrainStyle?: TerrainStyle;
   minimap?: HTMLCanvasElement;
 };
@@ -284,6 +294,8 @@ export class AtlasMap {
   private readonly placeText = new WeakMap<PlottedLocation, { language: string | undefined; font: string; name: string; width: number }>();
   private readonly links: Atlas['links'];
   private readonly worldSheets: (ReturnType<typeof prepareWorldSheet> & { locations: PlottedLocation[] })[];
+  private readonly surfacePatches = new Map<string, PlottedPatch>();
+  private readonly patchImages: SurfacePatchImages;
   private readonly detailedRegions: ReadonlySet<string>;
   private readonly smallestWorldCell: number;
   private readonly locations = new Map<string, PlottedLocation>();
@@ -340,6 +352,20 @@ export class AtlasMap {
     this.selectTarget = selectTarget;
     this.overview = overview;
     this.hooks = hooks;
+    this.patchImages = new SurfacePatchImages(layer => this.shows(layer), hooks.terrainStyle);
+    const scenes = new Map(hooks.scenes?.map(scene => [scene.id, scene]));
+    for (const patch of hooks.surfacePatches ?? []) {
+      const scene = scenes.get(patch.sceneId);
+      if (!scene) continue;
+      const places = patch.kind === 'inset' ? scene.places.flatMap(({ location, cell: [x, y] }) => {
+        const record = scene.featureLabels?.[location];
+        return record ? [{ key: location, record, point: projectSurfacePatch(patch,
+          [(x + 0.5) / scene.size[0], (y + 0.5) / scene.size[1]]) }] : [];
+      }) : [];
+      for (const place of places) this.locations.set(place.key, place);
+      this.surfacePatches.set(scene.id, { patch, scene, places });
+    }
+
     const [width, height] = this.logicalSize;
     this.focus = [width / 2, height / 2];
     const scale = Math.min(this.worldSheets.length ? 0.875 : BACKING_SCALE, MAX_BACKGROUND_EDGE / Math.max(width, height));
@@ -411,6 +437,7 @@ export class AtlasMap {
     if (this.overviewImage) this.overviewImage.canvas.width = 0;
     for (const image of this.sheetImages.values()) image.canvas.width = 0;
     this.sheetImages.clear();
+    this.patchImages.clear();
     this.minimapBase = undefined;
     if (this.hooks.minimap) this.hooks.minimap.hidden = true;
   }
@@ -441,7 +468,11 @@ export class AtlasMap {
     if (this.detail) return this.detail.locations.find(place => place.key === id && this.placeVisible(place))?.point;
     const place = this.locations.get(id);
     if (place) return this.placeVisible(place) ? place.point : undefined;
-    return this.regions.find(region => region.record.id === id)?.label;
+    const region = this.regions.find(item => item.record.id === id);
+    if (region) return region.label;
+    if (!id.includes('/') && this.shows('places')) for (const { patch, scene } of this.surfacePatches.values()) {
+      if (patch.kind === 'inset' && scene.regions[0] === id) return projectSurfacePatch(patch, [0.5, 0.5]);
+    }
   }
 
   featureLabelLayer(id: string, kind: string): string {
@@ -570,6 +601,45 @@ export class AtlasMap {
     const scale = Math.min(this.viewport[0] / width, this.viewport[1] / height) * 0.92 / this.fit;
     this.moveTo({ focus: [x + width / 2, y + height / 2], scale });
     return true;
+  }
+
+  focusSurfaceDetail(id: string, animate = true, source: EventSource = 'api'): boolean {
+    const entry = this.surfacePatches.get(id);
+    if (!entry || this.detail) return false;
+    const [left, top, right, bottom] = entry.patch.bounds;
+    const [width, height] = this.viewport;
+    const center: Point = [(left + right) / 2, (top + bottom) / 2];
+    const scale = Math.min(width / (right - left), height / (bottom - top)) * 0.84 / this.fit;
+    this.updateCamera({ focus: center, scale }, animate, source);
+    return true;
+  }
+
+  focusedSurfaceDetail(): TileScene | undefined {
+    if (this.detail || this.scale <= 2.1) return;
+    const zoom = this.pixelsPerUnit;
+    let current: TileScene | undefined;
+    for (const { patch, scene } of this.surfacePatches.values()) {
+      if (containsWorld(patch.bounds, this.focus) && surfacePatchOpacity(patch.bounds, this.viewport, zoom) >= 0.48) current = scene;
+    }
+    return current;
+  }
+
+  private visibleSurfacePatches(): { entry: PlottedPatch; x: number; y: number; width: number; height: number; opacity: number }[] {
+    if (this.scale <= 2.1) return [];
+    const viewport = this.viewport;
+    const zoom = this.pixelsPerUnit;
+    const visible = [];
+    for (const entry of this.surfacePatches.values()) {
+      const { patch } = entry;
+      const [left, top, right, bottom] = patch.bounds;
+      const [x, y] = this.toScreen([left, top]);
+      const width = (right - left) * zoom;
+      const height = (bottom - top) * zoom;
+      if (x >= viewport[0] || x + width <= 0 || y >= viewport[1] || y + height <= 0) continue;
+      const opacity = surfacePatchOpacity(patch.bounds, viewport, zoom);
+      if (opacity > 0) visible.push({ entry, x, y, width, height, opacity });
+    }
+    return visible;
   }
 
   focusedWorldRoads(): string | undefined {
@@ -839,8 +909,8 @@ export class AtlasMap {
   }
 
   private drawWorldSheet(ctx: CanvasRenderingContext2D, sheet: AtlasMap['worldSheets'][number],
-    origin: Point, zoom: number, dpr: number): void {
-    const routes = sheet.routeOpacity(this.scale);
+    origin: Point, zoom: number, dpr: number, deferRoutes = false): void {
+    const routes = deferRoutes ? 0 : sheet.routeOpacity(this.scale);
     const terrain = this.shows('terrain');
     const backing = 4;
     if (!terrain || zoom * dpr > backing * 1.12) {
@@ -903,6 +973,11 @@ export class AtlasMap {
   private minimapArea(): Placement {
     if (this.detail) return this.detailArea(this.detail);
     const [x, y] = this.focus;
+    const inset = [...this.surfacePatches.values()].find(({ patch }) => patch.kind === 'inset' && containsWorld(patch.bounds, this.focus));
+    if (inset) {
+      const [left, top, right, bottom] = inset.patch.bounds;
+      return [left, top, right - left, bottom - top];
+    }
     const sheet = this.worldSheets.find(({ origin, end }) => x >= origin[0] && x <= end[0] && y >= origin[1] && y <= end[1]);
     if (sheet) return [...sheet.origin, sheet.end[0] - sheet.origin[0], sheet.end[1] - sheet.origin[1]];
     return this.regions.find(({ record }) => {
@@ -963,6 +1038,21 @@ export class AtlasMap {
           if (at[0] > viewport[0] || at[1] > viewport[1]
             || origin[0] + sheet.end[0] * zoom < 0 || origin[1] + sheet.end[1] * zoom < 0) continue;
           sheet.paint(base, at, zoom, viewport, 0.72);
+        }
+      }
+      if (!this.detail && this.shows('terrain')) {
+        base.strokeStyle = '#e6cd8b86';
+        base.lineWidth = 1;
+        for (const { patch } of this.surfacePatches.values()) {
+          const [left, top, right, bottom] = patch.bounds;
+          const rect: [number, number, number, number] = [origin[0] + left * zoom, origin[1] + top * zoom,
+            (right - left) * zoom, (bottom - top) * zoom];
+          if (patch.kind === 'inset' && left === x && top === y) {
+            const inset = this.surfacePatches.get(patch.sceneId)!;
+            const layer = this.patchImages.image(patch, inset.scene);
+            if (layer) base.drawImage(layer, ...rect);
+          }
+          base.strokeRect(...rect);
         }
       }
       this.minimapBase = { canvas: image, detail: this.detail, area };
@@ -1032,9 +1122,32 @@ export class AtlasMap {
       else this.drawWorldTerrain(ctx, origin, zoom, this.viewport, dpr);
     }
 
+    const patches = this.visibleSurfacePatches();
+    const detailedSheets = new Set(patches.flatMap(({ entry }) => entry.patch.sheetId ? [entry.patch.sheetId] : []));
     const visible = this.visibleWorldSheets();
     if (!overview) for (const sheet of visible) {
-      this.drawWorldSheet(ctx, sheet, this.toScreen(sheet.origin), zoom, dpr);
+      this.drawWorldSheet(ctx, sheet, this.toScreen(sheet.origin), zoom, dpr, detailedSheets.has(sheet.id));
+    }
+
+    if (terrain || this.shows('routes')) for (const { entry: { patch, scene }, x, y, width, height, opacity } of patches) {
+      const layer = this.patchImages.image(patch, scene);
+      if (!layer) continue;
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(layer, x, y, width, height);
+      if (patch.kind === 'inset' && terrain) {
+        ctx.strokeStyle = '#cfbd92';
+        ctx.setLineDash([4, 3]);
+        ctx.strokeRect(x, y, width, height);
+      }
+      ctx.restore();
+    }
+
+    if (!overview) for (const sheet of visible) {
+      if (detailedSheets.has(sheet.id)) {
+        sheet.paint(ctx, this.toScreen(sheet.origin), zoom, this.viewport, sheet.routeOpacity(this.scale), false);
+      }
       if (terrain) this.drawCellGrid(ctx, sheet.origin, sheet.end, sheet.cell);
     }
 
@@ -1066,6 +1179,10 @@ export class AtlasMap {
         const places = this.visibleWorldPlaces(sheet);
         for (const place of places) this.drawPlace(ctx, place, 3, townOpacity);
         if (labelsVisible) this.drawLocationLabels(ctx, places, labels);
+      }
+      for (const { entry, opacity } of patches) if (entry.patch.kind === 'inset' && opacity >= 0.55) {
+        for (const place of entry.places) this.drawPlace(ctx, place, 3, townOpacity);
+        this.drawLocationLabels(ctx, entry.places, labels);
       }
       if (this.selected && !this.detailedRegions.has(this.selected.record.id)) this.drawLocationLabels(ctx, this.selected.locations, labels);
     }
@@ -1297,6 +1414,10 @@ export class AtlasMap {
     };
     if (this.detail) visit(this.detail.locations);
     else {
+      for (const { patch, places } of this.surfacePatches.values()) {
+        if (patch.kind === 'inset' && containsWorld(patch.bounds, [x, y])
+          && surfacePatchOpacity(patch.bounds, this.viewport, zoom) >= 0.55) visit(places);
+      }
       for (const sheet of this.worldSheets) {
         if (x + radius < sheet.origin[0] || x - radius > sheet.end[0]
           || y + radius < sheet.origin[1] || y - radius > sheet.end[1]) continue;

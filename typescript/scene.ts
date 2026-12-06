@@ -46,7 +46,7 @@ const ROUTE_INK: Record<Route, readonly [string, string]> = {
   underwater: ['#1d354f', '#a8d7ec'],
 };
 
-export function createScenePainter(scene: TileScene, show: (layer: string) => boolean, style?: TerrainStyle) {
+export function createScenePainter(scene: TileScene, show: (layer: string) => boolean, style?: TerrainStyle, embedded = false) {
   const profile = terrainProfile(style, 'scene:' + scene.id);
   const brush = new TerrainBrush(style, profile.grain);
   const ocean = new Path2D();
@@ -84,11 +84,12 @@ export function createScenePainter(scene: TileScene, show: (layer: string) => bo
     }
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    if (embedded) ctx.globalAlpha *= 0.65;
     if (show('routes')) for (const route of trails) {
       const { kind, path } = route;
       if (!show('route:' + kind)) continue;
       const [caseColor, ink] = ROUTE_INK[kind];
-      const width = route.width * CELL_PIXELS;
+      const width = embedded ? Math.min(14, route.width * 6) : route.width * CELL_PIXELS;
       const solid = kind === 'land' || kind === 'trail';
       ctx.setLineDash([]);
       ctx.strokeStyle = caseColor;

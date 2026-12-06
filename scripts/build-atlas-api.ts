@@ -1,3 +1,5 @@
+import { buildSurfaceDetails } from './build-surface-details.ts';
+import { projectSurfacePatch } from '../typescript/surface-detail.ts';
 import { mapLocaleSource } from './build-map-locales.ts';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -173,6 +175,8 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
       }
     }
   }
+  const surfacePatches = await buildSurfaceDetails(worldDirectory, atlas, scenes, worldSheets);
+  const patches = new Map(surfacePatches.map(patch => [patch.sceneId, patch]));
   for (const scene of scenes) {
     const view: ViewRef = { kind: 'scene', sceneId: scene.id };
     let bounds: Bounds = [0, 0, ...scene.size];
@@ -191,13 +195,21 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
       bounds = [...start, ...project([origin[0] + scene.size[0], origin[1] + scene.size[1]])];
       coordinates = { kind: 'world', sheetId, origin: start, cell };
     }
+    const patch = patches.get(scene.id);
+    const surfaceDetail = patch && { kind: patch.kind, bounds: patch.bounds, sheetId: patch.sheetId };
+    if (patch?.kind === 'inset') {
+      features.get(scene.regions[0])!.placements.push({ view: world, bounds: patch.bounds, anchor: projectSurfacePatch(patch, [0.5, 0.5]) });
+    }
     views.push({ view, edition: scene.edition, regions: scene.regions, names: { en: scene.en, zh: scene.name }, bounds,
-      coverage: 'schematic', layer: scene.layer, coordinates, layers: mapLayers(scene.routes.map(route => route.kind)) });
+      coverage: 'schematic', layer: scene.layer, coordinates, surfaceDetail, layers: mapLayers(scene.routes.map(route => route.kind)) });
     for (const spot of scene.places) {
       const feature = features.get(spot.location)!;
       const [x, y] = cellCenter(spot.cell);
       const anchor: Point = coordinates ? [bounds[0] + x * coordinates.cell, bounds[1] + y * coordinates.cell] : [x, y];
       feature.placements.push({ view, anchor });
+      if (patch?.kind === 'inset') {
+        feature.placements.push({ view: world, anchor: projectSurfacePatch(patch, [x / scene.size[0], y / scene.size[1]]), layers: ['places'] });
+      }
       if (feature.coverage === 'catalogued') feature.coverage = 'schematic';
       for (const source of scene.sources) if (!feature.sources.includes(source)) feature.sources.push(source);
     }
@@ -291,6 +303,7 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
       ...sheet.segments.map(segment => segment.mode), ...(sheet.dive_points.length ? ['dive'] : []),
     ]),
     ...views[0].transfers.map(transfer => transfer.mode),
+    ...scenes.filter(scene => !scene.layer).flatMap(scene => scene.routes.map(({ kind }) => kind === 'land' ? 'walk' : kind)),
   ]);
   for (const view of views.slice(1)) {
     for (const transfer of view.transfers ?? []) {
@@ -382,7 +395,7 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
     writeFile(join(assets, 'views.json'), JSON.stringify(views)),
     writeFile(join(assets, 'scenes.json'), JSON.stringify(labeledScenes)),
     writeFile(join(assets, 'renderer.json'),
-      JSON.stringify({ atlas, terrain, scenes: labeledScenes, worldSheets, terrainStyle: style, views, japanese })),
+      JSON.stringify({ atlas, terrain, scenes: labeledScenes, worldSheets, surfacePatches, terrainStyle: style, views, japanese })),
     writeFile(join(assets, 'map-language-coverage.json'), JSON.stringify({ nameSources, unresolvedViews, unresolved })),
     writeFile(join(assets, 'catalog.json'), JSON.stringify([...features.values()])),
   ]);
@@ -392,11 +405,11 @@ function cellCenter([x, y]: Point): Point { return [x + 0.5, y + 0.5]; }
 
 export async function writeAtlasDiscovery(directory: string, assetRoot: string): Promise<void> {
   const manifest: AtlasManifestV1 = {
-    apiVersion: '1.7.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
+    apiVersion: '1.8.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
     assetBase: '../../' + assetRoot + '/', entry: 'api.js', types: 'types/api.d.ts', wasm: 'world.wasm',
     catalog: 'catalog.json', views: 'views.json', capabilities: ['overlays.v1', 'geometry.v1', 'layers.v1', 'spatial.v1',
       'transfers.v1', 'iframe.v1', 'continuous-world.v1', 'terrain-style.v1', 'world-ocean.v1', 'renderer-bootstrap.v1',
-      'registered-layers.v1', 'directed-layer-transfers.v1', 'route-planning.v1', 'map-locales.v1'],
+      'registered-layers.v1', 'directed-layer-transfers.v1', 'route-planning.v1', 'map-locales.v1', 'surface-details.v1'],
   };
   const destination = join(directory, 'api', 'v1');
   await mkdir(destination, { recursive: true });

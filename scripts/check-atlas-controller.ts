@@ -104,6 +104,18 @@ const worldMap = await attachAtlas(worldCanvas as unknown as HTMLCanvasElement, 
 try {
   // Integrate a world itinerary with independently ordered host annotations.
   const world = { kind: 'world' } as const;
+  const localDetail = { kind: 'scene', sceneId: 'hgss-seafoam-crossing' } as const;
+  const [a, b, c, d] = (await client.getView(localDetail)).surfaceDetail!.bounds;
+  const detailCenter: Point = [(a + c) / 2, (b + d) / 2];
+  const island = { namespace: 'pokeco', id: 'kanto/cinnabar-island' };
+  worldMap.setSelection(island);
+  worldCanvas.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Enter', repeat: false }));
+  render();
+  assert.deepEqual(worldMap.getState().view, world);
+  assert.deepEqual(worldMap.getState().camera.center, detailCenter);
+  assert.deepEqual(worldMap.getState().selection, island);
+  assert.throws(() => worldMap.focusSurfaceDetail('hoenn-route-124-seabed'), { code: 'NOT_MAPPED' });
+  worldMap.setSelection(null);
   const worldStart: Point = [480, 420];
   const itinerary = {
     id: 'itinerary', view: world, order: 5, features: [
@@ -443,6 +455,13 @@ try {
     assert.deepEqual((await frame.request('getState')).view, surface);
     await frame.request('setLocale', 'ja');
     assert.equal((await frame.request('getLocale')).locale, 'ja');
+    await frame.request('setView', world);
+    await frame.request('focusSurfaceDetail', localDetail.sceneId, { animate: false });
+    const focused = await frame.request('getState');
+    assert.deepEqual(focused.view, world);
+    assert.deepEqual(focused.camera.center, detailCenter);
+    await frame.request('setView', surface);
+
     await frame.request('setOverlay', { id: 'host-route', view: surface, features: [customPin('host-stop', regionalPin)] });
     await frame.request('setCamera', { center: regionalPin, scale: 2 }, { animate: false });
     const hit = async (id: string) => (await frame.request('queryRenderedFeatures', map.project(regionalPin)))

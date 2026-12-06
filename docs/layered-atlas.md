@@ -10,6 +10,19 @@ The nine core regions have representative extra maps. Each is an original schema
 
 [Scene geometry](../data/world/scenes.json) · [Layer links](../data/world/layer-transfers.json) · [Emerald Dive graph links](../data/world/view-transfers.json)
 
+## Continuous surface detail
+
+The world camera reveals all 16 published surface details at closer zoom. A detail button in the region index fits the corresponding footprint while the world view stays active. Panning across a footprint keeps the adjacent regional terrain and main route network visible. The same camera can move from a close-up back to the overview.
+
+| World placement | Surface details |
+| --- | --- |
+| HeartGold / SoulSilver | Johto–Kanto border, Route 29 towns, Cycling Road, Cinnabar–Seafoam crossing, Safari coast |
+| Platinum, Black / White, X / Y | Lake Verity and Route 201, Pinwheel–Skyarrow, Coumarine–Azure Bay |
+| Sun / Moon, Sword / Shield, Scarlet / Violet | Hauʻoli–Iki, South Wild Area, Poco Path–Mesagoza |
+| Independent insets | Orre, Terarium, Hisui, Kitakami and Legends: Z-A Lumiose |
+
+`data/world/surface-details.json` assigns each regional patch to the corresponding edition sheet and lists the town, route or landmark guides used on each axis. The renderer aligns those guides and feathers the patch into the surrounding map. The five independent maps occupy explicitly labelled inset slots and preserve their own geography. Underwater, underground, crater and otherworld scenes remain selectable from their own entrances and legends.
+
 ## Regional audit
 
 | Region and edition | Navigable extra maps | Further coverage |

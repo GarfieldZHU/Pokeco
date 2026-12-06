@@ -48,17 +48,39 @@ try {
   };
   const client = await createAtlasClient({ manifestUrl, manifest });
   const world: ViewRef = { kind: 'world' };
-  assert.equal(manifest.apiVersion, '1.7.0');
-  for (const capability of ['continuous-world.v1', 'world-ocean.v1', 'renderer-bootstrap.v1', 'registered-layers.v1', 'map-locales.v1']) {
+  assert.equal(manifest.apiVersion, '1.8.0');
+  for (const capability of ['continuous-world.v1', 'world-ocean.v1', 'renderer-bootstrap.v1', 'registered-layers.v1', 'map-locales.v1', 'surface-details.v1']) {
     assert.ok(manifest.capabilities.includes(capability));
   }
   const bundled = await createAtlasClient({ manifestUrl });
   const bootstrapStart = requests.length;
-  const { worldSheets, japanese, views: bundledViews } = await bundled.rendererAssets();
+  const { worldSheets, japanese, surfacePatches, scenes, views: bundledViews } = await bundled.rendererAssets();
   assert.equal(worldSheets.length, 8);
+  assert.ok(surfacePatches);
+  assert.deepEqual(requests.slice(bootstrapStart).sort(), ['renderer.json', manifest.wasm].sort());
+  const patches = new Map(surfacePatches.map(patch => [patch.sceneId, patch]));
+  assert.equal(patches.size, 16);
+  assert.equal(surfacePatches.filter(patch => patch.kind === 'surface').length, 11);
+  assert.equal(surfacePatches.filter(patch => patch.kind === 'inset').length, 5);
+  const project = await import(new URL('surface-detail.js', releaseDir).href) as typeof import('../typescript/surface-detail.ts');
+  for (const scene of scenes) {
+    const patch = patches.get(scene.id);
+    assert.equal(Boolean(patch), !scene.layer, scene.id);
+    const view = bundledViews.find(item => item.view.kind === 'scene' && item.view.sceneId === scene.id)!;
+    if (!patch) {
+      assert.equal(view.surfaceDetail, undefined);
+      continue;
+    }
+    assert.deepEqual(view.surfaceDetail, { kind: patch.kind, bounds: patch.bounds, ...(patch.sheetId ? { sheetId: patch.sheetId } : {}) });
+    const [left, top, right, bottom] = patch.bounds;
+    assert.deepEqual(project.projectSurfacePatch(patch, [0, 0]), [left, top]);
+    assert.deepEqual(project.projectSurfacePatch(patch, [1, 1]), [right, bottom]);
+    assert.deepEqual(view.bounds, [0, 0, ...scene.size], 'Standalone scene API must keep cell coordinates');
+
+  }
+
   assert.equal(new Set(worldSheets.flatMap(item => item.sheet.regions)).size, 9);
   const worldLayers = (await bundled.getView(world)).layers!;
-  assert.deepEqual(requests.slice(bootstrapStart).sort(), ['renderer.json', manifest.wasm].sort());
   assert.deepEqual(worldLayers.find(layer => layer.id === 'terrain:ocean'), {
     id: 'terrain:ocean', parent: 'terrain', names: { en: 'Ocean texture', zh: '海洋纹理', ja: '海の質感' },
   });
@@ -122,6 +144,20 @@ try {
   controller.abort();
   await assert.rejects(cancelled, { code: 'ABORTED' });
   delayedCatalog!();
+  for (const patch of surfacePatches.filter(item => item.kind === 'inset')) {
+    const scene = scenes.find(item => item.id === patch.sceneId)!;
+    const feature = await client.getFeature({ namespace: 'pokeco', id: scene.places[0].location });
+    assert.ok(feature?.placements.some(item => item.view.kind === 'world'));
+  }
+  for (const [sceneId, id] of [['johto-kanto-border', 'johto/new-bark-town'], ['hgss-seafoam-crossing', 'kanto/cinnabar-island']]) {
+    const scene = scenes.find(item => item.id === sceneId)!;
+    const { cell } = scene.places.find(item => item.location === id)!;
+    const target = (await client.getFeature({ namespace: 'pokeco', id }))?.placements.find(item => item.view.kind === 'world')?.anchor;
+    assert.ok(target);
+    const point = project.projectSurfacePatch(patches.get(sceneId)!, [(cell[0] + 0.5) / scene.size[0], (cell[1] + 0.5) / scene.size[1]]);
+    assert.ok(Math.hypot(point[0] - target[0], point[1] - target[1]) < 1e-8, id);
+  }
+
   assert.deepEqual((await client.getFeature({ namespace: 'pokeco', id: 'kanto/cerulean-city' }))?.names, {
     zh: '华蓝市', en: 'Cerulean City', ja: 'ハナダシティ',
   });
@@ -390,7 +426,7 @@ try {
     assert.equal(map.coordinates, undefined);
     assert.equal(map.coverage, 'schematic');
     const landmark = await client.getFeature({ namespace: 'pokeco', id: representative });
-    assert.deepEqual(landmark?.placements.map(spot => spot.view), [view]);
+    assert.deepEqual(landmark?.placements.map(spot => spot.view), [view, world]);
     assert.ok(landmark?.sources.length);
   }
   const legacyDive = await client.getView({ kind: 'scene', sceneId: 'hoenn-route-126-seabed' });

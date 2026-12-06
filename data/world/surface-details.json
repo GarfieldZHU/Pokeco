@@ -1,0 +1,18 @@
+{
+  "johto-kanto-border": { "sheetId": "hgss", "bounds": [266, 155, 480, 387], "x": ["johto/new-bark-town", "kanto/tohjo-falls", "kanto/indigo-plateau"], "y": ["kanto/indigo-plateau", "johto/new-bark-town"] },
+  "hgss-route-29-towns": { "sheetId": "hgss", "bounds": [231, 283, 332, 370], "x": ["johto/cherrygrove-city", "johto/route-29", "johto/elm-lab", "johto/new-bark-town"], "y": ["johto/route-46", "johto/new-bark-town"] },
+  "hgss-cycling-road": { "sheetId": "hgss", "bounds": [462, 209, 632, 403], "x": ["kanto/route-17", "kanto/fuchsia-city"], "y": ["kanto/celadon-city", "kanto/cycling-road-north-gate", "kanto/route-17", "kanto/fuchsia-city"] },
+  "hgss-seafoam-crossing": { "sheetId": "hgss", "bounds": [432, 338, 631, 474], "x": ["kanto/cinnabar-island", "kanto/seafoam-islands", "kanto/route-19"], "y": ["kanto/route-21", "kanto/route-19", "kanto/cinnabar-island"] },
+  "hgss-safari-coast": { "sheetId": "hgss", "bounds": [9, 179, 88, 334], "x": ["johto/safari-zone", "johto/cianwood-city"], "y": ["johto/safari-zone", "johto/route-48", "johto/cianwood-city"] },
+  "platinum-lake-verity": { "sheetId": "platinum", "bounds": [108, 368, 274, 506], "x": ["sinnoh/twinleaf-town", "sinnoh/sandgem-town"], "y": ["sinnoh/lake-verity", "sinnoh/twinleaf-town"] },
+  "bw-pinwheel-skyarrow": { "sheetId": "black-white", "bounds": [391, 278, 650, 442], "x": ["unova/castelia-city", "unova/skyarrow-bridge", "unova/pinwheel-forest", "unova/nacrene-city"], "y": ["unova/castelia-city"] },
+  "xy-coumarine-azure-bay": { "sheetId": "x-y", "bounds": [254, 32, 401, 187], "x": ["kalos/shalour-city", "kalos/azure-bay", "kalos/coumarine-city"], "y": ["kalos/sea-spirits-den", "kalos/azure-bay", "kalos/coumarine-city"] },
+  "sm-hauoli-iki": { "sheetId": "sun-moon", "bounds": [64, 89, 251, 255], "x": ["alola/hauoli-city", "alola/trainer-school", "alola/iki-town"], "y": ["alola/iki-town", "alola/hauoli-city", "alola/ten-carat-hill"] },
+  "swsh-south-wild-area": { "sheetId": "sword-shield", "bounds": [137, 507, 341, 679], "x": ["galar/dappled-grove", "galar/axews-eye", "galar/meetup-spot"], "y": ["galar/motostoke", "galar/watchtower-ruins", "galar/meetup-spot"] },
+  "sv-poco-mesagoza": { "sheetId": "scarlet-violet", "bounds": [393, 352, 541, 562], "x": ["paldea/cabo-poco", "paldea/inlet-grotto", "paldea/grasswither-shrine"], "y": ["paldea/mesagoza", "paldea/south-gate", "paldea/los-platos", "paldea/cabo-poco", "paldea/inlet-grotto"] },
+  "orre-colosseum-opening": { "bounds": [90, 801, 202, 879] },
+  "sv-indigo-terarium": { "bounds": [242, 798, 354, 881] },
+  "pla-hisui-overview": { "bounds": [394, 795, 506, 885] },
+  "sv-kitakami-opening": { "bounds": [546, 798, 658, 882] },
+  "za-lumiose-districts": { "bounds": [698, 798, 810, 883] }
+}

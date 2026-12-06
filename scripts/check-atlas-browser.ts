@@ -131,6 +131,61 @@ async function checkDemo(browser: Browser, base: string) {
           assert.equal(actual, expected, `${width}px ${id} town dot at ${scale}×`);
         }
       }
+      const surfaceIds = await page.evaluate(() => {
+        const map = window.pokecoTestMap!()!;
+        const renderer = map.renderer as unknown as { patchImages: { image(...args: unknown[]): HTMLCanvasElement | undefined } };
+        const images = renderer.patchImages;
+        const render = images.image.bind(images);
+        document.querySelector('#atlas-canvas')!.setAttribute('data-tested-detail', '');
+        images.image = (...args) => {
+          const image = render(...args);
+          if (image) {
+            const { sceneId } = args[0] as { sceneId: string };
+            const canvas = document.querySelector('#atlas-canvas')!;
+            canvas.setAttribute('data-tested-detail', (canvas.getAttribute('data-tested-detail') ?? '') + ',' + sceneId);
+          }
+          return image;
+        };
+        return map.views.flatMap(item => item.surfaceDetail && item.view.kind === 'scene' ? [item.view.sceneId] : []);
+      });
+      assert.equal(surfaceIds.length, 16);
+      for (const sceneId of surfaceIds) {
+        await page.locator(`#region-preview [data-scene-detail="${sceneId}"]`).click();
+        await nextDraw(page);
+        const { view, centered, images } = await page.evaluate(id => {
+          const map = window.pokecoTestMap!()!;
+          const { camera, view } = map.getState();
+          const record = map.views.find(item => item.view.kind === 'scene' && item.view.sceneId === id)!.surfaceDetail!;
+          const [left, top, right, bottom] = record.bounds;
+          return { view, centered: Math.hypot(camera.center[0] - (left + right) / 2, camera.center[1] - (top + bottom) / 2) < 0.01,
+            images: document.querySelector('#atlas-canvas')!.getAttribute('data-tested-detail')!.split(',') };
+        }, sceneId);
+        assert.deepEqual(view, { kind: 'world' });
+        assert.ok(centered && images.includes(sceneId), `${width}px did not focus and paint ${sceneId}`);
+        await page.locator('#atlas-canvas').evaluate(canvas => canvas.setAttribute('data-tested-detail', ''));
+      }
+      await page.evaluate(() => {
+        const map = window.pokecoTestMap!()!;
+        map.focusSurfaceDetail('hgss-seafoam-crossing', { animate: false });
+        const { camera: { center } } = map.getState();
+        map.setCamera({ center, scale: 1.4 }, { animate: false });
+      });
+      await nextDraw(page);
+      assert.equal(await page.locator('#atlas-canvas').getAttribute('data-tested-detail'), '');
+      for (let i = 0; i < 11; i++) {
+        await page.locator('#atlas-canvas').evaluate(canvas => {
+          const map = window.pokecoTestMap!()!;
+          const [left, top, right, bottom] = map.views.find(({ view }) => view.kind === 'scene'
+            && view.sceneId === 'hgss-seafoam-crossing')!.surfaceDetail!.bounds;
+          const [x, y] = map.project([(left + right) / 2, (top + bottom) / 2]);
+          const rect = canvas.getBoundingClientRect();
+          canvas.dispatchEvent(new WheelEvent('wheel', { clientX: rect.left + x, clientY: rect.top + y,
+            deltaY: -145, bubbles: true, cancelable: true }));
+        });
+        await nextDraw(page);
+      }
+      assert.match((await page.locator('#atlas-canvas').getAttribute('data-tested-detail')) ?? '', /hgss-seafoam-crossing/);
+      assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.getState().view), { kind: 'world' });
       const route = await page.evaluate(() => {
         const map = window.pokecoTestMap!()!;
         const sheet = (map.renderer as unknown as { worldSheets: { id: string; project(point: Point): Point;
@@ -149,7 +204,7 @@ async function checkDemo(browser: Browser, base: string) {
       });
       assert.deepEqual(route, { visible: true, hidden: true });
       assert.deepEqual(errors, []);
-      console.log(`Verified three languages, interaction state, keyboard access, route visibility and nine town zoom ranges at ${width}px.`);
+      console.log(`Verified three languages, interaction state, keyboard access, 16 continuous details, route visibility and nine town zoom ranges at ${width}px.`);
     } finally {
       await page.close();
     }
