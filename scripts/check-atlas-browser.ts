@@ -373,10 +373,6 @@ async function checkEditionLayerFlows(browser: Browser, base: string) {
         const view = window.pokecoTestMap!()!.getState().view;
         return view.kind === 'scene' && view.sceneId === id;
       }, sceneId);
-      const waitInset = (sceneId: string) => page.waitForFunction(id => {
-        const map = window.pokecoTestMap!()!;
-        return map.getState().view.kind === 'world' && map.renderer.focusedSurfaceDetail()?.id === id;
-      }, sceneId);
 
       await page.locator('#region-choices [data-region="unova"]').click();
       const sequel = page.locator('[data-scene-detail="b2w2-aspertia-virbank"]');
@@ -388,6 +384,12 @@ async function checkEditionLayerFlows(browser: Browser, base: string) {
       await waitScene('b2w2-aspertia-virbank');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.locator('#map-language').selectOption('en');
+      await page.locator('#reset-map').click();
+
+      const waitInset = (sceneId: string) => page.waitForFunction(id => {
+        const map = window.pokecoTestMap!()!;
+        return map.getState().view.kind === 'world' && map.renderer.focusedSurfaceDetail()?.id === id;
+      }, sceneId);
 
       await showDirectory();
       await step('blueberry-terarium-elevator');
