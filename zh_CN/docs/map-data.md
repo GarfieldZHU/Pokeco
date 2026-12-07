@@ -154,6 +154,15 @@ node scripts/atlas-editor.ts --apply exported-patch.json --output /tmp/pokeco-sc
 4. 执行 `cargo test --locked -p pokeco-world`、`pnpm run typecheck`、`pnpm run build`、`pnpm run data:analyze validate` 和[设计文档中的 API 与浏览器检查](design.md)。浏览器验证转场、键盘操作和窄屏。
 5. 第三方临时数据用[自定义手册](customization.md)中的命名空间与 `replaceOverlay`、`patchOverlay`。需要修改底图时在项目输入中修改并构建。区分遭遇的物种、个体和形态 ID。
 
+## 比较两次发布
+
+输入两套解压的 Pages 制品或本地 `dist`。工具核对两份发布清单，通过已有的 DuckDB 类型化视图比较地物、视图、转接、证据和落点，输出两个发布 ID 与比较工具版本。坐标空间与配准相同才计算位移数值。世界逻辑单位不可换算为物理距离。动态证据单独列出，固定地物使用落点表。
+
+```bash
+node scripts/compare-atlas-releases.ts /tmp/atlas-before /tmp/atlas-after --output /tmp/atlas-diff.json
+node scripts/compare-atlas-releases.ts /tmp/atlas-before /tmp/atlas-after --format markdown --output /tmp/atlas-diff.md
+```
+
 ## 库选型与后续能力
 
 DuckDB 已用于离线连接查询、覆盖检查、导出及可复现统计。可进一步用来生成跨发布差异、待核实清单和质量报告。[DuckDB Node API](https://duckdb.org/docs/stable/clients/node_neo/overview)

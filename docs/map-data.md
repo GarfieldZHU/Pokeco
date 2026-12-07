@@ -155,6 +155,15 @@ node scripts/atlas-editor.ts --apply exported-patch.json --output /tmp/pokeco-sc
 4. Check the generated topology, sources, coverage and transforms with `cargo test --locked -p pokeco-world`, `pnpm run typecheck`, `pnpm run build`, `pnpm run data:analyze validate`, and the [API/browser build checks](design.md). Check the related map interactions and a narrow viewport.
 5. For external data without changing the main atlas, use namespaced runtime overlays and `replaceOverlay` or `patchOverlay` in the [customization guide](customization.md). Use a fork or build with changed inputs when the data changes persistent base cartography. Keep encounter variety IDs, species IDs and form IDs distinct.
 
+## Compare two releases
+
+Use two unpacked Pages builds or local `dist` directories. The comparison checks both release manifests, then uses the existing typed DuckDB views to compare features, views, transfers, evidence and placements. The result records both release IDs and the comparison version. A numeric movement is only reported when the coordinate space and registration match. Movement in world logical units is not a physical distance. The report lists changing dynamic claims separately from fixed placements.
+
+```bash
+node scripts/compare-atlas-releases.ts /tmp/atlas-before /tmp/atlas-after --output /tmp/atlas-diff.json
+node scripts/compare-atlas-releases.ts /tmp/atlas-before /tmp/atlas-after --format markdown --output /tmp/atlas-diff.md
+```
+
 ## Library decisions and growth
 
 DuckDB enables typed joins, aggregations, exports and release comparisons directly on built data. It runs offline once dependencies and the dataset are available. No database needs to be maintained by Pages. Later uses include incremental coverage reviews, snapshots, data-quality reports and optional cross-release comparisons. [DuckDB Node API](https://duckdb.org/docs/stable/clients/node_neo/overview)
