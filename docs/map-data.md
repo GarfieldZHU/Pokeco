@@ -60,6 +60,10 @@ The index includes `schemaVersion`, exact row counts, relative table paths, an e
 
 On a local Node.js 24 run, 192 bounding-box queries across eight regional sheets and four scenes returned identical results before and after the per-view index. The median of six warmed runs of 5,760 queries fell from 448.7 ms to 123.3 ms (3.64× throughput). This measures the SDK query path, including cloned results, independently from browser rendering.
 
+### Edition inventory
+
+Read `assets.editionInventory` from the release index to fetch the machine-readable inventory for the eight routing editions. Each edition records its PokéAPI version group and version IDs, regional sheets and related scene keys, and the original source URL for every inventoried place or connection. Place status follows the published placements in that edition. Only `mapped` rows have view keys. Route ways retain every path’s direction, mode, ordered node IDs, and requirements, including paths still marked `unreviewed`. Resolve node coordinates via `route_nodes`. For editions outside the routing inventory, read the claim-level `coverage` table.
+
 ### Coordinates and calculations
 
 All planes have their origin at the top left and Y increases downwards.
