@@ -275,12 +275,13 @@ async function checkDemo(browser: Browser, base: string) {
       await checkSouthKantoCoast(page);
       assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.getState().view), { kind: 'world' });
       const pilot = [
-        ['johto/new-bark-town', 'johto/elm-lab', 4],
-        ['johto/cherrygrove-city', 'johto/cherrygrove-center', 3],
-        ['johto/violet-city', 'johto/violet-center', 4],
+        ['johto/new-bark-town', 'johto/elm-lab', 4, true],
+        ['johto/cherrygrove-city', 'johto/cherrygrove-center', 3, false],
+        ['johto/violet-city', 'johto/violet-center', 4, false],
+        ['johto/azalea-town', 'johto/azalea-gym', 2, true],
       ] as const;
-      for (const [townId, feature, count] of pilot) {
-        if (townId === 'johto/violet-city') await page.locator('#region-choices [data-region="johto"]').click();
+      for (const [index, [townId, feature, count, hasBaseMarker]] of pilot.entries()) {
+        if (index >= 2) await page.locator('#region-choices [data-region="johto"]').click();
         await page.locator(`[data-town-exterior="${townId}"]`).click();
         await nextDraw(page);
         const current = await page.evaluate(({ townId, feature }) => {
@@ -294,11 +295,11 @@ async function checkDemo(browser: Browser, base: string) {
           const center = map.renderer.featurePoint(feature)!;
           map.setLayerVisibility('buildings', false);
           const stillFocused = Boolean(map.renderer.focusedTownExterior());
-          const hidden = feature === 'johto/elm-lab' || !map.queryRenderedFeatures(map.project(center)).some(hit => hit.id === feature);
+          const baseMarker = map.queryRenderedFeatures(map.project(center)).some(hit => hit.id === feature);
           map.setLayerVisibility('buildings', true);
-          return { selected, view: map.getState().view, allVisible, hidden, stillFocused, count: town.buildings.length };
+          return { selected, view: map.getState().view, allVisible, baseMarker, stillFocused, count: town.buildings.length };
         }, { townId, feature });
-        assert.deepEqual(current, { selected: townId, view: { kind: 'world' }, allVisible: true, hidden: true, stillFocused: false, count });
+        assert.deepEqual(current, { selected: townId, view: { kind: 'world' }, allVisible: true, baseMarker: hasBaseMarker, stillFocused: false, count });
         const edge = await page.evaluate(async townId => {
           const map = window.pokecoTestMap!()!;
           const town = map.data.townBuildings!.find(item => item.townId === townId)!;

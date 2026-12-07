@@ -4,6 +4,7 @@
     "nintendo-hgss": "https://www.nintendo.com/eu/media/downloads/migration_1/BROCHURE_POK_GOLD_SILVER_EN.pdf#page=7",
     "hgss-new-bark": "https://bulbapedia.bulbagarden.net/wiki/Appendix:HeartGold_and_SoulSilver_walkthrough/Section_1",
     "hgss-violet": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_3",
+    "hgss-azalea": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_5#Azalea_Town",
     "hgss-cherrygrove": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_2"
   },
   "towns": [
@@ -37,6 +38,15 @@
         { "id": "johto/violet-gym", "kind": "gym", "center": [-4, -1], "size": [3.2, 2.5], "source": "hgss-violet", "names": { "zh": "桔梗道馆", "en": "Violet Gym", "ja": "キキョウジム" } },
         { "id": "johto/violet-center", "kind": "center", "center": [3.8, 3.5], "size": [3.1, 2.4], "source": "hgss-violet", "names": { "zh": "宝可梦中心", "en": "Pokémon Center", "ja": "ポケモンセンター" } },
         { "id": "johto/violet-poke-mart", "kind": "shop", "center": [-4.5, 3], "size": [2.7, 2], "source": "hgss-violet", "names": { "zh": "友好商店", "en": "Poké Mart", "ja": "フレンドリィショップ" } }
+      ]
+    },
+    {
+      "sheetId": "hgss",
+      "townId": "johto/azalea-town",
+      "paths": [],
+      "buildings": [
+        { "id": "johto/kurts-house", "kind": "house", "center": [-1, -5], "size": [2.8, 2.4], "source": "hgss-azalea", "names": { "zh": "钢铁的家", "en": "Kurt’s house", "ja": "ガンテツの家" } },
+        { "id": "johto/azalea-gym", "kind": "gym", "center": [-1, 4], "size": [3.2, 2.6], "source": "hgss-azalea", "names": { "zh": "桧皮道馆", "en": "Azalea Gym", "ja": "ヒワダジム" } }
       ]
     }
   ]
