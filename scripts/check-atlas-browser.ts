@@ -470,6 +470,27 @@ async function checkEncounterAndReadout(browser: Browser, base: string) {
       assert.match(await page.locator('#map-focus-title').textContent() ?? '', /Kanto.*Route 1/);
       assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.getState().view), { kind: 'world' });
 
+      const ecology = page.locator('#map-ecology');
+      const advanced = ecology.locator('.ecology-advanced');
+      await advanced.locator('summary').focus();
+      await page.keyboard.press('Enter');
+      for (const [language, method, condition, surf, morning] of [
+        ['zh', '方式', '条件', '冲浪', '清晨'],
+        ['ja', '出現方法', '条件', 'なみのり', '朝'],
+        ['en', 'Method', 'Condition', 'Surfing', 'In the morning'],
+      ]) {
+        await page.locator('#map-language').selectOption(language);
+        const methodControl = ecology.getByRole('combobox', { name: method, exact: true });
+        const conditionControl = ecology.getByRole('combobox', { name: condition, exact: true });
+        await methodControl.waitFor();
+        assert.equal(await methodControl.locator('option[value="5"]').textContent(), surf);
+        if (language === 'en') assert.match(await conditionControl.locator('option[value="3"]').textContent() ?? '', /morning/i);
+        else assert.equal(await conditionControl.locator('option[value="3"]').textContent(), morning);
+        await conditionControl.focus();
+        assert.equal(await conditionControl.evaluate(select => document.activeElement === select), true);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      }
+      await advanced.locator('summary').click();
       const dock = page.locator('.ecology-dock');
       await dock.waitFor({ state: 'visible' });
       const boxes = await Promise.all([dock.boundingBox(), page.locator('.map-caption').boundingBox()]);

@@ -55,6 +55,7 @@ const ownership: Owner[] = [
   { file: 'encounter-anchors.json', role: 'local placement of qualifying PokéAPI areas', provenance: 'curated crosswalk and authored points' },
   { file: 'encounter-location-aliases.json', role: 'PokéAPI to atlas location aliases', provenance: 'curated crosswalk' },
   { file: 'encounter-location-placements.json', role: 'edition-specific PokéAPI location placements', provenance: 'sourced crosswalk and authored atlas geometry' },
+  { file: 'encounter-terminology.json', role: 'Chinese and Japanese terms for encounter methods and conditions', provenance: 'reviewed descriptions with references' },
   { file: 'coverage-evidence.json', role: 'edition, checked claim, placement status and remaining uncertainty', provenance: 'manual source review' },
 ];
 
