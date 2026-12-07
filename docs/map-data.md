@@ -117,6 +117,28 @@ COPY (
 ) TO 'atlas-placements.parquet' (FORMAT PARQUET, COMPRESSION ZSTD);
 ```
 
+## Optional planar editor
+
+The [#55 prototype](https://github.com/GarfieldZHU/Pokeco/issues/55) opens the registered Emerald Route 126 seabed and the independent Ultra Sun Megalopolis. It labels both as schematic and lists their sources. It uses a local copy of [OpenLayers 10.11.0](https://openlayers.org/en/latest/apidoc/) with Draw, Modify, and Snap. The public Demo continues to ship the atlas Canvas/Wasm renderer independently.
+
+After building, put the pinned editor assets in a temporary directory and start the loopback server.
+
+```bash
+editor_assets="$(mktemp -d)"
+curl -fsSL https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js -o "$editor_assets/ol.js"
+curl -fsSL https://cdn.jsdelivr.net/npm/ol@10.11.0/ol.css -o "$editor_assets/ol.css"
+node scripts/atlas-editor.ts --ol-dir "$editor_assets"
+node scripts/check-atlas-editor.ts "$editor_assets"
+```
+
+Open the local URL and choose a scene and geometry. Drag existing vertices, draw replacement geometry, or enter integer coordinate pairs and apply with the keyboard. Terrain uses cell edges. Routes use cell centers and keep both original endpoints and their order. The exported patch contains the release, scene ID, registered transform, and edited geometry. The apply command writes a new `scenes.json` for review and rejects drift in the authored scene. A subsequent full build checks the edited terrain and routes.
+
+To open a published release, pass `--release <base-url> --commit <full-sha>` when starting the editor or applying the exported patch. Change the authored input with `--world <directory>` when replaying against a checkout of that release.
+
+```bash
+node scripts/atlas-editor.ts --apply exported-patch.json --output /tmp/pokeco-scenes-edited.json
+```
+
 ## Customize and verify
 
 1. Choose one edition, expansion and scope. Add a source key or cite a direct HTTPS reference. Write the narrow factual claim and limitation in the edition audit. If another edition changes the connection, use its own evidence row. Enter a stable name and feature ID. Add localized display names through the language source indicated above.
