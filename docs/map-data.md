@@ -117,6 +117,15 @@ COPY (
 ) TO 'atlas-placements.parquet' (FORMAT PARQUET, COMPRESSION ZSTD);
 ```
 
+## Compare two releases
+
+Use two unpacked Pages builds or local `dist` directories. The comparison checks both release manifests, then uses the existing typed DuckDB views to compare features, views, transfers, evidence and placements. The result records both release IDs and the comparison version. A numeric movement is only reported when the coordinate space and registration match. Movement in world logical units is not a physical distance. The report lists changing dynamic claims separately from fixed placements.
+
+```bash
+node scripts/compare-atlas-releases.ts /tmp/atlas-before /tmp/atlas-after --output /tmp/atlas-diff.json
+node scripts/compare-atlas-releases.ts /tmp/atlas-before /tmp/atlas-after --format markdown --output /tmp/atlas-diff.md
+```
+
 ## Customize and verify
 
 1. Choose one edition, expansion and scope. Add a source key or cite a direct HTTPS reference. Write the narrow factual claim and limitation in the edition audit. If another edition changes the connection, use its own evidence row. Enter a stable name and feature ID. Add localized display names through the language source indicated above.

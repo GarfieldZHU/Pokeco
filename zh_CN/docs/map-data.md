@@ -116,6 +116,15 @@ COPY (
 ) TO 'atlas-placements.parquet' (FORMAT PARQUET, COMPRESSION ZSTD);
 ```
 
+## 比较两次发布
+
+输入两套解压的 Pages 制品或本地 `dist`。工具核对两份发布清单，通过已有的 DuckDB 类型化视图比较地物、视图、转接、证据和落点，输出两个发布 ID 与比较工具版本。坐标空间与配准相同才计算位移数值。世界逻辑单位不可换算为物理距离。动态证据单独列出，固定地物使用落点表。
+
+```bash
+node scripts/compare-atlas-releases.ts /tmp/atlas-before /tmp/atlas-after --output /tmp/atlas-diff.json
+node scripts/compare-atlas-releases.ts /tmp/atlas-before /tmp/atlas-after --format markdown --output /tmp/atlas-diff.md
+```
+
 ## 数据自定义与验证
 
 1. 确定版本、DLC 和范围。添加来源键或直接 HTTPS 链接，在核对表中写清楚已证实内容和限制。版本间的连接差异各自登记。为地点分配稳定 ID，并在名称入口添加对应语言。
