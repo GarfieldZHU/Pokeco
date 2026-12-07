@@ -417,6 +417,11 @@ async function checkEditionLayerFlows(browser: Browser, base: string) {
       await waitScene('sv-zero-lab');
       await step('area-zero-underdepths');
       await waitScene('sv-area-zero-underdepths');
+      await step('underdepths-crystal-tree');
+      await waitScene('sv-underdepths-crystal-tree');
+      await step('underdepths-crystal-tree-descent');
+      await waitScene('sv-area-zero-underdepths');
+      assert.equal(await page.evaluate(() => window.pokecoTestMap!()!.getState().selection?.id), 'paldea/underdepths-terapagos-chamber');
       await step('underdepths-secret-cavern');
       await waitScene('sv-underdepths-secret-cavern');
       await step('underdepths-secret-cavern-exit');

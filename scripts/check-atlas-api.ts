@@ -434,7 +434,8 @@ try {
     ['seafloor-depths', 'hoenn-seafloor-cavern-entry', 'hoenn-seafloor-cavern-depths', ['surf', 'rock-smash', 'strength']],
     ['zero-lab-entry', 'sv-area-zero-lower', 'sv-zero-lab', ['disable-four-locks']],
     ['area-zero-underdepths', 'sv-zero-lab', 'sv-area-zero-underdepths', ['indigo-disk']],
-    ['zero-lab-time-machine', 'sv-zero-lab', 'sv-zero-lab-time-machine', ['base-game-elevator-route']],
+    ['zero-lab-time-machine', 'sv-zero-lab', 'sv-zero-lab-time-machine', ['base-game-elevator-route', 'before-indigo-disk-redirect']],
+    ['underdepths-crystal-tree', 'sv-area-zero-underdepths', 'sv-underdepths-crystal-tree', ['indigo-disk']],
     ['underdepths-secret-cavern', 'sv-area-zero-underdepths', 'sv-underdepths-secret-cavern', ['indigo-disk', 'defeat-stellar-garchomp']],
   ] as const) {
     const fromView = from === 'emerald' ? { kind: 'world' } as const : { kind: 'scene', sceneId: from } as const;
@@ -451,6 +452,15 @@ try {
     const start = feature?.placements.find(placement => JSON.stringify(placement.view) === JSON.stringify(fromView))?.anchor;
     const end = feature?.placements.find(placement => JSON.stringify(placement.view) === JSON.stringify(destination))?.anchor;
     assert.ok(start && end && Math.hypot(start[0] - end[0], start[1] - end[1]) < 1e-8, id);
+  }
+  const crystal = await client.getView({ kind: 'scene', sceneId: 'sv-underdepths-crystal-tree' });
+  const continueDown = crystal.transfers!.find(link => link.id === 'underdepths-crystal-tree-descent')!;
+  assert.deepEqual(continueDown.requires, ['indigo-disk', 'defeat-stellar-garganacl']);
+  assert.equal(continueDown.to.feature.id, 'paldea/underdepths-terapagos-chamber');
+  for (const route of [105, 125, 127, 129]) {
+    const record = provenance.find(item => item.id === 'emerald-marine-cave-route-' + route);
+    assert.equal(record.status, 'dynamic');
+    assert.deepEqual(record.views, []);
   }
   for (const [a, b] of [[1, 4], [2, 3], [2, 4]]) {
     const target = { kind: 'scene', sceneId: 'sv-area-zero-lower' } as const;

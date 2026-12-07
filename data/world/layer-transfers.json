@@ -103,10 +103,78 @@
       "en": "Return to Zero Lab",
       "zh": "返回零区研究所"
     },
-    "source": "https://bulbapedia.bulbagarden.net/wiki/Zero_Lab",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Time_machine",
     "requires": [
-      "base-game-elevator-route"
+      "base-game-elevator-route",
+      "before-indigo-disk-redirect"
     ],
+    "returnRequires": []
+  },
+  {
+    "id": "underdepths-crystal-tree",
+    "mode": "cave",
+    "names": {
+      "en": "Enter the crystal tree cavern",
+      "zh": "进入结晶巨树洞室",
+      "ja": "結晶樹の洞窟へ"
+    },
+    "from": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "sv-area-zero-underdepths"
+      },
+      "feature": "paldea/underdepths-crystal-tree-approach"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "sv-underdepths-crystal-tree"
+      },
+      "feature": "paldea/underdepths-crystal-tree-approach"
+    },
+    "returnNames": {
+      "en": "Return to the main descent",
+      "zh": "返回主下行通道",
+      "ja": "下りの通路に戻る"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths",
+    "requires": [
+      "indigo-disk"
+    ],
+    "returnRequires": []
+  },
+  {
+    "id": "underdepths-crystal-tree-descent",
+    "mode": "descent",
+    "names": {
+      "en": "Continue to Terapagos’s chamber",
+      "zh": "继续下行至太乐巴戈斯洞室",
+      "ja": "テラパゴスの部屋へ下る"
+    },
+    "from": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "sv-underdepths-crystal-tree"
+      },
+      "feature": "paldea/underdepths-crystal-tree-descent"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "sv-area-zero-underdepths"
+      },
+      "feature": "paldea/underdepths-terapagos-chamber"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths",
+    "requires": [
+      "indigo-disk",
+      "defeat-stellar-garganacl"
+    ],
+    "returnNames": {
+      "en": "Return to the crystal tree",
+      "zh": "返回结晶巨树",
+      "ja": "結晶の大樹に戻る"
+    },
     "returnRequires": []
   },
   {

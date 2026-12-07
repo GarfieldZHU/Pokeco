@@ -997,7 +997,8 @@
       {"location":"paldea/area-zero-underdepths","cell":[53,43]},
       {"location":"paldea/underdepths-stellar-barriers","cell":[67,56]},
       {"location":"paldea/underdepths-terapagos-chamber","cell":[80,80]},
-      {"location":"paldea/underdepths-garchomp-barrier","cell":[86,58]}
+      {"location":"paldea/underdepths-garchomp-barrier","cell":[86,58]},
+      {"location":"paldea/underdepths-crystal-tree-approach","cell":[75,64]}
     ],
     "sources": ["https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths","https://bulbapedia.bulbagarden.net/wiki/Zero_Lab","https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo"]
   },
@@ -1679,6 +1680,33 @@
     "sources": [
       "https://bulbapedia.bulbagarden.net/wiki/Zero_Lab"
     ]
+  },
+  {
+    "id":"sv-underdepths-crystal-tree",
+    "name":"零之大空洞 · 结晶巨树洞室",
+    "en":"Area Zero Underdepths · Crystal Tree Cavern",
+    "edition":"Scarlet / Violet",
+    "regions":["paldea"],
+    "size":[96,76],
+    "layer":"underground",
+    "grid":{"sheetId":"scarlet-violet","origin":[474,341]},
+    "layers":[
+      {"terrain":"chasm","polygon":[[0,0],[96,0],[96,76],[0,76]]},
+      {"terrain":"cavefloor","polygon":[[10,27],[19,12],[35,9],[52,10],[72,8],[88,19],[92,37],[86,55],[73,67],[49,70],[35,65],[16,67],[8,51]]},
+      {"terrain":"water","polygon":[[18,27],[29,17],[46,15],[66,13],[82,21],[87,33],[79,49],[60,55],[46,46],[29,47],[21,41]]},
+      {"terrain":"cavefloor","polygon":[[44,26],[52,20],[66,22],[72,30],[68,40],[57,45],[49,40],[42,34]]},
+      {"terrain":"crystal","polygon":[[50,27],[58,23],[66,29],[64,37],[55,40],[50,34]]}
+    ],
+    "routes":[
+      {"kind":"trail","width":1,"points":[[45,52],[36,52],[36,48]]},
+      {"kind":"trail","width":1,"points":[[45,52],[45,63],[50,63],[50,68]]}
+    ],
+    "places":[
+      {"location":"paldea/underdepths-crystal-tree-approach","cell":[45,52]},
+      {"location":"paldea/underdepths-crystal-tree","cell":[57,32]},
+      {"location":"paldea/underdepths-crystal-tree-descent","cell":[50,68]}
+    ],
+    "sources":["https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths"]
   },
   {
     "id": "sv-underdepths-secret-cavern",
