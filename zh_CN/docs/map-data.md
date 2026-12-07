@@ -124,6 +124,28 @@ COPY (
 ) TO 'atlas-placements.parquet' (FORMAT PARQUET, COMPRESSION ZSTD);
 ```
 
+## 可选平面编辑器
+
+[#55 原型](https://github.com/GarfieldZHU/Pokeco/issues/55) 打开已与地表配准的《绿宝石》126 号水道水下图，以及独立的《究极之日》究极大都会。界面标明示意几何并列出出处。编辑器使用本机 [OpenLayers 10.11.0](https://openlayers.org/en/latest/apidoc/) 的绘制、修改和吸附功能。公开 Demo 单独使用 Canvas/Wasm 渲染。
+
+构建后，把锁定版本的编辑器资源放到临时目录，启动本地服务。
+
+```bash
+editor_assets="$(mktemp -d)"
+curl -fsSL https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js -o "$editor_assets/ol.js"
+curl -fsSL https://cdn.jsdelivr.net/npm/ol@10.11.0/ol.css -o "$editor_assets/ol.css"
+node scripts/atlas-editor.ts --ol-dir "$editor_assets"
+node scripts/check-atlas-editor.ts "$editor_assets"
+```
+
+打开本地地址并选择场景和几何。可以拖动现有顶点、绘制替换几何，或键盘输入整数坐标后确认。地形以格边为坐标，线路使用格心并保留两个端点及顺序。导出的补丁保留发布版本、场景 ID、配准变换和修改后的几何。应用命令另写一份 `scenes.json` 供审核，原场景有改动时会拒绝应用。后续完整构建检查地形与线路。
+
+编辑已上线版本时，启动或应用补丁命令需传入 `--release <base-url> --commit <full-sha>`。使用 `--world <directory>` 指向该版本的源数据。
+
+```bash
+node scripts/atlas-editor.ts --apply exported-patch.json --output /tmp/pokeco-scenes-edited.json
+```
+
 ## 数据自定义与验证
 
 1. 确定版本、DLC 和范围。添加来源键或直接 HTTPS 链接，在核对表中写清楚已证实内容和限制。版本间的连接差异各自登记。为地点分配稳定 ID，并在名称入口添加对应语言。

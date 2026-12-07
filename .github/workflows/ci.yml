@@ -51,6 +51,16 @@ jobs:
           pnpm exec playwright install --with-deps chromium
           node scripts/check-atlas-browser.ts
           node scripts/check-atlas-view-coverage.ts
+      - name: Verify the optional planar editor
+        env:
+          OPENLAYERS_VERSION: 10.11.0
+        run: |
+          editor_assets="$RUNNER_TEMP/pokeco-openlayers"
+          mkdir -p "$editor_assets"
+          curl --fail --silent --show-error --location --retry 3 "https://cdn.jsdelivr.net/npm/ol@$OPENLAYERS_VERSION/dist/ol.js" -o "$editor_assets/ol.js"
+          curl --fail --silent --show-error --location --retry 3 "https://cdn.jsdelivr.net/npm/ol@$OPENLAYERS_VERSION/ol.css" -o "$editor_assets/ol.css"
+          printf '%s\n' "a4e607e98b56846d543e2131161720845c7a80170d5f00aa2bc8b6c4e0f9194a  $editor_assets/ol.js" "abc8afd72cc10bd29cc143f443bae4a6804bd3cb3fb262e6b6a6bc6c924ea34f  $editor_assets/ol.css" | sha256sum -c -
+          node scripts/check-atlas-editor.ts "$editor_assets"
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
         if: >-
           github.repository == 'GarfieldZHU/Pokeco'

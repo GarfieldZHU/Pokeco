@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pokéco map editor</title>
+  <link rel="stylesheet" href="./ol.css">
+  <link rel="stylesheet" href="./editor.css">
+  <script src="./ol.js" defer></script>
+  <script type="module" src="./editor.js"></script>
+</head>
+<body>
+  <header><h1>Pokéco map editor</h1><p id="release"></p></header>
+  <main>
+    <aside>
+      <label for="scene">Map view</label><select id="scene"></select>
+      <p id="projection"></p>
+      <details><summary>Sources</summary><ul id="sources"></ul></details>
+      <label for="geometry">Geometry</label><select id="geometry"></select>
+      <div class="actions">
+        <button id="draw" type="button">Draw replacement</button>
+        <button id="clear" type="button">Reset scene</button>
+      </div>
+      <label for="cells">Cell coordinates</label>
+      <textarea id="cells" rows="6" spellcheck="false" aria-describedby="coordinate-help"></textarea>
+      <p id="coordinate-help">Use [x, y] pairs. Streets and waterways keep both end cells.</p>
+      <div class="actions">
+        <button id="apply" type="button">Apply coordinates</button>
+        <button id="export" type="button" disabled>Export patch</button>
+      </div>
+      <output id="snap"></output>
+      <p id="status" role="status" aria-live="polite"></p>
+    </aside>
+    <div id="map" tabindex="0" aria-label="Editable scene geometry"></div>
+  </main>
+</body>
+</html>
