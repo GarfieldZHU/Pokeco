@@ -10,9 +10,10 @@ h1 { margin: 0; font-size: clamp(1.3rem, 3vw, 1.9rem); }
 p { margin: .5rem 0; }
 #release { color: #bbd4c7; overflow-wrap: anywhere; }
 main { display: grid; grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr); }
-aside { display: grid; align-content: start; gap: .55rem; padding: 1rem 1.25rem; }
+aside { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; align-content: start; gap: .55rem; padding: 1rem 1.25rem; }
 #map { min-height: 30rem; height: calc(100dvh - 7rem); background: #152b3c; border-left: 1px solid #52756a; }
 label { font-weight: 650; }
+select { min-width: 0; max-width: 100%; }
 textarea { width: 100%; box-sizing: border-box; min-width: 0; resize: vertical; }
 textarea, button, select { background: #243d36; color: inherit; font: inherit; border: 1px solid #739183; border-radius: .3rem; padding: .45rem; }
 button:enabled { cursor: pointer; }
