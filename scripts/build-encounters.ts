@@ -4,6 +4,7 @@ import type { Atlas } from '../typescript/map.ts';
 import { viewKey, type AtlasFeature, type AtlasNames } from '../typescript/atlas-types.ts';
 import { encounterPlacementMatches, type EncounterCoverage, type Encounter, type EncounterIndex, type EncounterLocation, type EncounterOption } from '../typescript/encounter-data.ts';
 import { readTable, type CsvRow } from './pokeapi-csv.ts';
+import { floorNames, numericalCondition, resolveEncounterNames, speciesCondition, type ReviewedNames } from './encounter-terminology.ts';
 
 export async function writeEncounters(snapshot: URL, output: string, atlas: Atlas): Promise<void> {
   const [encounters, areas, areaProse, locations, locationNames, regions, regionNames, pokemon, speciesNames, versions,
@@ -34,11 +35,11 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
   const languageIds = new Map(languages.map(item => [item.identifier, item.id]));
   const localized = (rows: CsvRow[], key: string) => {
     const grouped = Map.groupBy(rows, row => row[key]);
-    return (id: string, fallback: string): AtlasNames => {
+    return (id: string, fallback: string, keepMissing = false): AtlasNames => {
       const records = grouped.get(id);
       const pick = (...tags: string[]) => tags.map(tag => records?.find(row => row.local_language_id === languageIds.get(tag))?.name?.trim()).find(Boolean);
       const en = pick('en') ?? fallback;
-      return { en, zh: pick('zh-hans', 'zh-hant') ?? en, ja: pick('ja', 'ja-hrkt') };
+      return { en, zh: pick('zh-hans', 'zh-hant') ?? (keepMissing ? '' : en), ja: pick('ja', 'ja-hrkt') };
     };
   };
   const labelLocation = localized(locationNames, 'location_id');
@@ -48,6 +49,21 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
   const labelVersion = localized(versionNames, 'version_id');
   const labelMethod = localized(methodNames, 'encounter_method_id');
   const labelCondition = localized(conditionNames, 'encounter_condition_value_id');
+  const terms = JSON.parse(await readFile(new URL('../data/world/encounter-terminology.json', import.meta.url), 'utf8')) as {
+    references: string[]; methods: Record<string, ReviewedNames>; conditions: Record<string, ReviewedNames>; versions: Record<string, ReviewedNames>;
+  };
+  for (const [table, rows] of [[terms.methods, methods], [terms.conditions, conditions], [terms.versions, versions]] as const) {
+    const keys = new Set(rows.map(row => row.identifier));
+    for (const [id, value] of Object.entries(table)) {
+      if (!keys.has(id) || !value.zh?.trim() || !value.ja?.trim()) throw new Error('Invalid reviewed encounter term ' + id);
+    }
+  }
+  if (!terms.references.length || terms.references.some(url => !url.startsWith('https://'))) throw new Error('Missing encounter terminology references');
+  const methodLabels = resolveEncounterNames(methods, row => labelMethod(row.id, '', true), row => terms.methods[row.identifier]);
+  const speciesBySlug = new Map(nationalSpecies.map(row => [row.identifier, labelSpecies(row.id, '', true)]));
+  const conditionLabels = resolveEncounterNames(conditions, row => labelCondition(row.id, '', true),
+    row => terms.conditions[row.identifier] ?? numericalCondition(row.identifier) ?? speciesCondition(row.identifier, speciesBySlug));
+  const versionLabels = resolveEncounterNames(versions, row => labelVersion(row.id, '', true), row => terms.versions[row.identifier]);
   const areasById = new Map(areas.map(area => [area.id, area]));
   const areasByLocation = Map.groupBy(areas, area => area.location_id);
   const anchors = JSON.parse(await readFile(new URL('../data/world/encounter-anchors.json', import.meta.url), 'utf8')) as {
@@ -64,6 +80,8 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
     }
     areaFeatures.set(area.id, { ...feature, placements });
   }
+  const areaLabels = resolveEncounterNames(areas, row => areaFeatures.get(row.id)?.names ?? labelArea(row.id, '', true),
+    row => floorNames(row.identifier));
   const speciesByVariety = new Map(pokemon.map(row => [row.id, row.species_id]));
   const varietySlug = new Map(pokemon.map(row => [row.id, row.identifier]));
   const methodBySlot = new Map(slots.map(row => [row.id, row.encounter_method_id]));
@@ -128,7 +146,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
     }));
     const names = (scopedLocation && byFeature.get(scopedLocation.featureId)?.names) ?? feature?.names ?? labelLocation(location.id, location.identifier.replaceAll('-', ' '));
     const areaNames = Object.fromEntries(locationAreas.map(area => [
-      +area.id, areaFeatures.get(area.id)?.names ?? labelArea(area.id, area.identifier.replaceAll('-', ' ')),
+      +area.id, areaLabels.labels.get(area.id)!,
     ]));
     return {
       id: +location.id, region, name: names.zh, names, areaNames,
@@ -152,7 +170,8 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
     schemaVersion: 1, source: { repository: manifest.source_repository, commit: manifest.source_commit },
     locations: mapped,
     regions: Object.fromEntries(Object.entries(translatedRegions).map(([id, names]) => [id, names.zh])), regionNames: translatedRegions,
-    versions: options(versions, labelVersion), methods: options(methods, labelMethod), conditions: options(conditions, labelCondition),
+    versions: options(versions, id => versionLabels.labels.get(id)!), methods: options(methods, id => methodLabels.labels.get(id)!),
+    conditions: options(conditions, id => conditionLabels.labels.get(id)!),
     species: Object.fromEntries(Object.entries(translatedSpecies).map(([id, names]) => [id, names.zh])), speciesNames: translatedSpecies,
     speciesAvailable: [...bySpecies.keys()].sort((a, b) => a - b),
     varieties: Object.fromEntries(varieties.map(id => [id, varietySlug.get(String(id))!])),
@@ -169,7 +188,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
       const rows = byVersion.get(id) ?? [];
       const locations = new Set(rows.map(row => row[1]));
       return {
-        id, slug: version.identifier, name: labelVersion(version.id, version.identifier).zh,
+        id, slug: version.identifier, name: versionLabels.labels.get(version.id)!.zh,
         status: rows.length ? 'source_records' : 'no_source_data',
         rows: rows.length, species: new Set(rows.map(row => row[4])).size,
         locations: locations.size, mappedLocations: [...locations].filter(location => locationById.get(location)?.placements.some(spot => encounterPlacementMatches(spot, id))).length,
@@ -181,7 +200,11 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
   const root = join(output, 'encounters');
   await Promise.all(['places', 'species'].map(dir => mkdir(join(root, dir), { recursive: true })));
   await Promise.all([writeFile(join(root, 'index.json'), JSON.stringify(index)),
-    writeFile(join(root, 'coverage.json'), JSON.stringify(coverage))]);
+    writeFile(join(root, 'coverage.json'), JSON.stringify(coverage)),
+    writeFile(join(root, 'locale-coverage.json'), JSON.stringify({
+      schemaVersion: 1, source: index.source, references: terms.references,
+      methods: methodLabels.counts, conditions: conditionLabels.counts, areas: areaLabels.counts, versions: versionLabels.counts,
+    }))]);
   // Bounded write fan-out keeps the build under small runner descriptor limits.
   for (const [kind, groups] of [['places', byLocation], ['species', bySpecies]] as const) {
     const rows = [...groups];

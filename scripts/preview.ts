@@ -26,7 +26,7 @@ export function previewServer(directory = new URL('../dist/', import.meta.url)) 
     const path = (request.url ?? '').split('?')[0];
     const name = path === '/' ? 'index.html' : path.slice(1);
     const assetPath = path.replace(/^\/assets\/[0-9a-f]{24}\//, '/');
-    if (assetPath !== '/' && (!/^\/(?:[\w.-]+|api\/v1\/manifest\.json|types\/[\w-]+\.d\.ts|pokedex\/(?:[0-9]+|moves)\.json|encounters\/(?:(?:index|coverage)|(?:places|species)\/[0-9]+)\.json|map-data\/(?:index\.json|[\w-]+\.ndjson)|routing\/[\w-]+\.json|regions\/[\w-]+(?:\.json|\/[0-9]+-[0-9]+\.json))$/.test(assetPath)
+    if (assetPath !== '/' && (!/^\/(?:[\w.-]+|api\/v1\/manifest\.json|types\/[\w-]+\.d\.ts|pokedex\/(?:[0-9]+|moves)\.json|encounters\/(?:(?:index|coverage|locale-coverage)|(?:places|species)\/[0-9]+)\.json|map-data\/(?:index\.json|[\w-]+\.ndjson)|routing\/[\w-]+\.json|regions\/[\w-]+(?:\.json|\/[0-9]+-[0-9]+\.json))$/.test(assetPath)
       || assetPath === '/.' || assetPath === '/..')) {
       response.writeHead(404).end();
       return;

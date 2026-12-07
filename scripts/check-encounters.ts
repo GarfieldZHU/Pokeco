@@ -75,6 +75,23 @@ for (const version of coverage.versions) {
 for (const slug of ['scarlet', 'violet', 'the-teal-mask-scarlet', 'the-teal-mask-violet', 'the-indigo-disk-scarlet', 'the-indigo-disk-violet']) {
   assert.equal(coverage.versions.find(version => version.slug === slug)?.status, 'no_source_data');
 }
+type LocaleCount = Record<'en' | 'zh' | 'ja', Record<'dataset' | 'reviewed' | 'fallback', number>>;
+const locales = await json<{ methods: LocaleCount; conditions: LocaleCount; areas: LocaleCount; versions: LocaleCount }>('encounters/locale-coverage.json');
+for (const [category, length] of [[locales.methods, index.methods.length], [locales.conditions, index.conditions.length],
+  [locales.areas, areas.length], [locales.versions, index.versions.length]] as const) {
+  for (const counts of Object.values(category)) {
+    assert.equal(counts.dataset + counts.reviewed + counts.fallback, length);
+  }
+}
+for (const language of ['zh', 'ja'] as const) {
+  assert.equal(locales.methods[language].fallback, 0);
+  assert.equal(locales.versions[language].fallback, 0);
+  assert.ok(locales.conditions[language].reviewed >= 240);
+  assert.ok(locales.areas[language].reviewed >= 170);
+}
+assert.equal(index.methods.find(value => value.id === 5)?.names?.ja, 'なみのり');
+assert.equal(index.conditions.find(value => value.id === 3)?.names?.zh, '清晨');
+assert.equal(index.locations.find(location => location.id === 152)?.areaNames?.[294]?.ja, '1 階');
 const expectedAliases = JSON.parse(await readFile(new URL('../data/world/encounter-location-aliases.json', import.meta.url), 'utf8')) as Record<string, string>;
 for (const { id, identifier } of await readTable(snapshot, 'locations')) {
   const expected = expectedAliases[identifier];
