@@ -39,6 +39,8 @@ The world camera reveals all 16 published surface details at closer zoom. A deta
 
 The rest of the atlas includes seven insets, one era, two portal entries, sixteen standalone settings and one announced setting. The Ultra Space directory entry now links to the new scene. Other entries continue to follow the title-specific [coverage matrix](region-coverage.md). They use independent coordinates wherever the source supplies no shared geography.
 
+The final Mega Dimension chapter adds a named Hotel Z rooftop entrance to Hyperspace Sky Pillar with a separate return. The Ruby and Sapphire distortions are documented at Jaune Sector 11 and Wild Zone 5. Their places remain in the evidence index while portal elevations and return geometry are reviewed. [Legendary encounters](https://www.serebii.net/legendsz-a/legendary.shtml) · [Hotel Z rooftop sequence](https://www.gamersky.com/handbook/202512/2057168_77.shtml)
+
 ## Edition-specific additions
 
 | Edition | New coverage | Remaining detail |
@@ -53,7 +55,7 @@ The rest of the atlas includes seven insets, one era, two portal entries, sixtee
 | Scarlet / Violet: The Indigo Disk | The academy entrance and the Terarium are separate insets linked by the academy elevator. | Academy rooms, individual trails and encounter data. [Official DLC release](https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo) |
 | Pokémon Colosseum | Detached Orre opening map with Outskirt Stand, Phenac City and Pyrite Town. | Other locations and edition-specific differences in Pokémon XD. [Orre geography](https://bulbapedia.bulbagarden.net/wiki/Orre) |
 
-The mission inventory maps two fixed Mega Dimension entrances. The Prism Tower distortion opens Newmoon Nightmare during Hyperspace Mission 11. The Station Front distortion opens the Raging Lightning arena during EX3, after the required missions and donut. Each scene returns to its named exterior and has an independent schematic plane. Special scans and the four coloured Ultra Space Wilds groups are catalogued as dynamic. The encounter guidance distinguishes Ultra Sun and Ultra Moon, distance and ring effects, previous captures, and party conditions. [Hyperspace Lumiose](https://bulbapedia.bulbagarden.net/wiki/Hyperspace_Lumiose) · [Raging Lightning](https://www.serebii.net/legendsz-a/sidemissions/raginglightning.shtml) · [Ultra Warp Ride](https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml)
+The Prism Tower distortion opens Newmoon Nightmare during Hyperspace Mission 11. The Station Front distortion opens the Raging Lightning arena during EX3, after the required missions and donut. Each scene returns to its named exterior and has an independent schematic plane. Special scans and the four coloured Ultra Space Wilds groups are catalogued as dynamic. The encounter guidance distinguishes Ultra Sun and Ultra Moon, distance and ring effects, previous captures, and party conditions. [Hyperspace Lumiose](https://bulbapedia.bulbagarden.net/wiki/Hyperspace_Lumiose) · [Raging Lightning](https://www.serebii.net/legendsz-a/sidemissions/raginglightning.shtml) · [Ultra Warp Ride](https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml)
 
 ## Coverage audit
 

@@ -577,6 +577,8 @@
       "locations": [
         {"id":"coulant-distortion","name":"库流水路扭曲点","en":"Coulant Distortion","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
         {"id":"ansha-meeting","name":"寻找安馨儿","en":"Ansha’s Trail","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"hotel-roof-distortion","name":"旅馆Ｚ屋顶扭洞","en":"Hotel Z rooftop distortion","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"sky-pillar","name":"异次元天空之柱","en":"Hyperspace Sky Pillar","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
         {"id":"prism-distortion","name":"棱镜塔上方扭洞","en":"Prism Tower distortion","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
         {"id":"newmoon-nightmare","name":"噩梦新月岛","en":"Newmoon Nightmare","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
         {"id":"station-distortion","name":"密阿雷南站前扭洞","en":"Station distortion","kind":"landmark","point":[0.5,0.5],"upstream_id":null},

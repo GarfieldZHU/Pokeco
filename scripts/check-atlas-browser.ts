@@ -392,6 +392,7 @@ async function checkEditionLayerFlows(browser: Browser, base: string) {
 
       for (const [id, scene, exterior] of [
         ['za-prism-newmoon', 'za-hyperspace-newmoon', 'lumiose/centrico-plaza'],
+        ['za-hotel-roof-sky-pillar', 'za-hyperspace-sky-pillar', 'lumiose/hotel-z'],
         ['za-ex3-station', 'za-hyperspace-raging-lightning', 'lumiose/station-front'],
       ] as const) {
         await showDirectory();
