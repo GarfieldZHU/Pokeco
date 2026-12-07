@@ -1,8 +1,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Atlas } from '../typescript/map.ts';
-import type { AtlasFeature, AtlasNames } from '../typescript/atlas-types.ts';
-import type { EncounterCoverage, Encounter, EncounterIndex, EncounterLocation, EncounterOption } from '../typescript/encounter-data.ts';
+import { viewKey, type AtlasFeature, type AtlasNames } from '../typescript/atlas-types.ts';
+import { encounterPlacementMatches, type EncounterCoverage, type Encounter, type EncounterIndex, type EncounterLocation, type EncounterOption } from '../typescript/encounter-data.ts';
 import { readTable, type CsvRow } from './pokeapi-csv.ts';
 
 export async function writeEncounters(snapshot: URL, output: string, atlas: Atlas): Promise<void> {
@@ -91,18 +91,42 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
 
   const byLocation = Map.groupBy(serialized, row => row[1]);
   const bySpecies = Map.groupBy(serialized, row => row[4]);
+  const scoped = JSON.parse(await readFile(new URL('../data/world/encounter-location-placements.json', import.meta.url), 'utf8')) as
+    Record<string, { feature: string; source: string; views: Record<string, string[]> }>;
+  const gameIds = new Map(versions.map(version => [version.identifier, +version.id]));
+  const scopedLocations = new Map<number, { featureId: string; placements: EncounterLocation['placements']; placementSource: string }>();
+  for (const [slug, { feature, source, views }] of Object.entries(scoped)) {
+    const location = locationsBySlug.get(slug);
+    const target = byFeature.get(feature);
+    if (!location || !target || aliases[slug] || explicitFeatures.has(location.id) || !source.startsWith('https:') || !Object.keys(views).length) {
+      throw new Error('Invalid edition-scoped encounter location ' + slug);
+    }
+    const games = new Set(byLocation.get(+location.id)?.map(row => row[3]));
+    const targetViews = new Map(target.placements.map(placement => [viewKey(placement.view), placement]));
+    const placements = Object.entries(views).map(([key, slugs]) => {
+      const placement = targetViews.get(key);
+      const versionIds = slugs.map(game => gameIds.get(game) ?? -1);
+      if (!placement || !versionIds.length || new Set(versionIds).size !== versionIds.length || versionIds.some(id => !games.has(id))) {
+        throw new Error('Invalid edition-scoped encounter placement ' + slug + '/' + key);
+      }
+      const { view, anchor, bounds } = placement;
+      return { view, anchor, bounds, versionIds };
+    });
+    scopedLocations.set(+location.id, { placements, featureId: feature, placementSource: source });
+  }
   const mapped: EncounterLocation[] = locations.map(location => {
     const region = regionSlug.get(location.region_id) ?? null;
     const identifier = region && location.identifier.startsWith(region + '-')
       ? location.identifier.slice(region.length + 1) : location.identifier;
     const exactId = region ? region + '/' + identifier : '';
     const feature = byFeature.get(explicitFeatures.get(location.id) ?? aliases[location.identifier] ?? exactId);
+    const scopedLocation = scopedLocations.get(+location.id);
     const locationAreas = areasByLocation.get(location.id) ?? [];
     const areaAnchors = Object.fromEntries(locationAreas.flatMap(area => {
       const anchor = areaFeatures.get(area.id);
       return anchor ? [[+area.id, { featureId: anchor.ref.id, placements: anchor.placements.map(({ view, anchor: point }) => ({ view, anchor: point })) }]] : [];
     }));
-    const names = feature?.names ?? labelLocation(location.id, location.identifier.replaceAll('-', ' '));
+    const names = (scopedLocation && byFeature.get(scopedLocation.featureId)?.names) ?? feature?.names ?? labelLocation(location.id, location.identifier.replaceAll('-', ' '));
     const areaNames = Object.fromEntries(locationAreas.map(area => [
       +area.id, areaFeatures.get(area.id)?.names ?? labelArea(area.id, area.identifier.replaceAll('-', ' ')),
     ]));
@@ -112,6 +136,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
       placements: feature?.placements.map(({ view, anchor, bounds }) => ({ view, anchor, bounds })) ?? [],
       areaAnchors: Object.keys(areaAnchors).length ? areaAnchors : undefined,
       areas: Object.fromEntries(Object.entries(areaNames).map(([area, names]) => [area, names.zh])),
+      ...scopedLocation,
       versions: [...new Set((byLocation.get(+location.id) ?? []).map(row => row[3]))].sort((a, b) => a - b),
     };
   });
@@ -147,7 +172,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
         id, slug: version.identifier, name: labelVersion(version.id, version.identifier).zh,
         status: rows.length ? 'source_records' : 'no_source_data',
         rows: rows.length, species: new Set(rows.map(row => row[4])).size,
-        locations: locations.size, mappedLocations: [...locations].filter(id => locationById.get(id)?.placements.length).length,
+        locations: locations.size, mappedLocations: [...locations].filter(location => locationById.get(location)?.placements.some(spot => encounterPlacementMatches(spot, id))).length,
         methods: [...Map.groupBy(rows, row => row[6])].sort(([a], [b]) => a - b)
           .map(([id, records]) => ({ id, rows: records.length })),
       };

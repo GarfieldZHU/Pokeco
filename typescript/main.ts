@@ -973,7 +973,9 @@ async function loadMap(): Promise<void> {
 }
 
 function updateEcologyVisibility(): void {
-  const separateWorld = activeScene?.layer === 'otherworld';
+  const view = map?.getState().view;
+  const scopedEcology = view && ecologyPanel?.hasSelectedPlacement(view);
+  const separateWorld = activeScene?.layer === 'otherworld' && !scopedEcology;
   mapEcology.hidden = separateWorld || !ecologyOpen;
   ecologyToggle.hidden = separateWorld;
   ecologyToggle.setAttribute('aria-pressed', String(ecologyOpen));
@@ -1010,6 +1012,7 @@ async function showMapEcology(next: EncounterLink = {}): Promise<void> {
     if (revision !== ecologyRevision || !map) return;
     ecologyPanel ??= new EncounterPanel(mapEcology, atlasClient, 'map', map, canvas.parentElement ?? undefined, undefined, showEncounterLocation);
     await ecologyPanel.show(next);
+    if (revision === ecologyRevision) updateEcologyVisibility();
     if (revision === ecologyRevision && !next.location && selectedRegion && selectedPlaceId) {
       ecologyPanel.featureSelected(selectedRegion.id + '/' + selectedPlaceId);
     }

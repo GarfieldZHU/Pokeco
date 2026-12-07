@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { readTable } from './pokeapi-csv.ts';
 import type { AtlasFeature } from '../typescript/atlas-types.ts';
-import type { Encounter, EncounterCoverage, EncounterIndex } from '../typescript/encounter-data.ts';
+import { encounterPlacementMatches, type Encounter, type EncounterCoverage, type EncounterIndex } from '../typescript/encounter-data.ts';
 
 const dist = new URL('../dist/', import.meta.url);
 const release = JSON.parse(await readFile(new URL('release.json', dist), 'utf8')) as { assets: string };
@@ -32,9 +32,18 @@ const defined = new Set(index.locations.map(place => place.id));
 assert.equal(index.locations.length, defined.size);
 for (const location of index.locations) {
   if (!location.featureId) assert.deepEqual(location.placements, []);
-  else assert.deepEqual(location.placements, features.get(location.featureId)?.placements.map(({ view, anchor, bounds }) => (
-    bounds ? { view, anchor, bounds } : { view, anchor }
-  )));
+  else {
+    const placements = features.get(location.featureId)?.placements;
+    assert.ok(placements);
+    for (const { versionIds, ...spot } of location.placements) {
+      assert.ok(placements.some(({ view, anchor, bounds }) => JSON.stringify({ view, anchor, bounds }) === JSON.stringify(spot)));
+      if (versionIds) {
+        assert.equal(new URL(location.placementSource!).protocol, 'https:');
+        assert.ok(versionIds.length > 0 && versionIds.every(id => location.versions.includes(id)));
+      }
+    }
+    if (!location.placementSource) assert.equal(location.placements.length, placements.length);
+  }
   for (const [id, area] of Object.entries(location.areaAnchors ?? {})) {
     assert.equal(areaLocation.get(+id), location.id);
     assert.ok(area.placements.length);
@@ -59,7 +68,7 @@ for (const version of coverage.versions) {
   assert.equal(version.rows, rows.length);
   assert.equal(version.species, new Set(rows.map(row => row[4])).size);
   assert.equal(version.locations, locations.size);
-  assert.equal(version.mappedLocations, [...locations].filter(id => byLocation.get(Number(id))?.placements.length).length);
+  assert.equal(version.mappedLocations, [...locations].filter(id => byLocation.get(Number(id))?.placements.some(spot => encounterPlacementMatches(spot, version.id))).length);
   assert.equal(version.methods.reduce((count, method) => count + method.rows, 0), rows.length);
   assert.equal(version.status, rows.length ? 'source_records' : 'no_source_data');
 }
@@ -70,6 +79,19 @@ const expectedAliases = JSON.parse(await readFile(new URL('../data/world/encount
 for (const { id, identifier } of await readTable(snapshot, 'locations')) {
   const expected = expectedAliases[identifier];
   if (expected) assert.equal(byLocation.get(+id)?.featureId, expected);
+}
+const scoped = [
+  [152, 15, [{ kind: 'region', sheetId: 'hgss' }, { kind: 'world' }]],
+  [152, 31, []],
+  [180, 14, [{ kind: 'region', sheetId: 'platinum' }]],
+  [180, 12, []],
+  [1050, 29, [{ kind: 'scene', sceneId: 'usum-us-megalopolis' }]],
+  [1050, 30, [{ kind: 'scene', sceneId: 'usum-um-megalopolis' }]],
+] as const;
+for (const [location, version, views] of scoped) {
+  const entry = byLocation.get(location)!;
+  assert.ok(entry.versions.includes(version), 'Expected a pinned encounter at ' + location + ' / ' + version);
+  assert.deepEqual(entry.placements.filter(spot => encounterPlacementMatches(spot, version)).map(spot => spot.view), views);
 }
 for (const [directory, selector] of [['places', 1], ['species', 4]] as const) {
   const observed = new Set<number>();

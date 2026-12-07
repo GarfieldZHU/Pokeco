@@ -20,6 +20,8 @@ Pokémon、Nintendo 官方资料，游戏文本、攻略，以及 Bulbapedia、S
 
 外部资料用于核对名称和事实。发行版的示意几何和材质由 Pokéco 绘制。代码适用[本项目许可](../../LICENSE)，快照适用 [PokéAPI 数据许可](../../data/pokeapi/LICENSE.md)。引用页面各自保留其条款。新增外部素材须单独记录许可。
 
+随版本变化的遭遇地点使用 `encounter-location-placements.json`。每行关联上游地点键、地图地物和资料链接，并为每个已有视图列出经过核对的游戏键。发布的遭遇索引将版本 ID 存入落点的 `versionIds`，地点保留 `placementSource`。选定版本时，地图与覆盖统计只使用该版本的落点。地区图上的点代表有据可查的地点，如洞口。刷新格坐标仍未核实。
+
 ### 覆盖状态
 
 `mapped` 表示该项按记录的精度绘在相关地图上。`indexed` 表示资料足以登记地点或版本差异，尚无对应的几何记录。`dynamic` 表示位置或路径随版本、事件状态或生成结果改变。`pending` 表示已登记但仍需补证或补绘。状态始终与该条目的 `limitation` 一起解读。地点目录中的 `schematic`、`catalogued` 独立记录该地点的地图表现。
