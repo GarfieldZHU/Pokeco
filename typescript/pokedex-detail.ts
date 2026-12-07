@@ -188,11 +188,15 @@ export function renderEvolution(
   return panel;
 }
 
-export function renderMoves(tableSection: HTMLElement, detail: VarietyDetail | undefined, catalog: MoveCatalog): void {
+export function renderMoves(tableSection: HTMLElement, detail: VarietyDetail | undefined, catalog: MoveCatalog,
+  selectedVersion?: number, onVersion?: (id: number) => void): void {
   const heading = element('h3', '', '可学招式');
   tableSection.replaceChildren(heading);
   const learnsets = detail?.learnsets ?? {};
-  const editions = catalog.editions.filter(({ id }) => learnsets[id]?.length);
+  const editions = (catalog.versions ?? catalog.editions.map(row => ({ ...row, groupId: row.id })))
+    .filter(({ id, groupId }) => id === selectedVersion || learnsets[groupId]?.length);
+  const groups = new Map(editions.map(({ id, groupId }) => [id, groupId]));
+  const currentLearnset = () => learnsets[groups.get(Number(version.value)) ?? 0] ?? [];
   if (!editions.length) {
     tableSection.append(element('p', 'empty-copy', '此品种在快照中暂无招式学习记录。'));
     return;
@@ -201,6 +205,7 @@ export function renderMoves(tableSection: HTMLElement, detail: VarietyDetail | u
   const version = element('select');
   const method = element('select');
   version.append(...editions.map(({ id, name }) => option(id, name)));
+  if (selectedVersion && groups.has(selectedVersion)) version.value = String(selectedVersion);
   const controls = element('div', 'dex-move-controls');
   controls.append(labeledSelect('游戏版本', version), labeledSelect('学习方式', method));
   const scroll = element('div', 'dex-moves-scroll');
@@ -212,7 +217,12 @@ export function renderMoves(tableSection: HTMLElement, detail: VarietyDetail | u
   tableSection.append(controls, count, scroll);
 
   function updateTable(): void {
-    const learnset = learnsets[Number(version.value)] ?? [];
+    const learnset = currentLearnset();
+    if (!learnset.length) {
+      scroll.replaceChildren(element('p', 'empty-copy', '快照没有收录此版本下该品种的可学招式。'));
+      count.textContent = '';
+      return;
+    }
     const rows = learnset.filter(([, id]) => !method.value || Number(method.value) === id)
       .toSorted((left, right) => left[1] - right[1] || (left[2] ?? 0) - (right[2] ?? 0)
         || catalog.moves[left[0]].name.localeCompare(catalog.moves[right[0]].name, 'zh-CN'));
@@ -253,7 +263,7 @@ export function renderMoves(tableSection: HTMLElement, detail: VarietyDetail | u
   }
 
   function updateMethods(): void {
-    const ids = new Set(learnsets[Number(version.value)]?.map(([, id]) => id));
+    const ids = new Set(currentLearnset().map(([, id]) => id));
     const selected = method.value;
     method.replaceChildren(option('', '全部方式'), ...[...ids].sort((left, right) => left - right)
       .map(id => option(id, catalog.methods[id].name)));
@@ -261,7 +271,10 @@ export function renderMoves(tableSection: HTMLElement, detail: VarietyDetail | u
     updateTable();
   }
 
-  version.addEventListener('change', updateMethods);
+  version.addEventListener('change', () => {
+    onVersion?.(Number(version.value));
+    updateMethods();
+  });
   method.addEventListener('change', updateTable);
   updateMethods();
 }

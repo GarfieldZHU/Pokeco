@@ -116,7 +116,10 @@ export class EncounterPanel {
   private routeKey: string | undefined;
 
   private language: AtlasLocale;
+  private compareVersion?: number;
+  private readonly comparison = element('div', 'ecology-comparison');
   private readonly onLocationFocus?: (focus: EncounterFocus) => void;
+  private readonly onLinkChange?: (link: EncounterLink) => void;
   private displayedRecord?: { item: EncounterLocation; rows: Encounter[]; status: HTMLElement; empty?: string };
   private t(key: string): string { return mapCopy(key, this.language); }
   private name(names: AtlasNames | undefined, fallback = ''): string {
@@ -129,11 +132,12 @@ export class EncounterPanel {
   }
 
   constructor(root: HTMLElement, client: AtlasClient, kind: 'map' | 'dex', map?: MapController, viewport?: HTMLElement, language: AtlasLocale = map?.language() ?? 'zh',
-    onLocationFocus?: (focus: EncounterFocus) => void) {
+    onLocationFocus?: (focus: EncounterFocus) => void, onLinkChange?: (link: EncounterLink) => void) {
     this.root = root;
     this.client = client;
     this.kind = kind;
     this.onLocationFocus = onLocationFocus;
+    this.onLinkChange = onLinkChange;
     this.language = language;
     this.summary.setAttribute('role', 'status');
     this.records.setAttribute('aria-label', this.t('地点遭遇记录'));
@@ -348,6 +352,7 @@ export class EncounterPanel {
       this.link.version = Number(versionInput.value) || undefined;
       this.link.method = Number(methodInput.value) || undefined;
       this.link.condition = Number(conditionInput.value) || undefined;
+      this.onLinkChange?.(this.link);
       this.region = regionInput.value || undefined;
       this.limit = PAGE;
       this.refresh();
@@ -363,6 +368,15 @@ export class EncounterPanel {
       this.refresh();
     };
     this.controls.replaceChildren(version, region, search, advanced);
+    if (this.kind === 'dex') {
+      const [compare, pick] = selector(this.t('对比另一个版本'), labels(index.versions), this.t('选择对比版本'));
+      pick.value = String(this.compareVersion ?? '');
+      pick.addEventListener('change', () => {
+        this.compareVersion = Number(pick.value) || undefined;
+        this.renderComparison();
+      });
+      this.controls.append(compare, this.comparison);
+    }
     if (this.kind === 'map' && this.link.species) {
       const active = element('p', 'ecology-active-species', this.speciesName(this.link.species));
       active.append(action(this.t('显示全部宝可梦'), () => {
@@ -402,8 +416,57 @@ export class EncounterPanel {
         : !hasVersion ? this.t('当前快照没有收录此版本的遭遇资料。')
           : !hasRegion ? this.t('当前快照没有收录此地区的遭遇资料。') : this.t('当前筛选没有匹配的遭遇地点。');
     this.renderPlaceList();
+    this.renderComparison();
     this.markerKey = undefined;
     this.renderMarkers();
+  }
+
+  private renderComparison(): void {
+    const index = this.index;
+    const primary = this.link.version;
+    const secondary = this.compareVersion;
+    this.comparison.replaceChildren();
+    this.comparison.hidden = this.kind !== 'dex' || !secondary;
+    if (this.comparison.hidden || !index || !secondary) return;
+    if (!primary || primary === secondary) {
+      this.comparison.append(element('p', 'empty-copy', this.t('请选择两个不同的版本。')));
+      return;
+    }
+    const names = new Map(index.versions.map(row => [row.id, this.name(row.names, row.name)]));
+    const methodNames = new Map(index.methods.map(row => [row.id, row]));
+    const special = new Set(['gift', 'gift-egg', 'npc-trade', 'colosseum-bonus-disc-us', 'colosseum-bonus-disc-jpn',
+      'pokemon-channel-pal', 'pokemon-ranger', 'pokemon-battle-revolution', 'new-york-pokecenter-wish-eggs', 'snag', 'snag-rematch']);
+    for (const version of [primary, secondary]) {
+      const rows = (this.speciesRows ?? []).filter(row => matchesEncounter(row, { version, variety: this.link.variety }));
+      const section = element('section', 'ecology-edition-card');
+      section.dataset.editionComparison = String(version);
+      section.append(element('h4', '', names.get(version) ?? String(version)));
+      if (!rows.length) {
+        section.append(element('p', 'empty-copy', this.t('当前快照没有收录此版本的遭遇资料。')));
+      } else {
+        const methodIds = new Set(rows.map(row => row[6]));
+        const locations = new Set(rows.map(row => row[1]));
+        const mappable = [...locations].filter(id => this.locations.get(id)?.placements
+          .some(spot => encounterPlacementMatches(spot, version))).length;
+        section.append(element('p', 'ecology-summary', `${locations.size}${this.t('地点数')} · ${mappable}${this.t('可定位数')}`));
+        for (const isSpecial of [false, true]) {
+          const options = [...methodIds].map(id => methodNames.get(id)).filter(option => option && special.has(option.slug ?? '') === isSpecial);
+          if (!options.length) continue;
+          const list = element('ul', '');
+          for (const option of options) {
+            if (!option) continue;
+            const item = element('li', '', this.name(option.names, option.name));
+            item.title = option.names?.en ?? option.name;
+            list.append(item);
+          }
+          section.append(element('strong', '', this.t(isSpecial ? '特殊取得' : '野外或固定遭遇')), list);
+        }
+      }
+      this.comparison.append(section);
+    }
+    const source = link(this.t('查看遭遇来源'), index.source.repository + '/blob/' + index.source.commit + '/data/v2/csv/encounters.csv');
+    source.className = 'ecology-source';
+    this.comparison.append(source);
   }
 
   private renderPlaceList(): void {
@@ -570,6 +633,7 @@ export class EncounterPanel {
     const areaName = area ? this.areaName(item, area) : undefined;
     this.link.area = areaName ? area : undefined;
     this.link.location = id;
+    this.onLinkChange?.(this.link);
     this.placeRequest?.abort();
     const request = new AbortController();
     this.placeRequest = request;
@@ -666,7 +730,8 @@ export class EncounterPanel {
         const [species, found] = groups[cursor];
         const block = element('li', 'ecology-record');
         const name = this.speciesName(species);
-        const title = this.kind === 'map' ? link(name, encounterHref('dex', { ...this.link, location: item.id, species }))
+        const title = this.kind === 'map' ? link(name, encounterHref('dex', { ...this.link, location: item.id, species,
+        variety: this.link.species === species ? this.link.variety : undefined }))
           : element('strong', '', name);
         block.append(title);
         const signatures = new Map<string, Encounter>();

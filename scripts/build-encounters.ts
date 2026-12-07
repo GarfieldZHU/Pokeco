@@ -161,7 +161,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
   const options = (rows: CsvRow[], label: (id: string, fallback: string) => AtlasNames): EncounterOption[] =>
     rows.map(row => {
       const names = label(row.id, row.identifier.replaceAll('-', ' '));
-      return { id: +row.id, name: names.zh, names };
+      return { id: +row.id, slug: row.identifier, name: names.zh, names };
     });
   const translatedRegions = Object.fromEntries(regions.map(row => [row.identifier, labelRegion(row.id, row.identifier)]));
   const translatedSpecies = Object.fromEntries([...new Set(speciesByVariety.values())].map(id => [id, labelSpecies(id, id)]));

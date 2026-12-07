@@ -1,6 +1,6 @@
 import type { AtlasNames, Bounds, Camera, Point, ViewRef } from './atlas-types.js';
 
-export type EncounterOption = { id: number; name: string; names?: AtlasNames };
+export type EncounterOption = { id: number; slug?: string; name: string; names?: AtlasNames };
 export type EncounterPlacement = { view: ViewRef; anchor: Point; bounds?: Bounds; versionIds?: readonly number[] };
 export type EncounterLocation = {
   id: number;
@@ -54,7 +54,7 @@ export type Encounter = [
   id: number, location: number, area: number, version: number, species: number, variety: number,
   method: number, minLevel: number, maxLevel: number, ...conditions: number[],
 ];
-export type EncounterFilters = { version?: number; method?: number; condition?: number };
+export type EncounterFilters = { version?: number; method?: number; condition?: number; variety?: number };
 export type EncounterLink = EncounterFilters & { location?: number; species?: number; area?: number };
 
 export function encounterCamera(spot: EncounterPlacement, viewport: Point, unitScale: number,
@@ -77,24 +77,36 @@ function numberParam(value: string | null): number | undefined {
   return Number(value);
 }
 
-export function encounterLink(hash: string): EncounterLink | undefined {
-  const [path, query] = hash.split('?');
-  if (path !== '#map/ecology' && !/^#pokedex\/\d+$/.test(path)) return;
-  const values = new URLSearchParams(query);
-  if (path !== '#map/ecology' && values.get('tab') !== 'distribution') return;
+function readEncounterLink(path: string, values: URLSearchParams): EncounterLink {
+  const variety = numberParam(values.get('variety'));
   return {
     location: numberParam(values.get('location')),
     species: numberParam(path === '#map/ecology' ? values.get('species') : path.split('/')[1]),
     version: numberParam(values.get('version')),
+    ...(variety ? { variety } : {}),
     method: numberParam(values.get('method')),
     condition: numberParam(values.get('condition')),
     area: numberParam(values.get('area')),
   };
 }
 
-export function encounterHref(kind: 'map' | 'dex', link: EncounterLink): string {
+export function encounterLink(hash: string): EncounterLink | undefined {
+  const [path, query] = hash.split('?');
+  const values = new URLSearchParams(query);
+  return path === '#map/ecology' || (/^#pokedex\/\d+$/.test(path) && values.get('tab') === 'distribution')
+    ? readEncounterLink(path, values) : undefined;
+}
+
+export function dexResearchLink(hash: string): { tab: 'profile' | 'distribution' | 'moves'; link: EncounterLink } {
+  const [path, query] = hash.split('?');
+  const params = new URLSearchParams(query);
+  const tab = params.get('tab');
+  return { tab: tab === 'distribution' || tab === 'moves' ? tab : 'profile', link: /^#pokedex\/\d+$/.test(path) ? readEncounterLink(path, params) : {} };
+}
+
+export function encounterHref(kind: 'map' | 'dex', link: EncounterLink, tab: ReturnType<typeof dexResearchLink>['tab'] = 'distribution'): string {
   const query = new URLSearchParams();
-  if (kind === 'dex') query.set('tab', 'distribution');
+  if (kind === 'dex' && tab !== 'profile') query.set('tab', tab);
   for (const [key, value] of Object.entries(link)) {
     if (value && (kind === 'map' || key !== 'species')) query.set(key, String(value));
   }
@@ -102,7 +114,7 @@ export function encounterHref(kind: 'map' | 'dex', link: EncounterLink): string 
   return query.size ? path + '?' + query : path;
 }
 
-export function matchesEncounter(row: Encounter, { version, method, condition }: EncounterFilters): boolean {
-  return (!version || row[3] === version) && (!method || row[6] === method)
+export function matchesEncounter(row: Encounter, { version, method, condition, variety }: EncounterFilters): boolean {
+  return (!version || row[3] === version) && (!variety || row[5] === variety) && (!method || row[6] === method)
     && (!condition || row.indexOf(condition, 9) >= 9);
 }

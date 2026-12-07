@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { encounterCamera, encounterHref, encounterLink, matchesEncounter, type Encounter } from '../typescript/encounter-data.ts';
+import { dexResearchLink, encounterCamera, encounterHref, encounterLink, matchesEncounter, type Encounter } from '../typescript/encounter-data.ts';
 
 test('map-to-dex navigation preserves location, area, version, method and condition', () => {
   const state = { location: 155, area: 417, species: 25, version: 44, method: 1, condition: 4 };
@@ -8,6 +8,18 @@ test('map-to-dex navigation preserves location, area, version, method and condit
   assert.deepEqual(encounterLink(encounterHref('dex', state)), state);
   assert.equal(encounterLink('#pokedex/25'), undefined);
   assert.equal(encounterLink('#map/ecology?location=-2')?.location, undefined);
+});
+
+test('research links keep the explicit variety and game selection across tabs', () => {
+  const state = { species: 52, variety: 10107, version: 29 };
+  for (const tab of ['profile', 'moves', 'distribution'] as const) {
+    const result = dexResearchLink(encounterHref('dex', state, tab));
+    assert.equal(result.tab, tab);
+    assert.equal(result.link.variety, 10107);
+    assert.equal(result.link.version, 29);
+    assert.equal(result.link.species, 52);
+  }
+  assert.equal(encounterLink(encounterHref('map', state))?.variety, 10107);
 });
 
 test('encounter filters match only the appropriate version, method and condition positions', () => {

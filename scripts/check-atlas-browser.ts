@@ -541,6 +541,25 @@ async function checkEncounterAndReadout(browser: Browser, base: string) {
         await panel.waitFor({ state: 'visible' });
         await panel.getByRole('heading', { name: 'Ultra Megalopolis', exact: true }).waitFor();
       }
+      await page.goto(base + '?lang=en#pokedex/52?tab=distribution&version=29&variety=10107');
+      const research = page.locator('#dex-pane-distribution');
+      await research.getByRole('combobox', { name: 'Compare another edition' }).selectOption('32');
+      await research.locator('[data-edition-comparison="29"]').getByText('Wild or fixed encounters').waitFor();
+      await research.locator('[data-edition-comparison="32"]').getByText('Special acquisition').waitFor();
+      await research.locator('.ecology-source').focus();
+      assert.equal(await research.locator('.ecology-source').evaluate(link => document.activeElement === link), true);
+      await research.locator('li.ecology-location:has([data-encounter-location="711"]) a').click();
+      assert.match(new URL(page.url()).hash, /version=29/);
+      assert.match(new URL(page.url()).hash, /variety=10107/);
+      await page.locator('#map-ecology a[href^="#pokedex/52?"]').first().click();
+      await page.locator('#dex-tab-distribution[aria-selected="true"]').waitFor();
+      await page.locator('#dex-tab-moves').press('Enter');
+      await page.locator('#dex-tab-moves[aria-selected="true"]').waitFor();
+      const learnsets = page.locator('#dex-pane-moves');
+      await learnsets.locator('.dex-move-table').waitFor();
+      assert.equal(await learnsets.getByLabel('游戏版本').inputValue(), '29');
+      assert.equal(await page.locator('#variety-select').inputValue(), '10107');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       assert.deepEqual(errors, []);
       console.log(`Verified the encounter round trip, portal panel scope and Pokédex readout at ${width}px.`);
     } finally {

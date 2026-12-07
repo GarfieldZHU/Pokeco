@@ -37,5 +37,6 @@ export type Move = {
 export type MoveCatalog = {
   moves: Record<number, Move>;
   editions: { id: number; name: string }[];
+  versions?: { id: number; groupId: number; name: string }[];
   methods: Record<number, { key: string; name: string }>;
 };
