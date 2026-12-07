@@ -498,6 +498,16 @@ async function checkEncounterAndReadout(browser: Browser, base: string) {
       await page.locator('#dex-tab-moves').click();
       await page.locator('.dex-move-table').waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      for (const [version, edition] of [[29, 'us'], [30, 'um']] as const) {
+        await page.goto(base + '?lang=en#map/ecology?location=1050&version=' + version);
+        await page.waitForFunction(sceneId => {
+          const view = window.pokecoTestMap?.()?.getState().view;
+          return view?.kind === 'scene' && view.sceneId === sceneId;
+        }, 'usum-' + edition + '-megalopolis');
+        const panel = page.locator('#map-ecology');
+        await panel.waitFor({ state: 'visible' });
+        await panel.getByRole('heading', { name: 'Ultra Megalopolis', exact: true }).waitFor();
+      }
       assert.deepEqual(errors, []);
       console.log(`Verified the encounter round trip, portal panel scope and Pokédex readout at ${width}px.`);
     } finally {

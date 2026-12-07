@@ -54,6 +54,7 @@ const ownership: Owner[] = [
   { file: 'map-names-ja.json', role: 'reviewed Japanese names alongside the PokéAPI snapshot', provenance: 'cited game names and reviewed descriptions' },
   { file: 'encounter-anchors.json', role: 'local placement of qualifying PokéAPI areas', provenance: 'curated crosswalk and authored points' },
   { file: 'encounter-location-aliases.json', role: 'PokéAPI to atlas location aliases', provenance: 'curated crosswalk' },
+  { file: 'encounter-location-placements.json', role: 'edition-specific PokéAPI location placements', provenance: 'sourced crosswalk and authored atlas geometry' },
   { file: 'coverage-evidence.json', role: 'edition, checked claim, placement status and remaining uncertainty', provenance: 'manual source review' },
 ];
 
