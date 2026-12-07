@@ -274,8 +274,13 @@ async function checkDemo(browser: Browser, base: string) {
       assert.doesNotMatch((await page.locator('#atlas-canvas').getAttribute('data-tested-detail')) ?? '', /hgss-seafoam-crossing/);
       await checkSouthKantoCoast(page);
       assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.getState().view), { kind: 'world' });
-      const pilot = [['johto/new-bark-town', 'johto/elm-lab', 4], ['johto/cherrygrove-city', 'johto/cherrygrove-center', 3]] as const;
+      const pilot = [
+        ['johto/new-bark-town', 'johto/elm-lab', 4],
+        ['johto/cherrygrove-city', 'johto/cherrygrove-center', 3],
+        ['johto/violet-city', 'johto/violet-center', 4],
+      ] as const;
       for (const [townId, feature, count] of pilot) {
+        if (townId === 'johto/violet-city') await page.locator('#region-choices [data-region="johto"]').click();
         await page.locator(`[data-town-exterior="${townId}"]`).click();
         await nextDraw(page);
         const current = await page.evaluate(({ townId, feature }) => {
@@ -334,7 +339,7 @@ async function checkDemo(browser: Browser, base: string) {
       assert.deepEqual(route, { visible: true, hidden: true });
       assert.ok(assets.every(url => !url.includes('/map-data/')), 'The default Demo must not fetch analytics tables');
       assert.deepEqual(errors, []);
-      console.log(`Verified three languages, interaction state, keyboard access, 17 continuous details, both town exteriors, route visibility and nine town zoom ranges at ${width}px.`);
+      console.log(`Verified three languages, interaction state, keyboard access, 17 continuous details, town exteriors, route visibility and nine town zoom ranges at ${width}px.`);
     } finally {
       await page.close();
     }
