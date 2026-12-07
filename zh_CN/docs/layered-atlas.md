@@ -53,6 +53,8 @@
 | 朱／紫：蓝之圆盘 | 两张原创建筑示意图分别绘制学园入口和生态巨蛋，电梯相连。 | 学园房间、细线路与生态数据。[官方 DLC 资料](https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo) |
 | 宝可梦圆形竞技场 | 欧雷独立示意图，收录郊外车站、菲纳斯市、派莱特镇。 | 其余场景与《XD》的地理差异。[欧雷地理](https://bulbapedia.bulbagarden.net/wiki/Orre) |
 
+任务清单绘制了两个固定的超次元爆涌入口。异次元任务 11 从棱镜塔扭洞前往噩梦新月岛。副任务 EX3 完成前置任务并制作对应甜甜圈后，可从密阿雷南站前扭洞前往「迸发的奔雷」。两处都有独立示意坐标并返回各自的地表地点。特别扫描与四种彩色究极空间入口登记为动态，分别记录两个究极版本的独占遭遇、距离、光环、已捕获记录与队伍条件。[异次元密阿雷](https://bulbapedia.bulbagarden.net/wiki/Hyperspace_Lumiose) · [迸发的奔雷](https://www.serebii.net/legendsz-a/sidemissions/raginglightning.shtml) · [究极之洞](https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml)
+
 ## 覆盖审核
 
 - 《绿宝石》常规潜水水路为 124、126、127、128、134。进入名人堂后，海之窟可按天气研究所情报出现在 105、125、127、129 号水路。四条候选已登记，入口随存档事件变化。107、130 号水路的潜水区和海紫堇属于复刻版资料。[水下版本差异](https://bulbapedia.bulbagarden.net/wiki/Underwater) · [海之窟](https://bulbapedia.bulbagarden.net/wiki/Marine_Cave)

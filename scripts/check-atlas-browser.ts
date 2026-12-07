@@ -385,6 +385,18 @@ async function checkEditionLayerFlows(browser: Browser, base: string) {
       await step('za-coulant-story-distortion-exit');
       await waitInset('za-lumiose-districts');
 
+      for (const [id, scene, exterior] of [
+        ['za-prism-newmoon', 'za-hyperspace-newmoon', 'lumiose/centrico-plaza'],
+        ['za-ex3-station', 'za-hyperspace-raging-lightning', 'lumiose/station-front'],
+      ] as const) {
+        await showDirectory();
+        await step(id);
+        await waitScene(scene);
+        await step(id + '-exit');
+        await waitInset('za-lumiose-districts');
+        assert.equal(await page.evaluate(() => window.pokecoTestMap!()!.getState().selection?.id), exterior);
+      }
+
       for (const version of ['us', 'um']) {
         await showDirectory();
         const id = `ultra-${version}-deep-sea`;

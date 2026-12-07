@@ -559,6 +559,32 @@ try {
   assert.equal(mirrorCity.edition, 'Pokémon Legends: Z-A · Mega Dimension');
   assert.equal(mirrorCity.coordinates, undefined);
   assert.deepEqual(mirrorCity.transfers?.[0].to.view, sceneView('za-lumiose-districts'));
+  for (const [id, exterior, scene, state] of [
+    ['za-prism-newmoon', 'lumiose/centrico-plaza', 'za-hyperspace-newmoon', 'hyperspace-mission-11'],
+    ['za-ex3-station', 'lumiose/station-front', 'za-hyperspace-raging-lightning', 'plasma-glazed-donut'],
+  ] as const) {
+    const entry = worldTransfers.find(item => item.id === id)!;
+    assert.equal(entry.from.feature.id, exterior);
+    assert.deepEqual(entry.to.view, sceneView(scene));
+    assert.ok(entry.requires.includes('mega-dimension') && entry.requires.includes(state));
+    const target = await client.getView(entry.to.view);
+    assert.equal(target.edition, 'Pokémon Legends: Z-A · Mega Dimension');
+    assert.equal(target.coordinates, undefined);
+    assert.ok(target.names.ja);
+    const exit = target.transfers?.find(item => item.id === entry.reverseId);
+    assert.equal(exit?.to.feature.id, exterior);
+    assert.deepEqual(exit?.to.view, sceneView('za-lumiose-districts'));
+  }
+  for (const color of ['red', 'blue', 'green', 'yellow']) {
+    for (const edition of ['Ultra Sun', 'Ultra Moon']) {
+      const suffix = edition === 'Ultra Sun' ? 'us' : 'um';
+      const wild = provenance.find(row => row.id === 'usum-' + suffix + '-wilds-' + color);
+      assert.equal(wild.edition, edition);
+      assert.equal(wild.status, 'dynamic');
+      assert.deepEqual(wild.views, []);
+      assert.deepEqual(wild.features, []);
+    }
+  }
   assert.ok(!(await client.getView({ kind: 'region', sheetId: 'x-y' })).transfers?.some(item => item.id.startsWith('za-')));
   const lift = worldTransfers.find(item => item.id === 'blueberry-terarium-elevator')!;
   assert.equal(lift.mode, 'elevator');
