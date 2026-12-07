@@ -5,6 +5,7 @@ import { viewKey, type AtlasFeature, type AtlasNames, type Bounds, type Point, t
 import type { RegionalSheet } from '../typescript/regional.ts';
 import type { TileScene } from '../typescript/scene.ts';
 import type { RouteGraph, RoutingEdition } from '../typescript/route-planning.ts';
+import { editionInventory, type EditionSource } from './build-edition-inventory.ts';
 
 export type CoverageRecord = {
   id: string;
@@ -53,6 +54,8 @@ const ownership: Owner[] = [
   { file: 'map-names-ja.json', role: 'reviewed Japanese names alongside the PokéAPI snapshot', provenance: 'cited game names and reviewed descriptions' },
   { file: 'encounter-anchors.json', role: 'local placement of qualifying PokéAPI areas', provenance: 'curated crosswalk and authored points' },
   { file: 'encounter-location-aliases.json', role: 'PokéAPI to atlas location aliases', provenance: 'curated crosswalk' },
+  { file: 'encounter-location-placements.json', role: 'edition-specific PokéAPI location placements', provenance: 'sourced crosswalk and authored atlas geometry' },
+  { file: 'encounter-terminology.json', role: 'Chinese and Japanese terms for encounter methods and conditions', provenance: 'reviewed descriptions with references' },
   { file: 'coverage-evidence.json', role: 'edition, checked claim, placement status and remaining uncertainty', provenance: 'manual source review' },
 ];
 
@@ -66,6 +69,7 @@ export async function writeMapData(assets: string, world: URL, atlas: Atlas): Pr
   ]);
   const routing = await built<RoutingEdition[]>('routing/index.json');
   const graphs = await Promise.all(routing.map(edition => built<RouteGraph>('routing/' + edition.id + '.json')));
+  const editionSources = await Promise.all(routing.map(edition => authored<EditionSource>('editions/' + edition.id + '.json')));
   const registered = new Set(ownership.map(({ file }) => file.split('/')[0]));
   if (directory.some(entry => !registered.has(entry)) || registered.size !== directory.length) {
     throw new Error('A map input is missing from or is stale in the data ownership registry');
@@ -73,6 +77,8 @@ export async function writeMapData(assets: string, world: URL, atlas: Atlas): Pr
 
   const viewIds = new Set(views.map(record => viewKey(record.view)));
   const featureIds = new Set(catalog.map(feature => feature.ref.id));
+  const catalogById = new Map(catalog.map(feature => [feature.ref.id, feature]));
+  const inventories = routing.map((edition, index) => editionInventory(edition, editionSources[index], graphs[index], catalogById, views));
   const seen = new Set<string>();
   const sourceMetadata = new Map(Object.values(geography.sources).map(entry => [entry.url, entry]));
   const uses = new Map<string, SourceUse>();
@@ -91,6 +97,14 @@ export async function writeMapData(assets: string, world: URL, atlas: Atlas): Pr
       || !entry.source?.startsWith('https://') || entry.views?.some(id => !viewIds.has(id))
       || entry.features?.some(id => !featureIds.has(id)) || (entry.status === 'mapped' && !entry.views?.length)) {
       throw new Error('Invalid edition coverage evidence: ' + entry.id);
+    }
+    if (entry.status === 'mapped') {
+      const declaredViews = new Set(entry.views);
+      for (const id of entry.features ?? []) {
+        if (!catalogById.get(id)?.placements.some(({ view }) => declaredViews.has(viewKey(view)))) {
+          throw new Error('Mapped coverage feature has no placement: ' + entry.id + '/' + id);
+        }
+      }
     }
     seen.add(entry.id);
     use(entry.source, entry.id, 'coverage-claim', entry.basis);
@@ -190,6 +204,7 @@ export async function writeMapData(assets: string, world: URL, atlas: Atlas): Pr
   }]));
   await Promise.all(mapDataTables.map(table => writeFile(join(path, table + '.ndjson'),
     data[table].map(row => JSON.stringify(row) + '\n').join(''))));
+  await writeFile(join(assets, 'edition-inventory.json'), JSON.stringify({ schemaVersion: 1, editions: inventories }) + '\n');
   await writeFile(join(path, 'index.json'), JSON.stringify({
     schemaVersion: 1, tables, inputs: ownership, assets: {
       geographyEvidence: 'world-geography.json', featureCatalog: 'catalog.json', views: 'views.json',
@@ -197,6 +212,7 @@ export async function writeMapData(assets: string, world: URL, atlas: Atlas): Pr
       worldRenderer: 'renderer.json', sceneGeometry: 'scenes.json', regionalRouting: 'routing/index.json',
       encounterIndex: 'encounters/index.json', encounterCoverage: 'encounters/coverage.json', buildingCoverage: 'town-building-coverage.json',
       languageCoverage: 'map-language-coverage.json', terrainStyle: 'terrain-style.json',
+      editionInventory: 'edition-inventory.json',
     },
   }) + '\n');
   await writeFile(join(assets, 'world-geography.json'), JSON.stringify(geography) + '\n');

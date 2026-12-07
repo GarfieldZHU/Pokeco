@@ -274,8 +274,13 @@ async function checkDemo(browser: Browser, base: string) {
       assert.doesNotMatch((await page.locator('#atlas-canvas').getAttribute('data-tested-detail')) ?? '', /hgss-seafoam-crossing/);
       await checkSouthKantoCoast(page);
       assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.getState().view), { kind: 'world' });
-      const pilot = [['johto/new-bark-town', 'johto/elm-lab', 4], ['johto/cherrygrove-city', 'johto/cherrygrove-center', 3]] as const;
+      const pilot = [
+        ['johto/new-bark-town', 'johto/elm-lab', 4],
+        ['johto/cherrygrove-city', 'johto/cherrygrove-center', 3],
+        ['johto/violet-city', 'johto/violet-center', 4],
+      ] as const;
       for (const [townId, feature, count] of pilot) {
+        if (townId === 'johto/violet-city') await page.locator('#region-choices [data-region="johto"]').click();
         await page.locator(`[data-town-exterior="${townId}"]`).click();
         await nextDraw(page);
         const current = await page.evaluate(({ townId, feature }) => {
@@ -334,7 +339,7 @@ async function checkDemo(browser: Browser, base: string) {
       assert.deepEqual(route, { visible: true, hidden: true });
       assert.ok(assets.every(url => !url.includes('/map-data/')), 'The default Demo must not fetch analytics tables');
       assert.deepEqual(errors, []);
-      console.log(`Verified three languages, interaction state, keyboard access, 17 continuous details, both town exteriors, route visibility and nine town zoom ranges at ${width}px.`);
+      console.log(`Verified three languages, interaction state, keyboard access, 17 continuous details, town exteriors, route visibility and nine town zoom ranges at ${width}px.`);
     } finally {
       await page.close();
     }
@@ -465,6 +470,27 @@ async function checkEncounterAndReadout(browser: Browser, base: string) {
       assert.match(await page.locator('#map-focus-title').textContent() ?? '', /Kanto.*Route 1/);
       assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.getState().view), { kind: 'world' });
 
+      const ecology = page.locator('#map-ecology');
+      const advanced = ecology.locator('.ecology-advanced');
+      await advanced.locator('summary').focus();
+      await page.keyboard.press('Enter');
+      for (const [language, method, condition, surf, morning] of [
+        ['zh', '方式', '条件', '冲浪', '清晨'],
+        ['ja', '出現方法', '条件', 'なみのり', '朝'],
+        ['en', 'Method', 'Condition', 'Surfing', 'In the morning'],
+      ]) {
+        await page.locator('#map-language').selectOption(language);
+        const methodControl = ecology.getByRole('combobox', { name: method, exact: true });
+        const conditionControl = ecology.getByRole('combobox', { name: condition, exact: true });
+        await methodControl.waitFor();
+        assert.equal(await methodControl.locator('option[value="5"]').textContent(), surf);
+        if (language === 'en') assert.match(await conditionControl.locator('option[value="3"]').textContent() ?? '', /morning/i);
+        else assert.equal(await conditionControl.locator('option[value="3"]').textContent(), morning);
+        await conditionControl.focus();
+        assert.equal(await conditionControl.evaluate(select => document.activeElement === select), true);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      }
+      await advanced.locator('summary').click();
       const dock = page.locator('.ecology-dock');
       await dock.waitFor({ state: 'visible' });
       const boxes = await Promise.all([dock.boundingBox(), page.locator('.map-caption').boundingBox()]);
@@ -493,6 +519,16 @@ async function checkEncounterAndReadout(browser: Browser, base: string) {
       await page.locator('#dex-tab-moves').click();
       await page.locator('.dex-move-table').waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      for (const [version, edition] of [[29, 'us'], [30, 'um']] as const) {
+        await page.goto(base + '?lang=en#map/ecology?location=1050&version=' + version);
+        await page.waitForFunction(sceneId => {
+          const view = window.pokecoTestMap?.()?.getState().view;
+          return view?.kind === 'scene' && view.sceneId === sceneId;
+        }, 'usum-' + edition + '-megalopolis');
+        const panel = page.locator('#map-ecology');
+        await panel.waitFor({ state: 'visible' });
+        await panel.getByRole('heading', { name: 'Ultra Megalopolis', exact: true }).waitFor();
+      }
       assert.deepEqual(errors, []);
       console.log(`Verified the encounter round trip, portal panel scope and Pokédex readout at ${width}px.`);
     } finally {
@@ -559,8 +595,9 @@ async function sample(browser: Browser, base: string, width: number) {
   }
 }
 
-const actual = await serve();
-const baselineArgument = process.argv[2];
+const live = process.argv[2] === '--live' ? new URL(process.argv[3]).href : undefined;
+const actual = live ? { base: live, close: () => {} } : await serve();
+const baselineArgument = live ? undefined : process.argv[2];
 const baseline = baselineArgument && await serve(baselineArgument);
 const browser = await chromium.launch({ executablePath: process.env.POKECO_CHROMIUM });
 try {

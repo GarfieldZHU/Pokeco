@@ -26,16 +26,14 @@
 | P3 | [#55](https://github.com/GarfieldZHU/Pokeco/issues/55) | 地图平面编辑器原型 |
 | P3 | [#56](https://github.com/GarfieldZHU/Pokeco/issues/56) | 版本化地图数据对比与来源质量报告 |
 
-## 当前发布 · 2026-12-06
+## 发布状态 · 2026-12-07
 
-公开图集已发布 API 1.10、17 张连续详图和地理证据索引。基础分层 [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) 和具名异空间里程碑 [#43](https://github.com/GarfieldZHU/Pokeco/issues/43) 已在 CI 与 Pages 验证后关闭。 [CI and Pages](https://github.com/GarfieldZHU/Pokeco/actions/runs/47636798137)
+[#66](https://github.com/GarfieldZHU/Pokeco/pull/66) 的接缝修复已上线，通过 Chromium 桌面与窄屏验证，覆盖 81 个视图、183 条单向转接、17 个连续详图和两处城镇外景。接缝总表 [#67](https://github.com/GarfieldZHU/Pokeco/issues/67) 与全部十三个地区议题已关闭。生态定位 [#58](https://github.com/GarfieldZHU/Pokeco/issues/58) 与移动图鉴读数 [#60](https://github.com/GarfieldZHU/Pokeco/issues/60) 也已在线上 Demo 验收。[CI 与 Pages](https://github.com/GarfieldZHU/Pokeco/actions/runs/47718389343)
 
 [地图与掌上图鉴体验审核](atlas-dex-experience.md)
 
 | 优先级 | 开放事项 | 范围 |
 | --- | --- | --- |
-| P1 | [#58](https://github.com/GarfieldZHU/Pokeco/issues/58) | 遭遇定位与地图上下文同步 |
-| P1 | [#60](https://github.com/GarfieldZHU/Pokeco/issues/60) | 原创掌机外壳与窄屏读数 |
 | P1 | [#63](https://github.com/GarfieldZHU/Pokeco/issues/63) | 地图索引、版本和缩放体验 |
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | 逐版本地区及 DLC 覆盖 |
 | P2 | [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | 地区制图扩建 |

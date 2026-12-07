@@ -1,0 +1,505 @@
+{
+  "references": [
+    "https://bulbapedia.bulbagarden.net/wiki/Wild_Pok%C3%A9mon",
+    "https://bulbapedia.bulbagarden.net/wiki/Phenomenon",
+    "https://bulbapedia.bulbagarden.net/wiki/Headbutt_tree",
+    "https://wiki.52poke.com/wiki/%E6%9E%81%E5%B7%A8%E5%A4%A7%E5%86%92%E9%99%A9",
+    "https://www.pokemon.co.jp/ex/legends_z-a_dlc/ja/",
+    "https://www.pokemonchampions.jp/sc/",
+    "https://corporate.pokemon.co.jp/topics/detail/t-53/",
+    "https://bulbapedia.bulbagarden.net/wiki/Johto_Safari_Zone",
+    "https://bulbapedia.bulbagarden.net/wiki/Great_Marsh",
+    "https://wiki.52poke.com/wiki/%E5%AE%9D%E5%8F%AF%E6%A2%A6%E7%AB%9E%E6%8A%80%E5%9C%BA%EF%BC%88%E7%B3%BB%E5%88%97%EF%BC%89",
+    "https://www.pokemon.co.jp/game/"
+  ],
+  "methods": {
+    "walk": {
+      "zh": "步行遇敌",
+      "ja": "歩いて遭遇"
+    },
+    "old-rod": {
+      "zh": "破旧钓竿",
+      "ja": "ボロのつりざお"
+    },
+    "good-rod": {
+      "zh": "好钓竿",
+      "ja": "いいつりざお"
+    },
+    "super-rod": {
+      "zh": "厉害钓竿",
+      "ja": "すごいつりざお"
+    },
+    "surf": {
+      "zh": "冲浪",
+      "ja": "なみのり"
+    },
+    "rock-smash": {
+      "zh": "碎岩",
+      "ja": "いわくだき"
+    },
+    "headbutt": {
+      "zh": "头锤撞树",
+      "ja": "ずつきで木を揺らす"
+    },
+    "dark-grass": {
+      "zh": "深色草丛",
+      "ja": "濃い草むら"
+    },
+    "grass-spots": {
+      "zh": "摇晃的草丛",
+      "ja": "揺れる草むら"
+    },
+    "cave-spots": {
+      "zh": "洞穴扬尘",
+      "ja": "洞窟の砂煙"
+    },
+    "bridge-spots": {
+      "zh": "桥上影子",
+      "ja": "橋の影"
+    },
+    "super-rod-spots": {
+      "zh": "厉害钓竿（水面涟漪）",
+      "ja": "すごいつりざお（水の泡）"
+    },
+    "surf-spots": {
+      "zh": "水面涟漪冲浪",
+      "ja": "水の泡でなみのり"
+    },
+    "yellow-flowers": {
+      "zh": "黄色花丛",
+      "ja": "黄色い花畑"
+    },
+    "purple-flowers": {
+      "zh": "紫色花丛",
+      "ja": "紫の花畑"
+    },
+    "red-flowers": {
+      "zh": "红色花丛",
+      "ja": "赤い花畑"
+    },
+    "rough-terrain": {
+      "zh": "崎岖地面",
+      "ja": "荒れた地面"
+    },
+    "gift": {
+      "zh": "获赠宝可梦",
+      "ja": "ポケモンをもらう"
+    },
+    "gift-egg": {
+      "zh": "获赠宝可梦的蛋",
+      "ja": "タマゴをもらう"
+    },
+    "static": {
+      "zh": "固定地点遭遇",
+      "ja": "固定シンボルとの遭遇"
+    },
+    "pokeflute": {
+      "zh": "宝可梦之笛",
+      "ja": "ポケモンのふえ"
+    },
+    "headbutt-low": {
+      "zh": "头锤撞树（低频）",
+      "ja": "ずつき（低確率の木）"
+    },
+    "headbutt-normal": {
+      "zh": "头锤撞树（中频）",
+      "ja": "ずつき（中確率の木）"
+    },
+    "headbutt-high": {
+      "zh": "头锤撞树（高频）",
+      "ja": "ずつき（高確率の木）"
+    },
+    "squirt-bottle": {
+      "zh": "杰尼龟喷壶",
+      "ja": "ゼニガメじょうろ"
+    },
+    "wailmer-pail": {
+      "zh": "吼吼鲸喷壶",
+      "ja": "ホエルコじょうろ"
+    },
+    "seaweed": {
+      "zh": "海草丛",
+      "ja": "海藻の茂み"
+    },
+    "roaming-grass": {
+      "zh": "游走宝可梦（陆地）",
+      "ja": "徘徊ポケモン（陸上）"
+    },
+    "roaming-water": {
+      "zh": "游走宝可梦（水面）",
+      "ja": "徘徊ポケモン（水上）"
+    },
+    "devon-scope": {
+      "zh": "得文侦测镜",
+      "ja": "デボンスコープ"
+    },
+    "feebas-tile-fishing": {
+      "zh": "丑丑鱼专用格钓鱼",
+      "ja": "ヒンバスが出るマスで釣り"
+    },
+    "island-scan": {
+      "zh": "岛屿扫描",
+      "ja": "島スキャン"
+    },
+    "sos": {
+      "zh": "呼唤同伴",
+      "ja": "仲間を呼ぶ"
+    },
+    "bubbling-spots": {
+      "zh": "冒泡水域",
+      "ja": "泡立つ水面"
+    },
+    "berry-trees": {
+      "zh": "树果树",
+      "ja": "きのみの木"
+    },
+    "npc-trade": {
+      "zh": "游戏内交换",
+      "ja": "ゲーム内交換"
+    },
+    "sos-from-bubbling-spot": {
+      "zh": "冒泡水域呼唤同伴",
+      "ja": "泡立つ水面で仲間を呼ぶ"
+    },
+    "overworld": {
+      "zh": "可见宝可梦",
+      "ja": "シンボル遭遇"
+    },
+    "overworld-water": {
+      "zh": "可见宝可梦（水面）",
+      "ja": "水上のシンボル遭遇"
+    },
+    "overworld-flying": {
+      "zh": "可见宝可梦（空中）",
+      "ja": "空中のシンボル遭遇"
+    },
+    "overworld-special": {
+      "zh": "特殊的可见宝可梦",
+      "ja": "特殊なシンボル遭遇"
+    },
+    "overworld-flying-special": {
+      "zh": "特殊的空中可见宝可梦",
+      "ja": "特殊な空中シンボル遭遇"
+    },
+    "overworld-water-special": {
+      "zh": "特殊的水面可见宝可梦",
+      "ja": "特殊な水上シンボル遭遇"
+    },
+    "horde": {
+      "zh": "群聚对战",
+      "ja": "群れバトル"
+    },
+    "colosseum-bonus-disc-us": {
+      "zh": "《圆形竞技场》特典盘（美版）",
+      "ja": "コロシアム特典ディスク（北米版）"
+    },
+    "colosseum-bonus-disc-jpn": {
+      "zh": "《圆形竞技场》特典盘（日版）",
+      "ja": "コロシアム特典ディスク（日本版）"
+    },
+    "pokemon-channel-pal": {
+      "zh": "《宝可梦频道》（PAL 版）",
+      "ja": "ポケモンチャンネル（PAL 版）"
+    },
+    "pokemon-ranger": {
+      "zh": "《宝可梦巡护员》",
+      "ja": "ポケモンレンジャー"
+    },
+    "pokemon-battle-revolution": {
+      "zh": "《宝可梦对战革命》",
+      "ja": "ポケモンバトルレボリューション"
+    },
+    "new-york-pokecenter-wish-eggs": {
+      "zh": "纽约宝可梦中心许愿蛋",
+      "ja": "ニューヨーク・ポケモンセンターの願いのタマゴ"
+    },
+    "snag": {
+      "zh": "夺取暗影宝可梦",
+      "ja": "ダークポケモンのスナッチ"
+    },
+    "snag-rematch": {
+      "zh": "再战夺取暗影宝可梦",
+      "ja": "再戦でダークポケモンをスナッチ"
+    },
+    "pokespot": {
+      "zh": "野生宝可梦出现点",
+      "ja": "ポケスポット"
+    },
+    "hidden-grotto": {
+      "zh": "隐藏洞穴",
+      "ja": "隠し穴"
+    },
+    "honey-tree": {
+      "zh": "涂蜜的树",
+      "ja": "あまいミツを塗った木"
+    },
+    "overworld-dirt": {
+      "zh": "可见宝可梦（土地）",
+      "ja": "土の上のシンボル遭遇"
+    },
+    "wanderer": {
+      "zh": "游荡的可见宝可梦",
+      "ja": "歩き回るシンボル"
+    },
+    "wanderer-water": {
+      "zh": "水面游荡的可见宝可梦",
+      "ja": "泳ぎ回るシンボル"
+    },
+    "chase-water": {
+      "zh": "水面追来的宝可梦",
+      "ja": "水上で追いかけてくるポケモン"
+    },
+    "dynamax-adventure": {
+      "zh": "极巨大冒险",
+      "ja": "ダイマックスアドベンチャー"
+    },
+    "max-raid": {
+      "zh": "极巨团体战",
+      "ja": "マックスレイドバトル"
+    },
+    "trash-can-ambush": {
+      "zh": "垃圾桶伏击",
+      "ja": "ゴミ箱から飛び出す"
+    },
+    "rustling-bush-ambush": {
+      "zh": "摇动的灌木伏击",
+      "ja": "揺れる茂みから飛び出す"
+    },
+    "ceiling-ambush": {
+      "zh": "从洞顶伏击",
+      "ja": "天井からの奇襲"
+    },
+    "ground-ambush": {
+      "zh": "从地下伏击",
+      "ja": "地面からの奇襲"
+    },
+    "sky-ambush": {
+      "zh": "从空中伏击",
+      "ja": "空からの奇襲"
+    }
+  },
+  "conditions": {
+    "swarm-yes": {
+      "zh": "大量出现",
+      "ja": "大量発生中"
+    },
+    "swarm-no": {
+      "zh": "未大量出现",
+      "ja": "大量発生なし"
+    },
+    "time-morning": {
+      "zh": "清晨",
+      "ja": "朝"
+    },
+    "time-day": {
+      "zh": "白天",
+      "ja": "昼"
+    },
+    "time-night": {
+      "zh": "夜晚",
+      "ja": "夜"
+    },
+    "radar-on": {
+      "zh": "使用宝可追踪",
+      "ja": "ポケトレ使用"
+    },
+    "radar-off": {
+      "zh": "未使用宝可追踪",
+      "ja": "ポケトレ未使用"
+    },
+    "slot2-none": {
+      "zh": "GBA 插槽无卡带",
+      "ja": "GBA スロットにソフトなし"
+    },
+    "slot2-ruby": {
+      "zh": "GBA《红宝石》卡带",
+      "ja": "GBA スロットにルビー"
+    },
+    "slot2-sapphire": {
+      "zh": "GBA《蓝宝石》卡带",
+      "ja": "GBA スロットにサファイア"
+    },
+    "slot2-emerald": {
+      "zh": "GBA《绿宝石》卡带",
+      "ja": "GBA スロットにエメラルド"
+    },
+    "slot2-firered": {
+      "zh": "GBA《火红》卡带",
+      "ja": "GBA スロットにファイアレッド"
+    },
+    "slot2-leafgreen": {
+      "zh": "GBA《叶绿》卡带",
+      "ja": "GBA スロットにリーフグリーン"
+    },
+    "radio-off": {
+      "zh": "未播放特殊电台音乐",
+      "ja": "特別なラジオ音楽なし"
+    },
+    "radio-hoenn": {
+      "zh": "丰缘之声",
+      "ja": "ホウエンサウンド"
+    },
+    "radio-sinnoh": {
+      "zh": "神奥之声",
+      "ja": "シンオウサウンド"
+    },
+    "season-spring": {
+      "zh": "春季",
+      "ja": "春"
+    },
+    "season-summer": {
+      "zh": "夏季",
+      "ja": "夏"
+    },
+    "season-autumn": {
+      "zh": "秋季",
+      "ja": "秋"
+    },
+    "season-winter": {
+      "zh": "冬季",
+      "ja": "冬"
+    },
+    "headbutt-tree-common": {
+      "zh": "普通头锤树",
+      "ja": "通常のずつきの木"
+    },
+    "headbutt-tree-rare": {
+      "zh": "稀有头锤树",
+      "ja": "珍しいずつきの木"
+    },
+    "headbutt-tree-secret": {
+      "zh": "隐蔽头锤树",
+      "ja": "隠れたずつきの木"
+    },
+    "backlot-mentioned": {
+      "zh": "豪宅主人提到该宝可梦",
+      "ja": "ウラヤマの話題に出た"
+    },
+    "backlot-not-mentioned": {
+      "zh": "豪宅主人未提到该宝可梦",
+      "ja": "ウラヤマの話題に出ていない"
+    },
+    "bug-catching-contest-no": {
+      "zh": "捕虫大会未举行",
+      "ja": "むしとりたいかい開催外"
+    },
+    "bug-catching-contest-yes": {
+      "zh": "捕虫大会进行中",
+      "ja": "むしとりたいかい開催中"
+    },
+    "weather-normal": {
+      "zh": "晴朗",
+      "ja": "晴れ"
+    },
+    "weather-overcast": {
+      "zh": "阴天",
+      "ja": "曇り"
+    },
+    "weather-raining": {
+      "zh": "下雨",
+      "ja": "雨"
+    },
+    "weather-thunderstorm": {
+      "zh": "雷雨",
+      "ja": "雷雨"
+    },
+    "weather-snowing": {
+      "zh": "下雪",
+      "ja": "雪"
+    },
+    "weather-snowstorm": {
+      "zh": "暴风雪",
+      "ja": "吹雪"
+    },
+    "weather-sandstorm": {
+      "zh": "沙暴",
+      "ja": "砂嵐"
+    },
+    "weather-intense-sun": {
+      "zh": "大晴天",
+      "ja": "日差しが強い"
+    },
+    "weather-fog": {
+      "zh": "浓雾",
+      "ja": "霧"
+    },
+    "max-den-rarity-common": {
+      "zh": "通常光柱",
+      "ja": "通常の光の柱"
+    },
+    "max-den-rarity-rare": {
+      "zh": "稀有光柱",
+      "ja": "珍しい光の柱"
+    },
+    "max-den-rarity-special": {
+      "zh": "活动巢穴",
+      "ja": "イベントの巣穴"
+    },
+    "story-progress-none": {
+      "zh": "无剧情前提",
+      "ja": "ストーリー進行条件なし"
+    },
+    "story-progress-national-dex": {
+      "zh": "已取得全国图鉴",
+      "ja": "ぜんこくずかん入手済み"
+    },
+    "story-progress-hall-of-fame": {
+      "zh": "已进入名人堂",
+      "ja": "殿堂入り後"
+    },
+    "other-none": {
+      "zh": "无额外条件",
+      "ja": "追加条件なし"
+    },
+    "item-none": {
+      "zh": "无道具条件",
+      "ja": "道具条件なし"
+    },
+    "johto-safari-blocks-inactive": {
+      "zh": "使用未受摆设影响的遭遇表",
+      "ja": "ブロックで置き換わらない通常出現"
+    },
+    "great-marsh-daily-slot-none": {
+      "zh": "未列入大湿地当日出现名单",
+      "ja": "大湿原の日替わり出現対象外"
+    },
+    "trade-togepi-or-togetic": {
+      "zh": "交出波克比或波克基古进行交换",
+      "ja": "トゲピーまたはトゲチックを交換に出す"
+    },
+    "trade-any-pokemon": {
+      "zh": "交出任意宝可梦进行交换",
+      "ja": "任意のポケモンを交換に出す"
+    }
+  },
+  "versions": {
+    "mega-dimension": {
+      "zh": "超次元爆涌",
+      "ja": "M次元ラッシュ"
+    },
+    "champions": {
+      "zh": "Pokémon Champions",
+      "ja": "ポケモンチャンピオンズ"
+    },
+    "colosseum": {
+      "zh": "宝可梦圆形竞技场",
+      "ja": "ポケモンコロシアム"
+    },
+    "xd": {
+      "zh": "宝可梦ＸＤ 暗之旋风 黑暗洛奇亚",
+      "ja": "ポケモンＸＤ 闇の旋風ダーク・ルギア"
+    },
+    "red-japan": {
+      "zh": "红（日版）",
+      "ja": "赤（日本版）"
+    },
+    "green-japan": {
+      "zh": "绿（日版）",
+      "ja": "緑（日本版）"
+    },
+    "blue-japan": {
+      "zh": "蓝（日版）",
+      "ja": "青（日本版）"
+    }
+  }
+}

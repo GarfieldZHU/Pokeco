@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { readTable } from './pokeapi-csv.ts';
 import type * as Api from '../typescript/api.ts';
+import type { editionInventory } from './build-edition-inventory.ts';
 import type { AtlasFeature, AtlasManifestV1, AtlasTransfer, Bounds, Point, ViewRef } from '../typescript/atlas-types.ts';
 import type { RegionalSheet } from '../typescript/regional.ts';
 
@@ -73,6 +74,30 @@ try {
   const indexResponse = await fetch(new URL(manifest.data, assets));
   const index = await indexResponse.json();
   assert.equal(index.schemaVersion, 1);
+  const inventoryResponse = await fetch(new URL(index.assets.editionInventory, assets));
+  const inventory = await inventoryResponse.json() as {
+    schemaVersion: number;
+    editions: ReturnType<typeof editionInventory>[];
+  };
+  assert.equal(inventory.schemaVersion, 1);
+  assert.equal(inventory.editions.length, 8);
+  for (const edition of inventory.editions) {
+    assert.ok(edition.versionGroupId > 0 && edition.versionIds.length && edition.regions.length);
+    assert.ok(edition.viewKeys.includes('region/' + edition.id));
+    assert.ok(edition.places.length > 0 && edition.ways.length > 0, edition.id);
+    const placeIds = new Set(edition.places.map(place => place.id));
+    for (const place of edition.places) {
+      assert.equal(new URL(place.source).protocol, 'https:');
+      assert.equal(place.status, place.viewKeys.length ? 'mapped' : 'indexed', place.id);
+      assert.ok(place.viewKeys.every(view => edition.viewKeys.includes(view)), place.id);
+    }
+    for (const way of edition.ways) {
+      assert.ok(placeIds.has(way.id) && way.paths.length > 0, way.id);
+      assert.equal(new URL(way.source).protocol, 'https:');
+      assert.ok(way.paths.every(path => path.nodes.length > 1), way.id);
+    }
+  }
+  assert.ok(inventory.editions.some(edition => edition.places.some(place => place.status === 'indexed')));
   const coverageResponse = await fetch(new URL(index.tables.coverage.path, assets));
   const provenance = (await coverageResponse.text()).trim().split('\n').map(row => JSON.parse(row));
   const marine = provenance.find(item => item.id === 'hoenn-emerald-marine-cave-entrances');
@@ -90,6 +115,22 @@ try {
   assert.ok(surfacePatches);
   assert.deepEqual(requests.slice(bootstrapStart).sort(), ['renderer.json', manifest.wasm].sort());
   const patches = new Map(surfacePatches.map(patch => [patch.sceneId, patch]));
+  for (const claimId of ['hisui-obsidian-heights-grandtree', 'lumiose-vert-southern-corridor']) {
+    const claim = provenance.find(item => item.id === claimId);
+    assert.equal(claim.status, 'mapped');
+    const scene = scenes.find(item => 'scene/' + item.id === claim.views[0])!;
+    const locations = new Map(scene.places.map(place => [place.location, place.cell]));
+    const onRoute = (point: Point) => scene.routes.some(route => route.points.slice(1).some(([x, y], i) => {
+      const [startX, startY] = route.points[i];
+      return point[0] >= Math.min(startX, x) && point[0] <= Math.max(startX, x)
+        && point[1] >= Math.min(startY, y) && point[1] <= Math.max(startY, y);
+    }));
+    for (const feature of claim.features) {
+      const cell = locations.get(feature);
+      assert.ok(cell && onRoute(cell), feature);
+      assert.ok(scene.sources.includes(claim.source), claimId);
+    }
+  }
   assert.equal(patches.size, 17);
   assert.equal(surfacePatches.filter(patch => patch.kind === 'surface').length, 11);
   assert.equal(surfacePatches.filter(patch => patch.kind === 'inset').length, 6);
@@ -178,8 +219,8 @@ try {
   const townCoverage = JSON.parse(await readFile(new URL('town-building-coverage.json', releaseDir), 'utf8')) as
     { townId: string; mappedExteriors: number }[];
   assert.equal(townCoverage.length, 116);
-  assert.equal(townCoverage.filter(item => item.mappedExteriors > 0).length, 2);
-  assert.equal(townCoverage.reduce((total, row) => total + row.mappedExteriors, 0), 7);
+  assert.equal(townCoverage.filter(item => item.mappedExteriors > 0).length, 3);
+  assert.equal(townCoverage.reduce((total, row) => total + row.mappedExteriors, 0), 11);
   const clinic = await client.getFeature({ namespace: 'pokeco', id: 'johto/cherrygrove-center' });
   assert.equal(clinic?.kind, 'building');
   assert.equal(clinic?.names.ja, 'ポケモンセンター');
@@ -543,6 +584,19 @@ try {
   assert.equal(legacyDive.coordinates, undefined);
   assert.ok(manifest.capabilities.includes('route-planning.v1'));
   assert.equal((await client.listRoutingEditions()).length, 8);
+  const boundary = {
+    edition: 'hgss', from: 'johto/violet-city', to: 'johto/route-32-cave-junction', modes: ['walk'],
+  } as const;
+  const ruins = await client.planRoute({ ...boundary, to: 'johto/ruins-of-alph' });
+  assert.equal(ruins.status, 'verified');
+  assert.deepEqual(ruins.missing, []);
+  const guard = await client.planRoute(boundary);
+  assert.equal(guard.status, 'blocked');
+  assert.deepEqual(guard.missing, ['route-32-egg']);
+  const cleared = await client.planRoute({ ...boundary, prerequisites: guard.missing });
+  assert.equal(cleared.status, 'verified');
+  assert.equal((await client.planRoute({ ...boundary, from: 'johto/route-30-31-junction', to: boundary.from })).status, 'verified');
+
   const johto = { edition: 'hgss', from: 'johto/new-bark-town', to: 'kanto/league-reception-gate' };
   const blocked = await client.planRoute(johto);
   assert.equal(blocked.status, 'blocked');

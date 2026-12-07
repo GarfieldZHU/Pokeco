@@ -58,6 +58,10 @@ const validate = `
   select 'coverage feature missing' from coverage c, unnest(c.features) u(id)
     where not exists (select 1 from features f where f.id = u.id)
   union all
+  select 'mapped coverage feature has no placement' from coverage c, unnest(c.features) u(id)
+    where c.status = 'mapped' and not exists (
+      select 1 from placements p where p.feature_id = u.id and list_contains(c.views, p.view_id))
+  union all
   select 'route node missing' from route_ways w, unnest(w.nodes) u(id) where not exists (
     select 1 from route_nodes n where n.edition_id = w.edition_id and n.id = u.id
   )

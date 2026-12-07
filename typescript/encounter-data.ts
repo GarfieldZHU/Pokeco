@@ -1,19 +1,24 @@
 import type { AtlasNames, Bounds, Camera, Point, ViewRef } from './atlas-types.js';
 
 export type EncounterOption = { id: number; name: string; names?: AtlasNames };
-export type EncounterPlacement = { view: ViewRef; anchor: Point; bounds?: Bounds };
+export type EncounterPlacement = { view: ViewRef; anchor: Point; bounds?: Bounds; versionIds?: readonly number[] };
 export type EncounterLocation = {
   id: number;
   name: string;
   names?: AtlasNames;
   region: string | null;
   featureId?: string;
+  placementSource?: string;
   placements: readonly EncounterPlacement[];
   areaAnchors?: Record<number, { featureId: string; placements: readonly EncounterPlacement[] }>;
   areas: Record<number, string>;
   areaNames?: Record<number, AtlasNames>;
   versions: readonly number[];
 };
+export function encounterPlacementMatches(spot: EncounterPlacement, version?: number): boolean {
+  return !version || !spot.versionIds || spot.versionIds.includes(version);
+}
+
 export type EncounterIndex = {
   schemaVersion: 1;
   source: { repository: string; commit: string };

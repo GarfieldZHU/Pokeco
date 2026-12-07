@@ -20,6 +20,10 @@ Official Pokémon and Nintendo materials, game text and walkthroughs, Bulbapedia
 
 Third-party references supply facts and names. Pokéco publishes original schematic geometry and terrain textures. Code follows the [repository license](../LICENSE) and the pinned [PokéAPI data license](../data/pokeapi/LICENSE.md) covers the snapshot. See each external reference for its own terms. Record the license with any new externally authored asset.
 
+An encounter place with edition-dependent geometry uses `encounter-location-placements.json`. Each row links an upstream location slug, an atlas feature, and a source. Assign the verified game slugs separately for each existing view. The published encounter index stores those game IDs in `versionIds` on the placement and keeps `placementSource` on the location. With a specific game selected, the map and coverage report only count compatible placements. In a view marked `region`, the marker represents the documented location, such as a cave entrance. Detailed spawn tiles are unverified.
+
+The encounter build prefers the pinned display strings. When those are unavailable it applies the bilingual descriptions in [encounter-terminology.json](../data/world/encounter-terminology.json), joins translated species names, or formats numeric conditions and numbered floors. Read `encounters/locale-coverage.json` alongside the encounter index. It reports per-language counts for methods, conditions, areas and editions. The counts distinguish labels supplied by a dataset, reviewed descriptions or formats, and unresolved fallbacks. Named areas without a checked translation remain in English.
+
 ### Coverage states
 
 The edition audit uses four states. `mapped` means a named claim is represented in one or more map views at the documented level of detail. `indexed` means the place or version difference is identifiable from a source and no geometry is claimed by that row. `dynamic` means the result depends on a game variant, event state or generated choice. `pending` marks a reviewed gap awaiting further evidence or drawing. An audit status applies to its claim, including its `limitation`. The feature catalog separately uses terms such as `schematic` and `catalogued` to describe atlas representation.
@@ -59,6 +63,10 @@ The index includes `schemaVersion`, exact row counts, relative table paths, an e
 | `world_links` | Named overview connections with endpoint feature IDs, mode and source. |
 
 On a local Node.js 24 run, 192 bounding-box queries across eight regional sheets and four scenes returned identical results before and after the per-view index. The median of six warmed runs of 5,760 queries fell from 448.7 ms to 123.3 ms (3.64× throughput). This measures the SDK query path, including cloned results, independently from browser rendering.
+
+### Edition inventory
+
+Read `assets.editionInventory` from the release index to fetch the machine-readable inventory for the eight routing editions. Each edition records its PokéAPI version group and version IDs, regional sheets and related scene keys, and the original source URL for every inventoried place or connection. Place status follows the published placements in that edition. Only `mapped` rows have view keys. Route ways retain every path’s direction, mode, ordered node IDs, and requirements, including paths still marked `unreviewed`. Resolve node coordinates via `route_nodes`. For editions outside the routing inventory, read the claim-level `coverage` table.
 
 ### Coordinates and calculations
 
