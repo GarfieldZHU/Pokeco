@@ -53,14 +53,14 @@
 | 朱／紫：蓝之圆盘 | 两张原创建筑示意图分别绘制学园入口和生态巨蛋，电梯相连。 | 学园房间、细线路与生态数据。[官方 DLC 资料](https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo) |
 | 宝可梦圆形竞技场 | 欧雷独立示意图，收录郊外车站、菲纳斯市、派莱特镇。 | 其余场景与《XD》的地理差异。[欧雷地理](https://bulbapedia.bulbagarden.net/wiki/Orre) |
 
-结晶巨树洞室和主下行通道在《朱／紫》格网上使用同一入口坐标。原创示意图分开表现洞室积水和湖心岛。继续前往太乐巴戈斯洞室记录击败星晶盐石巨灵的条件。零区研究所同时登记时光机房间的旧路线及蓝之圆盘剧情后的电梯去向。《绿宝石》海之洞窟的八个候选入口保持动态。复刻版的三条潜水道路仅登记版本与来源。[零之大空洞](https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths) · [时光机](https://bulbapedia.bulbagarden.net/wiki/Time_machine) · [海之洞窟](https://www.serebii.net/emerald/seacave.shtml)
-
 ## 覆盖审核
 
 - 《绿宝石》常规潜水水路为 124、126、127、128、134。进入名人堂后，海之窟可按天气研究所情报出现在 105、125、127、129 号水路。四条候选已登记，入口随存档事件变化。107、130 号水路的潜水区和海紫堇属于复刻版资料。[水下版本差异](https://bulbapedia.bulbagarden.net/wiki/Underwater) · [海之窟](https://bulbapedia.bulbagarden.net/wiki/Marine_Cave)
 - 零区研究所增加本篇时光机房间。《蓝之圆盘》将同一电梯改接零之大空洞，击败可选的星晶烈咬陆鲨后可进入隐秘洞室。新增场景沿用既有世界格网，分别记录返程。[零区研究所](https://bulbapedia.bulbagarden.net/wiki/Zero_Lab) · [零之大空洞](https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths)
 - 《究极之日》《究极之月》有各自的究极大都会剧情入口。《究极之日》独占究极丛林和森林，《究极之月》独占究极沙漠和峡谷，深海、发电厂和大厦共用场景，返程按进入版本指向波尼岛祭坛。异空间使用独立原创格坐标，已有阿罗拉地表作为两座祭坛的地理参考。[究极空间跳跃骑行](https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride)
 - 《超次元爆涌》中胡帕在库流水路打开首次扭曲。DLC 的独立场景和具名返程连接《传说 Z-A》城市插图。后续轮换扭曲继续按任务或出现条件登记。[DLC 官方介绍](https://legends.pokemon.com/en-us/news/december-09-mega-dimension-trailer) · [首次任务记录](https://bulbapedia.bulbagarden.net/wiki/Mega_Dimension)
+
+结晶巨树洞室和主下行通道在《朱／紫》格网上使用同一入口坐标。原创示意图分开表现洞室积水和湖心岛。继续前往太乐巴戈斯洞室记录击败星晶盐石巨灵的条件。零区研究所同时登记时光机房间的旧路线及蓝之圆盘剧情后的电梯去向。《绿宝石》海之洞窟的八个候选入口保持动态。复刻版的三条潜水道路仅登记版本与来源。[零之大空洞](https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths) · [时光机](https://bulbapedia.bulbagarden.net/wiki/Time_machine) · [海之洞窟](https://www.serebii.net/emerald/seacave.shtml)
 
 ## API 接入
 
