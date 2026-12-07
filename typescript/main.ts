@@ -14,6 +14,7 @@ import type { RegionalSheet } from './regional.js';
 import { element } from './dom.js';
 import type { MoveCatalog, Pokedex, Species, SpeciesDetail, Variety } from './pokedex-data.js';
 import { artwork, dexHref, renderEvolution, renderMoves, renderVariety, speciesIdFromHash, speciesName, titleSlug, typeName, typeTags } from './pokedex-detail.js';
+import { makeEntryNarration } from './dex-narration.js';
 import { dexResearchLink, encounterHref, encounterLink, type EncounterLink } from './encounter-data.js';
 import type { EncounterFocus, EncounterPanel } from './encounters.js';
 
@@ -128,6 +129,7 @@ let moveCatalog: Promise<MoveCatalog> | undefined;
 let detailRequest: AbortController | undefined;
 let selectedSpecies: Species | undefined;
 let selectedVarietyId: number | undefined;
+let entryNarration: ReturnType<typeof makeEntryNarration> | undefined;
 let dexResults: Species[] = [];
 let view: 'map' | 'dex' = 'map';
 
@@ -164,6 +166,7 @@ function refreshMapLanguage(): void {
   const scroll = regionIndex.scrollTop;
   applyMapLanguage();
   dexDistribution?.setLanguage(language);
+  entryNarration?.setLanguage(language);
   if (!map) { mapStatus.textContent = t('正在载入地图…'); return; }
   renderRegions(false);
   renderMapView();
@@ -1089,6 +1092,8 @@ function loadSpeciesDetail(species: Species, signal: AbortSignal): Promise<Speci
 }
 
 function renderDexDetail(): void {
+  entryNarration?.stop();
+  entryNarration = undefined;
   detailRequest?.abort();
   dexDistribution?.destroy();
   dexDistribution = undefined;
@@ -1220,6 +1225,7 @@ function renderDexDetail(): void {
   }
 
   function openTab(tab: Tab, fromHash = false): void {
+    if (tab !== 'profile') entryNarration?.stop();
     selectedTab = tab;
     label.hidden = currentSpecies.varieties.length < 2;
     for (const [key, , panel] of sections) {
@@ -1269,6 +1275,7 @@ function renderDexDetail(): void {
   select.addEventListener('change', () => {
     const entry = species.varieties.find(candidate => candidate.id === Number(select.value));
     if (!entry) return;
+    entryNarration?.stop();
     selectedVarietyId = entry.id;
     current = entry;
     saveResearch({ ...research, variety: entry.id });
@@ -1290,9 +1297,12 @@ function renderDexDetail(): void {
     if (facts.length) info.append(element('p', 'detail-meta', facts.join(' · ')));
     if (data.flavor?.text) {
       const description = element('blockquote', 'dex-flavor');
-      description.append(element('p', '', data.flavor.text));
+      const entry = element('p', '', data.flavor.text);
+      if (data.flavor.locale) entry.lang = data.flavor.locale;
+      description.append(entry);
       if (data.flavor.version) description.append(element('cite', '', data.flavor.version));
-      info.append(description);
+      entryNarration = makeEntryNarration(data.flavor, language);
+      info.append(description, entryNarration.root);
     }
     renderCurrent();
     evolution.replaceChildren(renderEvolution(species, data, speciesById));
@@ -1433,6 +1443,7 @@ function updateView(): void {
   if (location.hash === '#pokedex' || speciesId !== undefined) view = 'dex';
   mapView.hidden = view !== 'map';
   dexView.hidden = view !== 'dex';
+  if (view !== 'dex') entryNarration?.stop();
   mapNav.removeAttribute('aria-current');
   dexNav.removeAttribute('aria-current');
   if (view === 'dex') {
@@ -1506,5 +1517,6 @@ clearFilters.addEventListener('click', () => {
 dexList.addEventListener('focusin', event => {
   if (!dexEnd.hidden && dexList.lastElementChild?.contains(event.target as Node)) appendDexResults();
 });
+window.addEventListener('pagehide', () => entryNarration?.stop());
 window.addEventListener('hashchange', updateView);
 updateView();
