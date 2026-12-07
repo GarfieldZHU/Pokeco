@@ -639,6 +639,64 @@
     ]
   },
   {
+    "id": "b2w2-route-19",
+    "issue": 5,
+    "edition": "Black 2 / White 2",
+    "subject": "Aspertia, Route 19 and Floccesy Town",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Black_2_and_White_2/Part_1",
+    "claim": "Route 19 connects Aspertia City and Floccesy Town below cliffs on the north side.",
+    "limitation": "The inset shows the cliff relationship, town approaches and an approximate road. Local street and item coordinates remain unsurveyed.",
+    "views": [
+      "scene/b2w2-aspertia-virbank"
+    ],
+    "features": [
+      "unova-b2w2-opening/aspertia-city",
+      "unova-b2w2-opening/route-19",
+      "unova-b2w2-opening/floccesy-town"
+    ]
+  },
+  {
+    "id": "b2w2-route-20",
+    "issue": 5,
+    "edition": "Black 2 / White 2",
+    "subject": "Route 20, Floccesy Ranch and Pledge Grove",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Black_2_and_White_2/Part_2",
+    "claim": "Route 20 connects Floccesy Town with Virbank City and branches north toward Floccesy Ranch. Pledge Grove is north of Floccesy Town. The eastern stairs open after the Aspertia Gym challenge.",
+    "limitation": "The stairs appear as a map connection. Travel conditions remain in the evidence record.",
+    "views": [
+      "scene/b2w2-aspertia-virbank"
+    ],
+    "features": [
+      "unova-b2w2-opening/route-20",
+      "unova-b2w2-opening/floccesy-town",
+      "unova-b2w2-opening/floccesy-ranch",
+      "unova-b2w2-opening/pledge-grove",
+      "unova-b2w2-opening/aspertia-gym"
+    ]
+  },
+  {
+    "id": "b2w2-virbank-complex",
+    "issue": 5,
+    "edition": "Black 2 / White 2",
+    "subject": "Virbank City and Virbank Complex",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Black_2_and_White_2/Part_3",
+    "claim": "The entrance to Virbank Complex is south of Virbank City.",
+    "limitation": "The inset covers the city approach and complex entrance. Building interiors, the port departure and the rest of the sequel region require separate evidence and geometry.",
+    "views": [
+      "scene/b2w2-aspertia-virbank"
+    ],
+    "features": [
+      "unova-b2w2-opening/virbank-city",
+      "unova-b2w2-opening/virbank-complex"
+    ]
+  },
+  {
     "id": "hisui-obsidian-heights-grandtree",
     "issue": 5,
     "edition": "Pokémon Legends: Arceus",

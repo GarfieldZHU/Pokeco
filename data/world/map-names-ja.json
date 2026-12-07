@@ -3,6 +3,7 @@
     "silver-range": "シロガネ山地"
   },
   "regions": {
+    "unova-b2w2-opening": "イッシュ南西部・ブラック２／ホワイト２",
     "aeos": "エオス島",
     "almia": "アルミア",
     "battle-zone": "バトルゾーン",
@@ -32,6 +33,7 @@
     "winds-waves": "『ウインド・ウェーブ』の地方"
   },
   "views": {
+    "b2w2-aspertia-virbank": "ブラック２／ホワイト２・ヒオウギシティからタチワキシティ",
     "bw-abyssal-ruins-1f": "海底遺跡・1階",
     "bw-pinwheel-skyarrow": "ヤグルマの森からスカイアローブリッジへ",
     "emerald-shoal-high": "浅瀬の洞穴・満潮",
@@ -109,6 +111,15 @@
     "usum-ultra-ruin": "ウルトラビルディング"
   },
   "places": {
+    "unova-b2w2-opening/aspertia-city": "ヒオウギシティ",
+    "unova-b2w2-opening/aspertia-gym": "ヒオウギジム",
+    "unova-b2w2-opening/route-19": "19ばんどうろ",
+    "unova-b2w2-opening/floccesy-town": "サンギタウン",
+    "unova-b2w2-opening/pledge-grove": "ちかいのはやし",
+    "unova-b2w2-opening/route-20": "20ばんどうろ",
+    "unova-b2w2-opening/floccesy-ranch": "サンギぼくじょう",
+    "unova-b2w2-opening/virbank-city": "タチワキシティ",
+    "unova-b2w2-opening/virbank-complex": "タチワキコンビナート",
     "alola/aether-base": "エーテルベース",
     "alola/aether-house": "エーテルハウス",
     "alola/aether-paradise": "エーテルパラダイス",

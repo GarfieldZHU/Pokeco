@@ -632,6 +632,26 @@
       "locations": []
     },
     {
+      "id": "unova-b2w2-opening",
+      "name": "合众西南 · 黑２／白２",
+      "en": "Southwest Unova · Black 2 / White 2",
+      "role": "inset",
+      "parent": "unova",
+      "coverage": "catalogued",
+      "terrain": "green",
+      "locations": [
+        {"id":"aspertia-city","name":"桧扇市","en":"Aspertia City","kind":"city","point":[0.1385135,0.7193878],"upstream_id":null},
+        {"id":"aspertia-gym","name":"桧扇道馆","en":"Aspertia Gym","kind":"facility","point":[0.0844595,0.6887755],"upstream_id":null},
+        {"id":"route-19","name":"19号道路","en":"Route 19","kind":"route","point":[0.2466216,0.494898],"upstream_id":null},
+        {"id":"floccesy-town","name":"算木镇","en":"Floccesy Town","kind":"town","point":[0.3682432,0.494898],"upstream_id":null},
+        {"id":"pledge-grove","name":"誓约之林","en":"Pledge Grove","kind":"landmark","point":[0.3682432,0.2397959],"upstream_id":null},
+        {"id":"route-20","name":"20号道路","en":"Route 20","kind":"route","point":[0.5304054,0.5561224],"upstream_id":null},
+        {"id":"floccesy-ranch","name":"算木牧场","en":"Floccesy Ranch","kind":"landmark","point":[0.5777027,0.2602041],"upstream_id":null},
+        {"id":"virbank-city","name":"立涌市","en":"Virbank City","kind":"city","point":[0.8006757,0.5255102],"upstream_id":null},
+        {"id":"virbank-complex","name":"立涌联合工业区","en":"Virbank Complex","kind":"facility","point":[0.8006757,0.75],"upstream_id":null}
+      ]
+    },
+    {
       "id": "kitakami",
       "name": "北上乡",
       "en": "Kitakami",

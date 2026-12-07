@@ -135,9 +135,11 @@ try {
   assert.equal(surfacePatches.filter(patch => patch.kind === 'surface').length, 11);
   assert.equal(surfacePatches.filter(patch => patch.kind === 'inset').length, 6);
   const project = await import(new URL('surface-detail.js', releaseDir).href) as typeof import('../typescript/surface-detail.ts');
+  const surfaceRegistrations = JSON.parse(await readFile(new URL('../data/world/surface-details.json', import.meta.url), 'utf8')) as
+    Record<string, { detached?: true }>;
   for (const scene of scenes) {
     const patch = patches.get(scene.id);
-    assert.equal(Boolean(patch), !scene.layer, scene.id);
+    assert.equal(Boolean(patch), !scene.layer && !surfaceRegistrations[scene.id]?.detached, scene.id);
     const view = bundledViews.find(item => item.view.kind === 'scene' && item.view.sceneId === scene.id)!;
     if (!patch) {
       assert.equal(view.surfaceDetail, undefined);
@@ -605,6 +607,17 @@ try {
     assert.deepEqual(landmark?.placements.map(spot => spot.view), [view, world]);
     assert.ok(landmark?.sources.length);
   }
+  const sequelView = sceneView('b2w2-aspertia-virbank');
+  const sequel = await client.getView(sequelView);
+  assert.equal(sequel.edition, 'Black 2 / White 2');
+  assert.equal(sequel.coverage, 'schematic');
+  assert.equal(sequel.coordinates, undefined);
+  assert.equal(sequel.surfaceDetail, undefined);
+  assert.deepEqual(sequel.bounds, [0, 0, 148, 98]);
+  const sequelRoute = await client.getFeature({ namespace: 'pokeco', id: 'unova-b2w2-opening/route-20' });
+  assert.deepEqual(sequelRoute?.placements.map(spot => spot.view), [sequelView]);
+  assert.equal(sequelRoute?.names.ja, '20ばんどうろ');
+  assert.ok(sequelRoute?.sources.some(url => url.endsWith('/Part_2')));
   const legacyDive = await client.getView({ kind: 'scene', sceneId: 'hoenn-route-126-seabed' });
   assert.deepEqual(legacyDive.bounds, [0, 0, 96, 64]);
   assert.equal(legacyDive.coordinates, undefined);

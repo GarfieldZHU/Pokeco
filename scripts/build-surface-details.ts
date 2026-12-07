@@ -6,14 +6,14 @@ import type { DetailAxis, SurfacePatch } from '../typescript/surface-detail.ts';
 import type { TileScene } from '../typescript/scene.ts';
 import type { WorldSheetData } from '../typescript/world-sheets.ts';
 
-type Registration = { sheetId?: string; bounds: Bounds; sheetPlaces?: string[] };
+type Registration = { detached: true } | { sheetId?: string; bounds: Bounds; sheetPlaces?: string[] };
 const identity: DetailAxis = [[0, 0], [1, 1]];
 
 export async function buildSurfaceDetails(directory: URL, atlas: Atlas, scenes: readonly TileScene[], sheets: readonly WorldSheetData[]): Promise<SurfacePatch[]> {
   const configured = JSON.parse(await readFile(new URL('surface-details.json', directory), 'utf8')) as Record<string, Registration>;
   const surfaceScenes = scenes.filter(scene => !scene.layer);
   const insetIds = new Set<string>();
-  if (Object.keys(configured).length !== surfaceScenes.length) throw new Error('Every surface scene needs one atlas footprint');
+  if (Object.keys(configured).length !== surfaceScenes.length) throw new Error('Every surface scene needs one atlas registration');
   const isInside = ([a, b, c, d]: Bounds, [width, height]: readonly [number, number]) =>
     Number.isFinite(a + b + c + d) && a >= 0 && b >= 0 && c > a && d > b && c <= width && d <= height;
   const surfaces: SurfacePatch[] = [];
@@ -24,7 +24,16 @@ export async function buildSurfaceDetails(directory: URL, atlas: Atlas, scenes: 
   const overlaps = (a: Bounds, b: Bounds) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
   for (const scene of surfaceScenes) {
     const settings = configured[scene.id];
-    if (!settings) throw new Error('Missing surface footprint: ' + scene.id);
+    if (!settings) throw new Error('Missing surface registration: ' + scene.id);
+    if ('detached' in settings) {
+      const child = atlas.regions.find(region => region.role === 'inset' && !region.placement
+        && region.parent && scene.regions.includes(region.id) && scene.regions.includes(region.parent));
+      const parent = atlas.regions.find(region => region.id === child?.parent && region.placement);
+      if (settings.detached !== true || Object.keys(settings).length !== 1 || scene.regions.length !== 2 || !parent) {
+        throw new Error('Detached scene needs an edition inset and its mapped parent: ' + scene.id);
+      }
+      continue;
+    }
     if (Object.keys(settings).some(key => !['sheetId', 'bounds', 'sheetPlaces'].includes(key))) {
       throw new Error('Unsupported surface registration field: ' + scene.id);
     }

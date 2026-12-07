@@ -13,5 +13,40 @@
     "feature": "ultra-space/megalopolis",
     "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Megalopolis",
     "views": { "scene/usum-us-megalopolis": ["ultra-sun"], "scene/usum-um-megalopolis": ["ultra-moon"] }
+  },
+  "aspertia-city": {
+    "feature": "unova-b2w2-opening/aspertia-city",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Black_2_and_White_2/Part_1",
+    "views": { "scene/b2w2-aspertia-virbank": ["black-2", "white-2"] }
+  },
+  "unova-route-19": {
+    "feature": "unova-b2w2-opening/route-19",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Black_2_and_White_2/Part_1",
+    "views": { "scene/b2w2-aspertia-virbank": ["black-2", "white-2"] }
+  },
+  "floccesy-town": {
+    "feature": "unova-b2w2-opening/floccesy-town",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Black_2_and_White_2/Part_1",
+    "views": { "scene/b2w2-aspertia-virbank": ["black-2", "white-2"] }
+  },
+  "unova-route-20": {
+    "feature": "unova-b2w2-opening/route-20",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Black_2_and_White_2/Part_2",
+    "views": { "scene/b2w2-aspertia-virbank": ["black-2", "white-2"] }
+  },
+  "floccesy-ranch": {
+    "feature": "unova-b2w2-opening/floccesy-ranch",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Black_2_and_White_2/Part_2",
+    "views": { "scene/b2w2-aspertia-virbank": ["black-2", "white-2"] }
+  },
+  "virbank-city": {
+    "feature": "unova-b2w2-opening/virbank-city",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Black_2_and_White_2/Part_3",
+    "views": { "scene/b2w2-aspertia-virbank": ["black-2", "white-2"] }
+  },
+  "virbank-complex": {
+    "feature": "unova-b2w2-opening/virbank-complex",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Black_2_and_White_2/Part_3",
+    "views": { "scene/b2w2-aspertia-virbank": ["black-2", "white-2"] }
   }
 }
