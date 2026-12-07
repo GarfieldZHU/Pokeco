@@ -83,6 +83,14 @@ const mapScale = byId('map-scale');
 const mapScaleLabel = byId('map-scale-label');
 const mapScaleLine = byId('map-scale-line');
 const frameTitle = byId('map-focus-title');
+const mapContext = byId('map-context');
+const mapContextLabel = byId('map-context-label');
+const mapContextSource = byId<HTMLButtonElement>('map-context-source');
+const mapContextLinks = byId('map-context-links');
+let sourcesForContext: readonly string[] = [];
+let contextKey = '';
+let contextRevision = 0;
+
 const worldLegend = byId('world-legend');
 const sceneLegend = byId('scene-legend');
 const regionalLegend = byId('regional-legend');
@@ -333,10 +341,30 @@ function renderScaleBar(): void {
   if (mapScaleLine.style.width !== width) mapScaleLine.style.width = width;
 }
 
+byId<HTMLButtonElement>('map-context-directory').addEventListener('click', () => {
+  const selected = regionIndex.querySelector<HTMLElement>('[data-region][aria-pressed="true"]');
+  (selected ?? regionIndex.querySelector<HTMLElement>('[data-region]'))?.focus();
+  regionIndex.scrollIntoView({ block: 'nearest' });
+});
+mapContextSource.addEventListener('click', async () => {
+  const opening = mapContextLinks.hidden;
+  const revision = ++contextRevision;
+  mapContextLinks.hidden = !opening;
+  mapContextSource.setAttribute('aria-expanded', String(opening));
+  if (!opening || !map) return;
+  const selection = map.getState().selection;
+  const reference = selection?.namespace === 'pokeco' && selection.id.includes('/') ? selection : undefined;
+  const local = sourcesForContext;
+  const exact = reference ? (await atlasClient.getFeature(reference).catch(() => undefined))?.sources : undefined;
+  if (revision !== contextRevision) return;
+  const links = [...new Set([...(exact ?? []), ...local])];
+  mapContextLinks.replaceChildren(...links.map(url => sourceLink(url, new URL(url).hostname + new URL(url).pathname.replaceAll('_', ' '))));
+});
+
 function renderMapCoverage(): void {
   if (!map) return;
   renderScaleBar();
-  const { view, camera } = map.getState();
+  const { view, camera, selection } = map.getState();
   const renderer = map.renderer;
   const nearFieldScale = camera.scale >= renderer.maxCameraScale * 0.64;
   const regionId = selectedRegion?.role === 'region' ? selectedRegion.id : undefined;
@@ -350,14 +378,46 @@ function renderMapCoverage(): void {
     }
   }
 
+  const region = mapRegion();
+  const focusId = selection?.namespace === 'pokeco' ? selection.id : undefined;
+  const scene = activeScene ?? (surface && (!region || surface.regions.includes(region.id))
+    ? scenes.find(item => item.id === surface.id) : undefined);
+  const sheet = activeRegional ?? map.data.worldSheets.find(item => item.sheet.regions.includes(region?.id ?? ''))?.sheet;
+  const sheetPlace = focusId && sheet?.places.find(item => item.id === focusId);
+  const scenePlace = focusId && scene?.featureLabels?.[focusId];
+  const regionPlace = selectedPlaceId && selectedRegion?.locations.find(item => item.id === selectedPlaceId);
+  const selectionName = focusId && (sheetPlace ? mapName(focusId, { en: sheetPlace.en, name: sheetPlace.name })
+    : scenePlace ? mapName(focusId, scenePlace) : undefined);
   if (view.kind === 'world') {
-    const region = mapRegion();
-    const close = surface && map.views.find(({ view }) => view.kind === 'scene' && view.sceneId === surface.id);
-    const title = encounterFocus ? [region && regionName(region), localizedName(encounterFocus.names, map.language('places'))]
-      .filter(Boolean).join(' · ')
-      : town && townName(town) || (close ? localizedName(close.names, map.language('scenes')) : region ? regionName(region) : '');
+    const placeName = encounterFocus ? localizedName(encounterFocus.names, map.language('places'))
+      : selectionName || (town && townName(town)) || (regionPlace && selectedRegion
+        && mapName(selectedRegion.id + '/' + selectedPlaceId, regionPlace));
+    const title = placeName ? [region && regionName(region), placeName].filter(Boolean).join(' · ')
+      : scene ? mapName(scene.id, scene, 'scenes') : region ? regionName(region) : '';
     if (frameTitle.textContent !== title) frameTitle.textContent = title;
     updateMapLegend();
+  }
+  const active = view.kind !== 'world' || Boolean(region || scene || town);
+  mapContext.hidden = !active;
+  if (active) {
+    const coverage = scene ? '示意几何' : selectedRegion?.coverage === 'catalogued' ? '资料待核' : '示意几何';
+    const sharedDetail = scene && map.data.surfacePatches?.some(patch => patch.sceneId === scene.id && patch.kind === 'surface');
+    const layer = scene?.layer === 'underwater' ? '水下图层' : scene?.layer === 'underground' ? '地下图层'
+      : scene?.layer === 'crater' ? '巨坑图层' : scene?.layer === 'otherworld' ? '异空间图层'
+        : sharedDetail ? '连续地表详图' : scene ? '独立地图' : nearFieldScale ? '近景' : '地区图';
+    const label = [scene?.edition ?? sheet?.edition, view.kind !== 'world' && selectionName, t(layer), t(coverage)]
+      .filter(Boolean).join(' · ');
+    if (mapContextLabel.textContent !== label) mapContextLabel.textContent = label;
+  }
+  const sourceKey = [viewKey(view), scene?.id, selectedRegion?.id, focusId].join('/');
+  if (contextKey !== sourceKey) {
+    contextKey = sourceKey;
+    ++contextRevision;
+    sourcesForContext = scene?.sources ?? (sheetPlace && sheetPlace.url ? [sheetPlace.url] : selectedRegion?.source ? [selectedRegion.source] : []);
+    mapContextSource.hidden = !sourcesForContext.length && !focusId?.includes('/');
+    mapContextSource.setAttribute('aria-expanded', 'false');
+    mapContextLinks.hidden = true;
+    mapContextLinks.replaceChildren();
   }
   const needsNetwork = view.kind === 'world' && regionId && camera.scale >= 3 && !regionalMapFor(regionId);
   const needsDetail = view.kind === 'region' && nearFieldScale
@@ -882,7 +942,7 @@ function renderRegionPreview(): void {
     regionPreview.replaceChildren(regionDetail(selectedRegion));
   } else if (activeLayers === 'core') {
     const section = element('section', 'region-subsection');
-    section.append(element('h4', '', t('地区地图')), ...regionalMaps.map(regionalButton), ...scenes.filter(scene => !scene.layer).map(sceneButton));
+    section.append(element('h4', '', t('局部详图')), ...scenes.filter(scene => !scene.layer).map(sceneButton));
     const layers = layerLinks();
     const directory = element('details', 'region-subsection layer-directory');
     directory.append(element('summary', '', t('探索水下、地下与异空间')));
@@ -945,6 +1005,7 @@ async function loadMap(): Promise<void> {
       refreshMapLanguage();
     });
     map.on('camerachange', renderMapCoverage);
+    map.on('selectionchange', renderMapCoverage);
     map.on('layerchange', () => updateMapLegend(true));
     new ResizeObserver(renderScaleBar).observe(canvas);
     const parentOrigin = new URLSearchParams(location.search).get('parentOrigin');

@@ -58,6 +58,12 @@
             <canvas id="atlas-minimap" class="atlas-minimap" width="248" height="156" role="img" aria-label="地形小地图，边框表示当前视野" hidden data-map-aria="地形小地图，边框表示当前视野"></canvas>
             <div class="map-caption">
               <h2 id="map-frame-title"><button type="button" id="reset-map" disabled data-map-text="世界总览 · 示意">世界总览 · 示意</button><span id="map-focus-title"></span></h2>
+              <nav id="map-context" class="map-context" aria-label="当前地图" data-map-aria="当前地图" hidden>
+                <span id="map-context-label"></span>
+                <button type="button" id="map-context-directory" data-map-text="地区索引">地区索引</button>
+                <button type="button" id="map-context-source" data-map-text="地图来源" aria-expanded="false" aria-controls="map-context-links" hidden>地图来源</button>
+              </nav>
+              <div id="map-context-links" class="map-context-links" hidden></div>
             </div>
             <div class="map-hud" role="group" aria-label="地图导航" data-map-aria="地图导航">
               <div class="map-aids" id="map-aids" hidden>
