@@ -11,6 +11,8 @@
     "scene:usum-um-megalopolis": { "contour": 1.7, "route": 1.6, "grain": 0.9 },
     "scene:usum-us-megalopolis": { "contour": 1.7, "route": 1.6, "grain": 0.9 },
     "scene:za-hyperspace-coulant": { "contour": 1.9, "route": 2, "grain": 0.9 },
+    "scene:za-hyperspace-newmoon": { "contour": 2.1, "route": 1.6, "grain": 0.9 },
+    "scene:za-hyperspace-raging-lightning": { "contour": 1.6, "route": 1.6, "grain": 0.9 },
     "scene:sv-underdepths-secret-cavern": { "contour": 3, "route": 1.7, "grain": 1.1 },
     "scene:sv-zero-lab-time-machine": { "contour": 1.4, "route": 1.5, "grain": 0.95 },
     "scene:sv-blueberry-entrance": { "coast": 3, "contour": 2.2, "route": 2 },

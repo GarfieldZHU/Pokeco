@@ -142,6 +142,78 @@
     "returnRequires": []
   },
   {
+    "id": "za-prism-newmoon",
+    "mode": "portal",
+    "names": {
+      "en": "Enter Newmoon Nightmare",
+      "zh": "进入噩梦新月岛",
+      "ja": "悪夢の新月島へ"
+    },
+    "from": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "za-lumiose-districts"
+      },
+      "feature": "lumiose/centrico-plaza"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "za-hyperspace-newmoon"
+      },
+      "feature": "hyperspace-lumiose/prism-distortion"
+    },
+    "returnNames": {
+      "en": "Return to Prism Tower",
+      "zh": "返回棱镜塔",
+      "ja": "プリズムタワーに戻る"
+    },
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Hyperspace_Lumiose",
+    "requires": [
+      "mega-dimension",
+      "hyperspace-mission-11",
+      "hoopa"
+    ],
+    "returnRequires": []
+  },
+  {
+    "id": "za-ex3-station",
+    "mode": "portal",
+    "names": {
+      "en": "Enter the EX3 Station distortion",
+      "zh": "进入副任务 EX3 的车站扭洞",
+      "ja": "EX3・ミアレ駅前のひずみへ"
+    },
+    "from": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "za-lumiose-districts"
+      },
+      "feature": "lumiose/station-front"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "za-hyperspace-raging-lightning"
+      },
+      "feature": "hyperspace-lumiose/station-distortion"
+    },
+    "returnNames": {
+      "en": "Return to Station Front",
+      "zh": "返回密阿雷南站前",
+      "ja": "ミアレ駅前に戻る"
+    },
+    "source": "https://www.serebii.net/legendsz-a/sidemissions/raginglightning.shtml",
+    "requires": [
+      "mega-dimension",
+      "hyperspace-mission-12-complete",
+      "side-missions-ex1-ex2-complete",
+      "plasma-glazed-donut",
+      "hoopa"
+    ],
+    "returnRequires": []
+  },
+  {
     "id": "za-coulant-story-distortion",
     "mode": "portal",
     "names": {

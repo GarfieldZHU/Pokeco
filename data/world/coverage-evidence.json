@@ -299,6 +299,145 @@
     "limitation": "Other mission-specific and rotating distortions, timers, requirements and exact entrances need their own inventory. No permanent world coordinates are asserted."
   },
   {
+    "id": "za-newmoon-mission-11",
+    "issue": 59,
+    "edition": "Pokémon Legends: Z-A · Mega Dimension",
+    "subject": "Prism Tower / Hyperspace Mission 11",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Hyperspace_Lumiose",
+    "claim": "The story distortion above the damaged Prism Tower leads to Darkrai’s Newmoon Nightmare during Hyperspace Mission 11.",
+    "limitation": "The landmark anchors the portal to its named exterior. The arena uses an independent, original schematic.",
+    "views": [
+      "scene/za-lumiose-districts",
+      "scene/za-hyperspace-newmoon"
+    ],
+    "features": [
+      "lumiose/centrico-plaza",
+      "hyperspace-lumiose/prism-distortion",
+      "hyperspace-lumiose/newmoon-nightmare"
+    ]
+  },
+  {
+    "id": "za-station-ex3",
+    "issue": 59,
+    "edition": "Pokémon Legends: Z-A · Mega Dimension",
+    "subject": "Station Front / Raging Lightning (EX3)",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://www.serebii.net/legendsz-a/sidemissions/raginglightning.shtml",
+    "claim": "The EX3 distortion appears at the station exterior after the postgame missions and the Plasma-Glazed Donut. Inside is Rogue Mega Zeraora.",
+    "limitation": "The exterior marker denotes the named square. The arena uses a separate schematic, and the entry only applies during EX3.",
+    "views": [
+      "scene/za-lumiose-districts",
+      "scene/za-hyperspace-raging-lightning"
+    ],
+    "features": [
+      "lumiose/station-front",
+      "hyperspace-lumiose/station-distortion",
+      "hyperspace-lumiose/zeraora-arena"
+    ]
+  },
+  {
+    "id": "za-special-scan-dynamic",
+    "issue": 59,
+    "edition": "Pokémon Legends: Z-A · Mega Dimension",
+    "subject": "Hyperspace special scans / rotating outcomes",
+    "status": "dynamic",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Hyperspace_Lumiose",
+    "claim": "Special scans after the dedicated side mission can reveal random five-star wild, battle or unknown distortions.",
+    "limitation": "A failed catch can return through another scan. Fixed story entrances and rotating scan results are separately tracked."
+  },
+  {
+    "id": "usum-us-wilds-red",
+    "issue": 59,
+    "edition": "Ultra Sun",
+    "subject": "Red wormholes / Cliff World",
+    "status": "dynamic",
+    "basis": "game-reference",
+    "source": "https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml",
+    "claim": "Red wormholes lead to Cliff World. The version-exclusive Legendary encounters in this group are Ho-Oh and Tornadus. Rayquaza needs Groudon and Kyogre, and Landorus needs Tornadus and Thundurus.",
+    "limitation": "Wormhole colour selects the habitat. Distance, ring pattern, prior captures and party requirements govern the generated encounter."
+  },
+  {
+    "id": "usum-um-wilds-red",
+    "issue": 59,
+    "edition": "Ultra Moon",
+    "subject": "Red wormholes / Cliff World",
+    "status": "dynamic",
+    "basis": "game-reference",
+    "source": "https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml",
+    "claim": "Red wormholes lead to Cliff World. The version-exclusive Legendary encounters in this group are Yveltal and Thundurus. Rayquaza needs Groudon and Kyogre, and Landorus needs Tornadus and Thundurus.",
+    "limitation": "Wormhole colour selects the habitat. Distance, ring pattern, prior captures and party requirements govern the generated encounter."
+  },
+  {
+    "id": "usum-us-wilds-blue",
+    "issue": 59,
+    "edition": "Ultra Sun",
+    "subject": "Blue wormholes / Water World",
+    "status": "dynamic",
+    "basis": "game-reference",
+    "source": "https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml",
+    "claim": "Blue wormholes lead to Water World. The version-exclusive Legendary encounters in this group are Latios. Suicune needs Raikou and Entei, and Kyurem needs Reshiram and Zekrom.",
+    "limitation": "Wormhole colour selects the habitat. Distance, ring pattern, prior captures and party requirements govern the generated encounter."
+  },
+  {
+    "id": "usum-um-wilds-blue",
+    "issue": 59,
+    "edition": "Ultra Moon",
+    "subject": "Blue wormholes / Water World",
+    "status": "dynamic",
+    "basis": "game-reference",
+    "source": "https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml",
+    "claim": "Blue wormholes lead to Water World. The version-exclusive Legendary encounters in this group are Lugia, Latias and Kyogre. Suicune needs Raikou and Entei, and Kyurem needs Reshiram and Zekrom.",
+    "limitation": "Wormhole colour selects the habitat. Distance, ring pattern, prior captures and party requirements govern the generated encounter."
+  },
+  {
+    "id": "usum-us-wilds-green",
+    "issue": 59,
+    "edition": "Ultra Sun",
+    "subject": "Green wormholes / Rocky World",
+    "status": "dynamic",
+    "basis": "game-reference",
+    "source": "https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml",
+    "claim": "Green wormholes lead to Rocky World. The version-exclusive Legendary encounters in this group are Raikou, Reshiram, Dialga and Xerneas. Mewtwo and the Swords of Justice are shared encounters.",
+    "limitation": "Wormhole colour selects the habitat. Distance, ring pattern, prior captures and party requirements govern the generated encounter."
+  },
+  {
+    "id": "usum-um-wilds-green",
+    "issue": 59,
+    "edition": "Ultra Moon",
+    "subject": "Green wormholes / Rocky World",
+    "status": "dynamic",
+    "basis": "game-reference",
+    "source": "https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml",
+    "claim": "Green wormholes lead to Rocky World. The version-exclusive Legendary encounters in this group are Entei and Zekrom. Mewtwo and the Swords of Justice are shared encounters.",
+    "limitation": "Wormhole colour selects the habitat. Distance, ring pattern, prior captures and party requirements govern the generated encounter."
+  },
+  {
+    "id": "usum-us-wilds-yellow",
+    "issue": 59,
+    "edition": "Ultra Sun",
+    "subject": "Yellow wormholes / Cave World",
+    "status": "dynamic",
+    "basis": "game-reference",
+    "source": "https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml",
+    "claim": "Yellow wormholes lead to Cave World. The version-exclusive Legendary encounters in this group are Groudon and Heatran. Giratina needs Dialga and Palkia.",
+    "limitation": "Wormhole colour selects the habitat. Distance, ring pattern, prior captures and party requirements govern the generated encounter."
+  },
+  {
+    "id": "usum-um-wilds-yellow",
+    "issue": 59,
+    "edition": "Ultra Moon",
+    "subject": "Yellow wormholes / Cave World",
+    "status": "dynamic",
+    "basis": "game-reference",
+    "source": "https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml",
+    "claim": "Yellow wormholes lead to Cave World. The version-exclusive Legendary encounters in this group are Palkia and Regigigas. Giratina needs Dialga and Palkia.",
+    "limitation": "Wormhole colour selects the habitat. Distance, ring pattern, prior captures and party requirements govern the generated encounter."
+  },
+  {
     "id": "usum-us-story-megalopolis",
     "issue": 43,
     "edition": "Ultra Sun",

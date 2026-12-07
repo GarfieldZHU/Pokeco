@@ -562,7 +562,8 @@
         {"id":"vert-street","name":"翡绿大道","en":"Vert Street","kind":"route","point":[0.567308,0.622881],"upstream_id":null},
         {"id":"vert-plaza","name":"绿色广场","en":"Vert Plaza","kind":"landmark","point":[0.625,0.758475],"upstream_id":null},
         {"id":"south-boulevard","name":"南侧大道","en":"South Boulevard","kind":"route","point":[0.625,0.885593],"upstream_id":null},
-        {"id":"gare-de-lumiose","name":"密阿雷南站","en":"Gare de Lumiose","kind":"facility","point":[0.644231,0.885593],"upstream_id":null}
+        {"id":"gare-de-lumiose","name":"密阿雷南站","en":"Gare de Lumiose","kind":"facility","point":[0.644231,0.885593],"upstream_id":null},
+        {"id":"station-front","name":"密阿雷南站前","en":"Station Front","kind":"landmark","point":[0.657051,0.894068],"upstream_id":null}
       ]
     },
     {
@@ -575,7 +576,11 @@
       "terrain": "green",
       "locations": [
         {"id":"coulant-distortion","name":"库流水路扭曲点","en":"Coulant Distortion","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
-        {"id":"ansha-meeting","name":"寻找安馨儿","en":"Ansha’s Trail","kind":"landmark","point":[0.5,0.5],"upstream_id":null}
+        {"id":"ansha-meeting","name":"寻找安馨儿","en":"Ansha’s Trail","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"prism-distortion","name":"棱镜塔上方扭洞","en":"Prism Tower distortion","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"newmoon-nightmare","name":"噩梦新月岛","en":"Newmoon Nightmare","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"station-distortion","name":"密阿雷南站前扭洞","en":"Station distortion","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"zeraora-arena","name":"捷拉奥拉所在区域","en":"Zeraora arena","kind":"landmark","point":[0.5,0.5],"upstream_id":null}
       ]
     },
     {

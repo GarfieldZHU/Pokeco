@@ -1610,7 +1610,8 @@
     ],
     "routes": [
       {"kind":"land","width":1,"points":[[79,58],[88,58],[88,73],[97,73],[97,89],[97,104]]},
-      {"kind":"land","width":1,"points":[[78,104],[104,104]]}
+      {"kind":"land","width":1,"points":[[78,104],[104,104]]},
+      {"kind":"land","width":1,"points":[[102,104],[102,105]]}
     ],
     "places": [
       {"location":"lumiose/centrico-plaza","cell":[79,58]},
@@ -1624,7 +1625,8 @@
       {"location":"lumiose/vert-street","cell":[88,73]},
       {"location":"lumiose/vert-plaza","cell":[97,89]},
       {"location":"lumiose/south-boulevard","cell":[97,104]},
-      {"location":"lumiose/gare-de-lumiose","cell":[100,104]}
+      {"location":"lumiose/gare-de-lumiose","cell":[100,104]},
+      {"location":"lumiose/station-front","cell":[102,105]}
     ],
     "sources": ["https://legends.pokemon.com/en-ca/story-world/lumiose-city","https://bulbapedia.bulbagarden.net/wiki/Lumiose_City","https://bulbapedia.bulbagarden.net/wiki/Coulant_Waterway","https://bulbapedia.bulbagarden.net/wiki/Vert_District","https://wiki.52poke.com/wiki/%E5%9C%B0%E7%82%B9%E5%88%97%E8%A1%A8"]
   },
@@ -1705,6 +1707,52 @@
     "sources": [
       "https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths"
     ]
+  },
+  {
+    "id":"za-hyperspace-newmoon",
+    "name":"异次元密阿雷 · 噩梦新月岛",
+    "en":"Hyperspace Lumiose · Newmoon Nightmare",
+    "edition":"Pokémon Legends: Z-A · Mega Dimension",
+    "regions":["hyperspace-lumiose"],
+    "size":[112,90],
+    "layer":"otherworld",
+    "layers":[
+      {"terrain":"chasm","polygon":[[0,0],[112,0],[112,90],[0,90]]},
+      {"terrain":"foothill","polygon":[[11,65],[24,46],[35,43],[38,19],[63,10],[86,17],[101,36],[94,61],[74,71],[55,68],[36,79],[19,78]]},
+      {"terrain":"crystal","polygon":[[66,21],[78,24],[86,39],[77,54],[60,57],[53,45],[57,31]]},
+      {"terrain":"water","polygon":[[13,65],[21,55],[29,56],[34,62],[30,69],[21,74],[16,72]]}
+    ],
+    "routes":[
+      {"kind":"trail","width":1,"points":[[33,65],[45,65],[45,51],[56,51],[56,42],[70,42]]}
+    ],
+    "places":[
+      {"location":"hyperspace-lumiose/prism-distortion","cell":[33,65]},
+      {"location":"hyperspace-lumiose/newmoon-nightmare","cell":[70,42]}
+    ],
+    "sources":["https://bulbapedia.bulbagarden.net/wiki/Hyperspace_Lumiose","https://wiki.52poke.com/zh-hans/%E8%BE%BE%E5%85%8B%E8%8E%B1%E4%BC%8A"]
+  },
+  {
+    "id":"za-hyperspace-raging-lightning",
+    "name":"异次元密阿雷 · 迸发的奔雷",
+    "en":"Hyperspace Lumiose · Raging Lightning",
+    "edition":"Pokémon Legends: Z-A · Mega Dimension",
+    "regions":["hyperspace-lumiose"],
+    "size":[104,80],
+    "layer":"otherworld",
+    "layers":[
+      {"terrain":"chasm","polygon":[[0,0],[104,0],[104,80],[0,80]]},
+      {"terrain":"cavefloor","polygon":[[12,54],[26,41],[37,42],[43,24],[62,14],[86,19],[96,37],[89,57],[65,66],[53,60],[36,69],[19,65]]},
+      {"terrain":"crystal","polygon":[[55,26],[72,20],[84,28],[88,40],[78,52],[62,54],[53,45]]},
+      {"terrain":"roof","polygon":[[22,51],[34,45],[42,47],[43,56],[27,62]]}
+    ],
+    "routes":[
+      {"kind":"trail","width":1,"points":[[47,56],[49,56],[49,42],[70,42],[70,36]]}
+    ],
+    "places":[
+      {"location":"hyperspace-lumiose/station-distortion","cell":[47,56]},
+      {"location":"hyperspace-lumiose/zeraora-arena","cell":[70,36]}
+    ],
+    "sources":["https://www.serebii.net/legendsz-a/sidemissions/raginglightning.shtml","https://legends.pokemon.com/en-gb/news/mega_zeraora"]
   },
   {
     "id": "za-hyperspace-coulant",
