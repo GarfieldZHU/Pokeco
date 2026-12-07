@@ -87,6 +87,9 @@ export async function writePokedex(snapshot: URL, outputDir: string): Promise<vo
       id: Number(row.id),
       name: versionsByGroup.get(row.id)?.map(versionLabel).join(' / ') ?? row.identifier,
     })),
+    versions: sortedEditions.flatMap(group => (versionsByGroup.get(group.id) ?? []).map(row => ({
+      id: Number(row.id), groupId: Number(group.id), name: versionLabel(row),
+    }))),
     moves: Object.fromEntries(moves.map(row => [Number(row.id), {
       name: localized(namesByMove.get(row.id), languageIds)?.name ?? row.identifier,
       type: typeIds.get(row.type_id) ?? 'unknown',

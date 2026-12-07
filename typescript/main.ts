@@ -14,7 +14,7 @@ import type { RegionalSheet } from './regional.js';
 import { element } from './dom.js';
 import type { MoveCatalog, Pokedex, Species, SpeciesDetail, Variety } from './pokedex-data.js';
 import { artwork, dexHref, renderEvolution, renderMoves, renderVariety, speciesIdFromHash, speciesName, titleSlug, typeName, typeTags } from './pokedex-detail.js';
-import { encounterHref, encounterLink, type EncounterLink } from './encounter-data.js';
+import { dexResearchLink, encounterHref, encounterLink, type EncounterLink } from './encounter-data.js';
 import type { EncounterFocus, EncounterPanel } from './encounters.js';
 
 const REGION_ORDER = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola', 'galar', 'paldea'];
@@ -1119,7 +1119,11 @@ function renderDexDetail(): void {
   }
   if (translations.childNodes.length) masthead.append(translations);
 
-  const variety = species.varieties.find(entry => entry.id === selectedVarietyId) ?? preferredVariety(species);
+  const initial = dexResearchLink(location.hash);
+  let research: EncounterLink = initial.link.species === species.id ? initial.link : { species: species.id };
+  if (research.variety && !species.varieties.some(entry => entry.id === research.variety)) research.variety = undefined;
+  const variety = species.varieties.find(entry => entry.id === research.variety)
+    ?? species.varieties.find(entry => entry.id === selectedVarietyId) ?? preferredVariety(species);
   if (!variety) {
     dexDetail.append(element('p', 'empty-copy', '此物种的品种资料未收录。'));
     return;
@@ -1163,8 +1167,17 @@ function renderDexDetail(): void {
   let catalog: MoveCatalog | undefined;
   let current = variety;
   const currentSpecies = species;
+  function saveResearch(next: EncounterLink): void {
+    research = { ...next, species: currentSpecies.id };
+    history.replaceState(history.state, '', encounterHref('dex', research, selectedTab));
+  }
+
   function showMoves(): void {
-    if (catalog) renderMoves(moves, data?.varieties[current.id], catalog);
+    if (catalog) renderMoves(moves, data?.varieties[current.id], catalog, research.version, version => {
+      saveResearch({ ...research, version });
+      dexDistribution?.destroy();
+      dexDistribution = undefined;
+    });
     else moves.replaceChildren(element('h3', '', '可学招式'), element('p', 'loading-copy', '正在载入招式…'));
   }
 
@@ -1195,7 +1208,9 @@ function renderDexDetail(): void {
     try {
       const { EncounterPanel } = await import('./encounters.js');
       if (revision !== distributionRevision || !distribution.isConnected || distribution.hidden || dexView.hidden) return;
-      dexDistribution ??= new EncounterPanel(distribution, atlasClient, 'dex', undefined, undefined, language);
+      dexDistribution ??= new EncounterPanel(distribution, atlasClient, 'dex', undefined, undefined, language, undefined, next => {
+        if (selectedTab === 'distribution') saveResearch(next);
+      });
       await dexDistribution.show({ ...next, species: currentSpecies.id });
     } catch {
       if (revision === distributionRevision && distribution.isConnected) {
@@ -1206,7 +1221,7 @@ function renderDexDetail(): void {
 
   function openTab(tab: Tab, fromHash = false): void {
     selectedTab = tab;
-    label.hidden = currentSpecies.varieties.length < 2 || tab === 'distribution';
+    label.hidden = currentSpecies.varieties.length < 2;
     for (const [key, , panel] of sections) {
       panel.hidden = key !== tab;
       const button = buttons.get(key)!;
@@ -1214,14 +1229,15 @@ function renderDexDetail(): void {
       button.tabIndex = key === tab ? 0 : -1;
     }
     status.hidden = Boolean(data) || tab === 'distribution';
-    const requested = encounterLink(location.hash);
+    if (!fromHash) saveResearch(research);
     if (tab === 'distribution') {
-      if (!fromHash) history.replaceState(history.state, '', encounterHref('dex', { species: currentSpecies.id }));
-      if (!dexDistribution) void loadDistribution(requested?.species === currentSpecies.id ? requested : {});
+      if (!dexDistribution) void loadDistribution(research);
     } else {
       ++distributionRevision;
-      if (!fromHash && requested) history.replaceState(history.state, '', dexHref(currentSpecies.id));
-      if (tab === 'moves' && data && !catalog) getMoves();
+      if (tab === 'moves' && data) {
+        if (catalog) showMoves();
+        else getMoves();
+      }
     }
   }
   for (const [key, caption, panel] of sections) {
@@ -1248,13 +1264,17 @@ function renderDexDetail(): void {
     openTab(all[next]);
     buttons.get(all[next])?.focus();
   });
-  openTab(encounterLink(location.hash)?.species === currentSpecies.id ? 'distribution' : 'profile', true);
+  openTab(initial.link.species === currentSpecies.id ? initial.tab : 'profile', true);
   renderCurrent();
   select.addEventListener('change', () => {
     const entry = species.varieties.find(candidate => candidate.id === Number(select.value));
     if (!entry) return;
     selectedVarietyId = entry.id;
     current = entry;
+    saveResearch({ ...research, variety: entry.id });
+    dexDistribution?.destroy();
+    dexDistribution = undefined;
+    if (selectedTab === 'distribution') void loadDistribution(research);
     renderCurrent();
     if (data && selectedTab === 'moves' && !catalog) getMoves();
   });
