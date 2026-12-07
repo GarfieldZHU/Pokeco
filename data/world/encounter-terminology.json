@@ -279,6 +279,70 @@
     }
   },
   "conditions": {
+    "weekday-sunday": {
+      "zh": "星期日",
+      "ja": "日曜日"
+    },
+    "weekday-monday": {
+      "zh": "星期一",
+      "ja": "月曜日"
+    },
+    "weekday-tuesday": {
+      "zh": "星期二",
+      "ja": "火曜日"
+    },
+    "weekday-wednesday": {
+      "zh": "星期三",
+      "ja": "水曜日"
+    },
+    "weekday-thursday": {
+      "zh": "星期四",
+      "ja": "木曜日"
+    },
+    "weekday-friday": {
+      "zh": "星期五",
+      "ja": "金曜日"
+    },
+    "weekday-saturday": {
+      "zh": "星期六",
+      "ja": "土曜日"
+    },
+    "berry-tree-type-red": {
+      "zh": "调查红色树果树",
+      "ja": "赤いきのみの木を調べる"
+    },
+    "berry-tree-type-blue": {
+      "zh": "调查蓝色树果树",
+      "ja": "青いきのみの木を調べる"
+    },
+    "berry-tree-type-purple": {
+      "zh": "调查紫色树果树",
+      "ja": "紫のきのみの木を調べる"
+    },
+    "berry-tree-type-green": {
+      "zh": "调查绿色树果树",
+      "ja": "緑のきのみの木を調べる"
+    },
+    "berry-tree-type-yellow": {
+      "zh": "调查黄色树果树",
+      "ja": "黄色いきのみの木を調べる"
+    },
+    "berry-tree-type-pink": {
+      "zh": "调查粉色树果树",
+      "ja": "ピンクのきのみの木を調べる"
+    },
+    "trash-can-type-daily": {
+      "zh": "调查摇晃的垃圾桶（每日）",
+      "ja": "揺れるゴミ箱を調べる（毎日）"
+    },
+    "trash-can-type-tuesday": {
+      "zh": "调查摇晃的垃圾桶（星期二）",
+      "ja": "揺れるゴミ箱を調べる（火曜日）"
+    },
+    "trash-can-type-thursday": {
+      "zh": "调查摇晃的垃圾桶（星期四）",
+      "ja": "揺れるゴミ箱を調べる（木曜日）"
+    },
     "swarm-yes": {
       "zh": "大量出现",
       "ja": "大量発生中"

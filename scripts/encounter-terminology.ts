@@ -43,6 +43,13 @@ export function speciesCondition(slug: string, species: ReadonlyMap<string, Atla
   return { zh: `交出${zh}进行交换`, ja: `${ja}を交換に出す` };
 }
 
+export function itemCondition(slug: string, items: ReadonlyMap<string, AtlasNames>): ReviewedNames | undefined {
+  if (!slug.startsWith('item-')) return;
+  const names = items.get(slug.slice('item-'.length));
+  if (!names?.zh || !names.ja) return;
+  return { zh: `背包中有${names.zh}`, ja: `${names.ja}をバッグに入れている` };
+}
+
 export function floorNames(slug: string): ReviewedNames | undefined {
   const floor = /^(b?)([1-9]\d*)f$/.exec(slug);
   if (floor) return { zh: `${floor[1] ? '地下 ' : ''}${floor[2]} 层`, ja: `${floor[1] ? '地下 ' : ''}${floor[2]} 階` };

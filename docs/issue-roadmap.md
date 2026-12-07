@@ -30,6 +30,8 @@ English | [中文](../zh_CN/docs/issue-roadmap.md)
 
 The released seam corrections in [#66](https://github.com/GarfieldZHU/Pokeco/pull/66) were checked across 81 views, 183 directed transfers, 17 continuous details and two town exteriors in Chromium at desktop and narrow widths. The seam register [#67](https://github.com/GarfieldZHU/Pokeco/issues/67) and its thirteen area issues are closed. The encounter context [#58](https://github.com/GarfieldZHU/Pokeco/issues/58) and mobile field readout [#60](https://github.com/GarfieldZHU/Pokeco/issues/60) are also verified on the public demo. [CI and Pages](https://github.com/GarfieldZHU/Pokeco/actions/runs/47718389343)
 
+The live release `56a680a` passed 83-view, 189-transfer verification. The optional editor, release comparison and edition-aware Pokédex research passed their release checks, closing #55, #56 and #61. [CI and Pages](https://github.com/GarfieldZHU/Pokeco/actions/runs/47838180914)
+
 [Experience design and audit](atlas-dex-experience.md)
 
 | Priority | Open issue | Remaining scope |
@@ -41,8 +43,6 @@ The released seam corrections in [#66](https://github.com/GarfieldZHU/Pokeco/pul
 | P2 | [#46](https://github.com/GarfieldZHU/Pokeco/issues/46) | Missing encounter evidence and mapped placements |
 | P2 | [#50](https://github.com/GarfieldZHU/Pokeco/issues/50) | Encounter terminology and locale coverage |
 | P2 | [#59](https://github.com/GarfieldZHU/Pokeco/issues/59) | Dynamic alternate entrances |
-| P2 | [#61](https://github.com/GarfieldZHU/Pokeco/issues/61) | Edition-aware encounter and learnset research |
+
 | P2 | [#62](https://github.com/GarfieldZHU/Pokeco/issues/62) | Remaining deep terrain variants and rooms |
 | P3 | [#64](https://github.com/GarfieldZHU/Pokeco/issues/64) | Optional entry narration |
-| P3 | [#55](https://github.com/GarfieldZHU/Pokeco/issues/55) | Optional planar editor |
-| P3 | [#56](https://github.com/GarfieldZHU/Pokeco/issues/56) | Evidence and release diffs |
