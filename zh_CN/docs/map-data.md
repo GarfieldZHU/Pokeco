@@ -116,6 +116,14 @@ COPY (
 ) TO 'atlas-placements.parquet' (FORMAT PARQUET, COMPRESSION ZSTD);
 ```
 
+## 数据自定义与验证
+
+1. 确定版本、DLC 和范围。添加来源键或直接 HTTPS 链接，在核对表中写清楚已证实内容和限制。版本间的连接差异各自登记。为地点分配稳定 ID，并在名称入口添加对应语言。
+2. 将可靠的端点、连线和通行条件录入该版本路由数据。地形画在格边，地点放在合法格内，同一路段的相邻路线点须横向或纵向相连。证据不足的入口先保留在资料表。只有具备登记依据的地表与深层视图才配准。
+3. 用 `surface-details.json` 嵌入地表细节，为独立插图配置无重叠范围。地下或水下场景配准到对应版本地表。异空间通过具名传送连接。蓝莓学园的电梯用地点 ID 连接两张独立插图。返程通往其他地点时单独登记方向和条件。
+4. 执行 `cargo test --locked -p pokeco-world`、`pnpm run typecheck`、`pnpm run build`、`pnpm run data:analyze validate` 和[设计文档中的 API 与浏览器检查](design.md)。浏览器验证转场、键盘操作和窄屏。
+5. 第三方临时数据用[自定义手册](customization.md)中的命名空间与 `replaceOverlay`、`patchOverlay`。需要修改底图时在项目输入中修改并构建。区分遭遇的物种、个体和形态 ID。
+
 ## 比较两次发布
 
 输入两套解压的 Pages 制品或本地 `dist`。工具核对两份发布清单，通过已有的 DuckDB 类型化视图比较地物、视图、转接、证据和落点，输出两个发布 ID 与比较工具版本。坐标空间与配准相同才计算位移数值。世界逻辑单位不可换算为物理距离。动态证据单独列出，固定地物使用落点表。
@@ -124,14 +132,6 @@ COPY (
 node scripts/compare-atlas-releases.ts /tmp/atlas-before /tmp/atlas-after --output /tmp/atlas-diff.json
 node scripts/compare-atlas-releases.ts /tmp/atlas-before /tmp/atlas-after --format markdown --output /tmp/atlas-diff.md
 ```
-
-## 数据自定义与验证
-
-1. 确定版本、DLC 和范围。添加来源键或直接 HTTPS 链接，在核对表中写清楚已证实内容和限制。版本间的连接差异各自登记。为地点分配稳定 ID，并在名称入口添加对应语言。
-2. 将可靠的端点、连线和通行条件录入该版本路由数据。地形画在格边，地点放在合法格内，同一路段的相邻路线点须横向或纵向相连。证据不足的入口先保留在资料表。只有具备登记依据的地表与深层视图才配准。
-3. 用 `surface-details.json` 嵌入地表细节，为独立插图配置无重叠范围。地下或水下场景配准到对应版本地表。异空间通过具名传送连接。蓝莓学园的电梯用地点 ID 连接两张独立插图。返程通往其他地点时单独登记方向和条件。
-4. 执行 `cargo test --locked -p pokeco-world`、`pnpm run typecheck`、`pnpm run build`、`pnpm run data:analyze validate` 和[设计文档中的 API 与浏览器检查](design.md)。浏览器验证转场、键盘操作和窄屏。
-5. 第三方临时数据用[自定义手册](customization.md)中的命名空间与 `replaceOverlay`、`patchOverlay`。需要修改底图时在项目输入中修改并构建。区分遭遇的物种、个体和形态 ID。
 
 ## 库选型与后续能力
 

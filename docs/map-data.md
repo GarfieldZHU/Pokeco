@@ -117,6 +117,14 @@ COPY (
 ) TO 'atlas-placements.parquet' (FORMAT PARQUET, COMPRESSION ZSTD);
 ```
 
+## Customize and verify
+
+1. Choose one edition, expansion and scope. Add a source key or cite a direct HTTPS reference. Write the narrow factual claim and limitation in the edition audit. If another edition changes the connection, use its own evidence row. Enter a stable name and feature ID. Add localized display names through the language source indicated above.
+2. Add source-backed endpoints and traversal in the edition graph. Use directed edges and capability IDs accepted by that graph. Draw region and scene polygons on cell boundaries, place features in valid cells and connect adjacent waypoints orthogonally. Leave uncertain entrances out of fixed geometry. Only use a shared grid for verified map relationships.
+3. Pick the display strategy. Keep linked surface detail registered through `surface-details.json`. An inset declares its own bounds without overlap. Keep underground water levels aligned to an existing sheet. Use an independent portal for otherworlds. The academy elevator links two independent insets by place IDs. If an entrance returns elsewhere, record a separately named directed edge and conditions.
+4. Check the generated topology, sources, coverage and transforms with `cargo test --locked -p pokeco-world`, `pnpm run typecheck`, `pnpm run build`, `pnpm run data:analyze validate`, and the [API/browser build checks](design.md). Check the related map interactions and a narrow viewport.
+5. For external data without changing the main atlas, use namespaced runtime overlays and `replaceOverlay` or `patchOverlay` in the [customization guide](customization.md). Use a fork or build with changed inputs when the data changes persistent base cartography. Keep encounter variety IDs, species IDs and form IDs distinct.
+
 ## Compare two releases
 
 Use two unpacked Pages builds or local `dist` directories. The comparison checks both release manifests, then uses the existing typed DuckDB views to compare features, views, transfers, evidence and placements. The result records both release IDs and the comparison version. A numeric movement is only reported when the coordinate space and registration match. Movement in world logical units is not a physical distance. The report lists changing dynamic claims separately from fixed placements.
@@ -125,14 +133,6 @@ Use two unpacked Pages builds or local `dist` directories. The comparison checks
 node scripts/compare-atlas-releases.ts /tmp/atlas-before /tmp/atlas-after --output /tmp/atlas-diff.json
 node scripts/compare-atlas-releases.ts /tmp/atlas-before /tmp/atlas-after --format markdown --output /tmp/atlas-diff.md
 ```
-
-## Customize and verify
-
-1. Choose one edition, expansion and scope. Add a source key or cite a direct HTTPS reference. Write the narrow factual claim and limitation in the edition audit. If another edition changes the connection, use its own evidence row. Enter a stable name and feature ID. Add localized display names through the language source indicated above.
-2. Add source-backed endpoints and traversal in the edition graph. Use directed edges and capability IDs accepted by that graph. Draw region and scene polygons on cell boundaries, place features in valid cells and connect adjacent waypoints orthogonally. Leave uncertain entrances out of fixed geometry. Only use a shared grid for verified map relationships.
-3. Pick the display strategy. Keep linked surface detail registered through `surface-details.json`. An inset declares its own bounds without overlap. Keep underground water levels aligned to an existing sheet. Use an independent portal for otherworlds. The academy elevator links two independent insets by place IDs. If an entrance returns elsewhere, record a separately named directed edge and conditions.
-4. Check the generated topology, sources, coverage and transforms with `cargo test --locked -p pokeco-world`, `pnpm run typecheck`, `pnpm run build`, `pnpm run data:analyze validate`, and the [API/browser build checks](design.md). Check the related map interactions and a narrow viewport.
-5. For external data without changing the main atlas, use namespaced runtime overlays and `replaceOverlay` or `patchOverlay` in the [customization guide](customization.md). Use a fork or build with changed inputs when the data changes persistent base cartography. Keep encounter variety IDs, species IDs and form IDs distinct.
 
 ## Library decisions and growth
 
