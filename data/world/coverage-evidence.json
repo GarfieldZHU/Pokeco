@@ -312,7 +312,6 @@
       "scene/usum-us-megalopolis"
     ],
     "features": [
-      "alola/altar-of-the-sunne",
       "ultra-space/megalopolis",
       "ultra-space/megalo-tower"
     ]
@@ -331,7 +330,6 @@
       "scene/usum-um-megalopolis"
     ],
     "features": [
-      "alola/altar-of-the-moone",
       "ultra-space/megalopolis",
       "ultra-space/megalo-tower"
     ]
@@ -502,6 +500,48 @@
     ]
   },
   {
+    "id": "hisui-obsidian-heights-grandtree",
+    "issue": 5,
+    "edition": "Pokémon Legends: Arceus",
+    "subject": "Obsidian Fieldlands / Heights Camp to Grandtree Arena",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Appendix:Legends:_Arceus_walkthrough/Section_4",
+    "claim": "The Grandtree Arena approach from Heights Camp passes Nature’s Pantry, Tidewater Dam and The Heartwood.",
+    "limitation": "Original regional inset shows the order and named locations with schematic geometry. Walking conditions, side paths and exact game coordinates remain outside this claim.",
+    "views": [
+      "scene/pla-hisui-overview"
+    ],
+    "features": [
+      "hisui/heights-camp",
+      "hisui/natures-pantry",
+      "hisui/tidewater-dam",
+      "hisui/heartwood",
+      "hisui/grandtree-arena"
+    ]
+  },
+  {
+    "id": "lumiose-vert-southern-corridor",
+    "issue": 5,
+    "edition": "Pokémon Legends: Z-A",
+    "subject": "Lumiose / Vert Street, Vert Plaza and Gare de Lumiose",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Vert_District",
+    "claim": "Vert Street connects Centrico Plaza through Vert Plaza with South Boulevard. Gare de Lumiose is on South Boulevard.",
+    "limitation": "Original city inset records named places and road connections, with schematic bends and distances. Rooftops, track service and mission gates remain outside this claim.",
+    "views": [
+      "scene/za-lumiose-districts"
+    ],
+    "features": [
+      "lumiose/centrico-plaza",
+      "lumiose/vert-street",
+      "lumiose/vert-plaza",
+      "lumiose/south-boulevard",
+      "lumiose/gare-de-lumiose"
+    ]
+  },
+  {
     "id": "hisui-survey-local-layouts",
     "issue": 5,
     "edition": "Pokémon Legends: Arceus",
@@ -510,7 +550,7 @@
     "basis": "game-reference",
     "source": "https://bulbapedia.bulbagarden.net/wiki/Hisui",
     "claim": "The five survey areas are distinct destinations with named places.",
-    "limitation": "Camp-to-camp and area-by-area paths, historical correspondences and indoor coverage require further review.",
+    "limitation": "Other Obsidian Fieldlands paths, the four other survey districts, historical correspondences and indoor coverage require further review.",
     "views": [
       "scene/pla-hisui-overview"
     ]
@@ -524,7 +564,7 @@
     "basis": "official",
     "source": "https://legends.pokemon.com/en-ca/story-world/lumiose-city",
     "claim": "The Legends: Z-A city includes multiple districts and explorable rooftops.",
-    "limitation": "Roads, stairs, rooftops, sewers and game access conditions require individual evidence and placements.",
+    "limitation": "Streets outside the mapped Vert corridor, stairs, rooftops, sewers and game access conditions need individual evidence and placements.",
     "views": [
       "scene/za-lumiose-districts"
     ]

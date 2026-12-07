@@ -559,8 +559,9 @@ async function sample(browser: Browser, base: string, width: number) {
   }
 }
 
-const actual = await serve();
-const baselineArgument = process.argv[2];
+const live = process.argv[2] === '--live' ? new URL(process.argv[3]).href : undefined;
+const actual = live ? { base: live, close: () => {} } : await serve();
+const baselineArgument = live ? undefined : process.argv[2];
 const baseline = baselineArgument && await serve(baselineArgument);
 const browser = await chromium.launch({ executablePath: process.env.POKECO_CHROMIUM });
 try {

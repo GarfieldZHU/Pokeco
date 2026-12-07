@@ -26,16 +26,14 @@ English | [中文](../zh_CN/docs/issue-roadmap.md)
 | P3 | [#55](https://github.com/GarfieldZHU/Pokeco/issues/55) | Optional planar atlas editor |
 | P3 | [#56](https://github.com/GarfieldZHU/Pokeco/issues/56) | Versioned map data comparisons and evidence reports |
 
-## Published status · 2026-12-06
+## Published status · 2026-12-07
 
-The public atlas publishes API 1.10, 17 continuous details and the geography evidence index. Base layered maps [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) and the named otherworld milestone [#43](https://github.com/GarfieldZHU/Pokeco/issues/43) are closed after CI and Pages verification. [CI and Pages](https://github.com/GarfieldZHU/Pokeco/actions/runs/47636798137)
+The released seam corrections in [#66](https://github.com/GarfieldZHU/Pokeco/pull/66) were checked across 81 views, 183 directed transfers, 17 continuous details and two town exteriors in Chromium at desktop and narrow widths. The seam register [#67](https://github.com/GarfieldZHU/Pokeco/issues/67) and its thirteen area issues are closed. The encounter context [#58](https://github.com/GarfieldZHU/Pokeco/issues/58) and mobile field readout [#60](https://github.com/GarfieldZHU/Pokeco/issues/60) are also verified on the public demo. [CI and Pages](https://github.com/GarfieldZHU/Pokeco/actions/runs/47718389343)
 
 [Experience design and audit](atlas-dex-experience.md)
 
 | Priority | Open issue | Remaining scope |
 | --- | --- | --- |
-| P1 | [#58](https://github.com/GarfieldZHU/Pokeco/issues/58) | Align encounter selection with map context |
-| P1 | [#60](https://github.com/GarfieldZHU/Pokeco/issues/60) | Original field device and mobile readout |
 | P1 | [#63](https://github.com/GarfieldZHU/Pokeco/issues/63) | Atlas navigation, edition context and zoom |
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | Edition coverage |
 | P2 | [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | Regional cartography expansion |
