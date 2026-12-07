@@ -70,6 +70,7 @@
     "cherrygrove-city": "https://bulbapedia.bulbagarden.net/wiki/Cherrygrove_City",
     "mt-silver": "https://bulbapedia.bulbagarden.net/wiki/Mt._Silver",
     "bell-tower": "https://bulbapedia.bulbagarden.net/wiki/Bell_Tower",
+    "route-32-gate": "https://mobile.psypokes.com/hgss/walkthrough.php?part=1",
     "route-35": "https://bulbapedia.bulbagarden.net/wiki/Johto_Route_35",
     "dragons-den": "https://bulbapedia.bulbagarden.net/wiki/Dragon%27s_Den",
     "route-28": "https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_28",
@@ -125,6 +126,11 @@
       "en": "All eight Kanto badges in addition to the Johto badges",
       "name": "取得城都徽章后再获得关都八枚徽章",
       "source": "hgss-28"
+    },
+    "route-32-egg": {
+      "en": "Zephyr Badge earned and Togepi Egg received from Professor Elm’s aide",
+      "name": "获得飞翼徽章并从空木博士的助手处领取波克比的蛋",
+      "source": "route-32-gate"
     },
     "sudowoodo-cleared": {
       "en": "Move the Sudowoodo blocking Route 36",
@@ -217,8 +223,8 @@
     {"id":"johto/cliff-edge-gate","kind":"facility","name":"断崖关口","en":"Cliff Edge Gate","source":"game-edition"},
     {"id":"johto/route-29","kind":"route","name":"29号道路","en":"Route 29","source":"regional-routes"},
     {"id":"johto/route-30","kind":"route","name":"30号道路","en":"Route 30","source":"regional-routes"},
-    {"id":"johto/route-31","kind":"route","name":"31号道路","en":"Route 31","source":"regional-routes"},
-    {"id":"johto/route-32","kind":"route","name":"32号道路","en":"Route 32","source":"regional-routes"},
+    {"id":"johto/route-31","kind":"route","name":"31号道路","en":"Route 31","source":"hgss-3"},
+    {"id":"johto/route-32","kind":"route","name":"32号道路","en":"Route 32","source":"hgss-4"},
     {"id":"johto/route-33","kind":"route","name":"33号道路","en":"Route 33","source":"regional-routes"},
     {"id":"johto/route-34","kind":"route","name":"34号道路","en":"Route 34","source":"regional-routes"},
     {"id":"johto/route-35","kind":"route","name":"35号道路","en":"Route 35","source":"route-35"},
@@ -525,8 +531,8 @@
     {"feature":"kanto/cerulean-cave-access","paths":[{"nodes":["kanto/route-24-cave-junction","kanto/cerulean-cave"],"mode":"surf","direction":"unreviewed","requires":["surf"]}]},
     {"feature":"johto/route-29","paths":[{"nodes":["johto/cherrygrove-city","johto/route-29-46-junction","johto/new-bark-town"],"mode":"walk","direction":"unreviewed"}]},
     {"feature":"johto/route-30","paths":[{"nodes":["johto/cherrygrove-city","johto/route-30-31-junction"],"mode":"walk","direction":"unreviewed"}]},
-    {"feature":"johto/route-31","paths":[{"nodes":["johto/route-30-31-junction","johto/route-31-cave-junction","johto/violet-city"],"mode":"walk","direction":"unreviewed"}]},
-    {"feature":"johto/route-32","paths":[{"nodes":["johto/violet-city","johto/route-32-ruins-junction","johto/route-32-cave-junction"],"mode":"walk","direction":"unreviewed"},{"nodes":["johto/route-32-ruins-junction","johto/ruins-of-alph"],"mode":"walk","direction":"unreviewed"}]},
+    {"feature":"johto/route-31","paths":[{"nodes":["johto/route-30-31-junction","johto/route-31-cave-junction","johto/violet-city"],"mode":"walk","direction":"both"}]},
+    {"feature":"johto/route-32","paths":[{"nodes":["johto/violet-city","johto/route-32-ruins-junction"],"mode":"walk","direction":"both"},{"nodes":["johto/route-32-ruins-junction","johto/route-32-cave-junction"],"mode":"walk","direction":"both","requires":["route-32-egg"]},{"nodes":["johto/route-32-ruins-junction","johto/ruins-of-alph"],"mode":"walk","direction":"both"}]},
     {"feature":"johto/route-33","paths":[{"nodes":["johto/route-33-cave-junction","johto/azalea-town"],"mode":"walk","direction":"unreviewed"}]},
     {"feature":"johto/route-34","paths":[{"nodes":["johto/route-34-forest-junction","johto/route-34-day-care-fork","johto/goldenrod-city"],"mode":"walk","direction":"unreviewed"}]},
     {"feature":"johto/route-35","paths":[{"nodes":["johto/goldenrod-city","johto/route-35-fork","johto/route-35-park-gate","johto/national-park"],"mode":"walk","direction":"both"},{"nodes":["johto/route-35-fork","johto/route-36-shortcut"],"mode":"walk","direction":"both","requires":["cut"]}]},

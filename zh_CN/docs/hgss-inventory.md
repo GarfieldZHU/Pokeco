@@ -49,6 +49,7 @@ Rust 在静态构建前校验记录标识、来源、分段端点、换乘方式
 
 | 要素 | 实现与依据 |
 | --- | --- |
+| 桔梗市及 31、32 号道路 | 31 号道路由东侧经过黑暗穴入口接近桔梗市。32 号道路从南侧出城，在剧情关卡前向西分出阿露福遗迹支路。继续前往互连洞需要飞翼徽章与波克比的蛋。近景采用版本地表与原有的塔和道馆坐标，为四座有出处的建筑绘制原创屋顶。 [心金魂银攻略第 3 章](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_3) · [32 号道路门槛](https://mobile.psypokes.com/hgss/walkthrough.php?part=1) |
 | 35—36 号道路、自然公园和全能竞技赛会场 | 公园和会场共用 35 号道路的关口。捷径另连 36 号道路，须用居合斩。树才怪所在路口和遗迹入口分别记录。 [35 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_35) · [流程第 7 段](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_7) |
 | 45—46 号道路 | 45 号道路的主下坡只能南行。46 号道路下段记录落差方向，并保留黑暗穴的独立入口。 [45 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_45) · [46 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_46) |
 | 16—18 号道路 | 关口之间要求自行车，城镇侧的外部路段可步行。17 号道路以跨海自行车道绘制。 [流程第 22 段](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_22) |
