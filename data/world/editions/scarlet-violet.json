@@ -238,6 +238,9 @@
     {"id":"paldea/underdepths-terapagos-chamber","name":"太乐巴戈斯洞室","en":"Terapagos Chamber","source":"dlc"},
     {"id":"paldea/zero-lab-time-machine","name":"时光机房间","en":"Time Machine Room","source":"zero-lab"},
     {"id":"paldea/underdepths-garchomp-barrier","name":"星晶烈咬陆鲨障壁","en":"Stellar Garchomp Barrier","source":"underdepths"},
-    {"id":"paldea/underdepths-secret-cavern","name":"隐秘洞室","en":"Secret Cavern","source":"underdepths"}
+    {"id":"paldea/underdepths-secret-cavern","name":"隐秘洞室","en":"Secret Cavern","source":"underdepths"},
+    {"id":"paldea/underdepths-crystal-tree-approach","name":"结晶巨树洞室入口","en":"Crystal tree cavern entrance","source":"underdepths"},
+    {"id":"paldea/underdepths-crystal-tree","name":"结晶巨树","en":"Crystal tree","source":"underdepths"},
+    {"id":"paldea/underdepths-crystal-tree-descent","name":"结晶洞室下行通道","en":"Crystal cavern descent","source":"underdepths"}
   ]
 }

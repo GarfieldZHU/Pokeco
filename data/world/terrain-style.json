@@ -14,6 +14,7 @@
     "scene:za-hyperspace-newmoon": { "contour": 2.1, "route": 1.6, "grain": 0.9 },
     "scene:za-hyperspace-raging-lightning": { "contour": 1.6, "route": 1.6, "grain": 0.9 },
     "scene:sv-underdepths-secret-cavern": { "contour": 3, "route": 1.7, "grain": 1.1 },
+    "scene:sv-underdepths-crystal-tree": { "contour": 2.1, "route": 1.5, "grain": 1.05 },
     "scene:sv-zero-lab-time-machine": { "contour": 1.4, "route": 1.5, "grain": 0.95 },
     "scene:sv-blueberry-entrance": { "coast": 3, "contour": 2.2, "route": 2 },
     "world": { "coast": 3, "contour": 2 },

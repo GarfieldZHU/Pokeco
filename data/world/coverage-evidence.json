@@ -249,7 +249,7 @@
     "basis": "game-reference",
     "source": "https://bulbapedia.bulbagarden.net/wiki/Marine_Cave",
     "claim": "After the Hall of Fame, Marine Cave can appear on routes 105, 125, 127 or 129 according to abnormal weather. It ceases to appear once Kyogre is caught or defeated.",
-    "limitation": "Record all four route candidates without a fixed entrance. Exact position variants, separate cave drawings and current weather state are pending.",
+    "limitation": "Two alternate positions exist on each of the four candidate routes. The active weather state selects the entrance. The atlas does not assign a permanent coordinate.",
     "features": [
       "hoenn/route-105",
       "hoenn/route-125",
@@ -707,6 +707,134 @@
     "views": [
       "scene/za-lumiose-districts"
     ]
+  },
+  {
+    "id": "underdepths-crystal-tree-cavern",
+    "issue": 62,
+    "status": "mapped",
+    "basis": "game-reference",
+    "edition": "Scarlet / Violet · The Indigo Disk",
+    "subject": "Area Zero Underdepths / flooded crystal tree chamber",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths",
+    "claim": "The crystal tree is on an island in a flooded cavern. Defeating Stellar Tera Garganacl permits the subsequent descent.",
+    "limitation": "The shared entrance returns to the main Underdepths path. The layout of the flooded chamber uses original schematic geometry. The exact crossing to the island needs further evidence.",
+    "views": [
+      "scene/sv-area-zero-underdepths",
+      "scene/sv-underdepths-crystal-tree"
+    ],
+    "features": [
+      "paldea/underdepths-crystal-tree-approach",
+      "paldea/underdepths-crystal-tree"
+    ]
+  },
+  {
+    "id": "zero-lab-elevator-state",
+    "issue": 62,
+    "status": "mapped",
+    "basis": "game-reference",
+    "edition": "Scarlet / Violet · The Indigo Disk",
+    "subject": "Zero Lab / elevator destination by story state",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Time_machine",
+    "claim": "The Indigo Disk redirects the Zero Lab elevator to the Underdepths and closes the former Time Machine Room route.",
+    "limitation": "The original room remains browsable in its historical base-game context. The atlas records play-state requirements separately for both destinations.",
+    "views": [
+      "scene/sv-zero-lab",
+      "scene/sv-zero-lab-time-machine",
+      "scene/sv-area-zero-underdepths"
+    ],
+    "features": [
+      "paldea/zero-lab-elevator",
+      "paldea/zero-lab-time-machine"
+    ]
+  },
+  {
+    "id": "emerald-marine-cave-route-105",
+    "issue": 62,
+    "edition": "Emerald",
+    "subject": "Marine Cave / Route 105 variants",
+    "status": "dynamic",
+    "basis": "game-reference",
+    "source": "https://www.serebii.net/emerald/seacave.shtml",
+    "claim": "Route 105 has two candidate entrance positions for the Weather Institute’s downpour event.",
+    "limitation": "Both placements are temporary; the Island Cave landmark is separate. A save-state-specific opening is required; no coordinate is published.",
+    "features": [
+      "hoenn/route-105"
+    ]
+  },
+  {
+    "id": "emerald-marine-cave-route-125",
+    "issue": 62,
+    "edition": "Emerald",
+    "subject": "Marine Cave / Route 125 variants",
+    "status": "dynamic",
+    "basis": "game-reference",
+    "source": "https://www.serebii.net/emerald/seacave.shtml",
+    "claim": "Route 125 has two candidate entrance positions for the Weather Institute’s downpour event.",
+    "limitation": "The underwater game label can report Route 129, but the surface route remains 125. A save-state-specific opening is required; no coordinate is published.",
+    "features": [
+      "hoenn/route-125"
+    ]
+  },
+  {
+    "id": "emerald-marine-cave-route-127",
+    "issue": 62,
+    "edition": "Emerald",
+    "subject": "Marine Cave / Route 127 variants",
+    "status": "dynamic",
+    "basis": "game-reference",
+    "source": "https://www.serebii.net/emerald/seacave.shtml",
+    "claim": "Route 127 has two candidate entrance positions for the Weather Institute’s downpour event.",
+    "limitation": "The two event underwater sections are separate from the ordinary open Dive route. A save-state-specific opening is required; no coordinate is published.",
+    "features": [
+      "hoenn/route-127"
+    ]
+  },
+  {
+    "id": "emerald-marine-cave-route-129",
+    "issue": 62,
+    "edition": "Emerald",
+    "subject": "Marine Cave / Route 129 variants",
+    "status": "dynamic",
+    "basis": "game-reference",
+    "source": "https://www.serebii.net/emerald/seacave.shtml",
+    "claim": "Route 129 has two candidate entrance positions for the Weather Institute’s downpour event.",
+    "limitation": "The Emerald event entrance is distinct from routine Dive coverage in Omega Ruby and Alpha Sapphire. A save-state-specific opening is required; no coordinate is published.",
+    "features": [
+      "hoenn/route-129"
+    ]
+  },
+  {
+    "id": "oras-dive-route-107",
+    "issue": 62,
+    "edition": "Omega Ruby / Alpha Sapphire",
+    "subject": "Route 107 / remake Dive",
+    "status": "indexed",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Underwater",
+    "claim": "Route 107 has an underwater plane in both remakes.",
+    "limitation": "The remake sheet registration and original local geometry are still pending. Emerald surface coordinates are not assigned to this layer."
+  },
+  {
+    "id": "oras-dive-route-129",
+    "issue": 62,
+    "edition": "Omega Ruby / Alpha Sapphire",
+    "subject": "Route 129 / remake Dive",
+    "status": "indexed",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Underwater",
+    "claim": "Route 129 has an underwater plane in both remakes.",
+    "limitation": "The remake sheet registration and original local geometry are still pending. Emerald surface coordinates are not assigned to this layer."
+  },
+  {
+    "id": "oras-dive-route-130",
+    "issue": 62,
+    "edition": "Omega Ruby / Alpha Sapphire",
+    "subject": "Route 130 / remake Dive",
+    "status": "indexed",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Underwater",
+    "claim": "Route 130 has an underwater plane in both remakes.",
+    "limitation": "The remake sheet registration and original local geometry are still pending. Emerald surface coordinates are not assigned to this layer."
   },
   {
     "id": "underdepths-remaining-branches",

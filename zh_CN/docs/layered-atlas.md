@@ -62,6 +62,8 @@
 - 《究极之日》《究极之月》有各自的究极大都会剧情入口。《究极之日》独占究极丛林和森林，《究极之月》独占究极沙漠和峡谷，深海、发电厂和大厦共用场景，返程按进入版本指向波尼岛祭坛。异空间使用独立原创格坐标，已有阿罗拉地表作为两座祭坛的地理参考。[究极空间跳跃骑行](https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride)
 - 《超次元爆涌》中胡帕在库流水路打开首次扭曲。DLC 的独立场景和具名返程连接《传说 Z-A》城市插图。后续轮换扭曲继续按任务或出现条件登记。[DLC 官方介绍](https://legends.pokemon.com/en-us/news/december-09-mega-dimension-trailer) · [首次任务记录](https://bulbapedia.bulbagarden.net/wiki/Mega_Dimension)
 
+结晶巨树洞室和主下行通道在《朱／紫》格网上使用同一入口坐标。原创示意图分开表现洞室积水和湖心岛。继续前往太乐巴戈斯洞室记录击败星晶盐石巨灵的条件。零区研究所同时登记时光机房间的旧路线及蓝之圆盘剧情后的电梯去向。《绿宝石》海之洞窟的八个候选入口保持动态。复刻版的三条潜水道路仅登记版本与来源。[零之大空洞](https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths) · [时光机](https://bulbapedia.bulbagarden.net/wiki/Time_machine) · [海之洞窟](https://www.serebii.net/emerald/seacave.shtml)
+
 ## API 接入
 
 发布清单提供 `registered-layers.v1` 时，用 `client.getView({ kind: 'world' }).transfers` 发现入口，再用 `map.followTransfer(id)` 切换。登记图层的 `coordinates.kind` 为 `world`，相机、要素、边界、空间查询和覆盖层都使用世界坐标。已有的 `hoenn-route-126-seabed` 视图和转接 ID 继续使用局部格坐标。
