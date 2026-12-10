@@ -191,6 +191,10 @@ input[type='search'] { padding-inline-start: 36px; }
 .dex-flavor { margin: 12px 0 0; padding: 8px 12px; border-inline-start: 2px solid var(--accent); color: var(--muted); font-size: .875rem; }
 .dex-flavor p { margin: 0; }
 .dex-flavor cite { display: block; margin-top: 3px; font-size: .75rem; font-style: normal; }
+.dex-narration { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .6rem; margin-top: .5rem; }
+.dex-narration button { min-height: 44px; }
+.dex-narration-status { margin: 0; color: var(--muted); font-size: .83rem; }
+
 .variety-select { display: flex; flex-direction: column; gap: 5px; margin-top: 14px; color: var(--muted); font-size: .8125rem; font-weight: 650; }
 .dex-profile-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .variety-detail, .dex-detail > .dex-panel, .dex-detail > div > .dex-panel { margin-top: 14px; }

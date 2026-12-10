@@ -573,6 +573,76 @@ async function checkEncounterAndReadout(browser: Browser, base: string) {
   }
 }
 
+async function checkNarration(browser: Browser, base: string) {
+  for (const width of [1366, 320]) {
+    const page = await mapPage(browser, width);
+    try {
+      await page.addInitScript(() => {
+        const voiceTest = { spoken: 0, cancelled: 0, localVoices: true, text: '', voice: '' };
+        Object.assign(window, { voiceTest });
+        class Utterance {
+          text: string;
+          lang = '';
+          voice?: { name: string };
+          onstart?: () => void;
+          constructor(text: string) { this.text = text; }
+        }
+        const cloud = { name: 'Remote matched voice', lang: 'zh-hans', localService: false };
+        const local = { name: 'Local voice', lang: 'zh-CN', localService: true };
+        Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: Utterance });
+        Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+          getVoices: () => voiceTest.localVoices ? [cloud, local] : [cloud],
+          speak: (request: Utterance) => {
+            ++voiceTest.spoken;
+            voiceTest.text = request.text;
+            voiceTest.voice = request.voice?.name ?? '';
+            request.onstart?.();
+          },
+          cancel: () => { ++voiceTest.cancelled; },
+        } });
+      });
+      await page.goto(base + '?lang=en#pokedex/52');
+      const play = page.getByRole('button', { name: 'Read Pokédex entry' });
+      const stop = page.getByRole('button', { name: 'Stop narration' });
+      const status = page.locator('#dex-narration-status');
+      const entry = page.locator('.dex-flavor p');
+      await play.waitFor();
+      assert.equal(await play.getAttribute('aria-describedby'), 'dex-narration-status');
+      assert.equal(await status.getAttribute('role'), 'status');
+      assert.ok((await play.boundingBox())!.height >= 44);
+      assert.equal(await page.evaluate('voiceTest.spoken'), 0);
+      await play.press('Enter');
+      await stop.waitFor();
+      assert.equal(await status.textContent(), 'Reading the Pokédex entry.');
+      assert.equal(await page.evaluate('voiceTest.voice'), 'Local voice');
+      assert.equal(await page.evaluate('voiceTest.text'), await entry.textContent());
+      assert.ok(await page.locator('.dex-flavor cite').textContent());
+      await stop.press('Enter');
+      assert.equal(await page.evaluate('voiceTest.cancelled'), 1);
+      await play.press('Enter');
+      await page.locator('#variety-select').selectOption('10107');
+      assert.equal(await page.evaluate('voiceTest.cancelled'), 2);
+      await play.press('Enter');
+      await page.locator('#dex-tab-moves').press('Enter');
+      assert.equal(await page.evaluate('voiceTest.cancelled'), 3);
+      await page.locator('#dex-tab-profile').press('Enter');
+      await play.press('Enter');
+      await page.locator('#map-language').selectOption('ja');
+      const playJapanese = page.getByRole('button', { name: '図鑑説明を読み上げる' });
+      await playJapanese.waitFor();
+      assert.equal(await page.evaluate('voiceTest.cancelled'), 4);
+      await page.evaluate('voiceTest.localVoices = false');
+      await playJapanese.press('Enter');
+      assert.match(await status.textContent() ?? '', /端末の音声がありません/);
+      assert.equal(await page.evaluate('voiceTest.spoken'), 4);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      console.log(`Verified opt-in local narration and keyboard controls at ${width}px.`);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 async function sample(browser: Browser, base: string, width: number) {
   const page = await mapPage(browser, width);
   try {
@@ -650,6 +720,7 @@ try {
     await checkDemo(browser, actual.base);
     await checkEditionLayerFlows(browser, actual.base);
     await checkEncounterAndReadout(browser, actual.base);
+    if (!live) await checkNarration(browser, actual.base);
   }
 } finally {
   await browser.close();

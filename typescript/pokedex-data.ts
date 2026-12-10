@@ -21,7 +21,7 @@ export type VarietyDetail = {
 };
 export type SpeciesDetail = {
   genus?: string;
-  flavor?: { text: string; version: string };
+  flavor?: { text: string; version: string; locale?: string };
   captureRate: number | null;
   evolution: { id: number; parent: number | null }[];
   varieties: Record<number, VarietyDetail>;

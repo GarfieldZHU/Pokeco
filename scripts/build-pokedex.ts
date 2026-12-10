@@ -124,7 +124,7 @@ export async function writePokedex(snapshot: URL, outputDir: string): Promise<vo
       (versionRanks.get(left.version_id) ?? Infinity) - (versionRanks.get(right.version_id) ?? Infinity)), languageIds, 'language_id');
     const detail: SpeciesDetail = {
       genus: localized(namesBySpecies.get(row.id), languageIds)?.genus,
-      flavor: flavor && { text: flavor.flavor_text.replace(/\s+/g, ' ').trim(), version: versionLabels.get(flavor.version_id) ?? '' },
+      flavor: flavor && { text: flavor.flavor_text.replace(/\s+/g, ' ').trim(), version: versionLabels.get(flavor.version_id) ?? '', locale: languageIds.get(flavor.language_id) },
       captureRate: optionalNumber(row.capture_rate),
       evolution: family.map(member => ({ id: Number(member.id), parent: optionalNumber(member.evolves_from_species_id) })),
       varieties: {},

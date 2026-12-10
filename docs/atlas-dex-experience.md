@@ -41,3 +41,5 @@ Make the main surface feel like an original field device. The burgundy bevel bel
 | Research and device interaction · #61, #64 | Edition-aware encounters and moves, side-by-side comparison and optional entry narration. Preserve evidence and edition-specific conditions. Coordinate data gaps through #46 and #50. |
 
 Distribution and moves share the edition and PokéAPI variety context in the entry URL. Research comparisons show a pair of editions, recorded methods, mapped locations and the pinned source. Alolan Meowth in Ultra Sun and Let’s Go, Eevee! exercises the wild-versus-trade distinction. Learnsets use the PokéAPI group associated with each individual game, and an edition with missing records remains visible as a gap.
+
+The field readout can speak the printed Pokédex entry after the player selects its read button. The entry’s source version and language remain visible while the browser uses a matching local device voice. The same button stops reading. Changing the game view, variety, species or interface language cancels the current entry. A short status explains when the device has no matching voice.
