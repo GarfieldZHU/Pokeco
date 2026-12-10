@@ -742,7 +742,9 @@ export class AtlasMap {
     const placement = this.detail ? undefined : this.selected?.record.placement;
     if (!placement) return;
     const [x, y, width, height] = placement;
-    const fit = Math.min(this.viewport[0] / width, this.viewport[1] / height) * 0.75 / this.fit;
+    const [screenWidth, screenHeight] = this.viewport;
+    const gutter = Math.min(56, Math.min(screenWidth, screenHeight) * .1);
+    const fit = Math.min((screenWidth - 2 * gutter) / width, (screenHeight - 2 * gutter) / height) / this.fit;
     const fitted = Math.max(point ? this.scale : 1, fit);
     const currentTarget = this.transition?.to.scale ?? this.scale;
     const scale = closer ? Math.max(fitted, currentTarget) * 1.65 : fitted;

@@ -378,6 +378,17 @@ async function checkEditionLayerFlows(browser: Browser, base: string) {
         return map.getState().view.kind === 'world' && map.renderer.focusedSurfaceDetail()?.id === id;
       }, sceneId);
 
+      await page.locator('#region-choices [data-region="hoenn"]').click();
+      const context = page.locator('#map-context');
+      await context.waitFor({ state: 'visible' });
+      assert.match(await context.locator('#map-context-label').textContent() ?? '', /Emerald.*Schematic geometry/);
+      const source = context.getByRole('button', { name: 'Map sources' });
+      await source.press('Enter');
+      await page.locator('#map-context-links a').first().waitFor({ state: 'visible' });
+      await source.press('Enter');
+      await context.getByRole('button', { name: 'Region index' }).press('Enter');
+      assert.equal(await page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.region), 'hoenn');
+
       await showDirectory();
       await step('blueberry-terarium-elevator');
       await waitInset('sv-indigo-terarium');
@@ -387,6 +398,8 @@ async function checkEditionLayerFlows(browser: Browser, base: string) {
       await showDirectory();
       await step('za-coulant-story-distortion');
       await waitScene('za-hyperspace-coulant');
+      assert.match(await context.locator('#map-context-label').textContent() ?? '', /Mega Dimension.*Otherworld layer/);
+
       await step('za-coulant-story-distortion-exit');
       await waitInset('za-lumiose-districts');
 
@@ -421,6 +434,8 @@ async function checkEditionLayerFlows(browser: Browser, base: string) {
       await waitScene('sv-area-zero-upper');
       await step('area-zero-lower');
       await waitScene('sv-area-zero-lower');
+      assert.match(await context.locator('#map-context-label').textContent() ?? '', /Scarlet.*Underground layer/);
+
       await step('zero-lab-entry');
       await waitScene('sv-zero-lab');
       await step('zero-lab-time-machine');
