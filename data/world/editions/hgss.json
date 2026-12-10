@@ -132,6 +132,11 @@
       "name": "获得飞翼徽章并从空木博士的助手处领取波克比的蛋",
       "source": "route-32-gate"
     },
+    "ilex-cut": {
+      "en": "Hive Badge earned and Cut available after returning the two Farfetch’d",
+      "name": "获得昆虫徽章，找回两只大葱鸭并可使用居合斩",
+      "source": "hgss-5"
+    },
     "sudowoodo-cleared": {
       "en": "Move the Sudowoodo blocking Route 36",
       "name": "移开挡在36号道路上的树才怪",
@@ -225,7 +230,7 @@
     {"id":"johto/route-30","kind":"route","name":"30号道路","en":"Route 30","source":"regional-routes"},
     {"id":"johto/route-31","kind":"route","name":"31号道路","en":"Route 31","source":"hgss-3"},
     {"id":"johto/route-32","kind":"route","name":"32号道路","en":"Route 32","source":"hgss-4"},
-    {"id":"johto/route-33","kind":"route","name":"33号道路","en":"Route 33","source":"regional-routes"},
+    {"id":"johto/route-33","kind":"route","name":"33号道路","en":"Route 33","source":"hgss-4"},
     {"id":"johto/route-34","kind":"route","name":"34号道路","en":"Route 34","source":"regional-routes"},
     {"id":"johto/route-35","kind":"route","name":"35号道路","en":"Route 35","source":"route-35"},
     {"id":"johto/route-36","kind":"route","name":"36号道路","en":"Route 36","source":"hgss-7"},
@@ -243,7 +248,7 @@
     {"id":"johto/cliff-cave-passage","kind":"connector","name":"断崖洞窟穿行","en":"Cliff Cave passage","source":"route-47"},
     {"id":"johto/route-48","kind":"route","name":"48号道路","en":"Route 48","source":"safari-zone"},
     {"id":"johto/union-cave","kind":"connector","name":"互连洞","en":"Union Cave","source":"regional-routes"},
-    {"id":"johto/ilex-forest","kind":"connector","name":"栎树林","en":"Ilex Forest","source":"regional-routes"},
+    {"id":"johto/ilex-forest","kind":"connector","name":"栎树林","en":"Ilex Forest","source":"hgss-5"},
     {"id":"johto/dark-cave","kind":"connector","name":"黑暗穴","en":"Dark Cave","source":"dark-cave"},
     {"id":"johto/mt-mortar","kind":"connector","name":"擂钵山","en":"Mt. Mortar","source":"route-42"},
     {"id":"johto/ice-path","kind":"connector","name":"冰雪小径","en":"Ice Path","source":"regional-routes"},
@@ -533,7 +538,7 @@
     {"feature":"johto/route-30","paths":[{"nodes":["johto/cherrygrove-city","johto/route-30-31-junction"],"mode":"walk","direction":"unreviewed"}]},
     {"feature":"johto/route-31","paths":[{"nodes":["johto/route-30-31-junction","johto/route-31-cave-junction","johto/violet-city"],"mode":"walk","direction":"both"}]},
     {"feature":"johto/route-32","paths":[{"nodes":["johto/violet-city","johto/route-32-ruins-junction"],"mode":"walk","direction":"both"},{"nodes":["johto/route-32-ruins-junction","johto/route-32-cave-junction"],"mode":"walk","direction":"both","requires":["route-32-egg"]},{"nodes":["johto/route-32-ruins-junction","johto/ruins-of-alph"],"mode":"walk","direction":"both"}]},
-    {"feature":"johto/route-33","paths":[{"nodes":["johto/route-33-cave-junction","johto/azalea-town"],"mode":"walk","direction":"unreviewed"}]},
+    {"feature":"johto/route-33","paths":[{"nodes":["johto/route-33-cave-junction","johto/azalea-town"],"mode":"walk","direction":"both"}]},
     {"feature":"johto/route-34","paths":[{"nodes":["johto/route-34-forest-junction","johto/route-34-day-care-fork","johto/goldenrod-city"],"mode":"walk","direction":"unreviewed"}]},
     {"feature":"johto/route-35","paths":[{"nodes":["johto/goldenrod-city","johto/route-35-fork","johto/route-35-park-gate","johto/national-park"],"mode":"walk","direction":"both"},{"nodes":["johto/route-35-fork","johto/route-36-shortcut"],"mode":"walk","direction":"both","requires":["cut"]}]},
     {"feature":"johto/route-36","paths":[{"nodes":["johto/national-park","johto/route-36-shortcut","johto/route-36-37-junction","johto/route-36-sudowoodo"],"mode":"walk","direction":"both"},{"nodes":["johto/route-36-sudowoodo","johto/violet-city"],"mode":"walk","direction":"both","requires":["sudowoodo-cleared"]},{"nodes":["johto/route-36-sudowoodo","johto/ruins-of-alph"],"mode":"walk","direction":"both"}]},
@@ -551,7 +556,7 @@
     {"feature":"johto/cliff-cave-passage","paths":[{"nodes":["johto/cliff-cave/lower","johto/cliff-cave/middle","johto/cliff-cave/upper"],"mode":"cave","direction":"unreviewed"}]},
     {"feature":"johto/route-48","paths":[{"nodes":["johto/route-47-48-junction","johto/safari-zone-gate"],"mode":"walk","direction":"unreviewed"}]},
     {"feature":"johto/union-cave","paths":[{"nodes":["johto/route-32-cave-junction","johto/route-33-cave-junction"],"mode":"cave","direction":"unreviewed"},{"nodes":["johto/route-32-cave-junction","johto/ruins-of-alph"],"mode":"cave","direction":"unreviewed","requires":["surf"]}]},
-    {"feature":"johto/ilex-forest","paths":[{"nodes":["johto/azalea-town","johto/route-34-forest-junction"],"mode":"walk","direction":"unreviewed"}]},
+    {"feature":"johto/ilex-forest","paths":[{"nodes":["johto/azalea-town","johto/route-34-forest-junction"],"mode":"walk","direction":"both","requires":["ilex-cut"]}]},
     {"feature":"johto/dark-cave","paths":[{"nodes":["johto/route-31-cave-junction","johto/route-46-cave-junction"],"mode":"cave","direction":"unreviewed"},{"nodes":["johto/route-45-cave-junction","johto/route-31-cave-junction"],"mode":"cave","direction":"unreviewed","requires":["surf"]}]},
     {"feature":"johto/mt-mortar","paths":[{"nodes":["johto/route-42-west-bank","johto/route-42-middle-bank","johto/route-42-east-bank"],"mode":"cave","direction":"unreviewed"}]},
     {"feature":"johto/ice-path","paths":[{"nodes":["johto/route-44-ice-junction","johto/blackthorn-city"],"mode":"cave","direction":"unreviewed"}]},

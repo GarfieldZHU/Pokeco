@@ -137,7 +137,7 @@ try {
       assert.deepEqual(errors, [], 'Browser errors');
       assert.deepEqual(result.failures, [], `${width}px map coverage`);
       assert.ok(!result.overflows, `${width}px viewport overflow`);
-      assert.ok(result.rendered >= 81 && result.transfers >= 183 && result.crops >= 17 && result.exteriors >= 2, 'Published view coverage fell below the audit baseline');
+      assert.ok(result.rendered >= 81 && result.transfers >= 183 && result.crops >= 17 && result.exteriors >= 4, 'Published view coverage fell below the audit baseline');
       console.log(JSON.stringify({ width, ...result }));
     } finally {
       await page.close();

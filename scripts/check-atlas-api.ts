@@ -219,8 +219,8 @@ try {
   const townCoverage = JSON.parse(await readFile(new URL('town-building-coverage.json', releaseDir), 'utf8')) as
     { townId: string; mappedExteriors: number }[];
   assert.equal(townCoverage.length, 116);
-  assert.equal(townCoverage.filter(item => item.mappedExteriors > 0).length, 3);
-  assert.equal(townCoverage.reduce((total, row) => total + row.mappedExteriors, 0), 11);
+  assert.equal(townCoverage.filter(item => item.mappedExteriors > 0).length, 4);
+  assert.equal(townCoverage.reduce((total, row) => total + row.mappedExteriors, 0), 13);
   const clinic = await client.getFeature({ namespace: 'pokeco', id: 'johto/cherrygrove-center' });
   assert.equal(clinic?.kind, 'building');
   assert.equal(clinic?.names.ja, 'ポケモンセンター');
@@ -632,6 +632,19 @@ try {
   const cleared = await client.planRoute({ ...boundary, prerequisites: guard.missing });
   assert.equal(cleared.status, 'verified');
   assert.equal((await client.planRoute({ ...boundary, from: 'johto/route-30-31-junction', to: boundary.from })).status, 'verified');
+
+  const forest = {
+    edition: 'hgss', from: 'johto/azalea-town', to: 'johto/route-34-forest-junction', modes: ['walk'],
+  } as const;
+  const tree = await client.planRoute(forest);
+  assert.equal(tree.status, 'blocked');
+  assert.deepEqual(tree.missing, ['ilex-cut']);
+  const crossing = await client.planRoute({ ...forest, prerequisites: tree.missing });
+  assert.equal(crossing.status, 'verified');
+  assert.equal(crossing.legs[0]?.featureId, 'johto/ilex-forest');
+  assert.equal((await client.planRoute({ ...forest, to: 'johto/route-33-cave-junction' })).status, 'verified');
+  assert.equal((await client.planRoute({ ...forest, from: forest.to, to: forest.from,
+    prerequisites: tree.missing })).status, 'verified');
 
   const johto = { edition: 'hgss', from: 'johto/new-bark-town', to: 'kanto/league-reception-gate' };
   const blocked = await client.planRoute(johto);
