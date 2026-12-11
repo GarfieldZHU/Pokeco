@@ -4,15 +4,15 @@ import type { Atlas } from '../typescript/map.ts';
 import { viewKey, type AtlasFeature, type AtlasNames } from '../typescript/atlas-types.ts';
 import { encounterPlacementMatches, type EncounterCoverage, type Encounter, type EncounterIndex, type EncounterLocation, type EncounterOption } from '../typescript/encounter-data.ts';
 import { readTable, type CsvRow } from './pokeapi-csv.ts';
-import { floorNames, numericalCondition, resolveEncounterNames, speciesCondition, type ReviewedNames } from './encounter-terminology.ts';
+import { floorNames, itemCondition, numericalCondition, resolveEncounterNames, speciesCondition, type ReviewedNames } from './encounter-terminology.ts';
 
 export async function writeEncounters(snapshot: URL, output: string, atlas: Atlas): Promise<void> {
   const [encounters, areas, areaProse, locations, locationNames, regions, regionNames, pokemon, speciesNames, versions,
-    versionNames, slots, methods, methodNames, flags, conditions, conditionNames, languages, nationalSpecies] = await Promise.all([
+    versionNames, slots, methods, methodNames, flags, conditions, conditionNames, languages, nationalSpecies, items, itemNames] = await Promise.all([
     'encounters', 'location_areas', 'location_area_prose', 'locations', 'location_names', 'regions', 'region_names',
     'pokemon', 'pokemon_species_names', 'versions', 'version_names', 'encounter_slots', 'encounter_methods',
     'encounter_method_prose', 'encounter_condition_value_map', 'encounter_condition_values',
-    'encounter_condition_value_prose', 'languages', 'pokemon_species',
+    'encounter_condition_value_prose', 'languages', 'pokemon_species', 'items', 'item_names',
   ].map(name => readTable(snapshot, name)));
   const manifest = JSON.parse(await readFile(new URL('manifest.json', snapshot), 'utf8')) as {
     source_repository: string; source_commit: string;
@@ -49,6 +49,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
   const labelVersion = localized(versionNames, 'version_id');
   const labelMethod = localized(methodNames, 'encounter_method_id');
   const labelCondition = localized(conditionNames, 'encounter_condition_value_id');
+  const labelItem = localized(itemNames, 'item_id');
   const terms = JSON.parse(await readFile(new URL('../data/world/encounter-terminology.json', import.meta.url), 'utf8')) as {
     references: string[]; methods: Record<string, ReviewedNames>; conditions: Record<string, ReviewedNames>; versions: Record<string, ReviewedNames>;
   };
@@ -61,8 +62,10 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
   if (!terms.references.length || terms.references.some(url => !url.startsWith('https://'))) throw new Error('Missing encounter terminology references');
   const methodLabels = resolveEncounterNames(methods, row => labelMethod(row.id, '', true), row => terms.methods[row.identifier]);
   const speciesBySlug = new Map(nationalSpecies.map(row => [row.identifier, labelSpecies(row.id, '', true)]));
+  const itemsBySlug = new Map(items.map(row => [row.identifier, labelItem(row.id, '', true)]));
   const conditionLabels = resolveEncounterNames(conditions, row => labelCondition(row.id, '', true),
-    row => terms.conditions[row.identifier] ?? numericalCondition(row.identifier) ?? speciesCondition(row.identifier, speciesBySlug));
+    row => terms.conditions[row.identifier] ?? numericalCondition(row.identifier) ?? speciesCondition(row.identifier, speciesBySlug)
+      ?? itemCondition(row.identifier, itemsBySlug));
   const versionLabels = resolveEncounterNames(versions, row => labelVersion(row.id, '', true), row => terms.versions[row.identifier]);
   const areasById = new Map(areas.map(area => [area.id, area]));
   const areasByLocation = Map.groupBy(areas, area => area.location_id);

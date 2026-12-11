@@ -30,6 +30,8 @@
 
 [#66](https://github.com/GarfieldZHU/Pokeco/pull/66) 的接缝修复已上线，通过 Chromium 桌面与窄屏验证，覆盖 81 个视图、183 条单向转接、17 个连续详图和两处城镇外景。接缝总表 [#67](https://github.com/GarfieldZHU/Pokeco/issues/67) 与全部十三个地区议题已关闭。生态定位 [#58](https://github.com/GarfieldZHU/Pokeco/issues/58) 与移动图鉴读数 [#60](https://github.com/GarfieldZHU/Pokeco/issues/60) 也已在线上 Demo 验收。[CI 与 Pages](https://github.com/GarfieldZHU/Pokeco/actions/runs/47718389343)
 
+线上 `56a680a` 已通过 83 个视图和 189 条转接的检查。可选编辑器、版本差异报告及图鉴版本研究均通过发布验收，#55、#56 和 #61 已关闭。[CI 与 Pages](https://github.com/GarfieldZHU/Pokeco/actions/runs/47838180914)
+
 [地图与掌上图鉴体验审核](atlas-dex-experience.md)
 
 | 优先级 | 开放事项 | 范围 |
@@ -41,8 +43,6 @@
 | P2 | [#46](https://github.com/GarfieldZHU/Pokeco/issues/46) | 遭遇资料与落点缺口 |
 | P2 | [#50](https://github.com/GarfieldZHU/Pokeco/issues/50) | 生态术语和多语覆盖 |
 | P2 | [#59](https://github.com/GarfieldZHU/Pokeco/issues/59) | 动态异空间入口 |
-| P2 | [#61](https://github.com/GarfieldZHU/Pokeco/issues/61) | 分版本遭遇与招式查询 |
+
 | P2 | [#62](https://github.com/GarfieldZHU/Pokeco/issues/62) | 剩余水下变体和深层房间 |
 | P3 | [#64](https://github.com/GarfieldZHU/Pokeco/issues/64) | 可选图鉴条目朗读 |
-| P3 | [#55](https://github.com/GarfieldZHU/Pokeco/issues/55) | 可选地图编辑器 |
-| P3 | [#56](https://github.com/GarfieldZHU/Pokeco/issues/56) | 版本数据与来源差异 |

@@ -17,6 +17,8 @@
 | 12 月 12–18 日 | 继续补绘地下、水下和异空间图层。 | 按版本验证楼层、入口、出口，以及共用坐标与传送行为。[#7](https://github.com/GarfieldZHU/Pokeco/issues/7) · [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) · [#43](https://github.com/GarfieldZHU/Pokeco/issues/43) · [#44](https://github.com/GarfieldZHU/Pokeco/issues/44) |
 | 12 月 19 日起 | 扩展 DLC、历史及独立作品覆盖，再核对总路线图。 | 按版本统计地图，验证可进入场景。各 Issue 在发布和验收通过后关闭。[#4](https://github.com/GarfieldZHU/Pokeco/issues/4) · [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) · [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) |
 
+遭遇条件中的道具名称复用固定 PokéAPI 快照的道具表。星期、树果树和摇晃的垃圾桶使用已审校的中日文标签。语言覆盖报告记录仍待补充的回退项。
+
 ## 数据与交互
 
 固定 PokéAPI 快照有 **117,585 条遭遇、847 个物种、627 个地点**，其中 439 个地点有已绘地图落点。每条记录保留游戏版本、品种、方式、等级、地点分区与条件 ID。地点与物种索引共用稳定 ID。地图落点使用已审核的映射或同地区完全相同的标识符。[快照来源与许可](../../data/pokeapi/manifest.json)
