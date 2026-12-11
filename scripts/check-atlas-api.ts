@@ -573,6 +573,7 @@ try {
   assert.deepEqual(mirrorCity.transfers?.[0].to.view, sceneView('za-lumiose-districts'));
   for (const [id, exterior, scene, state] of [
     ['za-prism-newmoon', 'lumiose/centrico-plaza', 'za-hyperspace-newmoon', 'hyperspace-mission-11'],
+    ['za-hotel-roof-sky-pillar', 'lumiose/hotel-z', 'za-hyperspace-sky-pillar', 'delta-old-fashioned-donut'],
     ['za-ex3-station', 'lumiose/station-front', 'za-hyperspace-raging-lightning', 'plasma-glazed-donut'],
   ] as const) {
     const entry = worldTransfers.find(item => item.id === id)!;
@@ -586,6 +587,12 @@ try {
     const exit = target.transfers?.find(item => item.id === entry.reverseId);
     assert.equal(exit?.to.feature.id, exterior);
     assert.deepEqual(exit?.to.view, sceneView('za-lumiose-districts'));
+  }
+  for (const id of ['za-desolate-land-mission-13', 'za-primordial-sea-mission-14']) {
+    const location = provenance.find(row => row.id === id);
+    assert.equal(location?.status, 'indexed');
+    assert.deepEqual(location?.views, []);
+    assert.deepEqual(location?.features, []);
   }
   for (const color of ['red', 'blue', 'green', 'yellow']) {
     for (const edition of ['Ultra Sun', 'Ultra Moon']) {

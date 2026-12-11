@@ -12,6 +12,7 @@
     "scene:usum-us-megalopolis": { "contour": 1.7, "route": 1.6, "grain": 0.9 },
     "scene:za-hyperspace-coulant": { "contour": 1.9, "route": 2, "grain": 0.9 },
     "scene:za-hyperspace-newmoon": { "contour": 2.1, "route": 1.6, "grain": 0.9 },
+    "scene:za-hyperspace-sky-pillar": { "contour": 2, "route": 1.4, "grain": 0.9 },
     "scene:za-hyperspace-raging-lightning": { "contour": 1.6, "route": 1.6, "grain": 0.9 },
     "scene:sv-underdepths-secret-cavern": { "contour": 3, "route": 1.7, "grain": 1.1 },
     "scene:sv-underdepths-crystal-tree": { "contour": 2.1, "route": 1.5, "grain": 1.05 },

@@ -245,6 +245,43 @@
     "returnRequires": []
   },
   {
+    "id": "za-hotel-roof-sky-pillar",
+    "mode": "portal",
+    "names": {
+      "en": "Enter the emerald distortion above Hotel Z",
+      "zh": "从旅馆Ｚ屋顶进入绿色扭洞",
+      "ja": "ホテルＺ屋上の緑色のひずみへ"
+    },
+    "from": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "za-lumiose-districts"
+      },
+      "feature": "lumiose/hotel-z"
+    },
+    "to": {
+      "view": {
+        "kind": "scene",
+        "sceneId": "za-hyperspace-sky-pillar"
+      },
+      "feature": "hyperspace-lumiose/hotel-roof-distortion"
+    },
+    "returnNames": {
+      "en": "Return to Hotel Z rooftop",
+      "zh": "返回旅馆Ｚ屋顶",
+      "ja": "ホテルＺ屋上に戻る"
+    },
+    "source": "https://www.serebii.net/legendsz-a/legendary.shtml",
+    "requires": [
+      "mega-dimension",
+      "hyperspace-mission-12",
+      "groudon-and-kyogre-caught",
+      "delta-old-fashioned-donut",
+      "hoopa"
+    ],
+    "returnRequires": []
+  },
+  {
     "id": "za-ex3-station",
     "mode": "portal",
     "names": {

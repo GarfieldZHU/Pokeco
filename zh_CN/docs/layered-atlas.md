@@ -39,6 +39,8 @@
 
 核心区之外，现有目录还有 7 个地区插图、1 个历史时期、2 个传送条目、16 个独立舞台及 1 个已公布舞台。阿罗拉的究极空间目录已连到新增场景。其余条目继续按[覆盖矩阵](region-coverage.md)跟踪。后续按具体作品核实入口，资料无法确认地表对应位置的舞台使用独立坐标。
 
+《超次元爆涌》最终章节在旅馆Ｚ屋顶开启通往异次元天空之柱的入口，并有独立的返回记录。红宝石和蓝宝石扭洞分别位于黄色１１号区和第５野生特区。两处已登记位置，入口高度和返程配准仍待核实。[传说宝可梦地点](https://www.serebii.net/legendsz-a/legendary.shtml) · [旅馆Ｚ屋顶流程](https://www.gamersky.com/handbook/202512/2057168_77.shtml)
+
 ## 版本图层补绘
 
 | 版本 | 新增范围 | 待补 |
@@ -53,7 +55,7 @@
 | 朱／紫：蓝之圆盘 | 两张原创建筑示意图分别绘制学园入口和生态巨蛋，电梯相连。 | 学园房间、细线路与生态数据。[官方 DLC 资料](https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo) |
 | 宝可梦圆形竞技场 | 欧雷独立示意图，收录郊外车站、菲纳斯市、派莱特镇。 | 其余场景与《XD》的地理差异。[欧雷地理](https://bulbapedia.bulbagarden.net/wiki/Orre) |
 
-任务清单绘制了两个固定的超次元爆涌入口。异次元任务 11 从棱镜塔扭洞前往噩梦新月岛。副任务 EX3 完成前置任务并制作对应甜甜圈后，可从密阿雷南站前扭洞前往「迸发的奔雷」。两处都有独立示意坐标并返回各自的地表地点。特别扫描与四种彩色究极空间入口登记为动态，分别记录两个究极版本的独占遭遇、距离、光环、已捕获记录与队伍条件。[异次元密阿雷](https://bulbapedia.bulbagarden.net/wiki/Hyperspace_Lumiose) · [迸发的奔雷](https://www.serebii.net/legendsz-a/sidemissions/raginglightning.shtml) · [究极之洞](https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml)
+异次元任务 11 从棱镜塔扭洞前往噩梦新月岛。副任务 EX3 完成前置任务并制作对应甜甜圈后，可从密阿雷南站前扭洞前往「迸发的奔雷」。两处都有独立示意坐标并返回各自的地表地点。特别扫描与四种彩色究极空间入口登记为动态，分别记录两个究极版本的独占遭遇、距离、光环、已捕获记录与队伍条件。[异次元密阿雷](https://bulbapedia.bulbagarden.net/wiki/Hyperspace_Lumiose) · [迸发的奔雷](https://www.serebii.net/legendsz-a/sidemissions/raginglightning.shtml) · [究极之洞](https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml)
 
 ## 覆盖审核
 

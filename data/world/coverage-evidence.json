@@ -339,6 +339,48 @@
     ]
   },
   {
+    "id": "za-sky-pillar-mission-12",
+    "issue": 59,
+    "edition": "Pokémon Legends: Z-A · Mega Dimension",
+    "subject": "Hotel Z rooftop / Hyperspace Mission 12",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://www.serebii.net/legendsz-a/legendary.shtml",
+    "claim": "The emerald distortion above Hotel Z opens the Hyperspace Sky Pillar after catching Groudon and Kyogre and preparing the Delta Old-Fashioned Donut.",
+    "limitation": "The map uses the existing Hotel Z landmark for the rooftop approach. The battle map is an original schematic with its own plane.",
+    "views": [
+      "scene/za-hyperspace-sky-pillar",
+      "scene/za-lumiose-districts"
+    ],
+    "features": [
+      "hyperspace-lumiose/hotel-roof-distortion",
+      "hyperspace-lumiose/sky-pillar",
+      "lumiose/hotel-z"
+    ]
+  },
+  {
+    "id": "za-desolate-land-mission-13",
+    "issue": 59,
+    "edition": "Pokémon Legends: Z-A · Mega Dimension",
+    "subject": "Jaune Sector 11 / Hyperspace Mission 13",
+    "status": "indexed",
+    "basis": "game-reference",
+    "source": "https://www.serebii.net/legendsz-a/legendary.shtml",
+    "claim": "The ruby distortion in Jaune Sector 11 leads to Hyperspace Desolate Land and Groudon using the Omega Old-Fashioned Donut.",
+    "limitation": "The named sector is verified. Its portal level and return geometry have no reviewed placement on the Lumiose inset."
+  },
+  {
+    "id": "za-primordial-sea-mission-14",
+    "issue": 59,
+    "edition": "Pokémon Legends: Z-A · Mega Dimension",
+    "subject": "Wild Zone 5 / Hyperspace Mission 14",
+    "status": "indexed",
+    "basis": "game-reference",
+    "source": "https://www.serebii.net/legendsz-a/legendary.shtml",
+    "claim": "The sapphire distortion in Wild Zone 5 leads to Hyperspace Primordial Sea and Kyogre using the Alpha Old-Fashioned Donut.",
+    "limitation": "The named Wild Zone is verified. Its portal level and return geometry have no reviewed placement on the Lumiose inset."
+  },
+  {
     "id": "za-special-scan-dynamic",
     "issue": 59,
     "edition": "Pokémon Legends: Z-A · Mega Dimension",
