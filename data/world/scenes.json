@@ -1514,6 +1514,47 @@
     "sources": ["https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Sun_and_Moon/Part_31","https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_multiverse"]
   },
   {
+    "id": "b2w2-aspertia-virbank",
+    "name": "黑２／白２ · 桧扇市至立涌市",
+    "en": "Black 2 / White 2 · Aspertia to Virbank",
+    "edition": "Black 2 / White 2",
+    "regions": ["unova","unova-b2w2-opening"],
+    "size": [148,98],
+    "layers": [
+      {"terrain":"sea","polygon":[[0,0],[148,0],[148,98],[0,98]]},
+      {"terrain":"shallows","polygon":[[0,0],[142,0],[139,25],[143,50],[138,75],[133,98],[0,98]]},
+      {"terrain":"grass","polygon":[[0,0],[130,0],[131,15],[126,29],[134,43],[132,62],[126,77],[120,98],[0,98]]},
+      {"terrain":"foothill","polygon":[[0,0],[105,0],[99,18],[78,19],[68,13],[46,19],[38,32],[29,39],[10,46],[0,42]]},
+      {"terrain":"cliff","polygon":[[4,35],[24,29],[34,21],[49,19],[43,28],[33,38],[14,45],[0,43]]},
+      {"terrain":"forest","polygon":[[42,17],[57,12],[66,14],[66,23],[60,32],[48,31],[41,26]]},
+      {"terrain":"forest","polygon":[[25,59],[36,56],[46,63],[42,74],[38,82],[25,83],[26,72]]},
+      {"terrain":"water","polygon":[[95,25],[96,42],[94,53],[98,66],[96,79],[88,90],[84,98],[77,98],[83,86],[90,77],[91,66],[87,54],[90,43],[89,29]]},
+      {"terrain":"grass","polygon":[[74,18],[84,16],[94,20],[92,30],[81,38],[68,34],[68,25]]},
+      {"terrain":"roof","polygon":[[109,38],[122,36],[130,44],[133,54],[125,60],[111,59],[105,52]]},
+      {"terrain":"roof","polygon":[[108,66],[124,65],[129,74],[123,82],[112,81],[106,75]]}
+    ],
+    "routes": [
+      {"kind":"land","width":3,"points":[[20,70],[20,56],[28,56],[28,48],[36,48],[54,48]]},
+      {"kind":"trail","width":1,"points":[[12,67],[20,67]]},
+      {"kind":"trail","width":1,"points":[[54,48],[54,23]]},
+      {"kind":"land","width":3,"points":[[54,48],[65,48],[65,54],[78,54],[101,54],[101,51],[118,51]]},
+      {"kind":"trail","width":1,"points":[[78,54],[78,40],[85,40],[85,25]]},
+      {"kind":"trail","width":1,"points":[[118,51],[118,73]]}
+    ],
+    "places": [
+      {"location":"unova-b2w2-opening/aspertia-city","cell":[20,70]},
+      {"location":"unova-b2w2-opening/aspertia-gym","cell":[12,67]},
+      {"location":"unova-b2w2-opening/route-19","cell":[36,48]},
+      {"location":"unova-b2w2-opening/floccesy-town","cell":[54,48]},
+      {"location":"unova-b2w2-opening/pledge-grove","cell":[54,23]},
+      {"location":"unova-b2w2-opening/route-20","cell":[78,54]},
+      {"location":"unova-b2w2-opening/floccesy-ranch","cell":[85,25]},
+      {"location":"unova-b2w2-opening/virbank-city","cell":[118,51]},
+      {"location":"unova-b2w2-opening/virbank-complex","cell":[118,73]}
+    ],
+    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Black_2_and_White_2/Part_1","https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Black_2_and_White_2/Part_2","https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Black_2_and_White_2/Part_3"]
+  },
+  {
     "id": "pla-hisui-overview",
     "name": "洗翠 · 调查地区总览",
     "en": "Hisui · Survey regions",

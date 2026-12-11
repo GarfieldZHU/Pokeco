@@ -374,6 +374,19 @@ async function checkEditionLayerFlows(browser: Browser, base: string) {
         const view = window.pokecoTestMap!()!.getState().view;
         return view.kind === 'scene' && view.sceneId === id;
       }, sceneId);
+
+      await page.locator('#region-choices [data-region="unova"]').click();
+      const sequel = page.locator('[data-scene-detail="b2w2-aspertia-virbank"]');
+      assert.match(await sequel.textContent() ?? '', /Aspertia to Virbank/);
+      if (width === 360) await sequel.tap();
+      else await sequel.press('Enter');
+      await waitScene('b2w2-aspertia-virbank');
+      await page.locator('#map-language').selectOption('ja');
+      await waitScene('b2w2-aspertia-virbank');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      await page.locator('#map-language').selectOption('en');
+      await page.locator('#reset-map').click();
+
       const waitInset = (sceneId: string) => page.waitForFunction(id => {
         const map = window.pokecoTestMap!()!;
         return map.getState().view.kind === 'world' && map.renderer.focusedSurfaceDetail()?.id === id;

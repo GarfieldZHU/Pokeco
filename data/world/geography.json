@@ -56,6 +56,11 @@
       "url": "https://www.nintendo.com/en-gb/News/2011/Pokemon-Black-Version-and-Pokemon-White-Version-arrive-in-Europe-March-4th--253463.html",
       "basis": "official"
     },
+    "b2w2-opening-guide": {
+      "title": "Black 2 / White 2 walkthrough, southwest Unova",
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Black_2_and_White_2",
+      "basis": "secondary"
+    },
     "iwata-bw": {
       "title": "Nintendo interview with Junichi Masuda on regional design influences",
       "url": "https://iwataasks.nintendo.com/interviews/ds/pokemon-black-white/0/1/",
@@ -319,6 +324,10 @@
       "mode": "schematic",
       "sources": ["paldea-guide", "region-posters", "real-world-influences"]
     },
+    "unova-b2w2-opening": {
+      "mode": "indexed",
+      "sources": ["b2w2-opening-guide"]
+    },
     "orre": {
       "mode": "indexed",
       "sources": ["orre"]
@@ -441,6 +450,13 @@
       "to": "kanto",
       "kind": "travel",
       "sources": ["kanto-guide", "hgss", "route-27"],
+      "continuity": "core-games"
+    },
+    {
+      "from": "unova-b2w2-opening",
+      "to": "unova",
+      "kind": "within",
+      "sources": ["b2w2-opening-guide"],
       "continuity": "core-games"
     },
     {

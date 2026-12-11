@@ -1,4 +1,5 @@
 {
+  "b2w2-aspertia-virbank": { "detached": true },
   "johto-kanto-border": {
     "sheetId": "hgss", "bounds": [266, 155, 452, 387],
     "sheetPlaces": ["johto/new-bark-town", "johto/mt-silver", "kanto/tohjo-falls", "kanto/route-27",

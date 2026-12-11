@@ -62,6 +62,17 @@ const available = new Set(index.speciesAvailable);
 for (const row of await readTable(snapshot, 'pokemon_species')) assert.equal(reportedMissing.has(+row.id), !available.has(+row.id));
 const byVersion = Map.groupBy([...records.values()], row => row[3]);
 const byLocation = new Map(index.locations.map(location => [location.id, location]));
+
+for (const id of [531, 532, 536, 538, 539, 544, 545]) {
+  const location = byLocation.get(id);
+  assert.ok(location, `Missing sequel encounter location ${id}`);
+  assert.ok(location.featureId?.startsWith('unova-b2w2-opening/'));
+  assert.equal(location.placements.length, 1);
+  const [placement] = location.placements;
+  assert.deepEqual(placement.view, { kind: 'scene', sceneId: 'b2w2-aspertia-virbank' });
+  assert.deepEqual(placement.versionIds, [21, 22]);
+  assert.ok([17, 18].every(version => !encounterPlacementMatches(placement, version)));
+}
 for (const version of coverage.versions) {
   const rows = byVersion.get(version.id) ?? [];
   const locations = new Set(rows.map(row => row[1]));

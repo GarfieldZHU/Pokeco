@@ -48,6 +48,7 @@
     "scene:hgss-safari-coast": { "coast": 2.5, "contour": 2, "route": 1.5, "grain": 1.1 },
     "scene:platinum-lake-verity": { "coast": 2.5, "contour": 2, "route": 1.5, "grain": 0.9 },
     "scene:bw-pinwheel-skyarrow": { "coast": 2.5, "contour": 2.5, "route": 1.5 },
+    "scene:b2w2-aspertia-virbank": { "coast": 3, "contour": 2.5, "route": 1.5, "grain": 0.9 },
     "scene:xy-coumarine-azure-bay": { "coast": 2.5, "contour": 2, "route": 1.5 },
     "scene:sm-hauoli-iki": { "coast": 2.5, "contour": 2, "route": 1.5, "grain": 1.15, "land": "tropical" },
     "scene:swsh-south-wild-area": { "coast": 2.5, "contour": 2, "route": 1.5, "land": "cold_grass" },
