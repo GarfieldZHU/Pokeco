@@ -1,0 +1,87 @@
+[
+  {
+    "width": 1366,
+    "height": 900,
+    "dpr": 1,
+    "cold": [
+      {
+        "preview": 60.30000000074506,
+        "ready": 143,
+        "images": 16,
+        "cached": 18739200,
+        "bytes": 936335
+      },
+      {
+        "preview": 21.800000000745058,
+        "ready": 102.60000000149012,
+        "images": 16,
+        "cached": 18739200,
+        "bytes": 936335
+      },
+      {
+        "preview": 12.700000002980232,
+        "ready": 85.5,
+        "images": 16,
+        "cached": 18739200,
+        "bytes": 936335
+      }
+    ],
+    "motion": {
+      "frames": 120,
+      "frameP95": 9.200000000000045,
+      "submitP95": 0.10000000149011612
+    },
+    "memory": {
+      "peak": 37433344,
+      "errors": [],
+      "overflow": false
+    }
+  },
+  {
+    "width": 360,
+    "height": 800,
+    "dpr": 2,
+    "cold": [
+      {
+        "preview": 24.599999997764826,
+        "ready": 76.09999999776483,
+        "images": 10,
+        "cached": 11636736,
+        "bytes": 538487
+      },
+      {
+        "preview": 14.599999997764826,
+        "ready": 57,
+        "images": 10,
+        "cached": 11636736,
+        "bytes": 538487
+      },
+      {
+        "preview": 13.399999998509884,
+        "ready": 54.79999999701977,
+        "images": 10,
+        "cached": 11636736,
+        "bytes": 538487
+      }
+    ],
+    "motion": {
+      "frames": 120,
+      "frameP95": 9.200000000000045,
+      "submitP95": 0.20000000298023224
+    },
+    "memory": {
+      "peak": 37421056,
+      "errors": [],
+      "overflow": false
+    }
+  },
+  {
+    "limited": {
+      "previewMs": 419.8999999985099,
+      "readyMs": 2240.099999997765,
+      "previewBytes": 72753
+    },
+    "fallback": true,
+    "offline": true
+  }
+]

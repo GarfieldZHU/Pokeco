@@ -14,6 +14,7 @@ English | [中文](../zh_CN/docs/issue-roadmap.md)
 | P1 | [#3](https://github.com/GarfieldZHU/Pokeco/issues/3) | Kanto, Johto, and a sample cross-region route |
 | P1 | [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | [Detailed atlas expansion](atlas-expansion-plan.md) with complete regional inventories and road networks |
 | P1 | [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) | [HeartGold / SoulSilver Johto–Kanto detail and edition register](hgss-inventory.md) |
+| P1 | [#96](https://github.com/GarfieldZHU/Pokeco/issues/96) | [Terrain texture rollout](terrain-texture-plan.md) from the HGSS pilot to continuous regional sheets |
 | P1 | [#16](https://github.com/GarfieldZHU/Pokeco/issues/16) | [World overview geography review and regeneration](world-geography.md), first deliverable under #15 |
 | P1 | [#28](https://github.com/GarfieldZHU/Pokeco/issues/28) | [Emerald Hoenn surface atlas](hoenn-surface-plan.md), settlement and route coverage plus water terrain |
 | P1 | [#7](https://github.com/GarfieldZHU/Pokeco/issues/7) | Hoenn underwater and Paldea Area Zero layers |
@@ -37,6 +38,7 @@ The live release `56a680a` passed 83-view, 189-transfer verification. The option
 | Priority | Open issue | Remaining scope |
 | --- | --- | --- |
 | P1 | [#63](https://github.com/GarfieldZHU/Pokeco/issues/63) | Atlas navigation, edition context and zoom |
+| P1 | [#96](https://github.com/GarfieldZHU/Pokeco/issues/96) | HGSS texture integration, seam checks and performance gates |
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | Edition coverage |
 | P2 | [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | Regional cartography expansion |
 | P2 | [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) | HGSS exterior details and device checks |
