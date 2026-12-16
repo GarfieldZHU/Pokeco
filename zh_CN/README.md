@@ -11,6 +11,20 @@ Pokéco 是一个可在浏览器访问、也可嵌入博客的宝可梦世界图
 
 **[打开世界地图](https://garfieldzhu.github.io/Pokeco/#map)** · **[浏览全国图鉴](https://garfieldzhu.github.io/Pokeco/#pokedex)**
 
+| 跨区路网与雪山地形 | 峭壁海岸与浅海纹理 | 城镇建筑与 16 px 格网近景 |
+| :---: | :---: | :---: |
+| ![白银山、都城瀑布与 27—26 号道路](../docs/assets/terrain-texture-demo/johto-kanto-border-routes.jpg) | ![湛蓝市峭壁海岸、浅海与林冠](../docs/assets/terrain-texture-demo/hgss-safari-coast-after.jpg) | ![若叶镇至吉花市 29 号道路林地与海岸](../docs/assets/terrain-texture-demo/hgss-route-29-towns-after.jpg) |
+| *白银山雪顶、都城瀑布及已核实的 27—26 号跨区道路* | *连续地形纹理、浅滩渐变与海岸峭壁阴影* | *原创 16 × 16 像素地形格网与独立城镇建筑图层* |
+
+### 核心特性
+
+| 能力模块 | 亮点说明 |
+| --- | --- |
+| **连续缩放世界图集** | 覆盖全部 **9 个核心地区**，支持从世界总览无缝放大至地区路网、16 px 地形格网详图，并可进入水下、地下与异空间等独立图层。 |
+| **全国图鉴与生态联动** | 基于 SHA-256 校验的 PokéAPI 快照，收录 **1,025 个物种**、变种、形态、招式表与本地语音朗读，并支持跨版本遭遇分布与地图定位联动。 |
+| **Rust / Wasm + 原生 ESM** | Rust 负责编译期地理拓扑与路网校验，并通过 WebAssembly 加速标签避让与线路命中；前端纯原生 ES Module + Canvas 2D，内置中/英/日三语切换与无障碍操作。 |
+| **纯静态与轻量嵌入** | `dist/` 可直接部署于任意子路径，支持 `?embed=map` / `?embed=pokedex`（含亮/暗主题）极简 iframe 嵌入，并提供版本化浏览器 SDK 支持自定义图层与空间查询。 |
+
 默认分支 CI 通过后会自动发布 Demo，也可手动运行默认分支的 `CI`。线上 `release.json` 记录发布提交和页面使用的资源目录。
 
 ## 本地运行
@@ -86,4 +100,4 @@ Chromium 在三种视口宽度下检验构建后的 Demo。给脚本传入另一
 
 感谢 [PokéAPI](https://github.com/PokeAPI/pokeapi) 及其贡献者维护数据。Pokéco 是独立粉丝项目。Pokémon 名称及相关知识产权归各自权利人所有。
 
-Pokéco 的原创代码、文档和图像使用 [MIT 许可](../LICENSE)。上游数据沿用 [BSD 3-Clause 许可](../data/pokeapi/LICENSE.md)。图集使用原创绘图和格网布局。[App 图标](../docs/assets/pokeco-logo.png)以 [Pokéco 地形示意数据](../data/world/terrain.json)为参考，通过 OpenAI 图像生成绘制城都—关都与丰缘的简化剪影；[README 横幅](../docs/assets/pokeco-banner.jpg)基于 Pokéco 原创地形渲染与地图界面元素合成。
+Pokéco 的原创代码、文档和图像使用 [MIT 许可](../LICENSE)。上游数据沿用 [BSD 3-Clause 许可](../data/pokeapi/LICENSE.md)。图集使用原创绘图和格网布局。[App 图标](../docs/assets/pokeco-logo.png)和横幅以 [Pokéco 地形示意数据](../data/world/terrain.json)为参考，通过 OpenAI 图像生成绘制城都—关都与丰缘的简化剪影。

@@ -11,6 +11,20 @@ Pokéco is a fan-made Pokémon atlas and Pokédex for browsers and blog embeds. 
 
 **[Open the atlas](https://garfieldzhu.github.io/Pokeco/#map)** · **[Browse the Pokédex](https://garfieldzhu.github.io/Pokeco/#pokedex)**
 
+| Cross-region routes & relief | Shaded coastlines & shallows | Town exteriors & 16 px tile grid |
+| :---: | :---: | :---: |
+| ![Mt. Silver, Tohjo Falls, and Routes 27–26](docs/assets/terrain-texture-demo/johto-kanto-border-routes.jpg) | ![Cianwood cliff coast with shallows and woodland](docs/assets/terrain-texture-demo/hgss-safari-coast-after.jpg) | ![New Bark to Cherrygrove Route 29 woodland and shore](docs/assets/terrain-texture-demo/hgss-route-29-towns-after.jpg) |
+| *Mt. Silver snowline, Tohjo Falls, and verified Route 27–26 links* | *Continuous terrain textures, coastal shelves, and cliff relief* | *Original 16 × 16 tile scenes with separate town exteriors* |
+
+### Highlights
+
+| Capability | What Pokéco delivers |
+| --- | --- |
+| **Continuous World Atlas** | Seamless zoom across all **9 core regions**—from world silhouettes down to regional road networks, 16 px terrain tiles, and linked underwater, underground, and otherworld layers. |
+| **Field Pokédex & Ecology** | Offline-verified PokéAPI snapshot covering **1,025 species**, varieties, forms, learnsets, local speech narration, and edition-aware encounter overlays linked directly to map locations. |
+| **Rust / Wasm + Native ESM** | Rust validates geography, routes, and edition topology at build time and accelerates label layout & route hit testing in WebAssembly. Zero-bundler native ES modules + Canvas 2D in `zh`, `en`, and `ja`. |
+| **Static & Embeddable** | Self-contained `dist/` works at any subpath, supports `?embed=map` / `?embed=pokedex` with light & dark themes, and ships a versioned browser SDK for custom overlays and queries. |
+
 The `CI` workflow publishes successful default-branch builds to the Demo. It can also be run manually for the default branch. The deployed `release.json` records the commit and the asset directory used by the page.
 
 ## Run locally
@@ -86,4 +100,4 @@ Run `node scripts/sync-pokeapi.ts` to refresh the PokéAPI snapshot. Use `--sour
 
 Thanks to [PokéAPI](https://github.com/PokeAPI/pokeapi) and its contributors for maintaining the dataset. Pokéco is an independent fan project. Pokémon names and related intellectual property belong to their respective owners.
 
-Pokéco’s original code, documentation, and artwork use the [MIT License](LICENSE). Upstream data retains its [BSD 3-Clause license](data/pokeapi/LICENSE.md). The atlas uses original drawings and tile layouts. The [app icon](docs/assets/pokeco-logo.png) uses OpenAI Image Generation to render simplified silhouettes of Johto–Kanto and Hoenn based on [Pokéco’s schematic terrain](data/world/terrain.json), and the [README banner](docs/assets/pokeco-banner.jpg) composes Pokéco’s own shaded terrain artwork and map UI elements.
+Pokéco’s original code, documentation, and artwork use the [MIT License](LICENSE). Upstream data retains its [BSD 3-Clause license](data/pokeapi/LICENSE.md). The atlas uses original drawings and tile layouts. The [app icon](docs/assets/pokeco-logo.png) and banner use OpenAI Image Generation to render simplified silhouettes of Johto–Kanto and Hoenn based on [Pokéco’s schematic terrain](data/world/terrain.json).
