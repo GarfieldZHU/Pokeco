@@ -374,9 +374,15 @@ input[type='search'] { padding-inline-start: 36px; }
   .dex-tabs button, .ecology-location-button { transition: background-color 130ms ease, color 130ms ease; }
 }
 
+.header-actions {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
 .language-switch {
   position: relative;
-  justify-self: end;
   display: grid;
   place-items: center;
   flex: none;
@@ -389,6 +395,156 @@ input[type='search'] { padding-inline-start: 36px; }
 .language-switch:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Keep the native menu, keyboard interaction and mobile picker. */
 .map-language { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+.github-action {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.github-link {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.github-link:hover, .github-link:focus-visible { background: var(--surface-muted); color: var(--accent); }
+.star-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 5px 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 10px 26px #17364e1f, 0 2px 6px #17364e10;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(-6px) scale(.92);
+  transform-origin: calc(100% - 22px) top;
+  pointer-events: none;
+}
+.star-popover::before {
+  position: absolute;
+  top: -5px;
+  right: 17px;
+  width: 9px;
+  height: 9px;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+  transform: rotate(45deg);
+  content: '';
+}
+.star-popover.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .star-popover { transition: opacity 220ms ease, transform 340ms cubic-bezier(.34, 1.56, .64, 1); }
+}
+.star-pop-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px 4px 8px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--ink);
+  background: transparent;
+  font-size: .8125rem;
+  font-weight: 650;
+  line-height: 1;
+}
+.star-pop-action:hover:not(:disabled) { background: #fef3c7; color: #92400e; }
+[data-theme='dark'] .star-pop-action:hover:not(:disabled) { background: #451a0366; color: #fde68a; }
+.star-pop-action:disabled { opacity: 1; cursor: default; }
+.star-icon-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+}
+.star-icon { display: block; overflow: visible; }
+.star-shape {
+  fill: transparent;
+  stroke: #d97706;
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+  transition: fill 220ms ease, stroke 220ms ease;
+}
+.star-pop-action:hover .star-shape { stroke: #b45309; }
+.star-pop-action.is-starred .star-shape {
+  fill: #f59e0b;
+  stroke: #d97706;
+}
+.star-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.star-sparks i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: #f59e0b;
+  opacity: 0;
+}
+.star-sparks i:nth-child(1) { --spark-x: 0px; --spark-y: -14px; }
+.star-sparks i:nth-child(2) { --spark-x: 13px; --spark-y: -6px; }
+.star-sparks i:nth-child(3) { --spark-x: 11px; --spark-y: 10px; }
+.star-sparks i:nth-child(4) { --spark-x: 0px; --spark-y: 14px; }
+.star-sparks i:nth-child(5) { --spark-x: -11px; --spark-y: 10px; }
+.star-sparks i:nth-child(6) { --spark-x: -13px; --spark-y: -6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .star-pop-action.is-starring .star-icon {
+    animation: star-shake-fill 480ms cubic-bezier(.34, 1.56, .64, 1);
+  }
+  .star-pop-action.is-starring .star-sparks i {
+    animation: star-spark-burst 480ms cubic-bezier(.16, 1, .3, 1) forwards;
+  }
+}
+@keyframes star-shake-fill {
+  0% { transform: scale(1) rotate(0deg); }
+  22% { transform: scale(1.24) rotate(-16deg); }
+  48% { transform: scale(1.32) rotate(14deg); }
+  72% { transform: scale(1.14) rotate(-8deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@keyframes star-spark-burst {
+  0% { opacity: 0; transform: translate(0, 0) scale(.4); }
+  25% { opacity: 1; transform: translate(calc(var(--spark-x) * .55), calc(var(--spark-y) * .55)) scale(1.1); }
+  100% { opacity: 0; transform: translate(var(--spark-x), var(--spark-y)) scale(.2); }
+}
+.star-pop-close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted);
+  background: transparent;
+  font-size: 1rem;
+  line-height: 1;
+}
+.star-pop-close:hover { background: var(--surface-muted); color: var(--ink); }
 #map-view .summary { flex: 0 1 auto; text-align: end; }
 .summary [data-map-text] { color: var(--muted); font-weight: inherit; }
 .map-legend li, .view-layers label, .panel-toggle button, .region-choice { overflow-wrap: anywhere; }
