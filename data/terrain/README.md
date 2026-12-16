@@ -2,7 +2,14 @@
 
 # Scene texture pilot
 
-Original procedural artwork for [#96](https://github.com/GarfieldZHU/Pokeco/issues/96), under the [project MIT license](../../LICENSE). The pilot uses the Pokéco terrain demo baked from the ordered polygons and contour profiles at d893831. No game screenshots are embedded. Routes and place labels remain interactive. The Route 29 roofs belong to the source scene terrain.
+Original procedural artwork for [#96](https://github.com/GarfieldZHU/Pokeco/issues/96), under the [project MIT license](../../LICENSE). The pilot uses the Pokéco terrain demo baked from the ordered polygons and contour profiles at d893831. No game screenshots are embedded. Routes and place labels remain interactive. The historical Route 29 demo baked six schematic houses into the imagery. The replacement tiles use the original ground polygons. Earlier comparison images document the prototype.
+
+## Building layer contract
+
+- `-towns` identifies the scene extent. Exclude every `roof` polygon before generating previews, tiles and gutters. Paint continuous ground under each footprint. Keep roofs, walls, doors, windows, contact shadows and selection effects out of the terrain. Hash only ground inputs for scene textures. The continuous sheet also tracks vegetation clearances.
+- Legacy scene footprints render as schematic exteriors under `buildings`. Call `map.setLayerVisibility('buildings', false)` for the current view. Texture, route and place visibility remain independent. Registered buildings use the town inventory. Schematic footprints create no additional places.
+- **Planned customization** will key appearance, visibility and position overrides by edition and stable building ID. New buildings need distinct IDs. Move entrances, shadows, labels and hit bounds together. Disable building hits when hidden. Removing overrides restores the authored records. Draw each registered footprint once. Reuse terrain for appearance changes and review vegetation when moving beyond a clearance. There is no per-building editor API yet.
+- Review previews, detail, fallback and textures-off views for residual roofs and shadows. Showing buildings again must restore identical pixels. Toggling buildings must not refetch terrain.
 
 Run `pnpm run build` and `pnpm run preview`. Open `/?lang=zh&terrain=johto-kanto-border#map`, substituting any ID in manifest.json. Normal world navigation stays unchanged. Run `node scripts/check-terrain-pilot.ts [output-directory]` with Playwright Chromium for desktop and mobile comparisons.
 

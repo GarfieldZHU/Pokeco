@@ -1244,7 +1244,7 @@ export class AtlasMap {
       this.drawWorldSheet(ctx, sheet, this.toScreen(sheet.origin), zoom, dpr);
     }
 
-    if (terrain || this.shows('routes')) for (const { entry: { patch, scene }, x, y, width, height, opacity } of patches) {
+    if (terrain || this.shows('routes') || this.shows('buildings')) for (const { entry: { patch, scene }, x, y, width, height, opacity } of patches) {
       ctx.save();
       ctx.globalAlpha = opacity;
       ctx.imageSmoothingEnabled = true;

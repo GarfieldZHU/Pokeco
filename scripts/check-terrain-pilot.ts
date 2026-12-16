@@ -106,6 +106,18 @@ async function checkScenes(browser: Browser, base: string, width: number) {
       await page.evaluate(sceneId => window.pokecoTestMap!()!.setView({ kind: 'scene', sceneId }), sceneId);
       const toggle = (visible: boolean) => page.evaluate(value =>
         window.pokecoTestMap!()!.setLayerVisibility('terrain:textures', value), visible);
+      const checkBuildings = async (mode: string) => {
+        if (sceneId !== 'hgss-route-29-towns') return;
+        const setBuildings = (visible: boolean) => page.evaluate(value =>
+          window.pokecoTestMap!()!.setLayerVisibility('buildings', value), visible);
+        await snapshot(page, anchor, true);
+        await setBuildings(false);
+        const hidden = await snapshot(page, anchor, false, width + '-' + sceneId + '-' + mode + '-ground.png');
+        assert.ok(hidden.fraction > 0.001, 'Buildings did not disappear');
+        await setBuildings(true);
+        assert.equal((await snapshot(page, anchor, false)).fraction, 0, 'Building toggle changed the scene');
+      };
+      await checkBuildings('fallback');
       const before = await snapshot(page, anchor, true, width + '-' + sceneId + '-before.png');
       gates.get(sceneId)!.resolve();
       const count = sceneId === scenes[0][0] ? (width === 320 ? 0 : 15) : sceneId === scenes[1][0] ? 12 : 8;
@@ -117,7 +129,9 @@ async function checkScenes(browser: Browser, base: string, width: number) {
       assert.deepEqual(after.geometry.state.view, { kind: 'scene', sceneId });
       assert.deepEqual(after.geometry, before.geometry);
       assert.ok(after.fraction > 0.1, sceneId + ' textures did not change the canvas');
+      await checkBuildings('hd');
       await toggle(false);
+      await checkBuildings('plain');
       const disabled = await snapshot(page, anchor, true);
       assert.deepEqual(disabled.geometry, before.geometry);
       await toggle(true);

@@ -29,7 +29,7 @@ function polygon(ctx: CanvasRenderingContext2D, fill: string, points: readonly P
   ctx.fill();
 }
 
-function paintRoof(ctx: CanvasRenderingContext2D, building: Building, selected: boolean): void {
+export function paintRoof(ctx: CanvasRenderingContext2D, building: Pick<Building, 'kind' | 'center' | 'size'>, selected: boolean): void {
   const { kind, center, size: [width, height] } = building;
   const [roof, shadow, light] = ROOFS[kind];
   const x = -width / 2;

@@ -51,7 +51,7 @@ try {
     const scene = scenes.find(item => item.id === id);
     if (!scene) throw new Error('Unknown terrain scene ' + id);
     const { coast, contour } = terrainProfile(style, 'scene:' + id);
-    const input = JSON.stringify([scene.edition, scene.size, scene.layers, coast, contour]);
+    const input = JSON.stringify([scene.edition, scene.size, scene.layers.filter(layer => layer.terrain !== 'roof'), coast, contour]);
     if (createHash('sha256').update(input).digest('hex') !== hash) {
       throw new Error('Rebake terrain or remove stale manifest entry for ' + id);
     }

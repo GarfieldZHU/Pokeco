@@ -239,8 +239,10 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
     if (patch?.kind === 'inset') {
       features.get(scene.regions[0])!.placements.push({ view: world, bounds: patch.bounds, anchor: projectSurfacePatch(patch, [0.5, 0.5]) });
     }
+    const layers = mapLayers(scene.routes.map(route => route.kind));
+    if (scene.layers.some(layer => layer.terrain === 'roof')) layers.push(buildingLayer);
     views.push({ view, edition: scene.edition, regions: scene.regions, names: { en: scene.en, zh: scene.name }, bounds,
-      coverage: 'schematic', layer: scene.layer, coordinates, surfaceDetail, layers: mapLayers(scene.routes.map(route => route.kind)) });
+      coverage: 'schematic', layer: scene.layer, coordinates, surfaceDetail, layers });
     for (const spot of scene.places) {
       const feature = features.get(spot.location)!;
       const [x, y] = cellCenter(spot.cell);

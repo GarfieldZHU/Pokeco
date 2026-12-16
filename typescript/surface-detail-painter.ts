@@ -87,7 +87,7 @@ export class SurfacePatchImages {
 
   image(patch: SurfacePatch, scene: TileScene): HTMLCanvasElement | undefined {
     if (patch.kind !== 'inset') return;
-    const state = ['terrain', 'terrain:textures', 'routes', 'route:walk', 'route:trail', 'route:bike', 'route:surf', 'route:cave']
+    const state = ['terrain', 'terrain:textures', 'buildings', 'routes', 'route:walk', 'route:trail', 'route:bike', 'route:surf', 'route:cave']
       .map(id => Number(this.show(id))).join('');
     if (state !== this.layerKey) {
       this.clear();
