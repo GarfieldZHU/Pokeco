@@ -46,9 +46,11 @@ jobs:
           node scripts/check-atlas-controller.ts
           node scripts/check-pokedex.ts
           node scripts/check-encounters.ts
+      - name: Install Playwright Chromium
+        # ubuntu-24.04 already has browser system libraries. Avoid refreshing unrelated APT feeds.
+        run: pnpm exec playwright install chromium
       - name: Verify rendered atlas and map seams in Chromium
         run: |
-          pnpm exec playwright install --with-deps chromium
           node scripts/check-atlas-browser.ts
           node scripts/check-atlas-view-coverage.ts
           node scripts/check-terrain-pilot.ts
