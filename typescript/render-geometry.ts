@@ -62,15 +62,17 @@ export const jsRenderGeometry: RenderGeometry = {
 export function wasmRenderGeometry(exports: WebAssembly.Exports): RenderGeometry | undefined {
   const { memory, atlas_render_scratch: reserve, atlas_layout_labels: layout, atlas_route_hits: hit } = exports;
   if (!(memory instanceof WebAssembly.Memory) || typeof reserve !== 'function' || typeof layout !== 'function' || typeof hit !== 'function') return;
-  const scratch = (length: number) => {
-    const ptr = reserve(length);
-    return new Float64Array(memory.buffer, ptr, length);
-  };
   return {
     layout(anchors, reserved, [width, height], labelHeight) {
       const count = anchors.length;
-      const data = scratch(4 * (3 * count + reserved.length));
-      for (let i = 0; i < count; i++) data.set(anchors[i], i * 4);
+      const length = 4 * (3 * count + reserved.length);
+      const ptr = reserve(length);
+      let data = new Float64Array(memory.buffer, ptr, length);
+      for (let i = 0; i < count; i++) {
+        const offset = i * 4;
+        data.set(anchors[i], offset);
+        data[offset + 3] = 0;
+      }
       for (const [i, box] of reserved.entries()) {
         const offset = 4 * (count + i);
         data[offset] = box.x;
@@ -79,6 +81,8 @@ export function wasmRenderGeometry(exports: WebAssembly.Exports): RenderGeometry
         data[offset + 3] = box.height;
       }
       layout(count, reserved.length, width, height, labelHeight);
+      // Re-acquire the view in case internal allocations grew WebAssembly memory.
+      data = new Float64Array(memory.buffer, ptr, length);
       return anchors.map((_, i) => {
         const offset = i * 4;
         return data[offset + 3] ? { x: data[offset], y: data[offset + 1], width: data[offset + 2], height: labelHeight } : undefined;
@@ -87,10 +91,13 @@ export function wasmRenderGeometry(exports: WebAssembly.Exports): RenderGeometry
     hitRoutes({ data, features }, tolerances, [x, y], hits) {
       const lines = data.length / 6;
       const resultStart = data.length + tolerances.length;
-      const buffer = scratch(resultStart + lines);
+      const length = resultStart + lines;
+      const ptr = reserve(length);
+      let buffer = new Float64Array(memory.buffer, ptr, length);
       buffer.set(data);
       buffer.set(tolerances, data.length);
       const count = hit(lines, tolerances.length, x, y);
+      buffer = new Float64Array(memory.buffer, ptr, length);
       for (let i = 0; i < count; i++) hits.add(features[buffer[resultStart + i]]);
     },
   };

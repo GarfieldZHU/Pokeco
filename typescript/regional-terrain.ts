@@ -91,7 +91,8 @@ export class RegionalTerrain {
   }
 
   close(): void {
-    this.cancelObsolete(new Set());
+    for (const entry of this.cache.values()) this.release(entry);
+    this.cache.clear();
   }
 
   paint(
@@ -99,7 +100,7 @@ export class RegionalTerrain {
   ): void {
     const pixels = zoom * cellPixels;
     if (pixels < DETAIL_PIXELS_PER_CELL) {
-      this.close();
+      this.cancelObsolete(new Set());
       return;
     }
     const chunkSize = this.chunkSize;
@@ -130,16 +131,24 @@ export class RegionalTerrain {
         void this.load(key, [x * chunkSize, y * chunkSize]);
       }
     }
-    for (const key of this.cache.keys()) {
+    for (const [key, entry] of this.cache) {
       if (this.cache.size <= CACHE_LIMIT) break;
-      if (!wanted.has(key)) this.cache.delete(key);
+      if (!wanted.has(key)) {
+        this.release(entry);
+        this.cache.delete(key);
+      }
     }
+  }
+
+  private release(entry: TileEntry): void {
+    if (entry.state === 'loading') entry.controller.abort();
+    else if (entry.state === 'ready') entry.image.width = entry.image.height = 0;
   }
 
   private cancelObsolete(wanted: ReadonlySet<string>): void {
     for (const [key, entry] of this.cache) {
       if (wanted.has(key) || entry.state === 'ready') continue;
-      if (entry.state === 'loading') entry.controller.abort();
+      this.release(entry);
       this.cache.delete(key);
     }
   }

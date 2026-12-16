@@ -54,3 +54,42 @@ test('panning aborts tiles from the old viewport and closing aborts the new requ
   painter.close();
   assert.ok(requests.every(request => request.signal.aborted));
 });
+
+test('close releases decoded ready canvases and clears the tile cache', async t => {
+  const canvases: Array<{ width: number; height: number }> = [];
+  const originalDocument = globalThis.document;
+  (globalThis as { document?: unknown }).document = {
+    createElement(tag: string) {
+      assert.equal(tag, 'canvas');
+      const canvas = {
+        width: 0,
+        height: 0,
+        getContext() {
+          return {
+            createImageData(width: number, height: number) {
+              return { data: new Uint8ClampedArray(width * height * 4) };
+            },
+            putImageData() {},
+          };
+        },
+      };
+      canvases.push(canvas);
+      return canvas;
+    },
+  };
+  t.after(() => { (globalThis as { document?: unknown }).document = originalDocument; });
+  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ size: [64, 64], runs: [[64 * 64, 1]] }), { status: 200 }));
+
+  let draws = 0;
+  const painter = new RegionalTerrain([64, 64], 64, './regions/hgss/', () => { draws++; }, error => { throw error; });
+  const ctx = { drawImage() {} } as unknown as CanvasRenderingContext2D;
+  painter.paint(ctx, [0, 0], [256, 256], 0.25, 16);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(draws, 1);
+  assert.equal(canvases.length, 1);
+  assert.equal(canvases[0].width, 64);
+
+  painter.close();
+  assert.equal(canvases[0].width, 0);
+  assert.equal(canvases[0].height, 0);
+});

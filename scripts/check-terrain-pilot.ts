@@ -28,11 +28,40 @@ async function setup(browser: Browser, width: number) {
     deviceScaleFactor: mobile ? 2 : 1, hasTouch: mobile, isMobile: mobile, reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     window.terrainDraws = new Set();
+    const blobPaths = new WeakMap<Blob, string>();
+    const bitmapPaths = new WeakMap<ImageBitmap, string>();
+    const originalFetch = window.fetch;
+    window.fetch = async (...args) => {
+      const response = await originalFetch(...args);
+      const url = typeof args[0] === 'string' ? args[0] : args[0] instanceof URL ? args[0].href : args[0].url;
+      const pathname = new URL(url, location.href).pathname;
+      if (pathname.endsWith('.webp')) {
+        const originalBlob = response.blob.bind(response);
+        response.blob = async () => {
+          const blob = await originalBlob();
+          blobPaths.set(blob, pathname);
+          return blob;
+        };
+      }
+      return response;
+    };
+    const originalCreateImageBitmap = window.createImageBitmap;
+    window.createImageBitmap = (async (source: ImageBitmapSource, ...rest: unknown[]) => {
+      const bitmap = await (originalCreateImageBitmap as (...a: unknown[]) => Promise<ImageBitmap>)(source, ...rest);
+      const pathname = source instanceof Blob ? blobPaths.get(source) : undefined;
+      if (pathname) bitmapPaths.set(bitmap, pathname);
+      return bitmap;
+    }) as typeof window.createImageBitmap;
     const prototype = CanvasRenderingContext2D.prototype;
     prototype.drawImage = new Proxy(prototype.drawImage, {
       apply(target, ctx, args) {
-        if (ctx.canvas.id === 'atlas-canvas' && args[0] instanceof HTMLImageElement) {
-          window.terrainDraws.add(new URL(args[0].src).pathname);
+        if (ctx.canvas.id === 'atlas-canvas') {
+          if (args[0] instanceof HTMLImageElement) {
+            window.terrainDraws.add(new URL(args[0].src).pathname);
+          } else if (typeof ImageBitmap !== 'undefined' && args[0] instanceof ImageBitmap) {
+            const pathname = bitmapPaths.get(args[0]);
+            if (pathname) window.terrainDraws.add(pathname);
+          }
         }
         return Reflect.apply(target, ctx, args);
       },
@@ -160,7 +189,7 @@ async function checkFallback(browser: Browser, base: string) {
     if (path.endsWith('/' + scenes[0][0] + '/preview.webp')) {
       const response = await route.fetch();
       await held.promise;
-      await route.fulfill({ response });
+      try { await route.fulfill({ response }); } catch { /* Request aborted when leaving the scene. */ }
     } else {
       if (path.endsWith('/' + scenes[1][0] + '/preview.webp')) missing = true;
       await route.fulfill({ status: 404, body: '' });
@@ -168,12 +197,13 @@ async function checkFallback(browser: Browser, base: string) {
   });
   try {
     await Promise.all([page.waitForRequest(preview), open(page, base)]);
-    // Leave HGSS for Platinum while the first preview is still in flight.
+    // Leave HGSS for Platinum while the first preview is still in flight; closing must abort it.
+    const aborted = page.waitForEvent('requestfailed', request => request.url().endsWith('/' + scenes[0][0] + '/preview.webp'));
     await page.evaluate(() => window.pokecoTestMap!()!.setView({ kind: 'scene', sceneId: 'platinum-lake-verity' }));
+    const abortedRequest = await aborted;
+    assert.match(abortedRequest.failure()?.errorText ?? '', /ABORTED/i);
     const platinum = await snapshot(page, 'sinnoh/twinleaf-town', true);
-    const delivered = page.waitForResponse(preview);
     held.resolve();
-    await delivered;
     await page.waitForLoadState('networkidle');
     const late = await snapshot(page, 'sinnoh/twinleaf-town', false);
     assert.deepEqual(late.geometry, platinum.geometry);
