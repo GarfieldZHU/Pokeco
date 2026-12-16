@@ -466,12 +466,18 @@ export class AtlasMap {
     this.cachedScene = undefined;
     this.detail = undefined;
     this.background.width = this.background.height = 0;
-    if (this.overviewImage) this.overviewImage.canvas.width = 0;
-    for (const image of this.sheetImages.values()) image.canvas.width = 0;
+    if (this.overviewImage) {
+      this.overviewImage.canvas.width = this.overviewImage.canvas.height = 0;
+      this.overviewImage = undefined;
+    }
+    for (const image of this.sheetImages.values()) image.canvas.width = image.canvas.height = 0;
     this.sheetImages.clear();
     for (const sheet of this.worldSheets) sheet.texture?.close();
     this.patchImages.clear();
-    this.minimapBase = undefined;
+    if (this.minimapBase) {
+      this.minimapBase.canvas.width = this.minimapBase.canvas.height = 0;
+      this.minimapBase = undefined;
+    }
     if (this.hooks.minimap) this.hooks.minimap.hidden = true;
   }
 

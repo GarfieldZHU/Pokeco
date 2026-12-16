@@ -385,8 +385,12 @@ async function checkEditionLayerFlows(browser: Browser, base: string) {
       await waitScene('b2w2-aspertia-virbank');
       await page.locator('#map-language').selectOption('ja');
       await waitScene('b2w2-aspertia-virbank');
+      assert.equal(await page.locator('#world-legend li').first().textContent(), '地方');
+      assert.equal(await page.locator('#scene-legend li').first().textContent(), '陸路');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.locator('#map-language').selectOption('en');
+      assert.equal(await page.locator('#world-legend li').first().textContent(), 'Region');
+      assert.equal(await page.locator('#scene-legend li').first().textContent(), 'Land route');
       await page.locator('#reset-map').click();
 
       const waitInset = (sceneId: string) => page.waitForFunction(id => {

@@ -4,25 +4,34 @@ import type { TileScene } from './scene.js';
 export function sceneTexture(base: URL, { version, tile, pad }: NonNullable<TileScene['texture']>,
   width: number, height: number, redraw: () => void) {
   if (version !== 1 || tile !== 512 || pad !== 16) return;
-  const images = new Map<string, HTMLImageElement | null>();
-  let active = 0;
+  const images = new Map<string, ImageBitmap | null>();
+  const pending = new Map<string, AbortController>();
   let generation = 0;
 
   function request(name: string, w: number, h: number) {
-    if (!images.has(name) && active < 4) {
+    if (!images.has(name) && pending.size < 4) {
       const token = generation;
+      const controller = new AbortController();
       images.set(name, null);
-      active++;
-      const image = new Image();
-      image.crossOrigin = 'anonymous';
-      image.src = new URL(name + '.webp', base).href;
-      void image.decode().then(() => {
-        if (token === generation && image.naturalWidth === w && image.naturalHeight === h) images.set(name, image);
-      }, () => { /* Keep the vector base or preview on failure. */ }).finally(() => {
-        if (token !== generation) return;
-        active--;
-        redraw();
-      });
+      pending.set(name, controller);
+      void (async () => {
+        try {
+          const response = await fetch(new URL(name + '.webp', base), { signal: controller.signal });
+          if (!response.ok) return;
+          const bitmap = await createImageBitmap(await response.blob());
+          if (token !== generation || controller.signal.aborted || bitmap.width !== w || bitmap.height !== h) {
+            bitmap.close();
+            return;
+          }
+          images.set(name, bitmap);
+        } catch {
+          /* Keep the vector base or preview on failure or abort. */
+        } finally {
+          if (token !== generation) return;
+          pending.delete(name);
+          redraw();
+        }
+      })();
     }
     return images.get(name);
   }
@@ -50,7 +59,7 @@ export function sceneTexture(base: URL, { version, tile, pad }: NonNullable<Tile
         ctx.beginPath();
         ctx.rect(left, top, right - left, bottom - top);
         ctx.clip();
-        ctx.drawImage(image, e + a * (x - pad), f + d * (y - pad), image.naturalWidth * a, image.naturalHeight * d);
+        ctx.drawImage(image, e + a * (x - pad), f + d * (y - pad), image.width * a, image.height * d);
         ctx.restore();
       }
     }
@@ -58,5 +67,14 @@ export function sceneTexture(base: URL, { version, tile, pad }: NonNullable<Tile
     return true;
   }
 
-  return { paint, close() { generation++; images.clear(); active = 0; } };
+  return {
+    paint,
+    close() {
+      generation++;
+      for (const controller of pending.values()) controller.abort();
+      pending.clear();
+      for (const bitmap of images.values()) bitmap?.close();
+      images.clear();
+    },
+  };
 }
