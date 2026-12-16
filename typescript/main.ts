@@ -15,6 +15,7 @@ import { element } from './dom.js';
 import type { MoveCatalog, Pokedex, Species, SpeciesDetail, Variety } from './pokedex-data.js';
 import { artwork, dexHref, renderEvolution, renderMoves, renderVariety, speciesIdFromHash, speciesName, titleSlug, typeName, typeTags } from './pokedex-detail.js';
 import { makeEntryNarration } from './dex-narration.js';
+import { initGitHubStar } from './github-star.js';
 import { dexResearchLink, encounterHref, encounterLink, type EncounterLink } from './encounter-data.js';
 import type { EncounterFocus, EncounterPanel } from './encounters.js';
 
@@ -1586,3 +1587,4 @@ dexList.addEventListener('focusin', event => {
 window.addEventListener('pagehide', () => entryNarration?.stop());
 window.addEventListener('hashchange', updateView);
 updateView();
+initGitHubStar(() => language);
