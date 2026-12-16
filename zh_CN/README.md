@@ -37,6 +37,8 @@ Node.js 24 直接运行 TypeScript 脚本和测试。构建去掉浏览器源码
 
 `pnpm run build` 在 `dist/` 生成静态站点。可部署在子路径，也可嵌入现有页面。
 
+仅嵌入地图画布可用 `?embed=map#map`，图鉴检索和详情可用 `?embed=pokedex#pokedex`。在井号前追加 `lang=en|zh|ja` 设置地图语言、`theme=light|dark` 设置嵌入界面主题。关闭按钮由宿主页面提供。
+
 ```html
 <iframe src="https://example.com/pokeco/" title="Pokéco 宝可梦世界图集" loading="lazy" style="width:100%;height:720px;border:0"></iframe>
 ```
