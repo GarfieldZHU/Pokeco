@@ -54,9 +54,22 @@ Stages 1 and 2 are implemented in [PR #98](https://github.com/GarfieldZHU/Pokeco
 
 The type check, 34 map tests, 28 `pokeco-world` Rust tests, atlas API and controller checks, render geometry and coverage checks, and full browser checks passed. At 360 × 800 CSS px and DPR 2, the measured terrain resources were about **247.7 KiB**, decoded terrain cache peaked at **38.9 MiB**, and warmed pan/zoom frame interval P95 was about **9.3 ms**. These are within the current 250 KiB, 48 MiB, and 33 ms targets.
 
-## Close-up resolution proposal (#96)
+## Close-up resolution pilot (#96)
 
 **Pilot native 16 and 32 pixels per cell at both ends of Route 29.** Compare forest edges, ground near entrances and shorelines at identical camera positions before deciding where 64 would help. Keep the regional rollout order above.
+
+### First asset bake
+
+The New Bark Town pilot covers sheet cells `[288, 352) × [288, 352)`. It rasterizes the authored terrain contours at 16 and 32 px/cell, samples the existing 8 px/cell lighting and depth fields and redraws vector details at native resolution. Tree positions and vegetation clearances follow the existing bake. Buildings and routes remain separate.
+
+| Density | Tiles | Encoded size | Worst edge / corner error |
+| --- | ---: | ---: | ---: |
+| 16 px/cell | 4 | 145.7 KiB | 1.95 / 1.71 |
+| 32 px/cell | 16 | 355.4 KiB | 2.19 / 2.56 |
+
+The error is mean absolute premultiplied RGB difference on the 0–255 scale over the shared gutters. The bake also compares a 32 px/cell shore tile across two render origins before encoding. At a fixed 40 output px/cell, the 32 px/cell replay resolves more canopy and coastline detail than the published 8 px/cell map. It still has visible bands from the original water palette. [See the same-camera comparison](assets/terrain-texture-demo/new-bark-closeup.webp).
+
+After `pnpm run build`, run `node scripts/bake-hgss-closeup.ts` to write the comparison, WebP tiles and source hash to `target/terrain-closeup/`. The pilot runs offline after the build and stays outside the site release. Runtime selection, requests, parent fallback and the Cherrygrove patch are the next work. The file sizes above are the complete pilot assets. The browser transfer and memory budgets still need to be tested under pan and zoom.
 
 ### Diagnosing softness
 
