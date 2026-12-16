@@ -86,4 +86,4 @@ Chromium 在三种视口宽度下检验构建后的 Demo。给脚本传入另一
 
 感谢 [PokéAPI](https://github.com/PokeAPI/pokeapi) 及其贡献者维护数据。Pokéco 是独立粉丝项目。Pokémon 名称及相关知识产权归各自权利人所有。
 
-Pokéco 的原创代码、文档和图像使用 [MIT 许可](../LICENSE)。上游数据沿用 [BSD 3-Clause 许可](../data/pokeapi/LICENSE.md)。图集使用原创绘图和格网布局。[App 图标](../docs/assets/pokeco-logo.png)和横幅以 [Pokéco 地形示意数据](../data/world/terrain.json)为参考，通过 OpenAI 图像生成绘制城都—关都与丰缘的简化剪影。
+Pokéco 的原创代码、文档和图像使用 [MIT 许可](../LICENSE)。上游数据沿用 [BSD 3-Clause 许可](../data/pokeapi/LICENSE.md)。图集使用原创绘图和格网布局。[App 图标](../docs/assets/pokeco-logo.png)以 [Pokéco 地形示意数据](../data/world/terrain.json)为参考，通过 OpenAI 图像生成绘制城都—关都与丰缘的简化剪影；[README 横幅](../docs/assets/pokeco-banner.jpg)基于 Pokéco 原创地形渲染与地图界面元素合成。
