@@ -189,7 +189,7 @@ async function checkFallback(browser: Browser, base: string) {
     if (path.endsWith('/' + scenes[0][0] + '/preview.webp')) {
       const response = await route.fetch();
       await held.promise;
-      await route.fulfill({ response });
+      try { await route.fulfill({ response }); } catch { /* Request aborted when leaving the scene. */ }
     } else {
       if (path.endsWith('/' + scenes[1][0] + '/preview.webp')) missing = true;
       await route.fulfill({ status: 404, body: '' });
@@ -197,12 +197,13 @@ async function checkFallback(browser: Browser, base: string) {
   });
   try {
     await Promise.all([page.waitForRequest(preview), open(page, base)]);
-    // Leave HGSS for Platinum while the first preview is still in flight.
+    // Leave HGSS for Platinum while the first preview is still in flight; closing must abort it.
+    const aborted = page.waitForEvent('requestfailed', request => request.url().endsWith('/' + scenes[0][0] + '/preview.webp'));
     await page.evaluate(() => window.pokecoTestMap!()!.setView({ kind: 'scene', sceneId: 'platinum-lake-verity' }));
+    const abortedRequest = await aborted;
+    assert.match(abortedRequest.failure()?.errorText ?? '', /ABORTED/i);
     const platinum = await snapshot(page, 'sinnoh/twinleaf-town', true);
-    const delivered = page.waitForResponse(preview);
     held.resolve();
-    await delivered;
     await page.waitForLoadState('networkidle');
     const late = await snapshot(page, 'sinnoh/twinleaf-town', false);
     assert.deepEqual(late.geometry, platinum.geometry);
