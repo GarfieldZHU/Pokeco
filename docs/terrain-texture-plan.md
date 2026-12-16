@@ -54,6 +54,34 @@ Stages 1 and 2 are implemented in [PR #98](https://github.com/GarfieldZHU/Pokeco
 
 The type check, 34 map tests, 28 `pokeco-world` Rust tests, atlas API and controller checks, render geometry and coverage checks, and full browser checks passed. At 360 × 800 CSS px and DPR 2, the measured terrain resources were about **247.7 KiB**, decoded terrain cache peaked at **38.9 MiB**, and warmed pan/zoom frame interval P95 was about **9.3 ms**. These are within the current 250 KiB, 48 MiB, and 33 ms targets.
 
+## Close-up resolution proposal (#96)
+
+**Pilot native 16 and 32 pixels per cell at both ends of Route 29.** Compare forest edges, ground near entrances and shorelines at identical camera positions before deciding where 64 would help. Keep the regional rollout order above.
+
+### Diagnosing softness
+
+[The continuous HGSS sheet at `f39b9d2`](../data/terrain/hgss/manifest.json) supplies 1, 2, 4 and 8 pixels per cell. [Standalone pilots](../typescript/scene-texture.ts) use 16 pixels per scene cell for detail. Measure the [continuous map](https://garfieldzhu.github.io/Pokeco/?lang=zh&terrain=hgss#map) and [Route 29 pilot](https://garfieldzhu.github.io/Pokeco/?lang=zh&terrain=hgss-route-29-towns#map) separately because their cells can span different geographic areas.
+
+Measure the device pixels per cell D from the canvas transform and divide by the density L of the tile actually drawn. D/L above 1 means upscaling. Log the resident tile, fallback parent and requested level to distinguish temporary softness during loading from a persistent resolution limit. The [sheet selector](../typescript/sheet-texture.ts) reduces density above 30 visible tiles. The [canvas](../typescript/map.ts) caps DPR at 3.
+
+For example, the [local camera limit](../typescript/map-gestures.ts) uses a 16 × 12 cell field. A 320 CSS px wide map canvas at least 240 CSS px high at DPR 2 needs 40 device pixels per cell at that limit. These are calculated linear ratios. Measure the actual canvas and camera for each run.
+
+| Native pixels per cell | 8 | 16 | 32 | 64 |
+| --- | ---: | ---: | ---: | ---: |
+| D/L at D = 40 | 5× | 2.5× | 1.25× | 0.625× |
+| 512 px tiles at this level for the full 768 × 512 sheet | 96 | 384 | 1,536 | 6,144 |
+
+Level 8 occupies 3,836,762 encoded bytes. At 32, a single full RGBA canvas would require 1.5 GiB before masks and distance fields. Start with chunks. One tile-aligned 64 × 64 cell patch requires only 20 tiles across levels 16 and 32 combined. Measure encoded size and build time in the pilot. Enlarging the existing WebP or raising encoder quality cannot recover missing canopy, rock or water detail. Geographic accuracy still depends on authored geometry and evidence.
+
+### Implementation and acceptance
+
+1. **Capture the baseline.** Fix cameras at New Bark, Cherrygrove, Mt. Silver and the Seafoam channel. Capture native screenshots at default and maximum zoom, after panning stops and after tiles settle. Log D/L, request count, transferred bytes, time to detail and reasons for downshifts. Address scheduling first if stale parents or the 30-tile limit dominate.
+2. **Render from geometry.** Parameterize the [generator](../scripts/hgss-art.ts). Anchor trees, lighting, noise and clearances in sheet coordinates with stable seeds. Add fine detail while preserving canopy positions, shorelines and shadow extent in cell units. Size the build halo from the maximum filter, canopy and bounded distance radii. Retain a separate 16 px sampling gutter. Compare whole and chunked cores, four-way corners and level transitions. Draw buildings, labels, routes and entrances independently. Inspect ground with buildings hidden. [Layer contract](../data/terrain/README.md)
+3. **Load visible coverage.** Keep v1 support in the [builder](../scripts/build-atlas-api.ts) and reader. Fetch an optional coverage manifest keyed by release, view, level, row and column only at close range. Supply level 16 parents for level 32 on the sheet. Give standalone scenes bounded multilevel caching with their own level 16 parents. Request only declared visible tiles. Select by D with separate upgrade and downgrade thresholds. Fall back through parents on missing tiles, timeouts, coverage edges or memory pressure. Cancel stale requests and composite translucent shore pixels once.
+4. **Decide whether to expand.** Target a settled D/L of at most 1.5 in pilot areas. Investigate downshifts first. Trial local level 64 only where 32 still falls short and comparisons show a visible benefit. Compare cold loads, sustained pans, repeated zooms, out-of-order arrivals and 404s at matching viewports and network conditions. Exercise 1366, 360 and 320 CSS px with DPR 1/2/3 and verify on physical phones. Require zero extra HD requests on ordinary entry, initial resources ≤250 KiB, sheet cache ≤40 MiB, total decoded terrain cache ≤48 MiB, concurrency ≤4 and P95 frame interval ≤33 ms at 360 × 800 DPR 2. Report transient decode and canvas memory separately. Expand to Mt. Silver, Seafoam and later regions after acceptance. Disable the optional manifest to roll back if budgets fail.
+
+References [MDN device pixel ratio](https://developer.mozilla.org/en-US/docs/Web/API/Window/devicePixelRatio) · [MapLibre raster sources and maximum zoom](https://maplibre.org/maplibre-style-spec/sources/#raster) · [OpenSeadragon tile levels and overlap](https://openseadragon.github.io/examples/tilesource-dzi/)
+
 ## Build and runtime contracts
 
 - **Source and placement.** Compile ordered terrain and shared contours from authored geometry in the sheet or scene plane. Keep the routing graph, stable IDs and transfer anchors authoritative. Use sheet-wide coordinates wherever surfaces are registered. Independent scenes own their own frame. Resolve coastlines against known neighboring terrain before clipping. Unknown neighbors retain the coarser fallback.
