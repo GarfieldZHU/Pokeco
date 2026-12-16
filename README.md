@@ -37,6 +37,8 @@ Node.js 24 runs the TypeScript scripts and tests directly. The web build removes
 
 Run `pnpm run build` to generate the static site in `dist/`. You can deploy it under a subpath or embed it in an existing page.
 
+For a canvas-only map use `?embed=map#map`. For search and species details use `?embed=pokedex#pokedex`. Set `lang=en|zh|ja` for map labels and `theme=light|dark` for the embedded interface before the hash. The host provides the close control.
+
 ```html
 <iframe src="https://example.com/pokeco/" title="Pokéco world atlas" loading="lazy" style="width:100%;height:720px;border:0"></iframe>
 ```

@@ -733,6 +733,33 @@ async function sample(browser: Browser, base: string, width: number) {
   }
 }
 
+async function checkEmbeds(browser: Browser, base: string) {
+  for (const width of [1366, 360]) {
+    const page = await mapPage(browser, width);
+    try {
+      await page.goto(base + '?embed=map&lang=en#map');
+      await page.locator('#atlas-canvas[tabindex]').waitFor();
+      assert.equal(await page.locator('.site-header, .site-footer, .map-caption, .map-hud, .region-panel, .map-key, .workspace-top').evaluateAll(
+        nodes => nodes.some(node => node.getClientRects().length > 0)), false);
+      assert.deepEqual(await page.locator('#atlas-canvas').boundingBox(), { x: 0, y: 0, ...page.viewportSize() });
+      await page.goto(base + '?embed=pokedex&theme=dark');
+      await page.locator('#dex-search:enabled').fill('pikachu');
+      await page.locator('.pokemon-result[data-species="25"]').click();
+      await page.locator('#dex-detail-title').waitFor();
+      assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+      assert.equal(await page.locator('.site-header').isVisible(), false);
+      if (width < 760) {
+        const back = page.locator('#dex-browse');
+        assert.ok((await back.boundingBox())!.y >= 0);
+        await back.click();
+        await page.locator('#dex-search').waitFor();
+      }
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 const live = process.argv[2] === '--live' ? new URL(process.argv[3]).href : undefined;
 const actual = live ? { base: live, close: () => {} } : await serve();
 const baselineArgument = live ? undefined : process.argv[2];
@@ -749,6 +776,7 @@ try {
       console.log(JSON.stringify({ round: round + 1, width, baseline: previous, current }));
     }
   } else {
+    await checkEmbeds(browser, actual.base);
     await checkDemo(browser, actual.base);
     await checkEditionLayerFlows(browser, actual.base);
     await checkEncounterAndReadout(browser, actual.base);
