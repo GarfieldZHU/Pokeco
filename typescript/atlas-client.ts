@@ -30,7 +30,7 @@ type Request = { controller: AbortController; promise: Promise<unknown>; users: 
 export type ViewData =
   | { kind: 'world' }
   | { kind: 'region'; id: string; sheet: RegionalSheet; tiles: string }
-  | { kind: 'scene'; scene: TileScene; features: ReadonlyMap<string, { name: string; en: string; kind: string }> };
+  | { kind: 'scene'; scene: TileScene; textureBase?: URL; features: ReadonlyMap<string, { name: string; en: string; kind: string }> };
 
 export function checkAbort(signal?: AbortSignal): void {
   if (signal?.aborted) throw new AtlasError('ABORTED', 'The atlas operation was cancelled');
@@ -324,7 +324,7 @@ export class AtlasClient {
     return { atlas, terrain, scenes, worldSheets, terrainStyle, views };
   }
 
-  async rendererAssets(signal?: AbortSignal): Promise<RendererBootstrap & { geometry: Geometry }> {
+  async rendererAssets(signal?: AbortSignal): Promise<RendererBootstrap & { geometry: Geometry; terrainRoot: URL }> {
     const [data, geometry] = await Promise.all([
       this.bundledRenderer ? this.read<RendererBootstrap>('renderer.json', signal) : this.legacyRenderer(signal),
       this.request(this.paths.wasm, cancel => loadGeometry({ wasmUrl: assetUrl(this.base, this.paths.wasm), signal: cancel }), signal),
@@ -336,7 +336,7 @@ export class AtlasClient {
       throw new AtlasError('INCOMPATIBLE_VERSION', 'The compiled map schema is incompatible');
     }
     this.bootstrap = data;
-    return { ...data, geometry };
+    return { ...data, geometry, terrainRoot: assetUrl(this.base, 'terrain/') };
   }
 
   async loadView(view: ViewRef, signal?: AbortSignal): Promise<ViewData> {
@@ -354,7 +354,9 @@ export class AtlasClient {
       const scene = scenes.find(item => item.id === view.sceneId);
       if (scene) {
         if (scene.featureLabels) {
-          return { kind: 'scene', scene, features: new Map(Object.entries(scene.featureLabels)) };
+          return { kind: 'scene', scene, features: new Map(Object.entries(scene.featureLabels)),
+            textureBase: scene.texture?.version === 1 && /^[a-z0-9-]+$/.test(scene.id)
+              ? assetUrl(this.base, 'terrain/' + scene.id + '/') : undefined };
         }
         const catalog = await this.catalog(signal);
         const features = new Map(catalog.filter(item => scene.places.some(place => place.location === item.ref.id))

@@ -1,0 +1,387 @@
+// All positions are in the authored scene plane. Generate art before slicing.
+import type { RegionalSheet } from '../typescript/regional.ts';
+import type { TownExterior } from '../typescript/town-buildings.ts';
+import type { Point } from '../typescript/atlas-types.ts';
+import { traceContour } from '../typescript/map-lines.ts';
+
+type Profile = { coast: number; contour: number };
+const unit = 8;
+function canvas(w: number, h: number) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+}
+function rng(seed: number) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+const random = rng(785432);
+const lattice = Float32Array.from({ length: 512 * 512 }, () => random() * 2 - 1);
+const clamp = (v: number) => Math.max(0, Math.min(1, v));
+const smooth = (v: number) => v * v * (3 - 2 * v);
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+function noise(x: number, y: number) {
+  const i = Math.floor(x),
+    j = Math.floor(y),
+    a = smooth(x - i),
+    b = smooth(y - j);
+  const l = i & 511,
+    r = (i + 1) & 511,
+    u = (j & 511) * 512,
+    d = ((j + 1) & 511) * 512;
+  return mix(mix(lattice[l + u], lattice[r + u], a), mix(lattice[l + d], lattice[r + d], a), b);
+}
+function palette(colors: string) {
+  return colors.split(' ').map((c) => [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16)));
+}
+function ramp(colors: number[][], value: number, out: Uint8ClampedArray, p: number, light = 0) {
+  const t = clamp(value) * (colors.length - 1),
+    i = Math.min(colors.length - 2, Math.floor(t));
+  for (let j = 0; j < 3; j++) out[p + j] = mix(colors[i][j], colors[i + 1][j], t - i) + light;
+  out[p + 3] = 255;
+}
+const grassInk = palette('559c73 83ba68 a6cf70 c5db78 e6e891 f9e6a7');
+const seaInk = palette('fcf9df 98e4ce 51cdbf 2bb2b7 218eb0 24689a 264d81');
+const rockInk = palette('405769 5b6974 81857e a59980 c2ae8d e0c99c fce5b6');
+const iceInk = palette('7595a6 9bbbc5 c0d5d7 dceaea fffbdf fffef6');
+const forestInk = palette('12565a 176a59 378359 569c59 83af57');
+const kinds = [
+  'ocean',
+  'shallows',
+  'water',
+  'land',
+  'forest',
+  'foothill',
+  'cliff',
+  'mountain',
+  'snow',
+  'volcanic',
+];
+// All layers share one pixel plane, including the neighbourhood outside each output tile.
+function makeMask(scene: RegionalSheet, profile: Profile, w: number, h: number, towns: TownExterior[]) {
+  const ctx = canvas(w, h).getContext('2d', { willReadFrequently: true })!;
+  const mask = new Uint8Array(w * h);
+  ctx.scale(unit, unit);
+  for (const layer of scene.layers) {
+    const terrain = layer.terrain === 'lake' ? 'water' : layer.terrain;
+    const path = new Path2D();
+    traceContour(path, layer.polygon, ['land', 'shallows'].includes(terrain) ? profile.coast : profile.contour);
+    const key = kinds.indexOf(terrain);
+    if (key < 0) throw Error('Add a palette for ' + terrain);
+    const xs = layer.polygon.map(p => p[0]), ys = layer.polygon.map(p => p[1]);
+    const x = Math.min(...xs) * unit, y = Math.min(...ys) * unit;
+    const width = Math.max(...xs) * unit - x, height = Math.max(...ys) * unit - y;
+    ctx.clearRect(x / unit, y / unit, width / unit, height / unit);
+    ctx.fill(path);
+    const pixels = ctx.getImageData(x, y, width, height).data;
+    for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
+      if (pixels[(j * width + i) * 4 + 3] >= 128) mask[(y + j) * w + x + i] = key;
+    }
+  }
+  // Exclude tree centres along walks and at building entrances. Keep the paths themselves live.
+  ctx.clearRect(0, 0, w / unit, h / unit);
+  ctx.lineJoin = ctx.lineCap = 'round';
+  ctx.lineWidth = 6;
+  function road(points: readonly Point[], shift: number) {
+    ctx.beginPath();
+    for (const [x, y] of points) ctx.lineTo(x + shift, y + shift);
+    ctx.stroke();
+  }
+  for (const route of scene.segments) {
+    if (['walk', 'trail', 'bike'].includes(route.mode)) road(route.points, .5);
+  }
+  for (const { cell: [x, y], kind } of scene.places) {
+    if (kind !== 'route') ctx.fillRect(x - 3, y - 3, 7, 7);
+  }
+  for (const town of towns) {
+    ctx.save();
+    ctx.translate(...town.center);
+    for (const path of town.paths) road(path, 0);
+    for (const { center: [x, y], size: [a, b] } of town.buildings) {
+      ctx.fillRect(x - a / 2 - 3, y - b / 2 - 3, a + 6, b + 7);
+    }
+    ctx.restore();
+  }
+  const pixels = ctx.getImageData(0, 0, w, h).data;
+  const clear = new Uint8Array(mask.length);
+  for (let i = 0; i < clear.length; i++) clear[i] = pixels[4 * i + 3];
+  ctx.canvas.width = 0;
+  return { mask, clear };
+}
+// Symmetric distance to the nearest change in class. Off-map pixels are unknown.
+function distance(mask: Uint8Array, w: number, h: number, test: (k: number) => boolean) {
+  const field = new Float32Array(mask.length);
+  const classify = kinds.map((_, i) => +test(i));
+  field.fill(512);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x,
+        v = classify[mask[i]];
+      if (x && classify[mask[i - 1]] !== v) field[i] = field[i - 1] = 0.5;
+      if (y && classify[mask[i - w]] !== v) field[i] = field[i - w] = 0.5;
+    }
+  for (const step of [1, -1]) {
+    for (let y = step > 0 ? 0 : h - 1; y >= 0 && y < h; y += step) {
+      for (let x = step > 0 ? 0 : w - 1; x >= 0 && x < w; x += step) {
+        const i = y * w + x,
+          above = i - w * step;
+        if (x - step >= 0 && x - step < w) field[i] = Math.min(field[i], field[i - step] + 1);
+        if (above < 0 || above >= mask.length) continue;
+        field[i] = Math.min(
+          field[i],
+          field[above] + 1,
+          (x ? field[above - 1] : 512) + 1.414,
+          (x < w - 1 ? field[above + 1] : 512) + 1.414,
+        );
+      }
+    }
+  }
+  return field;
+}
+export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterior[]) {
+  const [w, h] = scene.size.map((n) => n * unit);
+  const art = canvas(w, h),
+    ctx = art.getContext('2d', { willReadFrequently: true })!;
+  const { mask, clear } = makeMask(scene, style, w, h, towns);
+  const coast = distance(mask, w, h, (k) => k < 3);
+  const woods = distance(mask, w, h, (k) => k === 4);
+  const relief = distance(mask, w, h, (k) => k >= 6 && k <= 8);
+  const upland = distance(mask, w, h, (k) => k >= 5 && k <= 8);
+  const peak = distance(mask, w, h, (k) => k === 7 || k === 8);
+  const shoal = distance(mask, w, h, (k) => k === 1);
+  const frost = distance(mask, w, h, (k) => k === 8);
+  const height = new Float32Array(w * h);
+  const picture = ctx.createImageData(w, h),
+    rgba = picture.data;
+  const rand = rng(24935 + w); // HGSS art revision 1, full sheet origin (0, 0).
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x,
+        k = mask[i];
+      if (k < 5 || k > 8) continue;
+      const a = x + 28 * noise(x / 87, y / 107) + 5 * noise(x / 17, y / 34),
+        b = y + 21 * noise(x / 92 + 5, y / 75);
+      const ridge = (size: number) => 1 - Math.abs(noise((a + 0.42 * b) / size, (b - 0.24 * a) / (size * 1.35)));
+      const weight =
+        0.26 +
+        (k >= 6 ? 0.65 * smooth(clamp(relief[i] / 45)) : 0) +
+        (k >= 7 ? 0.33 * smooth(clamp(peak[i] / 55)) : 0);
+      const m = ridge(145) * 44 + ridge(65) * 19 + ridge(28) * 8 + ridge(11) * 2.8;
+      height[i] =
+        weight * (m - 27) * clamp(upland[i] / 42) +
+        (k >= 7 ? Math.min(peak[i], 140) * 0.34 : 0) +
+        Math.min(55, upland[i]) * 0.23 +
+        (k >= 6 ? Math.min(relief[i], 240) * 0.29 + Math.min(relief[i], 15) * 0.68 : 0);
+    }
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x,
+        p = i * 4,
+        k = mask[i],
+        d = coast[i];
+      const wash =
+        noise(x / 140, y / 110) * 0.6 + noise(x / 48, y / 38) * 0.28 + noise(x / 16, y / 13) * 0.12;
+      const fine = noise(x / 4, y / 3);
+      const grain = (rand() - 0.5) * 8 + fine * 3;
+      if (k < 3) {
+        const tide = noise(x / 65, y / 34) * 4 + noise(x / 15, y / 7) * 1.8;
+        const t = d + tide * clamp(d / 15);
+        let depth = 0.18 + 0.32 * (1 - Math.exp(-d / 45)) + 0.36 * (1 - Math.exp(-d / 225)) + 0.053 * wash;
+        if (k === 1) depth -= 0.11 * clamp(d / 22) * smooth(clamp(shoal[i] / 65));
+        if (k === 2) depth += 0.02 * clamp(d / 45);
+        if (t < 1.6) depth = 0.04;
+        else if (t < 4) depth = 0.13;
+        else if (t < 9) depth = 0.20;
+        else if (t < 17) depth = 0.26;
+        const foam =
+          (Math.abs(t - 12) < 1.4 || Math.abs(t - 26) < 1 || Math.abs(t - 46) < 0.8) && fine + wash > -0.43;
+        const wave = noise((x + 3 * wash) / 19, y / 2.4) * 6 + noise(x / 55, y / 8) * 4;
+        ramp(seaInk, depth, rgba, p, grain * 0.55 + wave + (foam ? 40 : 0));
+      } else if (k === 4) {
+        ramp(forestInk, (clear[i] ? .73 : .4) + wash * .33, rgba, p, grain);
+      } else if (k >= 5 && k <= 8) {
+        const left = Math.max(0, x - 3),
+          right = Math.min(w - 1, x + 3);
+        const up = Math.max(0, y - 3),
+          down = Math.min(h - 1, y + 3);
+        const dx = (height[y * w + right] - height[y * w + left]) / 6;
+        const dy = (height[down * w + x] - height[up * w + x]) / 6;
+        const light = (dx * 0.74 + dy * 0.67) / Math.sqrt(1 + dx * dx + dy * dy);
+        let value = 0.49 + light * 0.48 + wash * 0.13 + fine * 0.035;
+        value = mix(value, Math.floor(value * 10) / 10, 0.33);
+        const snowLimit =
+          (k === 8 ? frost[i] : -frost[i]) + 21 * noise(x / 33, y / 52) + fine * 6 + light * 38;
+        const snow = k >= 7 && snowLimit > -17;
+        if (k === 5) {
+          ramp(grassInk, 0.39 + light * 0.6 + wash * 0.19, rgba, p, grain - 11);
+          rgba[p] += 8;
+          rgba[p + 1] -= 8;
+        } else {
+          const outcrop = clamp((relief[i] + wash * 24 + fine * 7) / 50);
+          if (snow) {
+            ramp(iceInk, value + 0.09 + clamp(snowLimit / 95) * 0.12, rgba, p, grain);
+          } else {
+            ramp(rockInk, value - 0.048 + (k >= 7 ? 0.156 * smooth(clamp(peak[i] / 52)) : 0), rgba, p, grain);
+            const lichen = clamp((1 - outcrop) * 0.88 + wash * 0.3 + fine * 0.15);
+            const shadow = light * 41 + grain;
+            rgba[p] = mix(rgba[p], 144 + shadow, lichen);
+            rgba[p + 1] = mix(rgba[p + 1], 166 + shadow, lichen);
+            rgba[p + 2] = mix(rgba[p + 2], 93 + shadow, lichen);
+          }
+        }
+      } else {
+        const shade = clamp(1 - woods[i] / 44) * 0.19 + clamp(1 - upland[i] / 45) * 0.16;
+        const patches = noise(x / 33, y / 24) + 0.22 * fine;
+        let level = 0.564 + wash * 0.28 + patches * 0.055 - shade;
+        if (patches > 0.44) level += 0.068;
+        if (patches < -0.38) level -= 0.05;
+        ramp(grassInk, level, rgba, p, grain);
+        if (k === 9) ramp(lavaInk, 0.48 + wash * .32 + patches * .16, rgba, p, grain);
+      }
+      if (k >= 3 && d < 8 + wash * 3 + fine) {
+        const lip = d < 1 ? -0.14 : d < 3 ? 0.12 : d < 5 ? 0.78 : 0.97;
+        ramp(bankInk, lip, rgba, p, grain);
+      }
+    }
+  ctx.putImageData(picture, 0, 0);
+  decorate(ctx, clear, w, h, mask, coast, woods, rand);
+  // Fade the open sea into the common world water, never fade islands or narrow channels.
+  const result = ctx.getImageData(0, 0, w, h);
+  for (let i = 0; i < mask.length; i++) {
+    if (mask[i] > 1) continue;
+    const x = i % w, y = Math.floor(i / w);
+    const edge = Math.min(x, y, w - 1 - x, h - 1 - y);
+    const visibility = smooth(clamp(edge / 73)) * smooth(clamp((315 - coast[i]) / 238));
+    result.data[i * 4 + 3] = Math.round(visibility * 255);
+  }
+  ctx.putImageData(result, 0, 0);
+  return art;
+}
+const lavaInk = palette('563e42 86594a b6714a d39861 f0c279');
+const bankInk = palette('674e46 a7805a d39f67 f4d796 f7e6a1');
+function decorate(ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h: number, mask: Uint8Array, coast: Float32Array, woods: Float32Array, rand: () => number) {
+  const pick = (a: string[]) => a[Math.floor(rand() * a.length)];
+  function oval(x: number, y: number, rx: number, ry: number, col: string, turn = 0) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function stroke(x: number, y: number, u: number, v: number, color: string, width: number) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(u, v);
+    ctx.stroke();
+  }
+  ctx.lineCap = 'round';
+  const types = [
+    ['#1c6054', '#26805a', '#469857', '#6bb254', '#a4cf60', '#d7e67c'],
+    ['#14554e', '#146958', '#258260', '#459e66', '#79ba68', '#b4d579'],
+    ['#196756', '#338657', '#62aa54', '#8fc44f', '#bdd760', '#f6ea82'],
+    ['#20594f', '#256f5d', '#348762', '#57a05b', '#8bb65c', '#b9dc6f'],
+  ];
+  function canopy(x: number, y: number, s: number, tone: number) {
+    const ink = types[tone];
+    const r = s * (0.91 + rand() * 0.19);
+    oval(x + s * 0.17, y + s * 0.54, r * 1.09, s * 0.76, '#123e4b48');
+    oval(x, y + s * 0.25, r * 0.95, s * 0.81, ink[0]);
+    for (let j = 0; j < 9; j++) {
+      const a = (j / 9) * 6.28;
+      const u = x + Math.cos(a) * r * 0.61,
+        v = y + Math.sin(a) * s * 0.55;
+      const size = (0.39 + rand() * 0.17) * s;
+      oval(u, v + 2, size, size * 0.94, ink[0]);
+      oval(u, v, size * 0.96, size * 0.96, ink[v < y ? 2 : 1]);
+    }
+    for (let j = 0; j < 15; j++) {
+      const a = rand() * 6.28,
+        rad = Math.sqrt(rand()) * 0.78;
+      const u = Math.cos(a) * rad,
+        v = Math.sin(a) * rad;
+      const z = (0.23 + rand() * 0.22) * s;
+      const b = Math.max(1, Math.min(4, Math.floor(2.7 - u * 0.85 - v * 1.25 + rand() * 0.65)));
+      oval(x + u * r, y + (v - 0.1) * s, z, z * 0.94, ink[b]);
+    }
+    for (let j = 0; j < 27; j++) {
+      const a = rand() * 6.28,
+        rad = Math.sqrt(rand()) * 0.89;
+      const u = Math.cos(a) * rad,
+        v = Math.sin(a) * rad;
+      const b = Math.min(5, Math.max(1, Math.floor(3.4 - u * 0.93 - v * 1.58 + rand() * 0.9)));
+      oval(x + u * r, y + (v - 0.11) * s, s * (0.04 + rand() * 0.12), s * 0.052, ink[b], rand() * 2 - 1);
+    }
+  }
+  function boulder(x: number, y: number, s: number) {
+    oval(x + s * 0.2, y + s * 0.29, s * 1.14, s * 0.54, '#263f453b');
+    oval(x, y, s, s * 0.72, '#676656');
+    oval(x - s * 0.1, y - s * 0.21, s * 0.87, s * 0.55, '#a59672');
+    oval(x - s * 0.28, y - s * 0.37, s * 0.57, s * 0.28, '#ddca91', -0.22);
+  }
+  for (let count = 0; count < (w * h) / 35; count++) {
+    const x = rand() * w,
+      y = rand() * h,
+      i = Math.floor(y) * w + Math.floor(x),
+      k = mask[i],
+      d = coast[i];
+    if (k < 3 && d > 9 && rand() < 0.195) {
+      const s = rand() ** 3 * 10 + 1.3;
+      const ink = pick(['#e6fffa67', '#fffedf91', '#066d983e', '#146a9242']);
+      oval(x, y, s, 0.45 + rand() * 0.7, ink, rand() * 0.16 - 0.08);
+      if (s > 8) oval(x - 5, y + 3, s * 0.33, 0.65, ink);
+      if (rand() < 0.007) {
+        stroke(x - 4, y, x + 4, y, '#fff9d7', 1.5);
+        stroke(x, y - 4, x, y + 4, '#fff9d7', 1.5);
+      }
+    }
+    if (k >= 3 && d < 10 && rand() < 0.14) boulder(x, y, 1 + rand() ** 3 * 5);
+    if ((k === 3 || k === 5) && d > 13) {
+      const group = noise(x / 57, y / 35);
+      if (group < -0.3 && rand() < 0.7) continue;
+      const color = pick(['#6587426e', '#fff4a588', '#6f944873', '#77a54cb3', '#e0ed7d96']);
+      const s = 0.7 + rand() * 1.8;
+      if (rand() < 0.32) {
+        stroke(x, y, x - s, y - s * 1.4, color, 1.2);
+        stroke(x + 1, y, x + 1 + s * 0.85, y - s * 1.85, color, 1.1);
+      } else oval(x, y, s, 0.55 + rand() * 0.6, color, -0.3);
+      if (rand() < 0.009 && group > 0.08) {
+        const petal = pick(['#fff6cb', '#ff9361', '#ffcf43']);
+        for (let j = 0; j < 6; j++) {
+          const a = x + rand() * 24 - 12,
+            b = y + rand() * 14 - 7;
+          oval(a, b + 2, 2.6, 1.4, '#4679429c');
+          oval(a, b, 2, 1.7, petal);
+          oval(a - 0.5, b - 0.66, 0.9, 0.8, '#fff9ce');
+        }
+      }
+    }
+    if ((k === 6 || k === 7) && rand() < 0.13) {
+      const s = rand() * 4;
+      stroke(x, y, x + s, y - s * 0.55, pick(['#f9e4b490', '#524f5957']), 0.5 + rand() * 1.3);
+    }
+  }
+  const trees: [number, number, number, number][] = [];
+  for (let y = 2; y < h + 16; y += 14) {
+    for (let x = 0; x < w + 12; x += 18) {
+      const u = x + rand() * 16 - 8,
+        v = y + rand() * 13 - 7;
+      if (u < 0 || u >= w || v < 0 || v >= h) continue;
+      const i = Math.floor(v) * w + Math.floor(u),
+        k = mask[i],
+        m = noise(u / 95, v / 103);
+      if (coast[i] < 18 || k === 9 || clear[i]) continue;
+      const edge = k === 3 && woods[i] < 23 && rand() < 0.56;
+      const patch = k === 3 && noise(u / 71 + 20, v / 64) > 0.63 && rand() < 0.64;
+      const slope = k === 5 && noise(u / 49, v / 65) > 0.19 && rand() < 0.72;
+      if (k !== 4 && !edge && !patch && !slope) continue;
+      const s = (13 + rand() * 9) * (k === 4 ? 1 : edge ? 0.84 : 0.62);
+      const type = m + rand() * 0.47;
+      trees.push([u, v, s, type < -0.14 ? 1 : type < 0.29 ? 3 : type < 0.69 ? 0 : 2]);
+    }
+  }
+  for (const tree of trees.sort((a, b) => a[1] - b[1])) canopy(...tree);
+}

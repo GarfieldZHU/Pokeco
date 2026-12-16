@@ -1,7 +1,9 @@
+import { fillRipples } from './world-ocean.js';
 import { MOTIF_TILE, paintTerrainMotif, terrainTextureResolution } from './terrain-motifs.js';
 import type { Material, TerrainStyle } from './terrain-style.js';
 export { terrainProfile, type TerrainStyle } from './terrain-style.js';
 
+const waters = new Set(['ocean', 'deep_sea', 'water', 'lake', 'lagoon', 'shallows']);
 const tiles = new WeakMap<Material, Map<number, HTMLCanvasElement>>();
 const patterns = new WeakMap<CanvasRenderingContext2D, WeakMap<Material, Map<number, CanvasPattern>>>();
 
@@ -19,7 +21,20 @@ export class TerrainBrush {
     const material = this.style?.materials[id];
     ctx.fillStyle = material?.fill ?? fallback;
     ctx.fill(path);
-    if (texture && material) {
+    if (texture && material && waters.has(id)) {
+      fillRipples(ctx, Math.max(.7 / zoom, size * .55), 0, 0, 0, 0, .92, path);
+      if (id !== 'ocean' && id !== 'deep_sea') {
+        ctx.save();
+        ctx.clip(path);
+        ctx.lineJoin = 'round';
+        for (const [width, ink] of [[18, '#5ce2ce35'], [9, '#9ceace53'], [3, '#e4f8d9ac']] as const) {
+          ctx.lineWidth = Math.min(width * size, width / zoom);
+          ctx.strokeStyle = ink;
+          ctx.stroke(path);
+        }
+        ctx.restore();
+      }
+    } else if (texture && material) {
       const scale = Math.max(this.grain * size * .78, .34 / zoom);
       const pixels = typeof window === 'undefined' ? 1 : (window.devicePixelRatio || 1);
       const resolution = terrainTextureResolution(scale * zoom * pixels);

@@ -169,6 +169,8 @@ API 1.6 提供 `route-planning.v1`。用 `listRoutingEditions()` 查询可用版
 
 ## 城镇建筑
 
+[建筑图层控制设计](building-controls.md)介绍现有开关和拟议的分类、逐栋编辑接口。
+
 API 1.9 提供 `town-buildings.v1`。有已绘外景的世界或版本视图会提供 `buildings` 图层。在世界图或《心金／魂银》版本图可用 `map.focusTownExterior('johto/new-bark-town')` 聚焦城镇并保留当前视图。受控 iframe 支持同名命令。要素及空间查询提供建筑轮廓和三语名称。`town-building-coverage.json` 按城镇记录已绘外景数量。[试点和实施规划](town-buildings.md)
 
 ## 连续地表详图

@@ -1,3 +1,4 @@
+import { paintRoof } from './town-buildings.js';
 import { roundRoute, traceContour, traceLine } from './map-lines.js';
 import type { Point } from './map-gestures.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
@@ -8,6 +9,7 @@ type Terrain = 'seabed' | 'sea' | 'shallows' | 'grass' | 'roof' | 'forest' | 'fo
 type Route = 'land' | 'trail' | 'bike' | 'surf' | 'cave' | 'underwater';
 
 export interface TileScene {
+  texture?: { version: 1; tile: number; pad: number };
   id: string;
   name: string;
   en: string;
@@ -46,7 +48,8 @@ const ROUTE_INK: Record<Route, readonly [string, string]> = {
   underwater: ['#1d354f', '#a8d7ec'],
 };
 
-export function createScenePainter(scene: TileScene, show: (layer: string) => boolean, style?: TerrainStyle) {
+export function createScenePainter(scene: TileScene, show: (layer: string) => boolean, style?: TerrainStyle,
+  paintTexture?: (ctx: CanvasRenderingContext2D) => boolean) {
   const profile = terrainProfile(style, 'scene:' + scene.id);
   const brush = new TerrainBrush(style, profile.grain);
   const ocean = new Path2D();
@@ -58,6 +61,8 @@ export function createScenePainter(scene: TileScene, show: (layer: string) => bo
       CELL_PIXELS * (coast ? profile.coast : profile.contour));
     return { ...layer, path, coast };
   });
+  const roofs = terrain.filter(layer => layer.terrain === 'roof');
+  const ground = terrain.filter(layer => layer.terrain !== 'roof');
   const anchors = new Set([
     ...scene.places.map(({ cell }) => cell.join(',')),
     ...scene.routes.flatMap(({ points }) => [points[0].join(','), points.at(-1)!.join(',')]),
@@ -73,13 +78,27 @@ export function createScenePainter(scene: TileScene, show: (layer: string) => bo
     ctx.save();
     ctx.translate(...origin);
     ctx.scale(zoom, zoom);
-    if (show('terrain')) {
+    if (show('terrain') && !(show('terrain:textures') && paintTexture?.(ctx))) {
       const texture = show('terrain:textures');
       brush.fill(ctx, ocean, scene.layer === 'underwater' ? 'deep_sea' : 'ocean', COLORS.sea,
         { zoom: appearanceZoom, size: 1, edge: 0, texture });
-      for (const layer of terrain) {
+      for (const layer of ground) {
         brush.fill(ctx, layer.path, sceneTerrainMaterial(scene, layer.terrain), COLORS[layer.terrain],
           { zoom: appearanceZoom, size: 0.85, edge: layer.coast ? 1.15 : 0.75, texture });
+      }
+    }
+    // Legacy scene footprints are schematic. Never include them in the ground pass.
+    if (show('buildings')) for (const roof of roofs) {
+      if (scene.id === 'hgss-route-29-towns') {
+        const [[x, y], , [right, bottom]] = roof.polygon;
+        ctx.save();
+        ctx.scale(CELL_PIXELS, CELL_PIXELS);
+        paintRoof(ctx, { kind: 'house', center: [(x + right) / 2, (y + bottom) / 2],
+          size: [right - x, bottom - y] }, false);
+        ctx.restore();
+      } else {
+        brush.fill(ctx, roof.path, 'roof', COLORS.roof,
+          { zoom: appearanceZoom, size: 0.85, edge: 0.75, texture: true });
       }
     }
     ctx.lineCap = 'round';

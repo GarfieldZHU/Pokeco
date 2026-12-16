@@ -1026,7 +1026,12 @@ async function loadMap(): Promise<void> {
     mapAids.hidden = false;
     renderScaleBar();
     ecologyToggle.disabled = false;
+    const pilot = new URLSearchParams(location.search).get('terrain');
     if (location.hash.startsWith('#map/ecology')) void showMapEcology(encounterLink(location.hash));
+    else if (pilot === 'hgss') map.renderer.focusWorldSheet('hgss');
+    else if (pilot && scenes.some(scene => scene.id === pilot && scene.texture?.version === 1)) {
+      await map.setView({ kind: 'scene', sceneId: pilot });
+    }
   } catch (error) {
     console.error(error);
     loadingError(mapStatus, t('地图载入失败。'), loadMap);

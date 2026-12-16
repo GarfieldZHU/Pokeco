@@ -1,7 +1,6 @@
-import { MOTIF_TILE, paintTerrainMotif, terrainTextureResolution } from './terrain-motifs.js';
 import type { Point } from './map-gestures.js';
 
-export const OCEAN_BASE = '#1a3d4c';
+export const OCEAN_BASE = '#22588a';
 
 function random(seed: number): () => number {
   return () => {
@@ -20,7 +19,7 @@ function grid(ctx: CanvasRenderingContext2D, width: number, height: number): voi
     path.moveTo(18, y);
     path.lineTo(width - 18, y);
   }
-  ctx.strokeStyle = '#8bb3ad26';
+  ctx.strokeStyle = '#b8efe018';
   ctx.lineWidth = 1;
   ctx.stroke(path);
 }
@@ -68,17 +67,17 @@ export function paintOcean(ctx: CanvasRenderingContext2D, [width, height]: Point
   ctx.fillRect(0, 0, width, height);
   if (textured) {
     const light = ctx.createLinearGradient(0, 0, width * 0.68, height);
-    light.addColorStop(0, '#365e68');
-    light.addColorStop(0.47, '#234c5b');
-    light.addColorStop(1, '#173b4d');
+    light.addColorStop(0, '#247da1');
+    light.addColorStop(0.47, '#215f94');
+    light.addColorStop(1, '#1c4779');
     ctx.fillStyle = light;
     ctx.fillRect(0, 0, width, height);
 
     const pools = [
-      [0.22, 0.49, 0.38, '#122d48b3'],
-      [0.53, 0.74, 0.36, '#0e2e43ac'],
-      [0.81, 0.31, 0.25, '#32677467'],
-      [0.71, 0.57, 0.21, '#265b6c53'],
+      [0.22, 0.49, 0.38, '#14356994'],
+      [0.53, 0.74, 0.36, '#103b6ca1'],
+      [0.81, 0.31, 0.25, '#39bfb975'],
+      [0.71, 0.57, 0.21, '#28aeb674'],
     ] as const;
     for (const [u, v, radius, color] of pools) {
       const x = width * u;
@@ -91,52 +90,80 @@ export function paintOcean(ctx: CanvasRenderingContext2D, [width, height]: Point
       ctx.fillRect(x - outer, y - outer, outer * 2, outer * 2);
     }
 
+    ctx.save();
+    ctx.filter = 'blur(6px)';
     ctx.lineJoin = 'round';
     for (const [line, color] of [
-      [106, '#63a5a113'], [74, '#66b0ae17'], [48, '#76b9b522'],
-      [29, '#8acbc52c'], [16, '#b0e1cd27'],
+      [106, '#47b9cd1d'], [74, '#2dbacc28'], [48, '#38b7ca35'],
+      [29, '#4dcac441'], [16, '#6adfc94c'],
     ] as const) {
       ctx.lineWidth = line;
       ctx.strokeStyle = color;
       ctx.stroke(coast);
     }
+    ctx.restore();
     swellMarks(ctx, width, height);
   }
   grid(ctx, width, height);
+  // Reach a uniform open-sea colour before the camera extends beyond the atlas.
+  for (const [x, y] of [[width, 0], [0, height]]) {
+    const fade = ctx.createLinearGradient(0, 0, x, y);
+    const stop = 58 / (x + y);
+    fade.addColorStop(0, OCEAN_BASE);
+    fade.addColorStop(stop, OCEAN_BASE + '00');
+    fade.addColorStop(1 - stop, OCEAN_BASE + '00');
+    fade.addColorStop(1, OCEAN_BASE);
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, width, height);
+  }
 }
 
-export function createOceanSwell():
-  (ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point, strength: number) => void {
-  const tiles = new Map<number, HTMLCanvasElement>();
-  const patterns = new WeakMap<CanvasRenderingContext2D, Map<number, CanvasPattern>>();
-  return (ctx, [x, y], zoom, [width, height], strength) => {
-    if (strength === 0) return;
-    const scale = Math.sqrt(zoom / 4) * .95;
-    const resolution = terrainTextureResolution(scale * (window.devicePixelRatio || 1));
-    let contextPatterns = patterns.get(ctx);
-    if (!contextPatterns) patterns.set(ctx, contextPatterns = new Map());
-    let pattern = contextPatterns.get(resolution);
-    if (!pattern) {
-      let tile = tiles.get(resolution);
-      if (!tile) {
-        tile = document.createElement('canvas');
-        tile.width = tile.height = MOTIF_TILE * resolution;
-        const style = tile.getContext('2d');
-        if (!style) return;
-        style.scale(resolution, resolution);
-        paintTerrainMotif(style, 'deep', '#82bbb84b');
-        tiles.set(resolution, tile);
-      }
-      pattern = ctx.createPattern(tile, 'repeat') ?? undefined;
-      if (!pattern) return;
-      contextPatterns.set(resolution, pattern);
-    }
-    ctx.save();
-    const units = scale / resolution;
-    pattern.setTransform({ a: units, d: units, e: x, f: y });
-    ctx.globalAlpha = Math.min(0.78, (zoom - 2.6) / 2.2) * strength;
-    ctx.fillStyle = pattern;
-    ctx.fillRect(0, 0, width, height);
-    ctx.restore();
-  };
+// Periodic noise on a torus. Both the broad swells and the small glints wrap across edges.
+let water: HTMLCanvasElement | undefined;
+const patterns = new WeakMap<CanvasRenderingContext2D, CanvasPattern>();
+function waterTile() {
+  const tile = document.createElement('canvas');
+  const n = tile.width = tile.height = 512;
+  const ctx = tile.getContext('2d')!;
+  const image = ctx.createImageData(n, n);
+  const sample = random(73551);
+  const field = Float32Array.from({ length: n * n }, () => sample() - .5);
+  function noise(x: number, y: number, sx: number, sy: number) {
+    const u = Math.floor(x / sx), v = Math.floor(y / sy);
+    const dx = x / sx - u, dy = y / sy - v;
+    const next = (u + 1) % (n / sx);
+    const a = v * n, b = ((v + 1) % (n / sy)) * n;
+    return (field[a + u] * (1 - dx) + field[a + next] * dx) * (1 - dy)
+      + (field[b + u] * (1 - dx) + field[b + next] * dx) * dy;
+  }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const p = 4 * (y * n + x);
+    const wash = noise(x, y, 128, 64) * 26 + noise(x, y, 32, 8) * 17;
+    const swell = noise(x, y, 16, 2) * 23 + wash + field[p / 4] * 8;
+    const glint = noise(x, y, 8, 2) > .425 && wash > -2;
+    const light = swell > 0 || glint;
+    image.data[p] = light ? 190 : 7;
+    image.data[p + 1] = light ? 255 : 42;
+    image.data[p + 2] = light ? 239 : 86;
+    image.data[p + 3] = glint ? 86 : Math.abs(swell) * 1.6;
+  }
+  ctx.putImageData(image, 0, 0);
+  return tile;
+}
+
+export function fillRipples(ctx: CanvasRenderingContext2D, scale: number, x: number, y: number,
+  width: number, height: number, opacity: number, path?: Path2D) {
+  let pattern = patterns.get(ctx);
+  if (!pattern) {
+    pattern = ctx.createPattern(water ??= waterTile(), 'repeat') ?? undefined;
+    if (!pattern) return;
+    patterns.set(ctx, pattern);
+  }
+  pattern.setTransform({ a: scale, d: scale, e: x, f: y });
+  ctx.save();
+  ctx.globalAlpha *= opacity;
+  ctx.fillStyle = pattern;
+  if (path) ctx.fill(path);
+  else ctx.fillRect(0, 0, width, height);
+  ctx.restore();
 }
