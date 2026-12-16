@@ -8,6 +8,7 @@ type Terrain = 'seabed' | 'sea' | 'shallows' | 'grass' | 'roof' | 'forest' | 'fo
 type Route = 'land' | 'trail' | 'bike' | 'surf' | 'cave' | 'underwater';
 
 export interface TileScene {
+  texture?: { version: 1; tile: number; pad: number };
   id: string;
   name: string;
   en: string;
@@ -46,7 +47,8 @@ const ROUTE_INK: Record<Route, readonly [string, string]> = {
   underwater: ['#1d354f', '#a8d7ec'],
 };
 
-export function createScenePainter(scene: TileScene, show: (layer: string) => boolean, style?: TerrainStyle) {
+export function createScenePainter(scene: TileScene, show: (layer: string) => boolean, style?: TerrainStyle,
+  paintTexture?: (ctx: CanvasRenderingContext2D) => boolean) {
   const profile = terrainProfile(style, 'scene:' + scene.id);
   const brush = new TerrainBrush(style, profile.grain);
   const ocean = new Path2D();
@@ -73,7 +75,7 @@ export function createScenePainter(scene: TileScene, show: (layer: string) => bo
     ctx.save();
     ctx.translate(...origin);
     ctx.scale(zoom, zoom);
-    if (show('terrain')) {
+    if (show('terrain') && !(show('terrain:textures') && paintTexture?.(ctx))) {
       const texture = show('terrain:textures');
       brush.fill(ctx, ocean, scene.layer === 'underwater' ? 'deep_sea' : 'ocean', COLORS.sea,
         { zoom: appearanceZoom, size: 1, edge: 0, texture });

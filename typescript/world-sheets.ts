@@ -1,3 +1,4 @@
+import type { Pyramid, SheetTexture } from './sheet-texture.js';
 import type { Region } from './map.js';
 import type { Point } from './map-gestures.js';
 import { createRegionalPainter, isShore, regionalRoutes, type RegionalSheet } from './regional.js';
@@ -8,11 +9,13 @@ import { worldSheetTransform } from './world-projection.js';
 
 export interface WorldSheetData {
   id: string;
+  pyramid?: Pyramid;
   cuts: readonly number[];
   sheet: RegionalSheet;
 }
 
-export function prepareWorldSheet(data: WorldSheetData, regions: readonly Region[], show: (layer: string) => boolean, style?: TerrainStyle) {
+export function prepareWorldSheet(data: WorldSheetData, regions: readonly Region[], show: (layer: string) => boolean, style?: TerrainStyle,
+  texture?: SheetTexture, canvas?: HTMLCanvasElement) {
   const { sheet, cuts } = data;
   const { project, cell } = worldSheetTransform(sheet, regions);
   const origin = project([0, 0]);
@@ -28,7 +31,7 @@ export function prepareWorldSheet(data: WorldSheetData, regions: readonly Region
   }
   let segments: RegionalSheet['segments'] | undefined;
   const getSegments = () => segments ??= regionalRoutes(sheet, profile.route);
-  const painter = createRegionalPainter(sheet, getSegments, undefined, show, style, data.id);
+  const painter = createRegionalPainter(sheet, getSegments, undefined, show, style, data.id, texture, canvas);
   const borders = new Map(sheet.regions.map((id, index) => {
     const west = cuts[index - 1];
     const east = cuts[index];
@@ -43,6 +46,7 @@ export function prepareWorldSheet(data: WorldSheetData, regions: readonly Region
   }));
   return {
     ...data,
+    texture,
     getSegments,
     cell,
     coast,

@@ -51,6 +51,9 @@ jobs:
           pnpm exec playwright install --with-deps chromium
           node scripts/check-atlas-browser.ts
           node scripts/check-atlas-view-coverage.ts
+          node scripts/check-terrain-pilot.ts
+          node scripts/check-terrain-seams.ts
+          node scripts/check-hgss.ts
       - name: Verify the optional planar editor
         env:
           OPENLAYERS_VERSION: 10.11.0

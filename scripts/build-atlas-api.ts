@@ -2,7 +2,8 @@ import { buildTownBuildings } from './build-town-buildings.ts';
 import { buildSurfaceDetails } from './build-surface-details.ts';
 import { projectSurfacePatch } from '../typescript/surface-detail.ts';
 import { mapLocaleSource } from './build-map-locales.ts';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { sheetInput } from './sheet-input.ts';
+import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Atlas, Terrain } from '../typescript/map.ts';
 import { validateTerrainStyle, type TerrainStyle } from '../typescript/terrain-style.ts';
@@ -70,7 +71,7 @@ const viewId = (view: ViewRef) => view.kind === 'world' ? 'world' : view.kind ==
 const sameView = (a: ViewRef, b: ViewRef) => a.kind === b.kind && viewId(a) === viewId(b);
 const encodeEndpoint = (end: LayerEndpoint) => ({ view: end.view, feature: { namespace: 'pokeco', id: end.feature } });
 
-export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: readonly TileScene[], worldDirectory: URL): Promise<void> {
+export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: readonly TileScene[], worldDirectory: URL, pyramid?: URL): Promise<void> {
   const locales = await mapLocaleSource(worldDirectory, atlas);
   const world: ViewRef = { kind: 'world' };
   const views: PublishedView[] = [{
@@ -179,6 +180,17 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
   }
   const style = JSON.parse(await readFile(new URL('terrain-style.json', worldDirectory), 'utf8')) as TerrainStyle;
   const { towns: townBuildings, coverage: townCoverage } = await buildTownBuildings(worldDirectory, atlas, worldSheets, style);
+  if (pyramid) {
+    const { version, tile, pad, hash, levels } = JSON.parse(await readFile(new URL('manifest.json', pyramid), 'utf8'));
+    const input = sheetInput(worldSheets, style, townBuildings);
+    if (version !== 1 || tile !== 512 || pad !== 16 || JSON.stringify(levels) !== '[1,2,4,8]') {
+      throw new Error('Unsupported HGSS texture format');
+    }
+    if (input.hash === hash) {
+      worldSheets.find(item => item.id === 'hgss')!.pyramid = { version, tile, pad, levels };
+      await cp(pyramid, join(assets, 'terrain/hgss'), { recursive: true });
+    } else console.warn('Stale HGSS imagery. Using vectors. Run node scripts/bake-hgss.ts and rebuild.');
+  }
   const buildingLayer = { id: 'buildings', names: { en: 'Town buildings', zh: '城镇建筑', ja: '町の建物' } };
   for (const town of townBuildings) {
     const regional: ViewRef = { kind: 'region', sheetId: town.sheetId };

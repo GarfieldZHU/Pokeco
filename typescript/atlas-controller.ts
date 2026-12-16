@@ -91,6 +91,7 @@ export class MapController implements AtlasController {
         townBuildings: data.townBuildings,
         scenes: data.scenes,
         terrainStyle: data.terrainStyle,
+        terrainRoot: data.terrainRoot,
         minimap: options.minimap,
         draw: ctx => this.drawOverlays(ctx),
         hit: point => this.overlayAt(point),
@@ -179,7 +180,7 @@ export class MapController implements AtlasController {
       try {
         if (data.kind === 'world') this.renderer.closeScene();
         else if (data.kind === 'region') this.renderer.openRegional(data.sheet, data.tiles, data.id);
-        else this.renderer.openScene(data.scene, data.features, metadata?.coordinates);
+        else this.renderer.openScene(data.scene, data.features, metadata?.coordinates, data.textureBase);
       } catch (error) {
         this.view = previous.view;
         throw error;

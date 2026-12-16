@@ -121,12 +121,12 @@
     "city": { "fill": "#b6b589", "edge": "#888b70", "ink": "#777e6e9b", "texture": "blocks" },
     "roof": { "fill": "#ad7863", "edge": "#6c4841", "ink": "#69474395", "texture": "blocks" },
     "marsh": { "fill": "#91aa8b", "edge": "#668977", "ink": "#527e698a", "texture": "reeds" },
-    "ocean": { "fill": "#285660", "edge": "#265459", "ink": "#74adb24a", "texture": "deep" },
-    "shallows": { "fill": "#62aaa3", "edge": "#4b8884", "ink": "#c4e4c46c", "texture": "ripples" },
-    "deep_sea": { "fill": "#274f70", "edge": "#3c6982", "ink": "#98bdd047", "texture": "deep" },
-    "seabed": { "fill": "#2e5573", "edge": "#4a7391", "ink": "#9cb7ce61", "texture": "pebbles" },
-    "water": { "fill": "#498b9a", "edge": "#326f7f", "ink": "#b1dcd06b", "texture": "ripples" },
-    "lake": { "fill": "#50929b", "edge": "#3b7580", "ink": "#c1e1d075", "texture": "ripples" },
-    "lagoon": { "fill": "#5a9ea6", "edge": "#477d87", "ink": "#c5e7cd87", "texture": "ripples" }
+    "ocean": { "fill": "#22679a", "edge": "#245682", "ink": "#74adb24a", "texture": "deep" },
+    "shallows": { "fill": "#38b9bd", "edge": "#399fae", "ink": "#c4e4c46c", "texture": "ripples" },
+    "deep_sea": { "fill": "#204778", "edge": "#285787", "ink": "#98bdd047", "texture": "deep" },
+    "seabed": { "fill": "#225581", "edge": "#4a7391", "ink": "#9cb7ce61", "texture": "pebbles" },
+    "water": { "fill": "#279ead", "edge": "#278196", "ink": "#b1dcd06b", "texture": "ripples" },
+    "lake": { "fill": "#218eab", "edge": "#216f8c", "ink": "#c1e1d075", "texture": "ripples" },
+    "lagoon": { "fill": "#49c9be", "edge": "#2f9daa", "ink": "#c5e7cd87", "texture": "ripples" }
   }
 }

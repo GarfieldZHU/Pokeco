@@ -1,3 +1,4 @@
+import type { SheetTexture } from './sheet-texture.js';
 import { roundRoute, traceContour, traceLine } from './map-lines.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { Point } from './map-gestures.js';
@@ -64,7 +65,8 @@ export function isShore(terrain: Surface): boolean {
 }
 
 export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => RegionalSheet['segments'], tiles: RegionalTerrain | undefined,
-  show: (layer: string) => boolean, style: TerrainStyle | undefined, id: string):
+  show: (layer: string) => boolean, style: TerrainStyle | undefined, id: string,
+  pyramid?: SheetTexture, canvas?: HTMLCanvasElement):
   (ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point,
     options?: { ocean: boolean; routes: number; terrain?: boolean }) => void {
   const profile = terrainProfile(style, 'sheet:' + id);
@@ -95,7 +97,7 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     if (ocean && showTerrain) {
       brush.fill(ctx, oceanPath, 'ocean', surfaceColor('ocean'), { zoom, size: 2, edge: 0, texture });
     }
-    if (showTerrain) {
+    if (showTerrain && !(texture && pyramid?.paint(ctx, CELL_PIXELS, ctx.canvas === canvas))) {
       const cell = CELL_PIXELS * zoom;
       const [x, y] = origin;
       const [width, height] = viewport;

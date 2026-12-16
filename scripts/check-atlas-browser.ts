@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, type Browser, type Page } from 'playwright';
+import { terrainFrame } from './terrain-frame.ts';
 import { previewServer } from './preview.ts';
 import type { MapController } from '../typescript/atlas-controller.ts';
 import type { Point } from '../typescript/map-gestures.ts';
@@ -300,6 +301,7 @@ async function checkDemo(browser: Browser, base: string) {
           return { selected, view: map.getState().view, allVisible, baseMarker, stillFocused, count: town.buildings.length };
         }, { townId, feature });
         assert.deepEqual(current, { selected: townId, view: { kind: 'world' }, allVisible: true, baseMarker: hasBaseMarker, stillFocused: false, count });
+        await terrainFrame(page);
         const edge = await page.evaluate(async townId => {
           const map = window.pokecoTestMap!()!;
           const town = map.data.townBuildings!.find(item => item.townId === townId)!;

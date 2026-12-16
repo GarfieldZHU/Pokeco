@@ -24,6 +24,8 @@ globalThis.fetch = async url => {
 
 const noop = () => {};
 const context = new Proxy({
+  createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+  getTransform: () => ({ a: 1, d: 1, e: 0, f: 0 }),
   createLinearGradient: () => ({ addColorStop: noop }),
   createRadialGradient: () => ({ addColorStop: noop }),
   measureText: (text: string) => ({ width: text.length * 8 }),

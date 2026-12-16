@@ -1,5 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { copyFile, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { terrainProfile } from '../typescript/terrain-style.ts';
+import type { TileScene } from '../typescript/scene.ts';
+import { copyFile, cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createRequire, stripTypeScriptTypes } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -40,7 +43,23 @@ try {
     await copyFile(new URL(source, root), join(assets, output));
   }
   await writeFile(join(assets, 'atlas.json'), atlas);
-  await buildAtlasCatalog(assets, atlasData, JSON.parse(await readFile(join(assets, 'scenes.json'), 'utf8')), new URL('data/world/', root));
+  const scenes: TileScene[] = JSON.parse(await readFile(join(assets, 'scenes.json'), 'utf8'));
+  const style = JSON.parse(await readFile(new URL('data/world/terrain-style.json', root), 'utf8'));
+  const { version, tile, pad, scenes: hashes } = JSON.parse(await readFile(new URL('data/terrain/manifest.json', root), 'utf8'));
+  if (version !== 1 || tile !== 512 || pad !== 16) throw new Error('Unknown scene texture format');
+  for (const [id, hash] of Object.entries(hashes)) {
+    const scene = scenes.find(item => item.id === id);
+    if (!scene) throw new Error('Unknown terrain scene ' + id);
+    const { coast, contour } = terrainProfile(style, 'scene:' + id);
+    const input = JSON.stringify([scene.edition, scene.size, scene.layers, coast, contour]);
+    if (createHash('sha256').update(input).digest('hex') !== hash) {
+      throw new Error('Rebake terrain or remove stale manifest entry for ' + id);
+    }
+    scene.texture = { version, tile, pad };
+    await cp(new URL('data/terrain/' + id, root), join(assets, 'terrain', id), { recursive: true });
+  }
+  const pyramid = new URL('data/terrain/hgss/', root);
+  await buildAtlasCatalog(assets, atlasData, scenes, new URL('data/world/', root), pyramid);
   await Promise.all([
     writeEncounters(snapshot, assets, atlasData),
     writeMapData(assets, new URL('data/world/', root), atlasData),
