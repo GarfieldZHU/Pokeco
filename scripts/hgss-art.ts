@@ -6,6 +6,7 @@ import { traceContour } from '../typescript/map-lines.ts';
 
 type Profile = { coast: number; contour: number };
 const unit = 8;
+type ArtPatch = { x: number; y: number; size: number; density: 16 | 32; gutter: number };
 function canvas(w: number, h: number) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -61,10 +62,11 @@ const kinds = [
   'volcanic',
 ];
 // All layers share one pixel plane, including the neighbourhood outside each output tile.
-function makeMask(scene: RegionalSheet, profile: Profile, w: number, h: number, towns: TownExterior[]) {
+function makeMask(scene: RegionalSheet, profile: Profile, w: number, h: number, towns: TownExterior[],
+  density = unit, originX = 0, originY = 0) {
   const ctx = canvas(w, h).getContext('2d', { willReadFrequently: true })!;
   const mask = new Uint8Array(w * h);
-  ctx.scale(unit, unit);
+  ctx.setTransform(density, 0, 0, density, -originX, -originY);
   for (const layer of scene.layers) {
     const terrain = layer.terrain === 'lake' ? 'water' : layer.terrain;
     const path = new Path2D();
@@ -72,9 +74,12 @@ function makeMask(scene: RegionalSheet, profile: Profile, w: number, h: number, 
     const key = kinds.indexOf(terrain);
     if (key < 0) throw Error('Add a palette for ' + terrain);
     const xs = layer.polygon.map(p => p[0]), ys = layer.polygon.map(p => p[1]);
-    const x = Math.min(...xs) * unit, y = Math.min(...ys) * unit;
-    const width = Math.max(...xs) * unit - x, height = Math.max(...ys) * unit - y;
-    ctx.clearRect(x / unit, y / unit, width / unit, height / unit);
+    const x = Math.max(0, Math.min(...xs) * density - originX);
+    const y = Math.max(0, Math.min(...ys) * density - originY);
+    const width = Math.min(w, Math.max(...xs) * density - originX) - x;
+    const height = Math.min(h, Math.max(...ys) * density - originY) - y;
+    if (width <= 0 || height <= 0) continue;
+    ctx.clearRect((x + originX) / density, (y + originY) / density, width / density, height / density);
     ctx.fill(path);
     const pixels = ctx.getImageData(x, y, width, height).data;
     for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
@@ -82,7 +87,7 @@ function makeMask(scene: RegionalSheet, profile: Profile, w: number, h: number, 
     }
   }
   // Exclude tree centres along walks and at building entrances. Keep the paths themselves live.
-  ctx.clearRect(0, 0, w / unit, h / unit);
+  ctx.clearRect(originX / density, originY / density, w / density, h / density);
   ctx.lineJoin = ctx.lineCap = 'round';
   ctx.lineWidth = 6;
   function road(points: readonly Point[], shift: number) {
@@ -141,10 +146,18 @@ function distance(mask: Uint8Array, w: number, h: number, test: (k: number) => b
   }
   return field;
 }
-export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterior[]) {
+export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterior[], patch?: ArtPatch) {
   const [w, h] = scene.size.map((n) => n * unit);
-  const art = canvas(w, h),
-    ctx = art.getContext('2d', { willReadFrequently: true })!;
+  const density = patch?.density ?? unit;
+  const pad = patch?.gutter ?? 0;
+  const originX = patch ? patch.x * density - pad : 0;
+  const originY = patch ? patch.y * density - pad : 0;
+  const outW = patch ? patch.size * density + pad * 2 : w;
+  const outH = patch ? patch.size * density + pad * 2 : h;
+  if (originX < 0 || originY < 0 || originX + outW > scene.size[0] * density ||
+      originY + outH > scene.size[1] * density) throw new RangeError('Art patch lies outside the sheet');
+  const art = canvas(outW, outH);
+  const ctx = art.getContext('2d', { willReadFrequently: true })!;
   const { mask, clear } = makeMask(scene, style, w, h, towns);
   const coast = distance(mask, w, h, (k) => k < 3);
   const woods = distance(mask, w, h, (k) => k === 4);
@@ -154,7 +167,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
   const shoal = distance(mask, w, h, (k) => k === 1);
   const frost = distance(mask, w, h, (k) => k === 8);
   const height = new Float32Array(w * h);
-  const picture = ctx.createImageData(w, h),
+  const picture = ctx.createImageData(outW, outH),
     rgba = picture.data;
   const rand = rng(24935 + w); // HGSS art revision 1, full sheet origin (0, 0).
   for (let y = 0; y < h; y++)
@@ -176,21 +189,34 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
         Math.min(55, upland[i]) * 0.23 +
         (k >= 6 ? Math.min(relief[i], 240) * 0.29 + Math.min(relief[i], 15) * 0.68 : 0);
     }
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const i = y * w + x,
-        p = i * 4,
-        k = mask[i],
-        d = coast[i];
+  // Rasterize the authored contours again at the output density. The 8px scalar
+  // fields supply broad lighting and depth without allocating full-sheet HD fields.
+  const output = patch ? makeMask(scene, style, outW, outH, towns, density, originX, originY) : { mask, clear };
+  const ratio = unit / density;
+  const baseSample = (offset: number, origin: number) => patch ? (offset + origin + .5) * ratio - .5 : offset;
+  const fieldAt = (field: Float32Array, x: number, y: number) => {
+    if (!patch) return field[y * w + x];
+    const u = Math.max(0, Math.min(w - 1, x)), v = Math.max(0, Math.min(h - 1, y));
+    const left = Math.min(w - 2, Math.floor(u)), top = Math.min(h - 2, Math.floor(v));
+    const a = top * w + left;
+    return mix(mix(field[a], field[a + 1], u - left),
+      mix(field[a + w], field[a + w + 1], u - left), v - top);
+  };
+  for (let row = 0; row < outH; row++)
+    for (let col = 0; col < outW; col++) {
+      const x = baseSample(col, originX), y = baseSample(row, originY);
+      const i = row * outW + col, p = i * 4, k = output.mask[i];
+      const sample = (field: Float32Array, u = x, v = y) => fieldAt(field, u, v);
+      const d = sample(coast);
       const wash =
         noise(x / 140, y / 110) * 0.6 + noise(x / 48, y / 38) * 0.28 + noise(x / 16, y / 13) * 0.12;
       const fine = noise(x / 4, y / 3);
-      const grain = (rand() - 0.5) * 8 + fine * 3;
+      const grain = (patch ? noise(x * 3.1, y * 3.1) * 4 : (rand() - 0.5) * 8) + fine * 3;
       if (k < 3) {
         const tide = noise(x / 65, y / 34) * 4 + noise(x / 15, y / 7) * 1.8;
         const t = d + tide * clamp(d / 15);
         let depth = 0.18 + 0.32 * (1 - Math.exp(-d / 45)) + 0.36 * (1 - Math.exp(-d / 225)) + 0.053 * wash;
-        if (k === 1) depth -= 0.11 * clamp(d / 22) * smooth(clamp(shoal[i] / 65));
+        if (k === 1) depth -= 0.11 * clamp(d / 22) * smooth(clamp(sample(shoal) / 65));
         if (k === 2) depth += 0.02 * clamp(d / 45);
         if (t < 1.6) depth = 0.04;
         else if (t < 4) depth = 0.13;
@@ -201,30 +227,28 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
         const wave = noise((x + 3 * wash) / 19, y / 2.4) * 6 + noise(x / 55, y / 8) * 4;
         ramp(seaInk, depth, rgba, p, grain * 0.55 + wave + (foam ? 40 : 0));
       } else if (k === 4) {
-        ramp(forestInk, (clear[i] ? .73 : .4) + wash * .33, rgba, p, grain);
+        ramp(forestInk, (output.clear[i] ? .73 : .4) + wash * .33, rgba, p, grain);
       } else if (k >= 5 && k <= 8) {
-        const left = Math.max(0, x - 3),
-          right = Math.min(w - 1, x + 3);
-        const up = Math.max(0, y - 3),
-          down = Math.min(h - 1, y + 3);
-        const dx = (height[y * w + right] - height[y * w + left]) / 6;
-        const dy = (height[down * w + x] - height[up * w + x]) / 6;
+        const left = Math.max(0, x - 3), right = Math.min(w - 1, x + 3);
+        const up = Math.max(0, y - 3), down = Math.min(h - 1, y + 3);
+        const dx = (sample(height, right, y) - sample(height, left, y)) / 6;
+        const dy = (sample(height, x, down) - sample(height, x, up)) / 6;
         const light = (dx * 0.74 + dy * 0.67) / Math.sqrt(1 + dx * dx + dy * dy);
         let value = 0.49 + light * 0.48 + wash * 0.13 + fine * 0.035;
         value = mix(value, Math.floor(value * 10) / 10, 0.33);
         const snowLimit =
-          (k === 8 ? frost[i] : -frost[i]) + 21 * noise(x / 33, y / 52) + fine * 6 + light * 38;
+          (k === 8 ? sample(frost) : -sample(frost)) + 21 * noise(x / 33, y / 52) + fine * 6 + light * 38;
         const snow = k >= 7 && snowLimit > -17;
         if (k === 5) {
           ramp(grassInk, 0.39 + light * 0.6 + wash * 0.19, rgba, p, grain - 11);
           rgba[p] += 8;
           rgba[p + 1] -= 8;
         } else {
-          const outcrop = clamp((relief[i] + wash * 24 + fine * 7) / 50);
+          const outcrop = clamp((sample(relief) + wash * 24 + fine * 7) / 50);
           if (snow) {
             ramp(iceInk, value + 0.09 + clamp(snowLimit / 95) * 0.12, rgba, p, grain);
           } else {
-            ramp(rockInk, value - 0.048 + (k >= 7 ? 0.156 * smooth(clamp(peak[i] / 52)) : 0), rgba, p, grain);
+            ramp(rockInk, value - 0.048 + (k >= 7 ? 0.156 * smooth(clamp(sample(peak) / 52)) : 0), rgba, p, grain);
             const lichen = clamp((1 - outcrop) * 0.88 + wash * 0.3 + fine * 0.15);
             const shadow = light * 41 + grain;
             rgba[p] = mix(rgba[p], 144 + shadow, lichen);
@@ -233,7 +257,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
           }
         }
       } else {
-        const shade = clamp(1 - woods[i] / 44) * 0.19 + clamp(1 - upland[i] / 45) * 0.16;
+        const shade = clamp(1 - sample(woods) / 44) * 0.19 + clamp(1 - sample(upland) / 45) * 0.16;
         const patches = noise(x / 33, y / 24) + 0.22 * fine;
         let level = 0.564 + wash * 0.28 + patches * 0.055 - shade;
         if (patches > 0.44) level += 0.068;
@@ -247,14 +271,24 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
       }
     }
   ctx.putImageData(picture, 0, 0);
-  decorate(ctx, clear, w, h, mask, coast, woods, rand);
+  if (patch) {
+    // Match the v1 RNG state at the start of decoration. Replay the existing
+    // vector primitives with a new transform so tree and rock anchors stay put.
+    for (let i = 0; i < w * h; i++) rand();
+    ctx.setTransform(1 / ratio, 0, 0, 1 / ratio, -originX, -originY);
+  }
+  decorate(ctx, clear, w, h, mask, coast, woods, rand, patch && [
+    originX * ratio, originY * ratio, (originX + outW) * ratio, (originY + outH) * ratio,
+  ]);
+  ctx.resetTransform();
   // Fade the open sea into the common world water, never fade islands or narrow channels.
-  const result = ctx.getImageData(0, 0, w, h);
-  for (let i = 0; i < mask.length; i++) {
-    if (mask[i] > 1) continue;
-    const x = i % w, y = Math.floor(i / w);
+  const result = ctx.getImageData(0, 0, outW, outH);
+  for (let i = 0; i < output.mask.length; i++) {
+    if (output.mask[i] > 1) continue;
+    const x = baseSample(i % outW, originX), y = baseSample(Math.floor(i / outW), originY);
     const edge = Math.min(x, y, w - 1 - x, h - 1 - y);
-    const visibility = smooth(clamp(edge / 73)) * smooth(clamp((315 - coast[i]) / 238));
+    const depth = fieldAt(coast, x, y);
+    const visibility = smooth(clamp(edge / 73)) * smooth(clamp((315 - depth) / 238));
     result.data[i * 4 + 3] = Math.round(visibility * 255);
   }
   ctx.putImageData(result, 0, 0);
@@ -262,15 +296,20 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
 }
 const lavaInk = palette('563e42 86594a b6714a d39861 f0c279');
 const bankInk = palette('674e46 a7805a d39f67 f4d796 f7e6a1');
-function decorate(ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h: number, mask: Uint8Array, coast: Float32Array, woods: Float32Array, rand: () => number) {
+function decorate(ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h: number, mask: Uint8Array, coast: Float32Array, woods: Float32Array, rand: () => number, clip?: readonly [number, number, number, number]) {
+  // Skip drawing off-patch primitives, but consume their random values as usual.
+  const visible = (x: number, y: number, reach: number) => !clip ||
+    (x + reach >= clip[0] && y + reach >= clip[1] && x - reach < clip[2] && y - reach < clip[3]);
   const pick = (a: string[]) => a[Math.floor(rand() * a.length)];
   function oval(x: number, y: number, rx: number, ry: number, col: string, turn = 0) {
+    if (!visible(x, y, Math.max(rx, ry) + 1)) return;
     ctx.fillStyle = col;
     ctx.beginPath();
     ctx.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2);
     ctx.fill();
   }
   function stroke(x: number, y: number, u: number, v: number, color: string, width: number) {
+    if (!visible(x, y, Math.max(Math.abs(u - x), Math.abs(v - y)) + width + 1)) return;
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
     ctx.beginPath();
