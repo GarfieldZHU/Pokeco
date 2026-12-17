@@ -13,9 +13,9 @@ if (layer) map.setLayerVisibility('buildings', !layer.visible);
 
 Each map remembers visibility per view. Sync controls with `map.on('layerchange', …)`. A controlled iframe accepts `frame.request('setLayerVisibility', 'buildings', false)`. Disable the control when the layer is absent. Zoom thresholds still apply.
 
-## Proposed capability building-controls.v1
+## Capability building-controls.v1
 
-The following methods are unpublished. Enable filters and editing only when the manifest advertises this capability. Existing `town-buildings.v1` indicates support for town exteriors. The proposal covers map controller methods and matching controlled iframe commands.
+Check `manifest.capabilities.includes('building-controls.v1')` before calling the methods below. Existing `town-buildings.v1` indicates support for town exteriors. These methods are available on the map controller and as matching controlled iframe commands.
 
 ```ts
 type BuildingKey = { sheetId: string; ref: FeatureRef };

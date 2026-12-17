@@ -105,6 +105,27 @@ export type OverlayFeature = {
 type JsonValue = string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue };
 export type Overlay = { id: string; view: ViewRef; order?: number; features: readonly OverlayFeature[] };
 
+export type BuildingCategoryId =
+  | 'house' | 'lab' | 'center' | 'shop' | 'gym'
+  | 'department-store' | 'tower' | 'cemetery'
+  | 'gate' | 'station' | 'cave-entrance' | 'other';
+export type BuildingCategory = { id: BuildingCategoryId; names: AtlasNames; visible: boolean };
+export type BuildingKey = { sheetId: string; ref: FeatureRef };
+export type ExteriorStyle = { assetId?: string; roofColor?: string };
+export type Exterior = BuildingKey & {
+  category: BuildingCategoryId;
+  names: AtlasNames;
+  center: Point;
+  size: Point;
+  entrances: readonly Point[];
+  style?: ExteriorStyle;
+  visible?: boolean;
+};
+export type BuildingChange =
+  | { op: 'patch'; key: BuildingKey; changes: Partial<Omit<Exterior, keyof BuildingKey>> }
+  | { op: 'add'; building: Exterior }
+  | { op: 'remove' | 'reset'; key: BuildingKey };
+
 export type EventSource = 'pointer' | 'keyboard' | 'api';
 export type AtlasEventPayloads = {
   localechange: { locale: AtlasLocaleOptions };
@@ -113,6 +134,7 @@ export type AtlasEventPayloads = {
   cameraidle: { camera: Camera };
   selectionchange: { selection: FeatureRef | null; previousSelection: FeatureRef | null };
   layerchange: { layerId: string; visible: boolean };
+  buildingchange: { sheetIds: readonly string[]; categoryId?: BuildingCategoryId };
   featureactivate: { feature: FeatureRef; point?: Point };
   error: { code: AtlasErrorCode; message: string; recoverable: boolean };
 };
@@ -145,6 +167,10 @@ export interface AtlasController {
   updateOverlay(id: string, patch: OverlayPatch): void;
   listLayers(view?: ViewRef): readonly AtlasLayer[];
   setLayerVisibility(id: string, visible: boolean): void;
+  listBuildingCategories(): readonly BuildingCategory[];
+  setBuildingCategoryVisibility(id: BuildingCategoryId, visible: boolean): void;
+  listBuildings(sheetId: string): readonly Exterior[];
+  updateBuildings(changes: readonly BuildingChange[]): void;
   queryRenderedFeatures(screenPoint: Point): readonly FeatureRef[];
   followTransfer(id: string, options?: RequestOptions): Promise<void>;
   on<K extends keyof AtlasEventPayloads>(type: K, listener: (event: AtlasEvent<K>) => void): () => void;

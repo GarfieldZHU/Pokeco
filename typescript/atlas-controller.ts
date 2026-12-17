@@ -3,8 +3,9 @@ import { AtlasMap, type AtlasSelection, type MapTarget } from './map.js';
 import { drawOverlay, hitOverlay, isPoint, orderedOverlays, overlayAnchor, sameFeature, validateOverlay } from './atlas-overlays.js';
 import { AtlasError, viewKey } from './atlas-types.js';
 import { checkAbort, type AtlasClient, type ViewData } from './atlas-client.js';
-import type { AtlasController, AtlasEvent, AtlasEventPayloads, AtlasLayer, AtlasLocale, AtlasLocaleInput, AtlasLocaleOptions, AtlasNames, AtlasState, AtlasTransfer, Bounds, Camera,
-  EventSource, FeatureRef, Overlay, OverlayFeature, OverlayPatch, Point, RequestOptions, ViewMetadata, ViewRef } from './atlas-types.js';
+import { BuildingRegistry } from './building-controls.js';
+import type { AtlasController, AtlasEvent, AtlasEventPayloads, AtlasLayer, AtlasLocale, AtlasLocaleInput, AtlasLocaleOptions, AtlasNames, AtlasState, AtlasTransfer, Bounds, BuildingCategory, BuildingCategoryId, BuildingChange, Camera,
+  EventSource, Exterior, FeatureRef, Overlay, OverlayFeature, OverlayPatch, Point, RequestOptions, ViewMetadata, ViewRef } from './atlas-types.js';
 
 export type MountOptions = RequestOptions & {
   client: AtlasClient;
@@ -70,6 +71,7 @@ export class MapController implements AtlasController {
   private readonly lifecycle = new AbortController();
   private readonly listeners = new Map<EventName, Set<Listener>>();
   private readonly overlays = new Map<string, Overlay>();
+  private readonly buildings: BuildingRegistry;
   private readonly pointPresentations = new Map<string, PointPresentation>();
   private readonly hidden = new Map<string, Set<string>>();
   private readonly history: AtlasState[] = [];
@@ -95,6 +97,11 @@ export class MapController implements AtlasController {
     const locale = { locale: options.locale, viewLocales: options.viewLocales, layerLocales: options.layerLocales };
     if (!validLocaleOptions(locale)) throw new AtlasError('INVALID_ARGUMENT', 'Invalid atlas locale');
     this.locale = structuredClone(locale);
+    this.buildings = new BuildingRegistry(
+      data.worldSheets.map(({ id, sheet }) => ({ id, size: sheet.size })),
+      data.townBuildings ?? [],
+      message => new AtlasError('INVALID_ARGUMENT', message),
+    );
     this.renderer = new AtlasMap(canvas, data.atlas, data.terrain, data.geometry,
       (target, open, point) => this.activate(target, open, 'pointer', point),
       source => options.back ? options.back() : void this.goBack({}, source).catch(error => this.backgroundError(error, source)),
@@ -102,6 +109,7 @@ export class MapController implements AtlasController {
         worldSheets: data.worldSheets,
         surfacePatches: data.surfacePatches,
         townBuildings: data.townBuildings,
+        visibleBuildings: sheetId => this.buildings.visibleBuildings(sheetId, viewKey(this.view)),
         scenes: data.scenes,
         terrainStyle: data.terrainStyle,
         terrainRoot: data.terrainRoot,
@@ -519,6 +527,50 @@ export class MapController implements AtlasController {
       const candidate = item.view;
       return candidate.kind === 'region' && this.data.worldSheets.some(sheet => sheet.id === candidate.sheetId)
         ? item.transfers ?? [] : [];
+    });
+  }
+
+  listBuildingCategories(): readonly BuildingCategory[] {
+    this.assertLive();
+    return this.buildings.listCategories(viewKey(this.view));
+  }
+
+  setBuildingCategoryVisibility(id: BuildingCategoryId, visible: boolean): void {
+    this.assertLive();
+    const currentView = viewKey(this.view);
+    if (!this.buildings.setCategoryVisibility(currentView, id, visible)) return;
+    this.change(() => {
+      if (this.selection && this.buildings.hasBuilding(this.selection)
+        && !this.buildings.isBuildingVisible(this.selection, currentView)) {
+        this.applySelection(null, 'api');
+      }
+      this.renderer.redraw();
+      this.syncControls();
+      this.emit('buildingchange', { sheetIds: this.data.worldSheets.map(sheet => sheet.id), categoryId: id }, 'api');
+    });
+  }
+
+  listBuildings(sheetId: string): readonly Exterior[] {
+    this.assertLive();
+    return this.buildings.listBuildings(sheetId);
+  }
+
+  updateBuildings(changes: readonly BuildingChange[]): void {
+    this.assertLive();
+    const sheetIds = this.buildings.updateBuildings(changes);
+    if (!sheetIds.length) return;
+    const currentView = viewKey(this.view);
+    this.change(() => {
+      if (this.selection && (!this.buildings.hasBuilding(this.selection)
+        || !this.buildings.isBuildingVisible(this.selection, currentView))) {
+        const wasBuilding = changes.some(c =>
+          (c.op === 'remove' || c.op === 'patch' || c.op === 'reset')
+          && sameFeature(c.key.ref, this.selection));
+        if (wasBuilding) this.applySelection(null, 'api');
+      }
+      this.renderer.redraw();
+      this.syncControls();
+      this.emit('buildingchange', { sheetIds }, 'api');
     });
   }
 
