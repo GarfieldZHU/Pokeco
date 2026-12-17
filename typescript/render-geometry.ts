@@ -1,4 +1,4 @@
-import { distanceToLineSquared } from './map-lines.js';
+import { distanceToLineSquared, roundRoute as jsRoundRoute } from './map-lines.js';
 import type { RegionalSheet } from './regional.js';
 import type { Point } from './map-gestures.js';
 
@@ -8,6 +8,9 @@ export type RouteLines = ReturnType<typeof encodeRouteLines>;
 export type RenderGeometry = {
   layout(anchors: readonly LabelAnchor[], reserved: readonly ScreenBox[], viewport: Point, height: number): (ScreenBox | undefined)[];
   hitRoutes(routes: RouteLines, tolerances: readonly number[], point: Point, hits: Set<string>): void;
+  nearestPoint(points: readonly Point[], target: Point, maxDistSq: number): number;
+  pointInPolygon(polygon: readonly Point[], target: Point): boolean;
+  roundRoute(points: readonly Point[], radius: number, anchors?: ReadonlySet<string>): readonly Point[];
 };
 
 export function encodeRouteLines(segments: RegionalSheet['segments']) {
@@ -57,10 +60,47 @@ export const jsRenderGeometry: RenderGeometry = {
       }
     }
   },
+  nearestPoint(points, [x, y], maxDistSq) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(maxDistSq) || maxDistSq <= 0) return -1;
+    let best = maxDistSq;
+    let found = -1;
+    for (let i = 0; i < points.length; i++) {
+      const dx = points[i][0] - x;
+      const dy = points[i][1] - y;
+      const distSq = dx * dx + dy * dy;
+      if (distSq < best) {
+        best = distSq;
+        found = i;
+      }
+    }
+    return found;
+  },
+  pointInPolygon(polygon, [x, y]) {
+    if (polygon.length < 3 || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+    let inside = false;
+    let prev = polygon[polygon.length - 1];
+    for (const curr of polygon) {
+      if ((prev[1] > y) !== (curr[1] > y)
+        && x < prev[0] + (curr[0] - prev[0]) * (y - prev[1]) / (curr[1] - prev[1])) inside = !inside;
+      prev = curr;
+    }
+    return inside;
+  },
+  roundRoute(points, radius, anchors) {
+    return jsRoundRoute(points, radius, anchors);
+  },
 };
 
 export function wasmRenderGeometry(exports: WebAssembly.Exports): RenderGeometry | undefined {
-  const { memory, atlas_render_scratch: reserve, atlas_layout_labels: layout, atlas_route_hits: hit } = exports;
+  const {
+    memory,
+    atlas_render_scratch: reserve,
+    atlas_layout_labels: layout,
+    atlas_route_hits: hit,
+    atlas_nearest_point: nearest,
+    atlas_point_in_polygon: inPolygon,
+    atlas_round_route: round,
+  } = exports;
   if (!(memory instanceof WebAssembly.Memory) || typeof reserve !== 'function' || typeof layout !== 'function' || typeof hit !== 'function') return;
   return {
     layout(anchors, reserved, [width, height], labelHeight) {
@@ -99,6 +139,54 @@ export function wasmRenderGeometry(exports: WebAssembly.Exports): RenderGeometry
       const count = hit(lines, tolerances.length, x, y);
       buffer = new Float64Array(memory.buffer, ptr, length);
       for (let i = 0; i < count; i++) hits.add(features[buffer[resultStart + i]]);
+    },
+    nearestPoint(points, [x, y], maxDistSq) {
+      if (typeof nearest !== 'function') return jsRenderGeometry.nearestPoint(points, [x, y], maxDistSq);
+      const count = points.length;
+      if (!count) return -1;
+      const ptr = reserve(count * 2);
+      const buffer = new Float64Array(memory.buffer, ptr, count * 2);
+      for (let i = 0; i < count; i++) {
+        buffer[i * 2] = points[i][0];
+        buffer[i * 2 + 1] = points[i][1];
+      }
+      return nearest(count, x, y, maxDistSq);
+    },
+    pointInPolygon(polygon, [x, y]) {
+      if (typeof inPolygon !== 'function') return jsRenderGeometry.pointInPolygon(polygon, [x, y]);
+      const count = polygon.length;
+      if (count < 3) return false;
+      const ptr = reserve(count * 2);
+      const buffer = new Float64Array(memory.buffer, ptr, count * 2);
+      for (let i = 0; i < count; i++) {
+        buffer[i * 2] = polygon[i][0];
+        buffer[i * 2 + 1] = polygon[i][1];
+      }
+      return inPolygon(count, x, y) !== 0;
+    },
+    roundRoute(points, radius, anchors) {
+      if (typeof round !== 'function' || points.length < 3 || radius <= 0) {
+        return jsRenderGeometry.roundRoute(points, radius, anchors);
+      }
+      const count = points.length;
+      const inputLen = count * 3;
+      const maxOut = (count - 2) * 7 + 2;
+      const total = inputLen + maxOut * 2;
+      const ptr = reserve(total);
+      let buffer = new Float64Array(memory.buffer, ptr, total);
+      for (let i = 0; i < count; i++) {
+        const p = points[i];
+        buffer[i * 3] = p[0];
+        buffer[i * 3 + 1] = p[1];
+        buffer[i * 3 + 2] = anchors?.has(`${p[0]},${p[1]}`) ? 1 : 0;
+      }
+      const written: number = round(count, radius);
+      buffer = new Float64Array(memory.buffer, ptr, total);
+      const out: Point[] = new Array(written);
+      for (let i = 0; i < written; i++) {
+        out[i] = [buffer[inputLen + i * 2], buffer[inputLen + i * 2 + 1]];
+      }
+      return out;
     },
   };
 }

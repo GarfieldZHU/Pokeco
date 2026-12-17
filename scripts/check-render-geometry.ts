@@ -45,4 +45,28 @@ for (const limits of [[0, 0.1, 1], [0.22, 0.6, 0], [1, 1, 1]]) {
     assert.deepEqual(query(wasm, limits, point), query(jsRenderGeometry, limits, point));
   }
 }
-console.log('Published Wasm matches the fallback on narrow and wide label layouts and 1,500 route queries.');
+
+const cloud = Array.from({ length: 120 }, () => [random() * 100, random() * 100] as const);
+for (let i = 0; i < 500; i++) {
+  const target = [random() * 100, random() * 100] as const;
+  const limitSq = (2 + random() * 12) ** 2;
+  assert.equal(wasm.nearestPoint(cloud, target, limitSq), jsRenderGeometry.nearestPoint(cloud, target, limitSq));
+}
+
+const concave = [[0, 0], [10, 0], [10, 10], [5, 4], [0, 10]] as const;
+for (let i = 0; i < 500; i++) {
+  const target = [random() * 12 - 1, random() * 12 - 1] as const;
+  assert.equal(wasm.pointInPolygon(concave, target), jsRenderGeometry.pointInPolygon(concave, target));
+}
+
+const sampleRoute = [[0, 0], [10, 0], [10, 12], [24, 12], [24, 4]] as const;
+const sampleAnchors = new Set(['10,12']);
+const wasmRounded = wasm.roundRoute(sampleRoute, 2.5, sampleAnchors);
+const jsRounded = jsRenderGeometry.roundRoute(sampleRoute, 2.5, sampleAnchors);
+assert.equal(wasmRounded.length, jsRounded.length);
+for (let i = 0; i < wasmRounded.length; i++) {
+  assert.ok(Math.abs(wasmRounded[i][0] - jsRounded[i][0]) < 1e-9);
+  assert.ok(Math.abs(wasmRounded[i][1] - jsRounded[i][1]) < 1e-9);
+}
+
+console.log('Published Wasm matches the fallback on labels, 1,500 route queries, 500 nearest-point queries, 500 polygon tests, and rounded routes.');
