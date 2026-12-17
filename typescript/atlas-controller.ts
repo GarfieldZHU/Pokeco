@@ -21,6 +21,7 @@ type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation' | 'loca
   controls?: HTMLElement;
   updateLanguage?: (locale: AtlasLocale) => void;
   minimap?: HTMLCanvasElement;
+  terrainCloseup?: boolean;
   disposeDOM?: () => void;
 };
 
@@ -92,6 +93,7 @@ export class MapController implements AtlasController {
         scenes: data.scenes,
         terrainStyle: data.terrainStyle,
         terrainRoot: data.terrainRoot,
+        terrainCloseup: options.terrainCloseup,
         minimap: options.minimap,
         draw: ctx => this.drawOverlays(ctx),
         hit: point => this.overlayAt(point),

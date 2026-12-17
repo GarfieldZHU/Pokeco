@@ -24,3 +24,7 @@
 先运行 `pnpm run build`，安装 Playwright Chromium 后执行 `node scripts/bake-hgss.ts`，再构建一次发布。校验值覆盖地形、轮廓参数、游戏版本、路线、地点格和城镇留白。素材过期时回退到矢量。更改生成算法也需重新生成。每个版本含 240 × 160 总览、768 × 512 底图和每格 2、4、8 像素的 126 块切片。每块有效边长 512 像素，四周各留 16 像素。并发上限为 4，版本图解码缓存上限为 40 MiB。缺块时复用已缓存的父级或底图。
 
 执行 `node scripts/check-terrain-seams.ts` 与 `node scripts/check-hgss.ts [输出目录] [上版dist目录]`。后者在浏览器模拟视口，可对比上版截图、逐响应 gzip 估算、120 个帧间隔和常驻版本图位图缓存。缓存统计不含临时解码、画布与显存。发布性能仍需手机实测和 Pages 复验。
+
+## 可选近景试作
+
+构建后运行 `node scripts/bake-hgss-closeup.ts --publish`，在 `hgss/closeup/` 生成两个稀疏试区，再重新构建。清单记录相同源哈希、32 格对齐的试区范围及 16／32 档的 512 像素核心和 16 像素留边。构建器仅复制源哈希匹配的声明瓦片。Demo 使用 `?terrain=hgss&closeup=1#map` 在近景启用，覆盖区外沿用 v1。运行 `node scripts/check-terrain-seams.ts` 和 `node scripts/check-hgss-closeup.ts` 验证接缝与回退。[底图计划与实测](../../docs/terrain-texture-plan.md)。

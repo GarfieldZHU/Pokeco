@@ -120,6 +120,7 @@ type RenderHooks = {
   scenes?: readonly TileScene[];
   terrainStyle?: TerrainStyle;
   terrainRoot?: URL;
+  terrainCloseup?: boolean;
   minimap?: HTMLCanvasElement;
 };
 
@@ -289,7 +290,7 @@ export class AtlasMap {
   private readonly oceanCoast = new Path2D();
   private readonly ridges: readonly Ridge[];
   private backgroundOcean: boolean | undefined;
-  private overviewImage: { canvas: HTMLCanvasElement; ocean: boolean; textures: boolean } | undefined;
+  private overviewImage: { canvas: HTMLCanvasElement; ocean: boolean; textures: boolean; liveSheets: boolean } | undefined;
   private readonly sheetImages = new Map<string, { canvas: HTMLCanvasElement; textures: boolean }>();
   private readonly textWidths = new Map<string, number>();
   private readonly geometryRender: RenderGeometry;
@@ -355,7 +356,7 @@ export class AtlasMap {
             this.minimapBase = undefined;
           }
           this.requestDraw();
-        }) : undefined;
+        }, hooks.terrainCloseup) : undefined;
       return prepareWorldSheet(data, atlas.regions, layer => this.shows(layer), hooks.terrainStyle, texture, canvas);
     });
     const detailedRegions = new Set(worldSheets.flatMap(({ sheet }) => [...sheet.regions]));
@@ -996,7 +997,11 @@ export class AtlasMap {
   private drawOverviewTerrain(ctx: CanvasRenderingContext2D, origin: Point, zoom: number): void {
     const ocean = this.refreshOcean();
     const textures = this.shows('terrain:textures');
-    if (this.overviewImage?.ocean !== ocean || this.overviewImage.textures !== textures) {
+    // Keep the dimmed background of registered details cheap. In the primary
+    // world overview, paint raster sheets directly at the device resolution.
+    const liveSheets = !this.detail && textures;
+    if (this.overviewImage?.ocean !== ocean || this.overviewImage.textures !== textures ||
+        this.overviewImage.liveSheets !== liveSheets) {
       const canvas = this.overviewImage?.canvas ?? document.createElement('canvas');
       const [width, height] = this.worldSize;
       const scale = Math.min(1.25, 1800 / Math.max(width, height));
@@ -1006,13 +1011,17 @@ export class AtlasMap {
       const viewport: Point = [canvas.width, canvas.height];
       this.drawWorldTerrain(base, [0, 0], scale, viewport, 1);
       for (const sheet of this.worldSheets) {
+        if (liveSheets && sheet.texture) continue;
         sheet.paint(base, [sheet.origin[0] * scale, sheet.origin[1] * scale], scale, viewport, 0);
       }
-      this.overviewImage = { canvas, ocean, textures };
+      this.overviewImage = { canvas, ocean, textures, liveSheets };
     }
     // Continue offshore ripples into the margins. The cached map covers the land.
     if (ocean && (origin[0] > 0 || origin[1] > 0)) fillRipples(ctx, zoom, ...origin, ...this.viewport, .44);
     drawWorldImage(ctx, this.overviewImage.canvas, origin, [this.worldSize[0] * zoom, this.worldSize[1] * zoom], this.viewport);
+    if (liveSheets) for (const sheet of this.visibleWorldSheets()) {
+      if (sheet.texture) sheet.paint(ctx, this.toScreen(sheet.origin), zoom, this.viewport, 0, true, true);
+    }
   }
 
   private drawWorldSheet(ctx: CanvasRenderingContext2D, sheet: AtlasMap['worldSheets'][number],
@@ -1242,8 +1251,8 @@ export class AtlasMap {
     const patches = this.visibleSurfacePatches();
     const visible = this.visibleWorldSheets();
     for (const sheet of this.worldSheets) {
-      if (sheet.texture && (overview || !terrain || !this.shows('terrain:textures') || !visible.includes(sheet))) {
-        sheet.texture.pause(new Set(overview && terrain && this.shows('terrain:textures') ? ['preview.webp'] : []));
+      if (sheet.texture && (!terrain || !this.shows('terrain:textures') || !visible.includes(sheet))) {
+        sheet.texture.pause();
       }
     }
     if (!overview) for (const sheet of visible) {

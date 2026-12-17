@@ -61,8 +61,8 @@ export function prepareWorldSheet(data: WorldSheetData, regions: readonly Region
     routeOpacity(worldScale: number): number {
       return Math.min(1, Math.max(0, (worldScale - 2.1) / 2.1));
     },
-    paint(ctx: CanvasRenderingContext2D, screen: Point, zoom: number, viewport: Point, routes: number, terrain = true): void {
-      painter(ctx, screen, zoom * cell / CELL_PIXELS, viewport, { ocean: false, routes, terrain });
+    paint(ctx: CanvasRenderingContext2D, screen: Point, zoom: number, viewport: Point, routes: number, terrain = true, overview = false): void {
+      painter(ctx, screen, zoom * cell / CELL_PIXELS, viewport, { ocean: false, routes, terrain, overview });
     },
   };
 }

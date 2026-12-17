@@ -983,7 +983,8 @@ async function loadMap(): Promise<void> {
   mapStatus.textContent = t('正在载入地图…');
   try {
     const initialLanguage = language;
-    map = await attachAtlas(canvas, { client: atlasClient, target: selectMapTarget, back: returnFromMap, minimap, locale: language });
+    map = await attachAtlas(canvas, { client: atlasClient, target: selectMapTarget, back: returnFromMap, minimap, locale: language,
+      terrainCloseup: new URLSearchParams(location.search).get('closeup') === '1' });
     atlas = map.data.atlas;
     scenes = map.data.scenes;
     const worldSheetIds = new Set(map.data.worldSheets.map(sheet => sheet.id));

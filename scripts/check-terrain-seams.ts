@@ -12,16 +12,22 @@ const browser = await chromium.launch({ executablePath: process.env.POKECO_CHROM
 try {
   const page = await browser.newPage();
   await page.goto('http://127.0.0.1:' + address.port + '/release.json');
-  for (const level of [2, 4, 8]) {
+  for (const level of [2, 4, 8, 16, 32]) {
     const result = await page.evaluate(async level => {
       const { assets } = await (await fetch('/release.json')).json();
       const columns = 768 * level / 512, rows = 512 * level / 512;
+      const folder = '/' + assets + '/terrain/hgss/' + (level > 8 ? 'closeup/' : '');
+      const patches: { x: number; y: number; size: number }[] = level > 8
+        ? (await (await fetch(folder + 'manifest.json')).json()).patches : [];
+      const covered = (x: number, y: number) => level <= 8 || patches.some(p =>
+        x * 512 / level >= p.x && (x + 1) * 512 / level <= p.x + p.size &&
+        y * 512 / level >= p.y && (y + 1) * 512 / level <= p.y + p.size);
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 544;
       const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
       let pairs = 0, corners = 0, worst = 0, maxCorner = 0;
       type Tile = { image: ImageBitmap; data: Uint8ClampedArray };
-      let prev: Tile[] = [];
+      let prev: (Tile | undefined)[] = [];
       // Compare identical source pixels across the encoded 16px gutters on both sides.
       function compare(a: Tile, b: Tile, dx: number, dy: number) {
         let delta = 0;
@@ -36,21 +42,23 @@ try {
         else { pairs++; worst = Math.max(worst, mae); }
       }
       for (let y = 0; y < rows; y++) {
-        const row: Tile[] = [];
+        const row: (Tile | undefined)[] = [];
         for (let x = 0; x < columns; x++) {
-          const res = await fetch('/' + assets + '/terrain/hgss/' + level + '/' + x * 512 + '-' + y * 512 + '.webp');
+          if (!covered(x, y)) continue;
+          const res = await fetch(folder + level + '/' + x * 512 + '-' + y * 512 + '.webp');
           const image = await createImageBitmap(await res.blob());
           if (image.width !== 544 || image.height !== 544) throw new Error('Invalid gutter');
           ctx.clearRect(0, 0, 544, 544);
           ctx.drawImage(image, 0, 0);
           const tile = { image, data: ctx.getImageData(0, 0, 544, 544).data };
-          row.push(tile);
-          if (x) compare(row[x-1], tile, 1, 0);
-          if (y) compare(prev[x], tile, 0, 1);
-          if (x && y) {
-            compare(prev[x-1], tile, 1, 1);
+          row[x] = tile;
+          const left = row[x-1], above = prev[x], diagonal = prev[x-1];
+          if (left) compare(left, tile, 1, 0);
+          if (above) compare(above, tile, 0, 1);
+          if (diagonal) compare(diagonal, tile, 1, 1);
+          if (left && above && diagonal) {
             // Fractional camera around the junction. Four clipped quadrants must be order independent.
-            const tiles = [prev[x-1], prev[x], row[x-1], tile];
+            const tiles = [diagonal, above, left, tile];
             const draw = (order: number[]) => {
               ctx.fillStyle = '#236b9e';
               ctx.fillRect(0, 0, 128, 128);
@@ -70,14 +78,14 @@ try {
             if (!forward.every((v, i) => v === reverse[i])) throw new Error('Order-dependent seam');
           }
         }
-        for (const tile of prev) tile.image.close();
+        for (const tile of prev) tile?.image.close();
         prev = row;
       }
-      for (const tile of prev) tile.image.close();
+      for (const tile of prev) tile?.image.close();
       return { level, pairs, corners, worst, maxCorner };
     }, level);
     console.log(result);
-    assert.ok(result.worst < 6 && result.maxCorner < 7);
+    assert.ok(result.pairs > 0 && result.corners > 0 && result.worst < 6 && result.maxCorner < 7);
   }
 } finally {
   await browser.close();
