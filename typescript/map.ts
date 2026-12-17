@@ -120,6 +120,7 @@ type RenderHooks = {
   scenes?: readonly TileScene[];
   terrainStyle?: TerrainStyle;
   terrainRoot?: URL;
+  terrainCloseup?: boolean;
   minimap?: HTMLCanvasElement;
 };
 
@@ -355,7 +356,7 @@ export class AtlasMap {
             this.minimapBase = undefined;
           }
           this.requestDraw();
-        }) : undefined;
+        }, hooks.terrainCloseup) : undefined;
       return prepareWorldSheet(data, atlas.regions, layer => this.shows(layer), hooks.terrainStyle, texture, canvas);
     });
     const detailedRegions = new Set(worldSheets.flatMap(({ sheet }) => [...sheet.regions]));

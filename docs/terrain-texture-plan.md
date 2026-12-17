@@ -43,7 +43,7 @@ The synthetic desktop link at 4 Mbit/s with 80 ms per-request delay showed the p
 | 3. Extend to Hoenn and Sinnoh | Start Hoenn at Emerald Route 126 and Sootopolis. Give surface sea, the crater basin and the registered underwater layer distinct materials. Then extend the lighting and palette to Platinum’s cold woodland, snow and lake shores. | Verify surface and depth transitions, cave or water exits, coast seams, sheet-to-scene registration, and desktop and mobile performance for each region. Record the released commit and next location. |
 | 4. Roll out by generation | Continue through Unova, Kalos, Alola, Galar and Paldea. Give each edition its own palette and review regional sheets, DLC and independent scenes. Publish a coverage and fallback report for each edition before enabling its texture by default. | Recheck the full view inventory and remaining gaps in #5 and #15. Pass the performance and visual gates on the exact Pages release. |
 
-## Implementation status · 16 December 2026
+## Implementation status · 17 December 2026
 
 Stages 1 and 2 are implemented in [PR #98](https://github.com/GarfieldZHU/Pokeco/pull/98). Stages 3 and 4 remain queued in the order above.
 
@@ -69,7 +69,27 @@ The New Bark Town pilot covers sheet cells `[288, 352) × [288, 352)`. It raster
 
 The error is mean absolute premultiplied RGB difference on the 0–255 scale over the shared gutters. The bake also compares a 32 px/cell shore tile across two render origins before encoding. At a fixed 40 output px/cell, the 32 px/cell replay resolves more canopy and coastline detail than the published 8 px/cell map. It still has visible bands from the original water palette. [See the same-camera comparison](assets/terrain-texture-demo/new-bark-closeup.webp).
 
-After `pnpm run build`, run `node scripts/bake-hgss-closeup.ts` to write the comparison, WebP tiles and source hash to `target/terrain-closeup/`. The pilot runs offline after the build and stays outside the site release. Runtime selection, requests, parent fallback and the Cherrygrove patch are the next work. The file sizes above are the complete pilot assets. The browser transfer and memory budgets still need to be tested under pan and zoom.
+After `pnpm run build`, run `node scripts/bake-hgss-closeup.ts` to write the comparison, WebP tiles and source hash to `target/terrain-closeup/`. This reproduces the original offline comparison from PR #111. The file sizes above are complete asset sizes for one patch.
+
+### Second pilot · Opt-in continuous-map rendering, 17 December
+
+The New Bark and Cherrygrove patches cover `[288,352) × [288,352)` and `[224,288) × [320,384)` on the same HGSS sheet. The sparse package contains 8 level-16 and 32 level-32 WebPs (973.7 KiB combined). Source-hash validation and aligned coverage control publication. The released v1 pyramid stays available; regenerate the optional assets with `node scripts/bake-hgss-closeup.ts --publish` after a build, then rebuild.
+
+Open the preview at `/?lang=zh&terrain=hgss&closeup=1#map` and zoom into either town. Only the primary canvas requests the manifest when the close camera intersects coverage. A 9/7.5 px/cell upgrade/downgrade threshold selects 16, and 18/15 selects 32. Visible parent and child requests share the four-request and 40 MiB sheet cache limits. The 30-tile working-set cap can reduce the target level. Each clipped part paints once and falls back through 32, 16, 8 and the existing base. Missing assets, timeouts and leaving coverage are handled without changing the authored geography. Ordinary navigation without the flag uses v1 assets.
+
+| Local Chromium viewport | Device px/cell at maximum | D/L at 32 | D/L at 40 output px/cell |
+| --- | ---: | ---: | ---: |
+| 1366 CSS px / DPR 1 | 138.8 | 4.34 | 1.25 |
+| 360 CSS px / DPR 2 | 94.1 | 2.94 | 1.25 |
+| 320 CSS px / DPR 2 | 82.8 | 2.59 | 1.25 |
+
+The world camera's maximum uses the smallest registered world cell, so measured demand exceeds the earlier local-camera example. Actual drawn tiles at these cameras were observed via Canvas draw calls. At 40 px/cell the 32 level improves forest detail. At maximum zoom it still upsamples. Evaluate a local 64 level next and revisit the world camera maximum and whether a higher tier is useful for wide screens.
+
+| Existing level 8 | Opt-in level 32 |
+| --- | --- |
+| ![8 px/cell forest](assets/terrain-texture-demo/runtime-forest-8.webp) | ![32 px/cell forest](assets/terrain-texture-demo/runtime-forest-32.webp) |
+
+The local browser tests cover both towns, the outer coverage edge, 8/16/32 selection, hidden/restored buildings without terrain refetch, manifest failure, both missing levels, partial 32 failure and panning cancellation. Adjacent 16/32 gutters, including the shared town-patch edge, pass the existing RGB error thresholds. No HD requests occur at ordinary entry or outside coverage. The 360 CSS px / DPR 2 pan/zoom run recorded about 16.7–16.8 ms P95 and under 40 MiB resident sheet bitmaps. The broader initial-page compressed estimate was about 264.6 KiB, above the 250 KiB target. HD transfer depends on the path taken. Physical-phone timing, total decoded terrain and transient memory, the independent Route 29 scene and deployed preview remain to be verified before default enablement.
 
 ### Diagnosing softness
 

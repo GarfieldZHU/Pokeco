@@ -5,7 +5,34 @@ export interface Pyramid {
   tile: number;
   pad: number;
   levels: number[];
+  closeup?: CloseupCoverage;
 }
+
+export interface CloseupPatch { x: number; y: number; size: number }
+export interface CloseupCoverage { hash: string; patches: CloseupPatch[] }
+
+// Shared by the release builder and the optional runtime manifest reader.
+export function closeupCoverage(value: unknown, size: Point, hash: string): CloseupCoverage | undefined {
+  if (!value || typeof value !== 'object') return;
+  const manifest = value as { version?: number; hash?: string; tile?: number; pad?: number; levels?: number[]; patches?: CloseupPatch[] };
+  if (manifest.version !== 1 || manifest.hash !== hash || manifest.tile !== 512 || manifest.pad !== 16 ||
+      JSON.stringify(manifest.levels) !== '[16,32]' || !Array.isArray(manifest.patches) || !manifest.patches.length) return;
+  const patches: CloseupPatch[] = [];
+  for (const patch of manifest.patches) {
+    if (!patch || ![patch.x, patch.y, patch.size].every(n => Number.isSafeInteger(n) && n % 32 === 0) ||
+        patch.x < 0 || patch.y < 0 || patch.size <= 0 || patch.x + patch.size > size[0] ||
+        patch.y + patch.size > size[1] || patches.some(p => p.x < patch.x + patch.size &&
+          patch.x < p.x + p.size && p.y < patch.y + patch.size && patch.y < p.y + p.size)) return;
+    patches.push({ x: patch.x, y: patch.y, size: patch.size });
+  }
+  return { hash, patches };
+}
+
+type Tile = { level: number; col: number; row: number };
+const manifestKey = 'closeup/manifest.json';
+const closeupTimeout = 8_000;
+const tileKey = ({ level, col, row }: Tile, tile: number) =>
+  (level > 8 ? 'closeup/' : '') + level + '/' + col * tile + '-' + row * tile + '.webp';
 
 const limit = 40 * 1024 * 1024;
 const bytes = (image: ImageBitmap) => image.width * image.height * 4;
@@ -22,23 +49,29 @@ export class SheetTexture {
   private readonly tile: number;
   private readonly pad: number;
   private readonly levels: number[];
+  private readonly closeup?: CloseupCoverage;
+  private closeupReady = false;
+  private closeupLevel = 8;
 
-  constructor(base: URL, size: Point, spec: Pyramid, redraw: (overview: boolean) => void) {
+  constructor(base: URL, size: Point, spec: Pyramid, redraw: (overview: boolean) => void, enableCloseup = false) {
     this.base = base;
     this.size = size;
     this.redraw = redraw;
     this.tile = spec.tile;
     this.pad = spec.pad;
     this.levels = spec.levels;
+    this.closeup = enableCloseup ? spec.closeup : undefined;
   }
 
   private async load(key: string, width: number, height: number, controller: AbortController) {
     const { signal } = controller;
     try {
-      const response = await fetch(new URL(key, this.base), { signal });
+      const requestSignal = key.startsWith('closeup/')
+        ? AbortSignal.any([signal, AbortSignal.timeout(closeupTimeout)]) : signal;
+      const response = await fetch(new URL(key, this.base), { signal: requestSignal });
       if (!response.ok) throw new Error('Missing terrain');
       const image = await createImageBitmap(await response.blob());
-      if (signal.aborted || image.width !== width || image.height !== height) {
+      if (requestSignal.aborted || image.width !== width || image.height !== height) {
         image.close();
         throw new Error('Invalid terrain');
       }
@@ -73,6 +106,32 @@ export class SheetTexture {
     return image;
   }
 
+  private requestManifest() {
+    if (this.closeupReady || !this.closeup || this.pending.has(manifestKey) ||
+        this.failed.has(manifestKey) || this.pending.size >= 4) return;
+    const controller = new AbortController();
+    this.pending.set(manifestKey, controller);
+    void (async () => {
+      try {
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(closeupTimeout)]);
+        const response = await fetch(new URL(manifestKey, this.base), { signal });
+        if (!response.ok) throw new Error('Missing close-up coverage');
+        const coverage = closeupCoverage(await response.json(), this.size, this.closeup!.hash);
+        if (signal.aborted || !coverage || JSON.stringify(coverage.patches) !== JSON.stringify(this.closeup!.patches)) {
+          throw new Error('Invalid close-up coverage');
+        }
+        if (!controller.signal.aborted) this.closeupReady = true;
+      } catch {
+        if (!controller.signal.aborted) this.failed.add(manifestKey);
+      } finally {
+        if (!controller.signal.aborted) {
+          this.pending.delete(manifestKey);
+          this.redraw(false);
+        }
+      }
+    })();
+  }
+
   pause(visible = new Set<string>()) {
     for (const [key, controller] of this.pending) if (!visible.has(key)) {
       controller.abort();
@@ -86,6 +145,8 @@ export class SheetTexture {
     this.cache.clear();
     this.failed.clear();
     this.used = 0;
+    this.closeupReady = false;
+    this.closeupLevel = 8;
   }
 
   // The regional painter has already applied the camera, device scale and 16 px cell transform.
@@ -100,7 +161,7 @@ export class SheetTexture {
     const low = detail && density > .29 ? this.get(base, w, h) : undefined;
     if (!low || density <= 1.05) {
       ctx.drawImage(low ?? preview, 0, 0, width, height);
-      if (detail) this.pause(new Set([base]));
+      if (detail) { this.closeupLevel = 8; this.pause(new Set([base])); }
       return true;
     }
     const { tile, pad } = this;
@@ -116,42 +177,94 @@ export class SheetTexture {
     // A single viewport must always fit, even on large high-density displays.
     while (level > 1 && bounds(level).count > 30) level /= 2;
     if (level === 1) {
+      this.closeupLevel = 8;
       this.pause();
       ctx.drawImage(low, 0, 0, width, height);
       return true;
     }
     const { left, top, right, bottom } = bounds(level);
-    const scale = density / level;
+    // Optional native tiles are requested only for high-density primary-canvas
+    // views that intersect a declared patch. Separate thresholds avoid churn.
+    const screenLeft = -e / density, screenTop = -f / density;
+    const screenRight = (ctx.canvas.width - e) / density, screenBottom = (ctx.canvas.height - f) / density;
+    const intersects = (x: number, y: number, size: number) =>
+      x < screenRight && x + size > screenLeft && y < screenBottom && y + size > screenTop;
+    const near = detail && level === 8 && this.closeup?.patches.some(p => intersects(p.x, p.y, p.size));
+    if (!near || density < 7.5) this.closeupLevel = 8;
+    else if (density >= 18) this.closeupLevel = 32;
+    else if (this.closeupLevel === 32 && density >= 15) this.closeupLevel = 32;
+    else if (density >= 9 || this.closeupLevel > 8) this.closeupLevel = 16;
+    const wantsCloseup = Boolean(near && this.closeupLevel > 8);
+    const covered = (cell: Tile) => {
+      const side = tile / cell.level, x = cell.col * side, y = cell.row * side;
+      return Boolean(this.closeup?.patches.some(p => x >= p.x && y >= p.y &&
+        x + side <= p.x + p.size && y + side <= p.y + p.size));
+    };
+    const plan = (target: number) => {
+      const demand = new Map<string, Tile>();
+      const pieces: Tile[] = [];
+      const visit = (part: Tile) => {
+        const side = tile / part.level;
+        if (!intersects(part.col * side, part.row * side, side)) return;
+        demand.set(tileKey(part, tile), part);
+        if (part.level < target) {
+          for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+            const child = { level: part.level * 2, col: part.col * 2 + dx, row: part.row * 2 + dy };
+            const childAvailable = covered(child);
+            // 16px tiles align to 32 cells. Uncovered quadrants use their v1 parent.
+            if (childAvailable) visit(child);
+            else if (intersects(child.col * side / 2, child.row * side / 2, side / 2)) pieces.push(child);
+          }
+        } else pieces.push(part);
+      };
+      for (let row = top; row < bottom; row++) for (let col = left; col < right; col++) visit({ level, col, row });
+      return { demand, pieces };
+    };
+    let target = wantsCloseup && this.closeupReady ? this.closeupLevel : level;
+    let { demand, pieces } = plan(target);
+    // Parents and children share the original working-set and concurrency caps.
+    while (target > level && demand.size > 30) {
+      target /= 2;
+      ({ demand, pieces } = plan(target));
+    }
+    for (const key of demand.keys()) keys.add(key);
+    if (wantsCloseup) keys.add(manifestKey);
+    const count = this.pending.size;
+    this.pause(keys);
+    if (wantsCloseup) this.requestManifest();
+    // Schedule visible parents before the children, including a cold direct zoom.
+    for (const [key] of [...demand.entries()].sort((a, b) => a[1].level - b[1].level)) {
+      this.get(key, tile + 2 * pad, tile + 2 * pad);
+    }
+
     ctx.save();
     ctx.resetTransform();
-    for (let row = top; row < bottom; row++) for (let col = left; col < right; col++) {
-      const x = col * tile, y = row * tile;
-      const key = level + '/' + x + '-' + y + '.webp';
-      keys.add(key);
-      let image = this.get(key, tile + 2 * pad, tile + 2 * pad);
-      let sourceScale = scale, sx = x, sy = y;
-      // Zooming in can reuse a resident parent without queuing off-screen work.
-      for (let parent = level / 2; !image && parent >= 2; parent /= 2) {
-        sourceScale *= 2;
-        sx = Math.floor(sx / (tile * 2)) * tile;
-        sy = Math.floor(sy / (tile * 2)) * tile;
-        image = this.get(parent + '/' + sx + '-' + sy + '.webp', tile + 2 * pad, tile + 2 * pad, false);
+    for (const part of pieces) {
+      const scale = density / part.level, x = part.col * tile, y = part.row * tile;
+      let source = part;
+      let image: ImageBitmap | undefined;
+      while (source.level >= 2) {
+        if (source.level <= 8 || covered(source)) {
+          image = this.get(tileKey(source, tile), tile + 2 * pad, tile + 2 * pad, false);
+          if (image) break;
+        }
+        source = { level: source.level / 2, col: Math.floor(source.col / 2), row: Math.floor(source.row / 2) };
       }
       const l = Math.round(e + x * scale), t = Math.round(f + y * scale);
       ctx.save();
       ctx.beginPath();
       ctx.rect(l, t, Math.round(e + (x + tile) * scale) - l, Math.round(f + (y + tile) * scale) - t);
       ctx.clip();
-      // Draw each translucent coastal pixel exactly once, including during partial loads.
-      if (image) ctx.drawImage(image, e + (sx - pad) * sourceScale, f + (sy - pad) * sourceScale,
-        image.width * sourceScale, image.height * sourceScale);
-      else ctx.drawImage(low, e, f, width * a, height * d);
+      // Each translucent coastal pixel has one source, even during partial loads.
+      if (image) {
+        const sourceScale = density / source.level;
+        ctx.drawImage(image, e + (source.col * tile - pad) * sourceScale, f + (source.row * tile - pad) * sourceScale,
+          image.width * sourceScale, image.height * sourceScale);
+      } else ctx.drawImage(low, e, f, width * a, height * d);
       ctx.restore();
     }
     ctx.restore();
-    const count = this.pending.size;
-    this.pause(keys);
-    if (count !== this.pending.size) this.redraw(false);
+    if (count > this.pending.size && [...demand.keys()].some(key => !this.cache.has(key) && !this.failed.has(key))) this.redraw(false);
     return true;
   }
 }
