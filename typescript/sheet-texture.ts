@@ -150,18 +150,24 @@ export class SheetTexture {
   }
 
   // The regional painter has already applied the camera, device scale and 16 px cell transform.
-  paint(ctx: CanvasRenderingContext2D, cell: number, detail: boolean): boolean {
+  paint(ctx: CanvasRenderingContext2D, cell: number, detail: boolean, overview = false): boolean {
     const [w, h] = this.size;
     const { a, d, e, f } = ctx.getTransform();
     const width = w * cell, height = h * cell;
     const preview = this.get('preview.webp', w * 5 / 16, h * 5 / 16);
-    if (!preview) return false;
+    if (!preview) {
+      if (overview) this.pause(new Set(['preview.webp']));
+      return false;
+    }
     const base = '1/0-0.webp';
     const density = a * cell;
-    const low = detail && density > .29 ? this.get(base, w, h) : undefined;
+    // A small world preview remains sufficient for ordinary mobile and non-Retina
+    // entry. Upgrade wide/Retina overview views to the existing 1px/cell source.
+    const needsBase = detail && density > (overview ? .40 : .29);
+    const low = detail ? this.get(base, w, h, needsBase) : undefined;
     if (!low || density <= 1.05) {
       ctx.drawImage(low ?? preview, 0, 0, width, height);
-      if (detail) { this.closeupLevel = 8; this.pause(new Set([base])); }
+      if (detail) { this.closeupLevel = 8; this.pause(new Set(needsBase ? [base] : [])); }
       return true;
     }
     const { tile, pad } = this;
@@ -174,6 +180,7 @@ export class SheetTexture {
       return { left, top, right, bottom, count: (right - left) * (bottom - top) };
     };
     let level = this.levels.find(n => n >= density * .94 && n >= 2) ?? this.levels.at(-1)!;
+    if (overview) level = Math.min(level, 2);
     // A single viewport must always fit, even on large high-density displays.
     while (level > 1 && bounds(level).count > 30) level /= 2;
     if (level === 1) {

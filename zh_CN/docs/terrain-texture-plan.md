@@ -91,6 +91,14 @@
 
 本地浏览器覆盖两处城镇、覆盖外沿、8/16/32 选档、建筑隐藏与恢复且无地形重请求、清单和高清缺图、部分瓦片失败及移出范围取消。16／32 档公共镇区边界及四角误差均低于现行阈值。普通首屏和试区外无高清请求。360 CSS px / DPR 2 的平移缩放 P95 约 16.7–16.8 ms，版本图驻留缓存低于 40 MiB。整页首包的估算约 264.6 KiB，仍高于 250 KiB 目标，高清总传输量依赖实际移动路径。真机耗时、地形总解码和瞬时内存、独立 29 号道路场景及线上预览待验，暂不默认启用。
 
+### 世界总览清晰度
+
+1366 CSS px / DPR 2 的视口下，HGSS 入场宽度约 537 个设备像素，世界镜头缩放 2.05 时约 1100 像素。原实现始终放大 240 × 160 预览，并通过总览缓存画布再次采样。现在总览主画布直接按设备分辨率绘制纹理。小屏沿用预览，超过 0.40 设备像素/格时请求现有 768 × 512 父图；放大总览超过 1.05 像素/格时可选可见的 2 档瓦片。注册详图背景和小地图继续使用轻量预览。无须新增地形素材或高清档位。Retina 父图额外传输 62.6 KiB，原定首包 250 KiB 仍是待优化的实测约束。
+
+| 原版 | 自适应直接绘制 |
+| --- | --- |
+| ![原版 Retina 总览](../../docs/assets/terrain-texture-demo/overview-retina-before.webp) | ![新版 Retina 总览](../../docs/assets/terrain-texture-demo/overview-retina-after.webp) |
+
 ### 为什么放大后会模糊
 
 [`f39b9d2` 的连续底图](../../data/terrain/hgss/manifest.json)提供 1、2、4、8 像素/格。[独立试作图](../../typescript/scene-texture.ts)的高清资源为 16 像素/格，使用场景自己的坐标。请分别测量[连续地图](https://garfieldzhu.github.io/Pokeco/?lang=zh&terrain=hgss#map)和[29 号道路试作图](https://garfieldzhu.github.io/Pokeco/?lang=zh&terrain=hgss-route-29-towns#map)。两者的格子可能覆盖不同地理范围。

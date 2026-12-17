@@ -217,6 +217,37 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
     server.close();
   }
 }
+async function checkOverview() {
+  const server = previewServer();
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  const page = await browser.newPage({ viewport: { width: 1366, height: 920 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+  try {
+    await page.route('**/main.js', async route => {
+      const result = await route.fetch();
+      await route.fulfill({ response: result, body: await result.text() + '\nwindow.pokecoTestMap=()=>map;' });
+    });
+    await page.goto('http://127.0.0.1:' + address.port + '/?lang=zh#map');
+    await page.waitForFunction(() => !!window.pokecoTestMap?.());
+    await page.evaluate(() => {
+      window.sheet = (window.pokecoTestMap!()!.renderer as unknown as Runtime).worldSheets.find(item => item.id === 'hgss')!;
+    });
+    await terrainFrame(page);
+    assert.deepEqual(await page.evaluate(() => [...window.sheet.texture!.cache.keys()]), ['preview.webp', '1/0-0.webp']);
+    await save(page, 'retina-overview');
+    await camera(page, 384, 256, 2.05);
+    const cache = await page.evaluate(() => [...window.sheet.texture!.cache.keys()]);
+    assert.ok(cache.some(key => key.startsWith('2/')));
+    assert.ok(cache.every(key => key === 'preview.webp' || /^[12]\//.test(key)));
+    await save(page, 'retina-overview-zoom');
+    console.log('Retina overview reuses 1/2 px per cell without loading higher levels');
+  } finally {
+    await page.close();
+    server.close();
+  }
+}
 try {
   for (const width of [1366, 360, 320]) {
     if (process.argv[3] && width !== 320) await check(width, process.argv[3]);
@@ -224,6 +255,7 @@ try {
   }
   await check(360, undefined, 'tile');
   await check(360, undefined, 'preview');
+  await checkOverview();
 } finally {
   await browser.close();
 }

@@ -91,6 +91,14 @@ The world camera's maximum uses the smallest registered world cell, so measured 
 
 The local browser tests cover both towns, the outer coverage edge, 8/16/32 selection, hidden/restored buildings without terrain refetch, manifest failure, both missing levels, partial 32 failure and panning cancellation. Adjacent 16/32 gutters, including the shared town-patch edge, pass the existing RGB error thresholds. No HD requests occur at ordinary entry or outside coverage. The 360 CSS px / DPR 2 pan/zoom run recorded about 16.7–16.8 ms P95 and under 40 MiB resident sheet bitmaps. The broader initial-page compressed estimate was about 264.6 KiB, above the 250 KiB target. HD transfer depends on the path taken. Physical-phone timing, total decoded terrain and transient memory, the independent Route 29 scene and deployed preview remain to be verified before default enablement.
 
+### World overview clarity
+
+At 1366 CSS px / DPR 2 the HGSS sheet spans about 537 device pixels on entry and 1100 pixels at a 2.05 world camera scale. The original overview always enlarged its 240 × 160 preview and resampled it through the overview backing canvas. The primary overview now draws textured sheets directly at device resolution. Small screens keep the preview, views above 0.40 device px/cell request the existing 768 × 512 parent, and the enlarged overview may select visible level-2 tiles above 1.05 px/cell. Registered detail backgrounds and minimaps retain their lightweight overview. No new terrain assets or close-up tiers are required. The additional Retina parent is 62.6 KiB; the prior 250 KiB initial-page target remains a measured constraint.
+
+| Before | Direct adaptive overview |
+| --- | --- |
+| ![Previous Retina overview](assets/terrain-texture-demo/overview-retina-before.webp) | ![Updated Retina overview](assets/terrain-texture-demo/overview-retina-after.webp) |
+
 ### Diagnosing softness
 
 [The continuous HGSS sheet at `f39b9d2`](../data/terrain/hgss/manifest.json) supplies 1, 2, 4 and 8 pixels per cell. [Standalone pilots](../typescript/scene-texture.ts) use 16 pixels per scene cell for detail. Measure the [continuous map](https://garfieldzhu.github.io/Pokeco/?lang=zh&terrain=hgss#map) and [Route 29 pilot](https://garfieldzhu.github.io/Pokeco/?lang=zh&terrain=hgss-route-29-towns#map) separately because their cells can span different geographic areas.

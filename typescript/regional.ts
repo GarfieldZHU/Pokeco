@@ -68,7 +68,7 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
   show: (layer: string) => boolean, style: TerrainStyle | undefined, id: string,
   pyramid?: SheetTexture, canvas?: HTMLCanvasElement):
   (ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point,
-    options?: { ocean: boolean; routes: number; terrain?: boolean }) => void {
+    options?: { ocean: boolean; routes: number; terrain?: boolean; overview?: boolean }) => void {
   const profile = terrainProfile(style, 'sheet:' + id);
   const brush = new TerrainBrush(style, profile.grain);
   const oceanPath = new Path2D();
@@ -85,7 +85,7 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
   let routes: Map<Mode, Path2D> | undefined;
   const divePoints = (sheet.dive_points ?? []).map(sheetPoint);
 
-  return (ctx, origin, zoom, viewport, { ocean, routes: opacity, terrain: showBlocks = true } = { ocean: true, routes: 1 }) => {
+  return (ctx, origin, zoom, viewport, { ocean, routes: opacity, terrain: showBlocks = true, overview = false } = { ocean: true, routes: 1 }) => {
     const showTerrain = showBlocks && show('terrain');
     const showRoutes = opacity > 0 && show('routes');
     if (!showTerrain) tiles?.close();
@@ -97,7 +97,7 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     if (ocean && showTerrain) {
       brush.fill(ctx, oceanPath, 'ocean', surfaceColor('ocean'), { zoom, size: 2, edge: 0, texture });
     }
-    if (showTerrain && !(texture && pyramid?.paint(ctx, CELL_PIXELS, ctx.canvas === canvas))) {
+    if (showTerrain && !(texture && pyramid?.paint(ctx, CELL_PIXELS, ctx.canvas === canvas, overview))) {
       const cell = CELL_PIXELS * zoom;
       const [x, y] = origin;
       const [width, height] = viewport;
