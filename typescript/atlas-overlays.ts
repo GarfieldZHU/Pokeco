@@ -1,5 +1,6 @@
 import { AtlasError, viewKey } from './atlas-types.js';
 import type { Bounds, FeatureRef, Overlay, OverlayFeature, Point } from './atlas-types.js';
+import { distanceToLineSquared } from './map-lines.js';
 
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
 const COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -98,25 +99,21 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, feature: OverlayFeatu
   ctx.restore();
 }
 
-function distanceToSegment([x, y]: Point, [ax, ay]: Point, [bx, by]: Point): number {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const length = dx ** 2 + dy ** 2;
-  const t = length ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / length)) : 0;
-  return Math.hypot(x - ax - t * dx, y - ay - t * dy);
-}
-
 export function hitOverlay(feature: OverlayFeature, [x, y]: Point, project: (point: Point) => Point): boolean {
   if (!feature.interactive || feature.style?.alpha === 0) return false;
   const { geometry, style } = feature;
-  if (geometry.type === 'Point') return distanceToSegment([x, y], project(geometry.coordinates), project(geometry.coordinates)) <= (style?.markerSize ?? 7) + 4;
+  if (geometry.type === 'Point') {
+    const p = project(geometry.coordinates);
+    return distanceToLineSquared([x, y], p, p) <= ((style?.markerSize ?? 7) + 4) ** 2;
+  }
   const points = geometry.coordinates.map(project);
   const polygon = geometry.type === 'Polygon';
+  const strokeSq = ((style?.strokeWidth ?? 3) / 2 + 4) ** 2;
   let inside = false;
   for (let index = polygon ? 0 : 1; index < points.length; index++) {
     const a = points.at(index - 1)!;
     const b = points[index];
-    if (distanceToSegment([x, y], a, b) <= (style?.strokeWidth ?? 3) / 2 + 4) return true;
+    if (distanceToLineSquared([x, y], a, b) <= strokeSq) return true;
     if (polygon && (a[1] > y) !== (b[1] > y)
       && x < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])) inside = !inside;
   }

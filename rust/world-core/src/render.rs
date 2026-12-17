@@ -182,6 +182,147 @@ extern "C" fn atlas_route_hits(count: usize, modes: usize, x: f64, y: f64) -> us
     })
 }
 
+fn nearest_point(points: &[[f64; 2]], x: f64, y: f64, max_dist_sq: f64) -> isize {
+    if !x.is_finite() || !y.is_finite() || !max_dist_sq.is_finite() || max_dist_sq <= 0.0 {
+        return -1;
+    }
+    let mut best = max_dist_sq;
+    let mut found = -1isize;
+    for (index, &[px, py]) in points.iter().enumerate() {
+        let dx = px - x;
+        let dy = py - y;
+        let dist_sq = dx * dx + dy * dy;
+        if dist_sq < best {
+            best = dist_sq;
+            found = index as isize;
+        }
+    }
+    found
+}
+
+#[no_mangle]
+extern "C" fn atlas_nearest_point(count: usize, x: f64, y: f64, max_dist_sq: f64) -> isize {
+    SCRATCH.with_borrow(|scratch| {
+        let (points, _) = scratch.as_chunks::<2>();
+        if count > points.len() {
+            return -1;
+        }
+        nearest_point(&points[..count], x, y, max_dist_sq)
+    })
+}
+
+fn point_in_polygon(polygon: &[[f64; 2]], x: f64, y: f64) -> bool {
+    if polygon.len() < 3 || !x.is_finite() || !y.is_finite() {
+        return false;
+    }
+    let mut inside = false;
+    let mut prev = polygon[polygon.len() - 1];
+    for &curr in polygon {
+        if (prev[1] > y) != (curr[1] > y)
+            && x < prev[0] + (curr[0] - prev[0]) * (y - prev[1]) / (curr[1] - prev[1])
+        {
+            inside = !inside;
+        }
+        prev = curr;
+    }
+    inside
+}
+
+#[no_mangle]
+extern "C" fn atlas_point_in_polygon(count: usize, x: f64, y: f64) -> u32 {
+    SCRATCH.with_borrow(|scratch| {
+        let (points, _) = scratch.as_chunks::<2>();
+        if count > points.len() {
+            return 0;
+        }
+        u32::from(point_in_polygon(&points[..count], x, y))
+    })
+}
+
+fn toward(vertex: [f64; 2], neighbor: [f64; 2], distance: f64, length: f64) -> [f64; 2] {
+    if length != 0.0 {
+        [
+            vertex[0] + (neighbor[0] - vertex[0]) * distance / length,
+            vertex[1] + (neighbor[1] - vertex[1]) * distance / length,
+        ]
+    } else {
+        vertex
+    }
+}
+
+fn round_route(input: &[[f64; 3]], radius: f64, output: &mut [[f64; 2]]) -> usize {
+    let n = input.len();
+    if n == 0 || output.len() < n {
+        return 0;
+    }
+    if n < 3 || !radius.is_finite() || radius <= 0.0 {
+        for (dst, &[x, y, _]) in output.iter_mut().zip(input.iter()) {
+            *dst = [x, y];
+        }
+        return n;
+    }
+    let mut out = 0usize;
+    output[out] = [input[0][0], input[0][1]];
+    out += 1;
+    for i in 1..n - 1 {
+        let vertex = [input[i][0], input[i][1]];
+        if input[i][2] != 0.0 {
+            if out >= output.len() {
+                return 0;
+            }
+            output[out] = vertex;
+            out += 1;
+            continue;
+        }
+        let before = [input[i - 1][0], input[i - 1][1]];
+        let after = [input[i + 1][0], input[i + 1][1]];
+        let incoming = (before[0] - vertex[0]).hypot(before[1] - vertex[1]);
+        let outgoing = (after[0] - vertex[0]).hypot(after[1] - vertex[1]);
+        let distance = radius.min(incoming * 0.34).min(outgoing * 0.34);
+        let enter = toward(vertex, before, distance, incoming);
+        let exit = toward(vertex, after, distance, outgoing);
+        if out + 7 > output.len() {
+            return 0;
+        }
+        output[out] = enter;
+        out += 1;
+        for step in 1..=6 {
+            let t = f64::from(step) / 6.0;
+            let s = 1.0 - t;
+            output[out] = [
+                s * s * enter[0] + 2.0 * s * t * vertex[0] + t * t * exit[0],
+                s * s * enter[1] + 2.0 * s * t * vertex[1] + t * t * exit[1],
+            ];
+            out += 1;
+        }
+    }
+    if out >= output.len() {
+        return 0;
+    }
+    output[out] = [input[n - 1][0], input[n - 1][1]];
+    out + 1
+}
+
+#[no_mangle]
+extern "C" fn atlas_round_route(count: usize, radius: f64) -> usize {
+    SCRATCH.with_borrow_mut(|scratch| {
+        let input_len = count.saturating_mul(3);
+        let max_out_points = if count >= 2 {
+            (count - 2) * 7 + 2
+        } else {
+            count
+        };
+        let needed = input_len.saturating_add(max_out_points.saturating_mul(2));
+        if needed > scratch.len() {
+            return 0;
+        }
+        let (input_raw, output_raw) = scratch.split_at_mut(input_len);
+        let (input, _) = input_raw.as_chunks::<3>();
+        let (output, _) = output_raw.as_chunks_mut::<2>();
+        round_route(input, radius, &mut output[..max_out_points])
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -275,5 +416,29 @@ mod tests {
             assert_eq!(slice[13], 20.0);
         }
         assert_eq!(atlas_route_hits(usize::MAX, 1, 0.0, 0.0), 0);
+    }
+
+    #[test]
+    fn nearest_point_polygon_and_round_route_kernels_work() {
+        let pts = [[0.0, 0.0], [10.0, 0.0], [5.0, 4.0]];
+        assert_eq!(nearest_point(&pts, 5.2, 3.8, 1.0), 2);
+        assert_eq!(nearest_point(&pts, 5.2, 3.8, 0.01), -1);
+
+        let poly = [
+            [0.0, 0.0],
+            [10.0, 0.0],
+            [10.0, 10.0],
+            [5.0, 5.0],
+            [0.0, 10.0],
+        ];
+        assert!(point_in_polygon(&poly, 1.0, 8.0));
+        assert!(!point_in_polygon(&poly, 5.0, 8.0));
+
+        let route = [[0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [10.0, 10.0, 0.0]];
+        let mut out = [[0.0; 2]; 16];
+        let written = round_route(&route, 3.0, &mut out);
+        assert_eq!(written, 9);
+        assert_eq!(out[0], [0.0, 0.0]);
+        assert_eq!(out[8], [10.0, 10.0]);
     }
 }
