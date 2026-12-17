@@ -41,9 +41,23 @@ const bytes = (image: ImageBitmap) => image.width * image.height * 4;
 type PoolEntry = { owner: SheetTexture; key: string; bytes: number };
 // Shared decoded-bitmap LRU budget and global request concurrency across all regional sheets.
 const sharedPool = new Map<string, PoolEntry>();
+const waitingSheets = new Set<SheetTexture>();
 let sharedUsed = 0;
 let globalPending = 0;
+let wakeScheduled = false;
 let nextPoolId = 1;
+
+function wakeWaitingSheets(): void {
+  if (wakeScheduled || globalPending >= maxConcurrent || !waitingSheets.size) return;
+  wakeScheduled = true;
+  queueMicrotask(() => {
+    wakeScheduled = false;
+    if (globalPending >= maxConcurrent || !waitingSheets.size) return;
+    const queued = [...waitingSheets];
+    waitingSheets.clear();
+    for (const sheet of queued) sheet.wake();
+  });
+}
 
 function touchPool(poolKey: string): void {
   const entry = sharedPool.get(poolKey);
@@ -133,7 +147,14 @@ export class SheetTexture {
   }
 
   private finishPending(key: string): void {
-    if (this.pending.delete(key)) globalPending = Math.max(0, globalPending - 1);
+    if (this.pending.delete(key)) {
+      globalPending = Math.max(0, globalPending - 1);
+      wakeWaitingSheets();
+    }
+  }
+
+  wake(): void {
+    this.redraw(false);
   }
 
   private async load(key: string, width: number, height: number, controller: AbortController) {
@@ -175,17 +196,24 @@ export class SheetTexture {
       this.cache.delete(key);
       this.cache.set(key, image);
       touchPool(this.poolKey(key));
-    } else if (request && globalPending < maxConcurrent && !this.failed.has(key) && !this.pending.has(key)) {
-      const controller = new AbortController();
-      this.startPending(key, controller);
-      void this.load(key, w, h, controller);
+    } else if (request && !this.failed.has(key) && !this.pending.has(key)) {
+      if (globalPending < maxConcurrent) {
+        const controller = new AbortController();
+        this.startPending(key, controller);
+        void this.load(key, w, h, controller);
+      } else {
+        waitingSheets.add(this);
+      }
     }
     return image;
   }
 
   private requestManifest() {
-    if (this.closeupReady || !this.closeup || this.pending.has(manifestKey) ||
-        this.failed.has(manifestKey) || globalPending >= maxConcurrent) return;
+    if (this.closeupReady || !this.closeup || this.pending.has(manifestKey) || this.failed.has(manifestKey)) return;
+    if (globalPending >= maxConcurrent) {
+      waitingSheets.add(this);
+      return;
+    }
     const controller = new AbortController();
     this.startPending(manifestKey, controller);
     void (async () => {
@@ -218,6 +246,7 @@ export class SheetTexture {
   }
 
   close() {
+    waitingSheets.delete(this);
     this.pause();
     this.pinned.clear();
     for (const key of [...this.cache.keys()]) this.evictKey(key);
@@ -232,7 +261,8 @@ export class SheetTexture {
     const [w, h] = this.size;
     const { a, d, e, f } = ctx.getTransform();
     const width = w * cell, height = h * cell;
-    this.pinned.clear();
+    // Only the primary canvas (detail = true) owns active-tile pinning; minimap/overview passes must not unpin it.
+    if (detail) this.pinned.clear();
     this.pinned.add('preview.webp');
     const preview = this.get('preview.webp', w * 5 / 16, h * 5 / 16);
     if (!preview) {

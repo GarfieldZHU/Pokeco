@@ -162,3 +162,101 @@ test('two simultaneously visible sheets cap global concurrency at 4 and do not t
   const totalUsed = (s1 as unknown as { used: number }).used + (s2 as unknown as { used: number }).used;
   assert.ok(totalUsed <= 40 * 1024 * 1024, `shared totalUsed ${totalUsed} exceeded 40 MiB`);
 });
+
+test('minimap detail=false draws do not unpin primary-canvas tiles and cause thrashing', async t => {
+  let requests = 0;
+  const originalCreateImageBitmap = globalThis.createImageBitmap;
+  t.after(() => { globalThis.createImageBitmap = originalCreateImageBitmap; });
+
+  globalThis.createImageBitmap = (async (source: unknown) => {
+    const text = await (source as Blob).text();
+    const [w, h] = text.split('x').map(Number);
+    return { width: w, height: h, close() {} };
+  }) as unknown as typeof globalThis.createImageBitmap;
+
+  t.mock.method(globalThis, 'fetch', async (input: URL | string) => {
+    requests++;
+    const key = new URL(String(input)).pathname.split('/').slice(-2).join('/');
+    if (key.endsWith('preview.webp')) return new Response('240x160', { status: 200 });
+    if (key === '1/0-0.webp') return new Response('768x512', { status: 200 });
+    return new Response('544x544', { status: 200 });
+  });
+
+  const spec = { version: 1, tile: 512, pad: 16, levels: [1, 2, 4, 8] };
+  const primary = new SheetTexture(new URL('https://example.test/terrain/main/'), [768, 512], spec, () => {});
+  const peer = new SheetTexture(new URL('https://example.test/terrain/peer/'), [768, 512], spec, () => {});
+  t.after(() => { primary.close(); peer.close(); });
+
+  for (let frame = 0; frame < 35; frame++) {
+    // Primary canvas paints at L8, immediately followed by minimap (detail = false), then a peer sheet paints.
+    primary.paint(fakeContext(2400, 2000, 8 / 16, 0, 0).ctx, 16, true);
+    primary.paint(fakeContext(248, 156, 0.2 / 16, 0, 0).ctx, 16, false);
+    peer.paint(fakeContext(2400, 2000, 8 / 16, 0, 0).ctx, 16, true);
+    await new Promise(resolve => setTimeout(resolve, 4));
+  }
+
+  const settled = requests;
+  for (let frame = 0; frame < 15; frame++) {
+    primary.paint(fakeContext(2400, 2000, 8 / 16, 0, 0).ctx, 16, true);
+    primary.paint(fakeContext(248, 156, 0.2 / 16, 0, 0).ctx, 16, false);
+    peer.paint(fakeContext(2400, 2000, 8 / 16, 0, 0).ctx, 16, true);
+    await new Promise(resolve => setTimeout(resolve, 4));
+  }
+  assert.equal(requests, settled, 'minimap draws must not unpin primary tiles and trigger extra requests');
+});
+
+test('independent map instances wake up after global concurrency slots free up (no starvation)', async t => {
+  const originalCreateImageBitmap = globalThis.createImageBitmap;
+  t.after(() => { globalThis.createImageBitmap = originalCreateImageBitmap; });
+
+  globalThis.createImageBitmap = (async (source: unknown) => {
+    const text = await (source as Blob).text();
+    const [w, h] = text.split('x').map(Number);
+    return { width: w, height: h, close() {} };
+  }) as unknown as typeof globalThis.createImageBitmap;
+
+  const gates: Array<() => void> = [];
+  t.mock.method(globalThis, 'fetch', async (input: URL | string) => {
+    const key = new URL(String(input)).pathname.split('/').slice(-2).join('/');
+    if (String(input).includes('/map-a/')) {
+      await new Promise<void>(resolve => gates.push(resolve));
+    }
+    if (key.endsWith('preview.webp')) return new Response('240x160', { status: 200 });
+    if (key === '1/0-0.webp') return new Response('768x512', { status: 200 });
+    return new Response('544x544', { status: 200 });
+  });
+
+  const spec = { version: 1, tile: 512, pad: 16, levels: [1, 2, 4, 8] };
+  let wakesForB = 0;
+  const mapA = new SheetTexture(new URL('https://example.test/terrain/map-a/'), [768, 512], spec, () => {});
+  const mapB = new SheetTexture(new URL('https://example.test/terrain/map-b/'), [768, 512], spec, () => {
+    wakesForB++;
+    mapB.paint(fakeContext(800, 600, 0.2 / 16, 0, 0).ctx, 16, true);
+  });
+  t.after(() => { mapA.close(); mapB.close(); });
+
+  // Warm mapA so it fills all 4 global concurrency slots with L8 tiles.
+  mapA.paint(fakeContext(1200, 900, 8 / 16, 0, 0).ctx, 16, true);
+  await new Promise(resolve => setTimeout(resolve, 5));
+  while (gates.length) gates.shift()!(); // resolve preview
+  await new Promise(resolve => setTimeout(resolve, 5));
+  mapA.paint(fakeContext(1200, 900, 8 / 16, 0, 0).ctx, 16, true);
+  await new Promise(resolve => setTimeout(resolve, 5));
+  while (gates.length) gates.shift()!(); // resolve 1/0-0
+  await new Promise(resolve => setTimeout(resolve, 5));
+  mapA.paint(fakeContext(1200, 900, 8 / 16, 0, 0).ctx, 16, true);
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(gates.length, 4, 'mapA should occupy all 4 global concurrency slots');
+
+  // Independent mapB attempts to paint while slots are full -> gets queued instead of starving.
+  assert.equal(mapB.paint(fakeContext(800, 600, 0.2 / 16, 0, 0).ctx, 16, true), false);
+  assert.equal(wakesForB, 0);
+
+  // Release one slot from mapA -> mapB must be woken automatically and load its preview.
+  gates.shift()!();
+  await new Promise(resolve => setTimeout(resolve, 25));
+  assert.ok(wakesForB >= 1, 'mapB must be woken automatically when a global slot frees up');
+  assert.equal(mapB.paint(fakeContext(800, 600, 0.2 / 16, 0, 0).ctx, 16, true), true);
+
+  while (gates.length) gates.shift()!();
+});
