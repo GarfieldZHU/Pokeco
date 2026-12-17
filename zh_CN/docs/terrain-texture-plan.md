@@ -101,7 +101,7 @@
 
 ### 为什么放大后会模糊
 
-[`f39b9d2` 的连续底图](../../data/terrain/hgss/manifest.json)提供 1、2、4、8 像素/格。[独立试作图](../../typescript/scene-texture.ts)的高清资源为 16 像素/格，使用场景自己的坐标。请分别测量[连续地图](https://garfieldzhu.github.io/Pokeco/?lang=zh&terrain=hgss#map)和[29 号道路试作图](https://garfieldzhu.github.io/Pokeco/?lang=zh&terrain=hgss-route-29-towns#map)。两者的格子可能覆盖不同地理范围。
+[连续 HGSS 底图资产包](../../data/terrain/assets-manifest.json)提供 1、2、4、8 像素/格（通过 `node scripts/sync-terrain.ts --restore` 恢复，详见[地形资产管理与分发方案](terrain-assets.md)）。[独立试作图](../../typescript/scene-texture.ts)的高清资源为 16 像素/格，使用场景自己的坐标。请分别测量[连续地图](https://garfieldzhu.github.io/Pokeco/?lang=zh&terrain=hgss#map)和[29 号道路试作图](https://garfieldzhu.github.io/Pokeco/?lang=zh&terrain=hgss-route-29-towns#map)。两者的格子可能覆盖不同地理范围。
 
 按画布变换测得每格实际需要的设备像素 D，再除以当前实际绘制的档位 L。D/L 大于 1 表示放大采样。记录当前瓦片、回退父级和请求中的目标档，区分加载时的短暂模糊和高清到齐后仍缺像素的情况。[选档代码](../../typescript/sheet-texture.ts)会在可见块超过 30 时降档。[画布](../../typescript/map.ts)将 DPR 限制为 3。
 
