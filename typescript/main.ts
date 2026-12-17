@@ -1030,7 +1030,7 @@ async function loadMap(): Promise<void> {
     ecologyToggle.disabled = false;
     const pilot = new URLSearchParams(location.search).get('terrain');
     if (location.hash.startsWith('#map/ecology')) void showMapEcology(encounterLink(location.hash));
-    else if (pilot === 'hgss') map.renderer.focusWorldSheet('hgss');
+    else if (pilot && map.renderer.hasTexturedWorldSheet(pilot)) map.renderer.focusWorldSheet(pilot);
     else if (pilot && scenes.some(scene => scene.id === pilot && scene.texture?.version === 1)) {
       await map.setView({ kind: 'scene', sceneId: pilot });
     }

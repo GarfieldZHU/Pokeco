@@ -1,7 +1,7 @@
 import { paintTownExterior, townBuildingOpacity, type TownExterior } from './town-buildings.js';
 import { projectSurfacePatch, surfacePatchOpacity, type SurfacePatch } from './surface-detail.js';
 import { SurfacePatchImages } from './surface-detail-painter.js';
-import { SheetTexture } from './sheet-texture.js';
+import { isSupportedPyramid, SheetTexture } from './sheet-texture.js';
 import { sceneTexture } from './scene-texture.js';
 import { CELL_PIXELS, createScenePainter, type TileScene } from './scene.js';
 import { RegionalTerrain } from './regional-terrain.js';
@@ -348,8 +348,7 @@ export class AtlasMap {
     this.worldSize = atlas.logical_size;
     const worldSheets = (hooks.worldSheets ?? []).map(data => {
       const spec = data.pyramid;
-      const texture = hooks.terrainRoot && data.id === 'hgss' && spec?.version === 1
-        && spec.tile === 512 && spec.pad === 16 && JSON.stringify(spec.levels) === '[1,2,4,8]'
+      const texture = hooks.terrainRoot && isSupportedPyramid(spec)
         ? new SheetTexture(new URL(data.id + '/', hooks.terrainRoot), data.sheet.size, spec, overview => {
           if (overview) {
             this.overviewImage = undefined;
@@ -652,6 +651,10 @@ export class AtlasMap {
     this.interrupt();
     const anchor: Point = [this.viewport[0] / 2, this.viewport[1] / 2];
     this.zoomAt(anchor, anchor, factor, performance.now());
+  }
+
+  hasTexturedWorldSheet(id: string): boolean {
+    return this.worldSheets.some(sheet => sheet.id === id && Boolean(sheet.texture));
   }
 
   focusWorldSheet(id: string): boolean {

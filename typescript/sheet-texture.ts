@@ -11,6 +11,18 @@ export interface Pyramid {
 export interface CloseupPatch { x: number; y: number; size: number }
 export interface CloseupCoverage { hash: string; patches: CloseupPatch[] }
 
+export function isSupportedPyramid(spec: Pyramid | undefined): spec is Pyramid {
+  return Boolean(
+    spec
+    && spec.version === 1
+    && Number.isInteger(spec.tile) && spec.tile > 0
+    && Number.isInteger(spec.pad) && spec.pad >= 0
+    && Array.isArray(spec.levels) && spec.levels.length >= 2
+    && spec.levels[0] === 1
+    && spec.levels.every((n, i) => Number.isInteger(n) && n > 0 && (i === 0 || n === spec.levels[i - 1] * 2)),
+  );
+}
+
 // Shared by the release builder and the optional runtime manifest reader.
 export function closeupCoverage(value: unknown, size: Point, hash: string): CloseupCoverage | undefined {
   if (!value || typeof value !== 'object') return;
