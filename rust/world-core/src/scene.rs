@@ -5,6 +5,7 @@ use std::collections::HashSet;
 type Cell = [u16; 2];
 
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TileScene {
     id: String,
     name: String,
@@ -58,6 +59,7 @@ enum Terrain {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct TerrainLayer {
     terrain: Terrain,
     polygon: Vec<Cell>,
@@ -75,6 +77,7 @@ enum RouteKind {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Route {
     kind: RouteKind,
     width: u16,
@@ -82,6 +85,7 @@ struct Route {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Place {
     location: String,
     cell: Cell,
@@ -117,10 +121,11 @@ pub fn validate_scenes(
                 scene.layer,
                 Some(SceneLayer::Underground | SceneLayer::Crater)
             ) && scene.grid.is_none())
-            || scene
-                .grid
-                .as_ref()
-                .is_some_and(|grid| grid.sheet_id.is_empty())
+            || scene.grid.as_ref().is_some_and(|grid| {
+                grid.sheet_id.is_empty()
+                    || (!editions.is_empty()
+                        && !editions.iter().any(|edition| edition.id == grid.sheet_id))
+            })
         {
             return Err(format!("invalid scene metadata or size: {}", scene.id));
         }

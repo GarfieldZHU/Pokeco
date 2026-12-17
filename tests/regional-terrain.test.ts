@@ -1,7 +1,22 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import type { Point } from '../typescript/map-gestures.ts';
-import { decodeTerrain, RegionalTerrain, visibleTerrainChunks } from '../typescript/regional-terrain.ts';
+import { decodeTerrain, RegionalTerrain, SURFACE_IDS, visibleTerrainChunks } from '../typescript/regional-terrain.ts';
+
+test('SURFACE_IDS matches Rust Surface enum discriminants in exact order', async () => {
+  const source = await readFile(new URL('../rust/world-core/src/edition/sheet.rs', import.meta.url), 'utf8');
+  const match = source.match(/(?:pub(?:\([^)]*\))?\s+)?enum\s+Surface\s*\{([\s\S]*?)\}/);
+  assert.ok(match, 'Expected Surface enum in rust/world-core/src/edition/sheet.rs');
+  const toSnake = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
+  const rustVariants = [...match[1].matchAll(/^\s*([A-Z][A-Za-z0-9]*)\s*=\s*(\d+)\s*,/gm)]
+    .map(([, name, value]) => ({ id: toSnake(name), value: Number(value) }));
+  assert.equal(rustVariants.length, SURFACE_IDS.length);
+  for (const [index, { id, value }] of rustVariants.entries()) {
+    assert.equal(value, index, `Rust Surface discriminant for ${id} must equal index ${index}`);
+    assert.equal(SURFACE_IDS[index], id, `TS SURFACE_IDS[${index}] must match Rust Surface::${id}`);
+  }
+});
 
 test('visible chunks cover the viewport across seams and clip to the sheet bounds', () => {
   const size: Point = [130, 129];

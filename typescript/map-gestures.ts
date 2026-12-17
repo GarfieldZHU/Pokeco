@@ -1,5 +1,6 @@
-export type Point = readonly [number, number];
-export type Camera = { focus: Point; scale: number };
+import type { Point } from './atlas-types.js';
+export type { Point };
+export type GestureCamera = { focus: Point; scale: number };
 
 export const FIELD_VIEW_CELLS: Point = [16, 12];
 
@@ -10,8 +11,8 @@ export function fieldViewScale(viewport: Point, fit: number, cellPixels: number)
 }
 
 export function zoomCamera(
-  camera: Camera, viewport: Point, fit: number, before: Point, after: Point, scale: number,
-): Camera {
+  camera: GestureCamera, viewport: Point, fit: number, before: Point, after: Point, scale: number,
+): GestureCamera {
   const [x, y] = viewport;
   return {
     focus: [
@@ -22,7 +23,7 @@ export function zoomCamera(
   };
 }
 
-export function interpolateCamera(start: Camera, end: Camera, progress: number): Camera {
+export function interpolateCamera(start: GestureCamera, end: GestureCamera, progress: number): GestureCamera {
   const t = 1 - (1 - Math.min(1, Math.max(0, progress))) ** 3;
   const mix = (from: number, to: number) => from + (to - from) * t;
   return {

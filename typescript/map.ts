@@ -6,7 +6,7 @@ import { sceneTexture } from './scene-texture.js';
 import { CELL_PIXELS, createScenePainter, type TileScene } from './scene.js';
 import { RegionalTerrain } from './regional-terrain.js';
 import { createRegionalPainter, regionalRoutes, regionalRouteWidth, sheetPoint, type RegionalSheet } from './regional.js';
-import { fieldViewScale, interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type Camera, type Point } from './map-gestures.js';
+import { fieldViewScale, interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type GestureCamera as Camera, type Point } from './map-gestures.js';
 import { prepareWorldSheet, type WorldSheetData } from './world-sheets.js';
 import { traceContour } from './map-lines.js';
 import { encodeRouteLines, jsRenderGeometry, type LabelAnchor, type RenderGeometry, type RouteLines, type ScreenBox as Bounds } from './render-geometry.js';
