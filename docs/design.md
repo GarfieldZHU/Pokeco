@@ -68,7 +68,7 @@ The build publishes a versioned data index and validates source, placement and t
 | --- | --- |
 | Rust/Wasm, Canvas 2D, HTML, and TypeScript | Current stack. Rust owns data validation and geometry helpers. Canvas renders maps. The DOM provides keyboard controls, forms, and accessible labels. |
 | Leptos / Yew | A possible option if the interface grows complex. |
-| WebGL/WGPU and tile streaming | Consider once profiling shows Canvas throughput or texture memory limiting larger scenes. |
+| WebGL/WGPU and tile streaming | Planned for close-up synthesis (`>= 16 px/cell`): keep pre-baked L1–L8 rasters for overview/regional zoom and use [Field Pack v1 + WebGL2 / Rust-Wasm procedural synthesis](procedural-terrain-architecture.md) for L16/L32/L64+ without full-sheet raster bloat. |
 | Leaflet / MapLibre | Suitable for standard tile systems. This atlas has independent local coordinates and a synthetic world placement. |
 
 The Wasm projection exports use a numeric ABI. The frontend uses relative asset URLs so static deployments and iframe embeds work under subpaths. The initial compressed budget is 250 KiB for the app, Wasm, and map combined, with 180 KiB for the on-demand Pokédex. Check pointer and keyboard navigation, 360 px layouts, and parity between searchable species and the pinned snapshot before release.
