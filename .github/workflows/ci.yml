@@ -26,6 +26,19 @@ jobs:
         run: |
           node scripts/sync-pokeapi.ts --restore
           node scripts/sync-pokeapi.ts --check
+      - name: Cache baked terrain assets
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            data/terrain/hgss
+            data/terrain/johto-kanto-border
+            data/terrain/hgss-safari-coast
+            data/terrain/hgss-route-29-towns
+          key: terrain-assets-${{ hashFiles('data/terrain/assets-manifest.json') }}
+      - name: Restore and verify terrain assets
+        run: |
+          node scripts/sync-terrain.ts --restore
+          node scripts/sync-terrain.ts --check
       - name: Build and test Rust
         run: |
           cargo fmt --all -- --check

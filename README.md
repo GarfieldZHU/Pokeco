@@ -35,6 +35,8 @@ The build uses Rust 1.100+, Node.js 24+, and pnpm 12.3.4. Snapshot restore and r
 rustup target add wasm32-unknown-unknown
 node scripts/sync-pokeapi.ts --restore
 node scripts/sync-pokeapi.ts --check
+node scripts/sync-terrain.ts --restore
+node scripts/sync-terrain.ts --check
 pnpm install --frozen-lockfile
 pnpm run dev
 ```
@@ -87,7 +89,7 @@ The Chromium run checks the built Demo at three viewport widths. Pass a second b
 - [Atlas design and delivery plan](docs/design.md) · [Data handbook and offline SQL](docs/map-data.md)
 - [Region and game coverage](docs/region-coverage.md)
 - [World overview geography and sources](docs/world-geography.md)
-- [Detailed atlas expansion plan](docs/atlas-expansion-plan.md)
+- [Detailed atlas expansion plan](docs/atlas-expansion-plan.md) · [Terrain asset management](docs/terrain-assets.md)
 - [Contributing](CONTRIBUTING.md)
 
 ## Data updates

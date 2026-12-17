@@ -36,6 +36,8 @@ Run from the repository root. For a fresh checkout or build-tool change, reprodu
 rustup target add wasm32-unknown-unknown
 node scripts/sync-pokeapi.ts --restore
 node scripts/sync-pokeapi.ts --check
+node scripts/sync-terrain.ts --restore
+node scripts/sync-terrain.ts --check
 pnpm install --frozen-lockfile
 cargo fmt --all -- --check
 cargo build --locked --workspace
