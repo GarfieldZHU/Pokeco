@@ -27,6 +27,7 @@ const TILES = [
   ['basin', [97, 118, 102]],
 ] as const;
 export type Surface = typeof TILES[number][0];
+export const SURFACE_IDS: readonly Surface[] = TILES.map(([surface]) => surface);
 const SURFACE_COLORS = new Map(TILES.map(([surface, rgb]) => [surface, `rgb(${rgb.join(',')})`]));
 export const surfaceColor = (surface: Surface): string => SURFACE_COLORS.get(surface)!;
 const CACHE_LIMIT = 36;

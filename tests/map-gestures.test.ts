@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fieldViewScale, interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type Camera, type Point } from '../typescript/map-gestures.ts';
+import { fieldViewScale, interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type GestureCamera as Camera, type Point } from '../typescript/map-gestures.ts';
 
 test('rapid taps open the first target after the focus animation moves it', () => {
   const gestures = new MapGestures<string>();

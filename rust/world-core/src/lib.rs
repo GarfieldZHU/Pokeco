@@ -12,6 +12,7 @@ mod town_buildings;
 pub use town_buildings::TownBuildings;
 
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Atlas {
     pub schema_version: u32,
     pub logical_size: [u32; 2],
@@ -22,6 +23,7 @@ pub struct Atlas {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Ridge {
     pub id: String,
     pub name: String,
@@ -33,6 +35,7 @@ pub struct Ridge {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Region {
     pub id: String,
     pub name: String,
@@ -48,6 +51,7 @@ pub struct Region {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Location {
     pub id: String,
     pub name: String,
@@ -58,6 +62,7 @@ pub struct Location {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Link {
     pub from: String,
     pub to: String,

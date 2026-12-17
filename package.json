@@ -8,7 +8,7 @@
     "pnpm": "12.3.4"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
     "test:map": "node --test",
     "data:analyze": "node scripts/analyze-map-data.ts",
     "build": "node scripts/build-web.ts",
