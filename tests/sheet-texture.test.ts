@@ -112,3 +112,53 @@ test('SheetTexture enforces a shared 40 MiB decoded bitmap budget across multipl
   assert.ok(totalUsed <= 40 * 1024 * 1024, `shared totalUsed ${totalUsed} exceeded 40 MiB`);
   assert.ok(closedCount > 0, 'should evict and close oldest bitmaps across sheets');
 });
+
+test('two simultaneously visible sheets cap global concurrency at 4 and do not thrash when stationary', async t => {
+  let inFlight = 0;
+  let maxInFlight = 0;
+  let requests = 0;
+  const originalCreateImageBitmap = globalThis.createImageBitmap;
+  t.after(() => { globalThis.createImageBitmap = originalCreateImageBitmap; });
+
+  globalThis.createImageBitmap = (async (source: unknown) => {
+    const text = await (source as Blob).text();
+    const [w, h] = text.split('x').map(Number);
+    return { width: w, height: h, close() {} };
+  }) as unknown as typeof globalThis.createImageBitmap;
+
+  t.mock.method(globalThis, 'fetch', async (input: URL | string) => {
+    requests++;
+    inFlight++;
+    maxInFlight = Math.max(maxInFlight, inFlight);
+    await new Promise(resolve => setTimeout(resolve, 2));
+    inFlight--;
+    const key = new URL(String(input)).pathname.split('/').slice(-2).join('/');
+    if (key.endsWith('preview.webp')) return new Response('240x160', { status: 200 });
+    if (key === '1/0-0.webp') return new Response('768x512', { status: 200 });
+    return new Response('544x544', { status: 200 });
+  });
+
+  const spec = { version: 1, tile: 512, pad: 16, levels: [1, 2, 4, 8] };
+  const s1 = new SheetTexture(new URL('https://example.test/terrain/a/'), [768, 512], spec, () => {});
+  const s2 = new SheetTexture(new URL('https://example.test/terrain/b/'), [768, 512], spec, () => {});
+  t.after(() => { s1.close(); s2.close(); });
+
+  // Both sheets simultaneously render large viewports that together would exceed 40 MiB at L8.
+  for (let frame = 0; frame < 40; frame++) {
+    s1.paint(fakeContext(2400, 2000, 8 / 16, 0, 0).ctx, 16, true);
+    s2.paint(fakeContext(2400, 2000, 8 / 16, 0, 0).ctx, 16, true);
+    await new Promise(resolve => setTimeout(resolve, 6));
+  }
+  assert.ok(maxInFlight <= 4, `expected global concurrency <= 4, got ${maxInFlight}`);
+
+  // Once settled, stationary repaints must trigger zero extra tile requests (no thrashing).
+  const settledRequests = requests;
+  for (let frame = 0; frame < 10; frame++) {
+    s1.paint(fakeContext(2400, 2000, 8 / 16, 0, 0).ctx, 16, true);
+    s2.paint(fakeContext(2400, 2000, 8 / 16, 0, 0).ctx, 16, true);
+    await new Promise(resolve => setTimeout(resolve, 4));
+  }
+  assert.equal(requests, settledRequests, 'stationary sheets must not evict each other and re-fetch');
+  const totalUsed = (s1 as unknown as { used: number }).used + (s2 as unknown as { used: number }).used;
+  assert.ok(totalUsed <= 40 * 1024 * 1024, `shared totalUsed ${totalUsed} exceeded 40 MiB`);
+});

@@ -35,12 +35,14 @@ const tileKey = ({ level, col, row }: Tile, tile: number) =>
   (level > 8 ? 'closeup/' : '') + level + '/' + col * tile + '-' + row * tile + '.webp';
 
 const limit = 40 * 1024 * 1024;
+const maxConcurrent = 4;
 const bytes = (image: ImageBitmap) => image.width * image.height * 4;
 
 type PoolEntry = { owner: SheetTexture; key: string; bytes: number };
-// Shared decoded-bitmap LRU budget across all regional sheets so multi-region maps stay bounded.
+// Shared decoded-bitmap LRU budget and global request concurrency across all regional sheets.
 const sharedPool = new Map<string, PoolEntry>();
 let sharedUsed = 0;
+let globalPending = 0;
 let nextPoolId = 1;
 
 function touchPool(poolKey: string): void {
@@ -57,6 +59,29 @@ function removeFromPool(poolKey: string): void {
   sharedUsed -= entry.bytes;
 }
 
+function pinnedBytesOutside(owner: SheetTexture): number {
+  let total = 0;
+  for (const entry of sharedPool.values()) {
+    if (entry.owner !== owner && entry.owner.isPinned(entry.key)) total += entry.bytes;
+  }
+  return total;
+}
+
+function evictColdFor(size: number): boolean {
+  while (sharedUsed + size > limit) {
+    let candidate: PoolEntry | undefined;
+    for (const entry of sharedPool.values()) {
+      if (!entry.owner.isPinned(entry.key)) {
+        candidate = entry;
+        break;
+      }
+    }
+    if (!candidate) return false;
+    candidate.owner.evictKey(candidate.key);
+  }
+  return true;
+}
+
 // One cache per release and sheet, shared by world, regional and registered detail views.
 export class SheetTexture {
   private readonly poolId = nextPoolId++;
@@ -66,6 +91,7 @@ export class SheetTexture {
   private readonly pending = new Map<string, AbortController>();
   private readonly failed = new Set<string>();
   private readonly cache = new Map<string, ImageBitmap>();
+  private readonly pinned = new Set<string>();
   private used = 0;
   private readonly tile: number;
   private readonly pad: number;
@@ -88,13 +114,26 @@ export class SheetTexture {
     return `${this.poolId}:${key}`;
   }
 
-  private evictKey(key: string): void {
+  isPinned(key: string): boolean {
+    return this.pinned.has(key);
+  }
+
+  evictKey(key: string): void {
     const bitmap = this.cache.get(key);
     if (!bitmap) return;
     this.used -= bytes(bitmap);
     this.cache.delete(key);
     removeFromPool(this.poolKey(key));
     bitmap.close();
+  }
+
+  private startPending(key: string, controller: AbortController): void {
+    this.pending.set(key, controller);
+    globalPending++;
+  }
+
+  private finishPending(key: string): void {
+    if (this.pending.delete(key)) globalPending = Math.max(0, globalPending - 1);
   }
 
   private async load(key: string, width: number, height: number, controller: AbortController) {
@@ -110,11 +149,12 @@ export class SheetTexture {
         throw new Error('Invalid terrain');
       }
       const size = bytes(image);
-      while (sharedUsed + size > limit && sharedPool.size) {
-        const oldest = sharedPool.values().next().value!;
-        oldest.owner.evictKey(oldest.key);
-      }
       this.evictKey(key);
+      if (!evictColdFor(size)) {
+        // Protect active tiles of other visible sheets from thrashing; stay on parent fallback.
+        image.close();
+        return;
+      }
       this.cache.set(key, image);
       this.used += size;
       sharedPool.set(this.poolKey(key), { owner: this, key, bytes: size });
@@ -123,7 +163,7 @@ export class SheetTexture {
       if (!signal.aborted) this.failed.add(key);
     } finally {
       if (!signal.aborted) {
-        this.pending.delete(key);
+        this.finishPending(key);
         this.redraw(key === 'preview.webp');
       }
     }
@@ -135,9 +175,9 @@ export class SheetTexture {
       this.cache.delete(key);
       this.cache.set(key, image);
       touchPool(this.poolKey(key));
-    } else if (request && this.pending.size < 4 && !this.failed.has(key) && !this.pending.has(key)) {
+    } else if (request && globalPending < maxConcurrent && !this.failed.has(key) && !this.pending.has(key)) {
       const controller = new AbortController();
-      this.pending.set(key, controller);
+      this.startPending(key, controller);
       void this.load(key, w, h, controller);
     }
     return image;
@@ -145,9 +185,9 @@ export class SheetTexture {
 
   private requestManifest() {
     if (this.closeupReady || !this.closeup || this.pending.has(manifestKey) ||
-        this.failed.has(manifestKey) || this.pending.size >= 4) return;
+        this.failed.has(manifestKey) || globalPending >= maxConcurrent) return;
     const controller = new AbortController();
-    this.pending.set(manifestKey, controller);
+    this.startPending(manifestKey, controller);
     void (async () => {
       try {
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(closeupTimeout)]);
@@ -162,7 +202,7 @@ export class SheetTexture {
         if (!controller.signal.aborted) this.failed.add(manifestKey);
       } finally {
         if (!controller.signal.aborted) {
-          this.pending.delete(manifestKey);
+          this.finishPending(manifestKey);
           this.redraw(false);
         }
       }
@@ -172,12 +212,14 @@ export class SheetTexture {
   pause(visible = new Set<string>()) {
     for (const [key, controller] of this.pending) if (!visible.has(key)) {
       controller.abort();
-      this.pending.delete(key);
+      this.finishPending(key);
     }
+    if (!visible.size) this.pinned.clear();
   }
 
   close() {
     this.pause();
+    this.pinned.clear();
     for (const key of [...this.cache.keys()]) this.evictKey(key);
     this.failed.clear();
     this.used = 0;
@@ -190,6 +232,8 @@ export class SheetTexture {
     const [w, h] = this.size;
     const { a, d, e, f } = ctx.getTransform();
     const width = w * cell, height = h * cell;
+    this.pinned.clear();
+    this.pinned.add('preview.webp');
     const preview = this.get('preview.webp', w * 5 / 16, h * 5 / 16);
     if (!preview) {
       if (overview) this.pause(new Set(['preview.webp']));
@@ -200,14 +244,22 @@ export class SheetTexture {
     // A small world preview remains sufficient for ordinary mobile and non-Retina
     // entry. Upgrade wide/Retina overview views to the existing 1px/cell source.
     const needsBase = detail && density > (overview ? .40 : .29);
+    if (needsBase) this.pinned.add(base);
     const low = detail ? this.get(base, w, h, needsBase) : undefined;
     if (!low || density <= 1.05) {
       ctx.drawImage(low ?? preview, 0, 0, width, height);
-      if (detail) { this.closeupLevel = 8; this.pause(new Set(needsBase ? [base] : [])); }
+      if (detail) { this.closeupLevel = 8; this.pause(new Set(needsBase ? ['preview.webp', base] : ['preview.webp'])); }
       return true;
     }
     const { tile, pad } = this;
-    const keys = new Set<string>();
+    const tileBytes = (tile + 2 * pad) * (tile + 2 * pad) * 4;
+    const baseBytes = w * h * 4 + (w * 5 / 16) * (h * 5 / 16) * 4;
+    // Respect active tiles pinned by other simultaneously visible sheets before choosing LOD.
+    const availableTiles = Math.max(
+      0,
+      Math.min(30, Math.floor((limit - pinnedBytesOutside(this) - baseBytes) / tileBytes)),
+    );
+    const keys = new Set<string>(['preview.webp', base]);
     const bounds = (level: number) => {
       const step = tile * density / level;
       const left = Math.max(0, Math.floor(-e / step)), top = Math.max(0, Math.floor(-f / step));
@@ -217,11 +269,11 @@ export class SheetTexture {
     };
     let level = this.levels.find(n => n >= density * .94 && n >= 2) ?? this.levels.at(-1)!;
     if (overview) level = Math.min(level, 2);
-    // A single viewport must always fit, even on large high-density displays.
-    while (level > 1 && bounds(level).count > 30) level /= 2;
+    // A single viewport must fit within both the working-set cap and the shared global budget.
+    while (level > 1 && bounds(level).count > availableTiles) level /= 2;
     if (level === 1) {
       this.closeupLevel = 8;
-      this.pause();
+      this.pause(keys);
       ctx.drawImage(low, 0, 0, width, height);
       return true;
     }
@@ -278,12 +330,15 @@ export class SheetTexture {
     };
     let target = wantsCloseup && this.closeupReady ? this.closeupLevel : level;
     let { demand, pieces } = plan(target);
-    // Parents and children share the original working-set and concurrency caps.
-    while (target > level && demand.size > 30) {
+    // Parents and children share the available working-set and global memory caps.
+    while (target > level && demand.size > availableTiles) {
       target /= 2;
       ({ demand, pieces } = plan(target));
     }
-    for (const key of demand.keys()) keys.add(key);
+    for (const key of demand.keys()) {
+      keys.add(key);
+      this.pinned.add(key);
+    }
     if (wantsCloseup) keys.add(manifestKey);
     const count = this.pending.size;
     this.pause(keys);
@@ -307,8 +362,12 @@ export class SheetTexture {
       let image: ImageBitmap | undefined;
       while (source.level >= 2) {
         if (source.level <= 8 || covered(source)) {
-          image = this.get(tileKey(source, tile), tile + 2 * pad, tile + 2 * pad, false);
-          if (image) break;
+          const sourceKey = tileKey(source, tile);
+          image = this.get(sourceKey, tile + 2 * pad, tile + 2 * pad, false);
+          if (image) {
+            this.pinned.add(sourceKey);
+            break;
+          }
         }
         source = { level: source.level / 2, col: Math.floor(source.col / 2), row: Math.floor(source.row / 2) };
       }
