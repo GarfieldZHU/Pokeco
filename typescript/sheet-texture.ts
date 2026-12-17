@@ -37,8 +37,29 @@ const tileKey = ({ level, col, row }: Tile, tile: number) =>
 const limit = 40 * 1024 * 1024;
 const bytes = (image: ImageBitmap) => image.width * image.height * 4;
 
+type PoolEntry = { owner: SheetTexture; key: string; bytes: number };
+// Shared decoded-bitmap LRU budget across all regional sheets so multi-region maps stay bounded.
+const sharedPool = new Map<string, PoolEntry>();
+let sharedUsed = 0;
+let nextPoolId = 1;
+
+function touchPool(poolKey: string): void {
+  const entry = sharedPool.get(poolKey);
+  if (!entry) return;
+  sharedPool.delete(poolKey);
+  sharedPool.set(poolKey, entry);
+}
+
+function removeFromPool(poolKey: string): void {
+  const entry = sharedPool.get(poolKey);
+  if (!entry) return;
+  sharedPool.delete(poolKey);
+  sharedUsed -= entry.bytes;
+}
+
 // One cache per release and sheet, shared by world, regional and registered detail views.
 export class SheetTexture {
+  private readonly poolId = nextPoolId++;
   private readonly base: URL;
   private readonly size: Point;
   private readonly redraw: (overview: boolean) => void;
@@ -63,6 +84,19 @@ export class SheetTexture {
     this.closeup = enableCloseup ? spec.closeup : undefined;
   }
 
+  private poolKey(key: string): string {
+    return `${this.poolId}:${key}`;
+  }
+
+  private evictKey(key: string): void {
+    const bitmap = this.cache.get(key);
+    if (!bitmap) return;
+    this.used -= bytes(bitmap);
+    this.cache.delete(key);
+    removeFromPool(this.poolKey(key));
+    bitmap.close();
+  }
+
   private async load(key: string, width: number, height: number, controller: AbortController) {
     const { signal } = controller;
     try {
@@ -75,14 +109,16 @@ export class SheetTexture {
         image.close();
         throw new Error('Invalid terrain');
       }
-      while (this.used + bytes(image) > limit && this.cache.size) {
-        const [old, bitmap] = this.cache.entries().next().value!;
-        this.used -= bytes(bitmap);
-        this.cache.delete(old);
-        bitmap.close();
+      const size = bytes(image);
+      while (sharedUsed + size > limit && sharedPool.size) {
+        const oldest = sharedPool.values().next().value!;
+        oldest.owner.evictKey(oldest.key);
       }
+      this.evictKey(key);
       this.cache.set(key, image);
-      this.used += bytes(image);
+      this.used += size;
+      sharedPool.set(this.poolKey(key), { owner: this, key, bytes: size });
+      sharedUsed += size;
     } catch {
       if (!signal.aborted) this.failed.add(key);
     } finally {
@@ -98,6 +134,7 @@ export class SheetTexture {
     if (image) {
       this.cache.delete(key);
       this.cache.set(key, image);
+      touchPool(this.poolKey(key));
     } else if (request && this.pending.size < 4 && !this.failed.has(key) && !this.pending.has(key)) {
       const controller = new AbortController();
       this.pending.set(key, controller);
@@ -141,8 +178,7 @@ export class SheetTexture {
 
   close() {
     this.pause();
-    for (const bitmap of this.cache.values()) bitmap.close();
-    this.cache.clear();
+    for (const key of [...this.cache.keys()]) this.evictKey(key);
     this.failed.clear();
     this.used = 0;
     this.closeupReady = false;
@@ -194,6 +230,7 @@ export class SheetTexture {
     // views that intersect a declared patch. Separate thresholds avoid churn.
     const screenLeft = -e / density, screenTop = -f / density;
     const screenRight = (ctx.canvas.width - e) / density, screenBottom = (ctx.canvas.height - f) / density;
+    const centerX = (screenLeft + screenRight) * 0.5, centerY = (screenTop + screenBottom) * 0.5;
     const intersects = (x: number, y: number, size: number) =>
       x < screenRight && x + size > screenLeft && y < screenBottom && y + size > screenTop;
     const near = detail && level === 8 && this.closeup?.patches.some(p => intersects(p.x, p.y, p.size));
@@ -213,16 +250,28 @@ export class SheetTexture {
       const visit = (part: Tile) => {
         const side = tile / part.level;
         if (!intersects(part.col * side, part.row * side, side)) return;
-        demand.set(tileKey(part, tile), part);
+        const partKey = tileKey(part, tile);
         if (part.level < target) {
+          let needsIntermediate = part.level === level || this.cache.has(partKey);
           for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
             const child = { level: part.level * 2, col: part.col * 2 + dx, row: part.row * 2 + dy };
+            const childSide = side / 2;
+            const childVisible = intersects(child.col * childSide, child.row * childSide, childSide);
             const childAvailable = covered(child);
-            // 16px tiles align to 32 cells. Uncovered quadrants use their v1 parent.
-            if (childAvailable) visit(child);
-            else if (intersects(child.col * side / 2, child.row * side / 2, side / 2)) pieces.push(child);
+            if (childAvailable) {
+              if (childVisible && this.failed.has(tileKey(child, tile))) needsIntermediate = true;
+              visit(child);
+            } else if (childVisible) {
+              needsIntermediate = true;
+              pieces.push(child);
+            }
           }
-        } else pieces.push(part);
+          // Skip intermediate 16px fetches when jumping directly to 32px unless needed as fallback.
+          if (needsIntermediate) demand.set(partKey, part);
+        } else {
+          demand.set(partKey, part);
+          pieces.push(part);
+        }
       };
       for (let row = top; row < bottom; row++) for (let col = left; col < right; col++) visit({ level, col, row });
       return { demand, pieces };
@@ -239,8 +288,14 @@ export class SheetTexture {
     const count = this.pending.size;
     this.pause(keys);
     if (wantsCloseup) this.requestManifest();
-    // Schedule visible parents before the children, including a cold direct zoom.
-    for (const [key] of [...demand.entries()].sort((a, b) => a[1].level - b[1].level)) {
+    const distanceSq = (part: Tile) => {
+      const side = tile / part.level;
+      const dx = (part.col + 0.5) * side - centerX;
+      const dy = (part.row + 0.5) * side - centerY;
+      return dx * dx + dy * dy;
+    };
+    // Schedule visible parents before children, prioritizing tiles closest to the viewport center.
+    for (const [key] of [...demand.entries()].sort((a, b) => a[1].level - b[1].level || distanceSq(a[1]) - distanceSq(b[1]))) {
       this.get(key, tile + 2 * pad, tile + 2 * pad);
     }
 
@@ -258,17 +313,20 @@ export class SheetTexture {
         source = { level: source.level / 2, col: Math.floor(source.col / 2), row: Math.floor(source.row / 2) };
       }
       const l = Math.round(e + x * scale), t = Math.round(f + y * scale);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(l, t, Math.round(e + (x + tile) * scale) - l, Math.round(f + (y + tile) * scale) - t);
-      ctx.clip();
-      // Each translucent coastal pixel has one source, even during partial loads.
+      const r = Math.round(e + (x + tile) * scale), b = Math.round(f + (y + tile) * scale);
+      const dw = r - l, dh = b - t;
+      if (dw <= 0 || dh <= 0) continue;
+      // Crop directly in source coordinates to avoid per-tile path clipping overhead.
       if (image) {
         const sourceScale = density / source.level;
-        ctx.drawImage(image, e + (source.col * tile - pad) * sourceScale, f + (source.row * tile - pad) * sourceScale,
-          image.width * sourceScale, image.height * sourceScale);
-      } else ctx.drawImage(low, e, f, width * a, height * d);
-      ctx.restore();
+        const sx = (l - e) / sourceScale - source.col * tile + pad;
+        const sy = (t - f) / sourceScale - source.row * tile + pad;
+        ctx.drawImage(image, sx, sy, dw / sourceScale, dh / sourceScale, l, t, dw, dh);
+      } else {
+        const sx = (l - e) / density;
+        const sy = (t - f) / density;
+        ctx.drawImage(low, sx, sy, dw / density, dh / density, l, t, dw, dh);
+      }
     }
     ctx.restore();
     if (count > this.pending.size && [...demand.keys()].some(key => !this.cache.has(key) && !this.failed.has(key))) this.redraw(false);
