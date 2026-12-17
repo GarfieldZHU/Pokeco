@@ -11,16 +11,16 @@ Pokéco is a fan-made Pokémon atlas and Pokédex for browsers and blog embeds. 
 
 **[Open the atlas](https://garfieldzhu.github.io/Pokeco/#map)** · **[Browse the Pokédex](https://garfieldzhu.github.io/Pokeco/#pokedex)**
 
-| Cross-region routes & relief | Shaded coastlines & shallows | Town exteriors & 16 px tile grid |
-| :---: | :---: | :---: |
-| ![Mt. Silver, Tohjo Falls, and Routes 27–26](docs/assets/terrain-texture-demo/johto-kanto-border-routes.jpg) | ![Cianwood cliff coast with shallows and woodland](docs/assets/terrain-texture-demo/hgss-safari-coast-after.jpg) | ![New Bark to Cherrygrove Route 29 woodland and shore](docs/assets/terrain-texture-demo/hgss-route-29-towns-after.jpg) |
-| *Mt. Silver snowline, Tohjo Falls, and verified Route 27–26 links* | *Continuous terrain textures, coastal shelves, and cliff relief* | *Original 16 × 16 tile scenes with separate town exteriors* |
+| Continuous landscape · Johto–Kanto border | Close-up cell grid · New Bark Town |
+| :---: | :---: |
+| ![Johto–Kanto border shaded terrain, Mt. Silver, and cross-region routes](docs/assets/readme-landscape.jpg) | ![New Bark Town close-up cell grid, town buildings, and Route 27 surf shoreline](docs/assets/readme-closeup-grid.jpg) |
+| *Mt. Silver snowline, Viridian Forest, Tohjo Falls, and verified cross-region routes* | *Continuous zoom into the regional cell grid, town exteriors, and coastal surf routes* |
 
 ### Highlights
 
 | Capability | What Pokéco delivers |
 | --- | --- |
-| **Continuous World Atlas** | Seamless zoom across all **9 core regions**—from world silhouettes down to regional road networks, 16 px terrain tiles, and linked underwater, underground, and otherworld layers. |
+| **Continuous World Atlas** | Seamless zoom across all **9 core regions**—from world silhouettes down to high-resolution shaded terrain, verified regional routes, and linked underwater, underground, and otherworld layers. |
 | **Field Pokédex & Ecology** | Offline-verified PokéAPI snapshot covering **1,025 species**, varieties, forms, learnsets, local speech narration, and edition-aware encounter overlays linked directly to map locations. |
 | **Rust / Wasm + Native ESM** | Rust validates geography, routes, and edition topology at build time and accelerates label layout & route hit testing in WebAssembly. Zero-bundler native ES modules + Canvas 2D in `zh`, `en`, and `ja`. |
 | **Static & Embeddable** | Self-contained `dist/` works at any subpath, supports `?embed=map` / `?embed=pokedex` with light & dark themes, and ships a versioned browser SDK for custom overlays and queries. |
