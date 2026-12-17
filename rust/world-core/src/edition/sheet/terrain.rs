@@ -142,6 +142,61 @@ mod tests {
     }
 
     #[test]
+    fn hgss_cinnabar_lands_only_in_the_southwest() {
+        let layout: RegionalLayout = serde_json::from_str(include_str!(
+            "../../../../../data/world/regional-layouts/hgss.json"
+        ))
+        .unwrap();
+        let edition =
+            serde_json::from_str(include_str!("../../../../../data/world/editions/hgss.json"))
+                .unwrap();
+        let chunks = layout.terrain_chunks();
+        let sample = |[x, y]: Cell| {
+            let key = [x / CHUNK_SIZE, y / CHUNK_SIZE];
+            let (_, chunk) = chunks.iter().find(|(id, _)| *id == key).unwrap();
+            tile(chunk, x % CHUNK_SIZE, y % CHUNK_SIZE)
+        };
+        let town = layout.nodes["kanto/cinnabar-island"];
+        for shore in [
+            "kanto/route-20/cinnabar-shore",
+            "kanto/route-21/cinnabar-shore",
+        ] {
+            let [x, y] = layout.nodes[shore];
+            assert!(x <= town[0] && town[0] - x <= 4 && (town[1] + 3..=town[1] + 5).contains(&y));
+            assert_eq!(sample([x, y]), Surface::Land as u16, "{shore}");
+            assert!([
+                Surface::Ocean as u16,
+                Surface::Shallows as u16,
+                Surface::Water as u16
+            ]
+            .contains(&sample([x, y + 1])));
+        }
+        assert_eq!(sample(town), Surface::Land as u16);
+
+        let sheet = layout.compile(&edition).unwrap();
+        for feature in ["kanto/route-20", "kanto/route-21"] {
+            let segment = sheet
+                .segments
+                .iter()
+                .find(|segment| {
+                    segment.feature == feature
+                        && (segment.points.first() == Some(&town)
+                            || segment.points.last() == Some(&town))
+                })
+                .unwrap();
+            for pair in segment.points.windows(2) {
+                let [[x0, y0], [x1, y1]] = [pair[0], pair[1]];
+                for y in y0.min(y1)..=y0.max(y1) {
+                    for x in x0.min(x1)..=x0.max(x1) {
+                        let surface = sample([x, y]);
+                        assert!(surface == Surface::Land as u16, "{feature} at [{x}, {y}]");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn emerald_dive_anchors_are_deep_water_and_inland_basins_stay_distinct() {
         let layout: RegionalLayout = serde_json::from_str(include_str!(
             "../../../../../data/world/regional-layouts/emerald.json"
