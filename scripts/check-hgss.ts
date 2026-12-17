@@ -60,10 +60,6 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
       else initialShell.push(size);
     }
   });
-  await page.route('**/main.js', async route => {
-    const res = await route.fetch();
-    await route.fulfill({ response: res, body: await res.text() + '\nwindow.pokecoTestMap=()=>map;' });
-  });
   if (failure) await page.route('**/terrain/hgss/' + (failure === 'preview' ? 'preview.webp' : '8/*.webp'),
     route => route.fulfill({ status: 404 }));
   try {
@@ -238,10 +234,6 @@ async function checkOverview() {
   assert.ok(address && typeof address === 'object');
   const page = await browser.newPage({ viewport: { width: 1366, height: 920 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   try {
-    await page.route('**/main.js', async route => {
-      const result = await route.fetch();
-      await route.fulfill({ response: result, body: await result.text() + '\nwindow.pokecoTestMap=()=>map;' });
-    });
     await page.goto('http://127.0.0.1:' + address.port + '/?lang=zh#map');
     await page.waitForFunction(() => !!window.pokecoTestMap?.());
     await page.evaluate(() => {

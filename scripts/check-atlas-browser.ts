@@ -29,13 +29,8 @@ async function serve(directory?: string) {
 }
 
 async function mapPage(browser: Browser, width: number) {
-  const page = await browser.newPage({ viewport: { width, height: width > 760 ? 920 : 800 },
+  return browser.newPage({ viewport: { width, height: width > 760 ? 920 : 800 },
     deviceScaleFactor: width > 760 ? 1 : 2, hasTouch: width < 760, isMobile: width < 760, reducedMotion: 'reduce' });
-  await page.route('**/main.js', async route => {
-    const result = await route.fetch({ maxRetries: 2 });
-    await route.fulfill({ response: result, body: (await result.text()) + '\nwindow.pokecoTestMap=()=>map;' });
-  });
-  return page;
 }
 
 const nextDraw = (page: Page) => page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));

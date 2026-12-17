@@ -69,10 +69,6 @@ async function setup(browser: Browser, width: number) {
   });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.route('**/main.js', async route => {
-    const response = await route.fetch({ maxRetries: 2 });
-    await route.fulfill({ response, body: (await response.text()) + '\nwindow.pokecoTestMap=()=>map;' });
-  });
   return { page, errors };
 }
 
