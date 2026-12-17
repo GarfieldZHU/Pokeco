@@ -158,6 +158,7 @@ try {
   assert.deepEqual(worldLayers.find(layer => layer.id === 'terrain:ocean'), {
     id: 'terrain:ocean', parent: 'terrain', names: { en: 'Ocean texture', zh: '海洋纹理', ja: '海の質感' },
   });
+  let loadedFullScenes = false;
   for (const entry of bundledViews) {
     const { view } = entry;
     if (view.kind !== 'world') assert.ok(entry.layers?.every(layer => layer.id !== 'terrain:ocean'));
@@ -167,19 +168,25 @@ try {
     assert.equal(data.kind, 'scene');
     assert.equal(data.features.size, data.scene.places.length);
     assert.ok([...data.features.values()].every(({ name, en, kind }) => name && en && kind));
-    assert.deepEqual(requests.slice(start), [], 'Mounted scenes reuse their bootstrap labels');
+    const added = requests.slice(start);
+    if (!loadedFullScenes && added.length === 1 && added[0] === 'scenes.json') {
+      loadedFullScenes = true;
+    } else {
+      assert.deepEqual(added, [], 'Mounted scenes reuse their bootstrap or cached scene labels');
+    }
   }
+  const jaNames = japanese ?? await bundled.japaneseNames();
   for (const feature of ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola', 'galar', 'paldea']) {
-    assert.ok(japanese?.[feature], feature);
+    assert.ok(jaNames[feature], feature);
   }
   assert.ok(bundledViews.every(view => view.names.ja && view.layers?.every(layer => layer.names.ja)));
   const coverage = JSON.parse(await readFile(new URL('map-language-coverage.json', releaseDir), 'utf8'));
   assert.deepEqual(coverage.unresolvedViews, []);
   assert.deepEqual(coverage.unresolved, []);
-  assert.equal(japanese?.['terrain:silver-range'], 'シロガネ山地');
+  assert.equal(jaNames['terrain:silver-range'], 'シロガネ山地');
   assert.ok(coverage.nameSources.pokeapi > 0 && coverage.nameSources.reviewed > 0);
   for (const { sheet } of worldSheets) for (const place of sheet.places.filter(item => item.kind === 'settlement')) {
-    assert.ok(japanese?.[place.id], place.id);
+    assert.ok(jaNames[place.id], place.id);
   }
   bundled.dispose();
   const headless = await createAtlasClient({ manifestUrl, manifest });

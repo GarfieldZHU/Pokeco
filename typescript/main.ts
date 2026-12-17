@@ -13,8 +13,8 @@ import type { RegionalSheet } from './regional.js';
 
 import { element } from './dom.js';
 import type { MoveCatalog, Pokedex, Species, SpeciesDetail, Variety } from './pokedex-data.js';
-import { artwork, dexHref, renderEvolution, renderMoves, renderVariety, speciesIdFromHash, speciesName, titleSlug, typeName, typeTags } from './pokedex-detail.js';
-import { makeEntryNarration } from './dex-narration.js';
+import type * as PokedexDetailModule from './pokedex-detail.js';
+import type * as DexNarrationModule from './dex-narration.js';
 import { initGitHubStar } from './github-star.js';
 import { dexResearchLink, encounterHref, encounterLink, type EncounterLink } from './encounter-data.js';
 import type { EncounterFocus, EncounterPanel } from './encounters.js';
@@ -138,7 +138,15 @@ let moveCatalog: Promise<MoveCatalog> | undefined;
 let detailRequest: AbortController | undefined;
 let selectedSpecies: Species | undefined;
 let selectedVarietyId: number | undefined;
-let entryNarration: ReturnType<typeof makeEntryNarration> | undefined;
+let dexDetailUi: typeof PokedexDetailModule | undefined;
+let dexNarrationUi: typeof DexNarrationModule | undefined;
+let entryNarration: ReturnType<typeof DexNarrationModule.makeEntryNarration> | undefined;
+
+function speciesIdFromHash(hash: string): number | undefined {
+  const match = /^#pokedex\/(\d+)(?:\?.*)?$/.exec(hash);
+  return match ? Number(match[1]) : undefined;
+}
+const dexHref = (id: number) => `#pokedex/${id}`;
 let dexResults: Species[] = [];
 let view: 'map' | 'dex' = 'map';
 
@@ -1166,7 +1174,7 @@ function renderDexDetail(): void {
   dexDistribution?.destroy();
   dexDistribution = undefined;
   const species = selectedSpecies;
-  const title = element('h2', '', species ? speciesName(species) : '图鉴详情');
+  const title = element('h2', '', species ? dexDetailUi!.speciesName(species) : '图鉴详情');
   title.id = 'dex-detail-title';
   title.tabIndex = -1;
   dexDetail.replaceChildren(title);
@@ -1180,7 +1188,7 @@ function renderDexDetail(): void {
   masthead.append(meta, title);
   dexDetail.replaceChildren(masthead);
   const translations = element('p', 'detail-names');
-  const displayedNames = new Set([speciesName(species)]);
+  const displayedNames = new Set([dexDetailUi!.speciesName(species)]);
   for (const locale of ['en', 'ja', 'zh-Hant']) {
     const name = species.names[locale];
     if (!name || displayedNames.has(name)) continue;
@@ -1208,7 +1216,7 @@ function renderDexDetail(): void {
   label.htmlFor = select.id;
   label.append(element('span', '', `品种（${species.varieties.length}）`), select);
   for (const entry of species.varieties) {
-    const option = element('option', '', `${titleSlug(entry.slug)}${entry.default ? ' · 默认品种' : ''}`);
+    const option = element('option', '', `${dexDetailUi!.titleSlug(entry.slug)}${entry.default ? ' · 默认品种' : ''}`);
     option.value = String(entry.id);
     select.append(option);
   }
@@ -1246,7 +1254,7 @@ function renderDexDetail(): void {
   }
 
   function showMoves(): void {
-    if (catalog) renderMoves(moves, data?.varieties[current.id], catalog, research.version, version => {
+    if (catalog) dexDetailUi!.renderMoves(moves, data?.varieties[current.id], catalog, research.version, version => {
       saveResearch({ ...research, version });
       dexDistribution?.destroy();
       dexDistribution = undefined;
@@ -1255,7 +1263,7 @@ function renderDexDetail(): void {
   }
 
   function renderCurrent(): void {
-    renderVariety(details, currentSpecies, current, data?.varieties[current.id]);
+    dexDetailUi!.renderVariety(details, currentSpecies, current, data?.varieties[current.id]);
     if (data && selectedTab === 'moves') showMoves();
   }
 
@@ -1369,11 +1377,11 @@ function renderDexDetail(): void {
       if (data.flavor.locale) entry.lang = data.flavor.locale;
       description.append(entry);
       if (data.flavor.version) description.append(element('cite', '', data.flavor.version));
-      entryNarration = makeEntryNarration(data.flavor, language);
+      entryNarration = dexNarrationUi!.makeEntryNarration(data.flavor, language);
       info.append(description, entryNarration.root);
     }
     renderCurrent();
-    evolution.replaceChildren(renderEvolution(species, data, speciesById));
+    evolution.replaceChildren(dexDetailUi!.renderEvolution(species, data, speciesById));
     if (selectedTab === 'moves') getMoves();
   }, error => {
     if (request.signal.aborted) return;
@@ -1414,13 +1422,14 @@ function pokemonResult(species: Species): HTMLLIElement {
   button.setAttribute('aria-controls', 'dex-detail');
   button.dataset.species = String(species.id);
   const name = element('span', 'pokemon-name');
-  const english = element('small', '', species.names.en ?? titleSlug(species.slug));
+  const english = element('small', '', species.names.en ?? dexDetailUi!.titleSlug(species.slug));
   english.lang = 'en';
-  name.append(element('span', 'dex-number', numberLabel(species.id)), element('strong', '', speciesName(species)));
-  if (english.textContent !== speciesName(species)) name.append(english);
-  const types = preferredVariety(species)?.types ?? [];
+  const label = dexDetailUi!.speciesName(species);
+  name.append(element('span', 'dex-number', numberLabel(species.id)), element('strong', '', label));
+  if (english.textContent !== label) name.append(english);
   const variety = preferredVariety(species);
-  button.append(artwork(variety?.id ?? species.id, speciesName(species), true), name, typeTags(types));
+  const types = variety?.types ?? [];
+  button.append(dexDetailUi!.artwork(variety?.id ?? species.id, label, true), name, dexDetailUi!.typeTags(types));
   button.addEventListener('click', event => {
     const touch = event instanceof PointerEvent && event.pointerType === 'touch';
     selectSpecies(species, touch || narrowLayout.matches);
@@ -1467,8 +1476,8 @@ function populateDexFilters(data: Pokedex): void {
     generationField.append(option);
   }
   const types = new Set(data.species.flatMap(species => species.varieties.flatMap(variety => variety.types)));
-  for (const type of [...types].sort((first, second) => typeName(first).localeCompare(typeName(second), 'zh-CN'))) {
-    const option = element('option', '', typeName(type));
+  for (const type of [...types].sort((first, second) => dexDetailUi!.typeName(first).localeCompare(dexDetailUi!.typeName(second), 'zh-CN'))) {
+    const option = element('option', '', dexDetailUi!.typeName(type));
     option.value = type;
     typeField.append(option);
   }
@@ -1480,7 +1489,13 @@ async function loadPokedex(): Promise<void> {
   dexNotice.hidden = false;
   dexNotice.textContent = '正在载入全国图鉴…';
   try {
-    const data = await fetchJson<Pokedex>('./pokedex.json');
+    const [data, detailUi, narrationUi] = await Promise.all([
+      fetchJson<Pokedex>('./pokedex.json'),
+      import('./pokedex-detail.js'),
+      import('./dex-narration.js'),
+    ]);
+    dexDetailUi = detailUi;
+    dexNarrationUi = narrationUi;
     byId('species-count').textContent = String(data.species.length);
     if (/^[0-9a-f]{40}$/i.test(data.source)) {
       const source = sourceLink(`https://github.com/PokeAPI/pokeapi/tree/${data.source}/data/v2/csv`, `数据快照 ${data.source.slice(0, 7)}`);

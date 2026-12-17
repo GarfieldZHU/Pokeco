@@ -82,8 +82,8 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
     const prefix = (parent ? 'parent-' : '') + width + '-';
     if (!parent) {
       assert.deepEqual(paths, ['preview.webp']);
-      // Enforce explicit split budgets: core interactive shell vs. on-demand initial terrain preview.
-      assert.ok(shellCompressed <= 275 * 1024, `Initial app/Wasm/map shell (${shellCompressed} B) exceeded 275 KiB gate`);
+      // Enforce explicit split budgets: core interactive shell (<= 250 KiB) vs. on-demand initial terrain preview.
+      assert.ok(shellCompressed <= 250 * 1024, `Initial app/Wasm/map shell (${shellCompressed} B) exceeded 250 KiB gate`);
       assert.ok(terrainCompressed <= 80 * 1024, `Initial terrain preview (${terrainCompressed} B) exceeded 80 KiB gate`);
     }
     if (failure) {

@@ -479,13 +479,17 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
       return writeFile(join(assets, 'routing', id + '.json'), JSON.stringify(graph));
     }),
   ]);
+  const patchedScenes = new Set(surfacePatches.map(patch => patch.sceneId));
+  const rendererScenes = labeledScenes.map(scene => patchedScenes.has(scene.id)
+    ? scene : { ...scene, layers: [], routes: [], sources: [] });
   await Promise.all([
     writeFile(join(assets, 'terrain-style.json'), JSON.stringify(style)),
     writeFile(join(assets, 'world-sheets.json'), JSON.stringify(worldSheets)),
     writeFile(join(assets, 'views.json'), JSON.stringify(views)),
     writeFile(join(assets, 'scenes.json'), JSON.stringify(labeledScenes)),
+    writeFile(join(assets, 'japanese.json'), JSON.stringify(japanese)),
     writeFile(join(assets, 'renderer.json'),
-      JSON.stringify({ atlas, terrain, scenes: labeledScenes, worldSheets, surfacePatches, townBuildings, terrainStyle: style, views, japanese })),
+      JSON.stringify({ atlas, terrain, scenes: rendererScenes, worldSheets, surfacePatches, townBuildings, terrainStyle: style, views })),
     writeFile(join(assets, 'map-language-coverage.json'), JSON.stringify({ nameSources, unresolvedViews, unresolved })),
     writeFile(join(assets, 'town-building-coverage.json'), JSON.stringify(townCoverage)),
     writeFile(join(assets, 'catalog.json'), JSON.stringify([...features.values()])),
