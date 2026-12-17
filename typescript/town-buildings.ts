@@ -1,4 +1,4 @@
-import type { AtlasNames, Point } from './atlas-types.js';
+import type { AtlasNames, Exterior, Point } from './atlas-types.js';
 
 export type RoofKind = 'lab' | 'house' | 'center' | 'shop' | 'gym';
 export type Building = { id: string; kind: RoofKind; center: Point; size: Point; source: string; names: AtlasNames };
@@ -29,9 +29,20 @@ function polygon(ctx: CanvasRenderingContext2D, fill: string, points: readonly P
   ctx.fill();
 }
 
-export function paintRoof(ctx: CanvasRenderingContext2D, building: Pick<Building, 'kind' | 'center' | 'size'>, selected: boolean): void {
-  const { kind, center, size: [width, height] } = building;
-  const [roof, shadow, light] = ROOFS[kind];
+function roofPalette(kind: RoofKind, roofColor?: string): readonly [roof: string, shadow: string, light: string] {
+  if (!roofColor || !/^#[0-9a-fA-F]{6}$/.test(roofColor)) return ROOFS[kind];
+  const r = parseInt(roofColor.slice(1, 3), 16);
+  const g = parseInt(roofColor.slice(3, 5), 16);
+  const b = parseInt(roofColor.slice(5, 7), 16);
+  const hex = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+  const shadow = `#${hex(r * 0.72)}${hex(g * 0.72)}${hex(b * 0.72)}`;
+  const light = `#${hex(r + (255 - r) * 0.35)}${hex(g + (255 - g) * 0.35)}${hex(b + (255 - b) * 0.35)}`;
+  return [roofColor, shadow, light];
+}
+
+export function paintRoof(ctx: CanvasRenderingContext2D, building: Pick<Building, 'kind' | 'center' | 'size'> & { roofColor?: string }, selected: boolean): void {
+  const { kind, center, size: [width, height], roofColor } = building;
+  const [roof, shadow, light] = roofPalette(kind, roofColor);
   const x = -width / 2;
   const y = -height / 2;
   const edge = height * .25;
@@ -84,7 +95,7 @@ export function paintRoof(ctx: CanvasRenderingContext2D, building: Pick<Building
 }
 
 export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExterior, origin: Point,
-  cell: number, opacity: number, selection?: string): void {
+  cell: number, opacity: number, selection?: string, exteriors?: readonly Exterior[]): void {
   ctx.save();
   ctx.globalAlpha *= opacity;
   ctx.translate(...origin);
@@ -106,6 +117,18 @@ export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExter
   ctx.strokeStyle = '#e6d2a7';
   ctx.lineWidth = .59;
   ctx.stroke(streets);
-  for (const building of town.buildings) paintRoof(ctx, building, building.id === selection);
+  if (exteriors) {
+    for (const item of exteriors) {
+      const kind = (item.style?.assetId as RoofKind | undefined) ?? 'house';
+      paintRoof(ctx, {
+        kind,
+        center: [item.center[0] - town.center[0], item.center[1] - town.center[1]],
+        size: item.size,
+        roofColor: item.style?.roofColor,
+      }, item.ref.id === selection);
+    }
+  } else {
+    for (const building of town.buildings) paintRoof(ctx, building, building.id === selection);
+  }
   ctx.restore();
 }

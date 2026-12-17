@@ -504,7 +504,7 @@ export async function writeAtlasDiscovery(directory: string, assetRoot: string):
     assetBase: '../../' + assetRoot + '/', entry: 'api.js', types: 'types/api.d.ts', wasm: 'world.wasm',
     catalog: 'catalog.json', views: 'views.json', data: 'map-data/index.json', capabilities: ['overlays.v1', 'geometry.v1', 'layers.v1', 'spatial.v1',
       'transfers.v1', 'iframe.v1', 'continuous-world.v1', 'terrain-style.v1', 'world-ocean.v1', 'renderer-bootstrap.v1',
-      'registered-layers.v1', 'directed-layer-transfers.v1', 'route-planning.v1', 'map-locales.v1', 'surface-details.v1', 'town-buildings.v1', 'atlas-data.v1'],
+      'registered-layers.v1', 'directed-layer-transfers.v1', 'route-planning.v1', 'map-locales.v1', 'surface-details.v1', 'town-buildings.v1', 'building-controls.v1', 'atlas-data.v1'],
   };
   const destination = join(directory, 'api', 'v1');
   await mkdir(destination, { recursive: true });

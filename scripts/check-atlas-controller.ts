@@ -457,6 +457,13 @@ try {
     assert.deepEqual((await frame.request('getState')).view, surface);
     await frame.request('setLocale', 'ja');
     assert.equal((await frame.request('getLocale')).locale, 'ja');
+    const categories = await frame.request('listBuildingCategories');
+    assert.equal(categories.length, 12);
+    await frame.request('setBuildingCategoryVisibility', 'house', false);
+    assert.equal((await frame.request('listBuildingCategories')).find(item => item.id === 'house')?.visible, false);
+    const hgssBuildings = await frame.request('listBuildings', 'hgss');
+    assert.ok(hgssBuildings.length > 0);
+    await frame.request('setBuildingCategoryVisibility', 'house', true);
     await frame.request('setView', world);
     await frame.request('focusSurfaceDetail', localDetail.sceneId, { animate: false });
     const focused = await frame.request('getState');

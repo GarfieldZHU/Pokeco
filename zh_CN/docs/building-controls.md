@@ -13,9 +13,9 @@ if (layer) map.setLayerVisibility('buildings', !layer.visible);
 
 每个地图实例按视图保存开关。用 `map.on('layerchange', …)` 同步界面。受控 iframe 可调用 `frame.request('setLayerVisibility', 'buildings', false)`。缺少该层时禁用控件。开启后仍受缩放级别限制。
 
-## 拟议能力 building-controls.v1
+## 能力 building-controls.v1
 
-以下接口尚未发布。宿主只有在 manifest 声明该能力后才启用分类与编辑。旧版 `town-buildings.v1` 仅表示支持城镇外景。新方法计划加入地图控制器和受控 iframe 同名命令。
+宿主在调用以下接口前可检查 `manifest.capabilities.includes('building-controls.v1')`。旧版 `town-buildings.v1` 表示支持城镇外景。以下方法已接入地图控制器及受控 iframe 同名命令。
 
 ```ts
 type BuildingKey = { sheetId: string; ref: FeatureRef };

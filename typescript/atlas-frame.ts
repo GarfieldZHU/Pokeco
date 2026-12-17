@@ -4,8 +4,8 @@ const CHANNEL = 'pokeco-atlas';
 const LIMIT = 65536;
 const TIMEOUT = 8000;
 const METHODS = ['getState', 'getLocale', 'setLocale', 'setView', 'goBack', 'setCamera', 'fitBounds', 'focusTownExterior', 'focusSurfaceDetail', 'focusFeature', 'setSelection',
-  'setLayerVisibility', 'listLayers', 'followTransfer', 'setOverlay', 'updateOverlay', 'removeOverlay', 'queryRenderedFeatures'] as const;
-const EVENTS = ['localechange', 'viewchange', 'selectionchange', 'cameraidle', 'layerchange', 'featureactivate', 'error'] as const;
+  'setLayerVisibility', 'listLayers', 'listBuildingCategories', 'setBuildingCategoryVisibility', 'listBuildings', 'updateBuildings', 'followTransfer', 'setOverlay', 'updateOverlay', 'removeOverlay', 'queryRenderedFeatures'] as const;
+const EVENTS = ['localechange', 'viewchange', 'selectionchange', 'cameraidle', 'layerchange', 'buildingchange', 'featureactivate', 'error'] as const;
 type Method = typeof METHODS[number];
 type EventName = typeof EVENTS[number];
 type Arguments<K extends Method> = Parameters<AtlasController[K]>;
