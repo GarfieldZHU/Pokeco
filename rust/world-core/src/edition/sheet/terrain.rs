@@ -142,7 +142,7 @@ mod tests {
     }
 
     #[test]
-    fn hgss_cinnabar_anchors_and_coastal_walks_are_on_land() {
+    fn hgss_cinnabar_lands_only_in_the_southwest() {
         let layout: RegionalLayout = serde_json::from_str(include_str!(
             "../../../../../data/world/regional-layouts/hgss.json"
         ))
@@ -161,13 +161,20 @@ mod tests {
             "kanto/route-20/cinnabar-shore",
             "kanto/route-21/cinnabar-shore",
         ] {
-            assert_eq!(sample(layout.nodes[shore]), Surface::Land as u16, "{shore}");
+            let [x, y] = layout.nodes[shore];
+            assert!(x <= town[0] && town[0] - x <= 4 && (town[1] + 3..=town[1] + 5).contains(&y));
+            assert_eq!(sample([x, y]), Surface::Land as u16, "{shore}");
+            assert!([
+                Surface::Ocean as u16,
+                Surface::Shallows as u16,
+                Surface::Water as u16
+            ]
+            .contains(&sample([x, y + 1])));
         }
         assert_eq!(sample(town), Surface::Land as u16);
 
         let sheet = layout.compile(&edition).unwrap();
-        for number in [20, 21] {
-            let feature = format!("kanto/route-{number}");
+        for feature in ["kanto/route-20", "kanto/route-21"] {
             let segment = sheet
                 .segments
                 .iter()
@@ -182,11 +189,7 @@ mod tests {
                 for y in y0.min(y1)..=y0.max(y1) {
                     for x in x0.min(x1)..=x0.max(x1) {
                         let surface = sample([x, y]);
-                        assert!(
-                            surface == Surface::Land as u16
-                                || (number == 20 && surface == Surface::Volcanic as u16),
-                            "{feature} at [{x}, {y}]"
-                        );
+                        assert!(surface == Surface::Land as u16, "{feature} at [{x}, {y}]");
                     }
                 }
             }

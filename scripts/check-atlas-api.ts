@@ -261,10 +261,28 @@ try {
   for (const x of [476.5, 484.5]) {
     assert.equal(terrainAt(unova, [x, 337.5]), 'water', 'Skyarrow Bridge needs a water channel between its approaches');
   }
+  // Cinnabar's shore nodes are shared landfalls for a surf leg and an authored walk.
+  // Check the walk and allow only that shared terminal cell to be on land.
+  const cinnabar = hgss.places.find(place => place.id === 'kanto/cinnabar-island')!.cell;
+  const cinnabarLandfalls = new Map<string, Point>();
+  const sameCell = (a: Point, b: Point) => a[0] === b[0] && a[1] === b[1];
+  for (const feature of ['kanto/route-20', 'kanto/route-21']) {
+    const walk = hgss.segments.find(segment => segment.feature === feature && segment.mode === 'walk' &&
+      (sameCell(segment.points[0], cinnabar) || sameCell(segment.points.at(-1)!, cinnabar)))!;
+    assert.ok(walk, feature);
+    checkCells(walk.points, onLand, feature + ' Cinnabar walk');
+    const shore = sameCell(walk.points[0], cinnabar) ? walk.points.at(-1)! : walk.points[0];
+    assert.equal(hgss.segments.filter(segment => segment.feature === feature && segment.mode === 'surf' &&
+      (sameCell(segment.points[0], shore) || sameCell(segment.points.at(-1)!, shore))).length, 1, feature);
+    cinnabarLandfalls.set(feature, shore);
+  }
   for (const segment of hgss.segments.filter(item => item.offshore_only ||
     item.mode === 'surf' && ['johto/route-47', 'kanto/route-19', 'kanto/route-20', 'kanto/route-21'].includes(item.feature))) {
     const points = segment.offshore_only ? segment.points.slice(1, -1) : segment.points;
-    checkCells(points, cell => !onLand(cell), segment.feature);
+    const shore = cinnabarLandfalls.get(segment.feature);
+    const landfall = segment.mode === 'surf' && shore &&
+      (sameCell(points[0], shore) || sameCell(points.at(-1)!, shore)) ? [shore[0] + .5, shore[1] + .5] as Point : undefined;
+    checkCells(points, cell => !onLand(cell) || Boolean(landfall && sameCell(cell, landfall)), segment.feature);
   }
   for (const [sheetId, feature] of [['platinum', 'sinnoh/lake-verity'], ['x-y', 'kalos/azure-bay']]) {
     const { sheet } = worldSheets.find(item => item.id === sheetId)!;

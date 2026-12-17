@@ -2,7 +2,7 @@
 
 English | [中文](../zh_CN/docs/terrain-material-guide.md) · [Terrain rollout](terrain-texture-plan.md) · [Terrain asset management](terrain-assets.md)
 
-The atlas uses original, deterministic procedural relief painted into its continuous regional sheets. [`scripts/hgss-art.ts`](../scripts/hgss-art.ts) is the reference implementation for the mountain range, snowline, volcanic terrain, ocean and coast. The Cinnabar Island V5 prototype and its integration use the same noise, palette and hillshading approach.
+The atlas uses original, deterministic procedural relief painted into its continuous regional sheets. [`scripts/hgss-art.ts`](../scripts/hgss-art.ts) is the reference implementation for the mountain range, snowline, volcanic terrain, ocean and coast. The original Cinnabar Island prototype and its integration use the same noise, palette and hillshading approach.
 
 ## Art direction and geographic constraints
 
@@ -32,20 +32,20 @@ Mountain and snow controls currently live in `makeArt`. To introduce another reg
 
 ## Reusable volcanic profile
 
-`volcanicRelief` takes a `VolcanicProfile`, a coastline-distance sampler and authored lowland walking paths. The Cinnabar preset specifies a bounding rectangle in sheet cells, the scale in local art units per cell, the summit position, crater radii, cone height, crater depth, secondary shoulders and the sandy bay. To adapt the material to another volcano, author its terrain mask, enter a profile in local coordinates and supply any coastal access path from its regional sheet.
+Supply `volcanicRelief` with a `VolcanicProfile` and a coast-distance sampler. Set bounds and scale in sheet cells, then define the summit, crater radii, cone height, crater depth, shoulders and bay in local art units. The bay controls the southwest lowland independently of route geometry.
 
 The key controls are:
 
 - **Radial drainage:** rotate and warp the direction from the summit and sample noise around a circle. Modulate a few frequencies by normalized radial distance so channels branch and fade before they reach the shore. Cartesian ridges add irregular variation across the shoulders.
 - **Shallow crater lip:** use an exponential outer cone, a smooth depression inside normalized crater radius 1, and a narrow, noise-modulated Gaussian lip. The near and far slopes receive the same northwest lighting as the rest of the island.
 - **Scree and sand:** reduce relief toward the coast and lowland fan using smoothstep. Mix mineral and sand palettes by that continuous weight, with seeded grain and sparse position-stable stone chips within the transition.
-- **Walkable coastal shelf:** derive distance from the actual walk centreline. Cinnabar's Route 21 corridor uses a flat core with a half-width of 1.25 cells and a feathered transition over 2.5 cells on the uphill side. Extend the low shelf seaward to the west and move the western shoulder east by about 2.5 cells, leaving a sandy connection between the settlement and the north shore. The authored vector volcanic mask also excludes the corridor.
+- **Southwest landing.** Use a noise-warped ellipse for the low bay below the Pokémon Center. Both routes approach from the south, with Route 21 wrapping around the west coast. The original shoulders, crater and broad sandy bay retain the prototype profile.
 
 These heights describe the relative artistic relief in local art units. They are useful for checking the gradient from shore to foothill, ridge, crater lip and crater floor.
 
-![Cinnabar volcanic relief and west coastal walk in the atlas](assets/terrain-texture-demo/cinnabar-volcanic-coastal-access.jpg)
+![Cinnabar volcanic relief and southwest landing in the atlas](assets/terrain-texture-demo/cinnabar-volcanic-coastal-access.jpg)
 
-The Cinnabar baseline keeps three existing surface nodes on land: the settlement at `[470,431]`, the Route 20 shore at `[500,417]`, and the Route 21 shore at `[478,405]`. The northwest walking approach has a measured centreline maximum height of 1.12 art units, compared with approximately 168 at the crater rim and 82 on the crater floor. The Rust terrain regression checks the surface of all three anchors and both walking approaches.
+Routes 20 and 21 land at `[470,434]` and `[466,436]` in the same southwest bay. The original demo profile puts both landfalls at approximately zero relative height, rising to 156 art units on the crater lip and 75 on the crater floor. Rust and API regressions check the shared landfalls and walking connections. The water route may enter the island only at its designated terminal cell.
 
 ## Generation and acceptance
 
