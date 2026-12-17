@@ -28,3 +28,10 @@ Run `node scripts/check-terrain-seams.ts` and `node scripts/check-hgss.ts [outpu
 ## Optional close-up pilot
 
 After building, run `node scripts/bake-hgss-closeup.ts --publish` to produce the two sparse patches in `hgss/closeup/`, then rebuild. The manifest records the same source hash, 32-cell-aligned patch bounds, 512-pixel cores and 16-pixel gutters at levels 16 and 32. The release builder copies only declared tiles with a matching source hash. The demo option `?terrain=hgss&closeup=1#map` enables the pilot at close zoom. Outside coverage the v1 pyramid is used. Verify the shared edges and runtime fallback with `node scripts/check-terrain-seams.ts` and `node scripts/check-hgss-closeup.ts`. See the [terrain plan](../../docs/terrain-texture-plan.md) for measured limits.
+
+## Asset sync and immutable release workflow
+
+Baked WebP tiles are **not** committed to Git. Only `data/terrain/assets-manifest.json`, `data/terrain/manifest.json`, and this README stay tracked.
+
+- **Restore locally or in CI**: `node scripts/sync-terrain.ts --restore` downloads the verified `.tar.gz` archives from GitHub Releases and installs them atomically; `node scripts/sync-terrain.ts --check` verifies all three layers (input hash, archive SHA-256, and every extracted file's byte count & SHA-256 with no stray files).
+- **Publish rebaked assets**: After running a bake script (`bake-hgss.ts`, `bake-hgss-closeup.ts --publish`, or a future regional baker), run `node scripts/sync-terrain.ts --pack target/terrain-release --tag <release-tag>` to package archives and update `data/terrain/assets-manifest.json`, then publish via **draft GitHub Release → upload archives → verify SHA-256 → publish (`--draft=false`) → commit updated `assets-manifest.json`**. See [terrain asset management](../../docs/terrain-assets.md) for full details and future PMTiles criteria.

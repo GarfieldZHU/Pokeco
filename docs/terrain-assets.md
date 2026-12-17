@@ -1,0 +1,65 @@
+# Terrain Asset Management & Distribution
+
+English | [中文](../zh_CN/docs/terrain-assets.md) · [Terrain texture rollout](terrain-texture-plan.md) · [Hybrid procedural terrain](procedural-terrain-architecture.md) · [Tracking issue #105](https://github.com/GarfieldZHU/Pokeco/issues/105)
+
+## 1. Separating build-time assets from runtime delivery
+
+```mermaid
+flowchart LR
+  A[Git main repo<br/>Source code & manifests] --> B[CI restore & 3-layer verify]
+  C[GitHub Releases<br/>Baked terrain archives] --> B
+  B --> D[Static site build]
+  D --> E[GitHub Pages]
+  E --> F[Browser loads tiles on demand]
+```
+
+- **Build-time asset storage**: Pre-baked WebP terrain tiles are kept **outside** the main Git repository and published as immutable `.tar.gz` archives on GitHub Releases (`terrain-assets-v1` and future regional tags). Git stores only the generation scripts, `data/terrain/assets-manifest.json`, and `data/terrain/manifest.json`.
+- **Runtime delivery**: The static build packages restored tiles into `dist/assets/<hash>/terrain/` and publishes them to GitHub Pages, so the browser renderer needs zero changes in this phase.
+- **Known Pages boundary**: GitHub Pages enforces a **1 GB published site limit**. Once multi-region baked assets approach that limit, runtime delivery transitions to external PMTiles / object storage (see §4).
+
+## 2. Granular package layout
+
+Baked assets are split by region and purpose so rebaking one area only publishes and downloads the changed archive:
+
+| Package ID | Target path | Contents |
+| --- | --- | --- |
+| `hgss-base` | `data/terrain/hgss/` (excluding `closeup/`) | Johto–Kanto L1–L8 continuous pyramid & preview |
+| `hgss-closeup` | `data/terrain/hgss/closeup/` | Optional sparse L16/L32 close-up patches |
+| `scene-johto-kanto-border` | `data/terrain/johto-kanto-border/` | Independent border scene pilot |
+| `scene-hgss-safari-coast` | `data/terrain/hgss-safari-coast/` | Independent cliff coast scene pilot |
+| `scene-hgss-route-29-towns` | `data/terrain/hgss-route-29-towns/` | Independent Route 29 scene pilot |
+| `hoenn-base`, `sinnoh-base`, `scene-*` | `data/terrain/<id>/` | Future regional and scene packages |
+
+Each archive filename embeds an 8-character SHA-256 prefix (e.g., `hgss-base-7b931f88.tar.gz`) to guarantee immutable content addressing.
+
+### Immutable release workflow
+
+Publish updated packages in strict order so older commits remain reproducible:
+1. Bake updated tiles locally (`node scripts/bake-hgss.ts`, etc.).
+2. Pack archives and update `data/terrain/assets-manifest.json`:
+   ```bash
+   node scripts/sync-terrain.ts --pack target/terrain-release --tag <release-tag>
+   ```
+3. Create a **draft** GitHub Release, upload the `.tar.gz` archives, verify their SHA-256 digests against the manifest, and publish the release (`--draft=false`).
+4. Commit the updated `data/terrain/assets-manifest.json` in a PR and verify CI restores and validates from the published release.
+
+## 3. Three-layer verification & stale-asset policy
+
+`scripts/sync-terrain.ts` enforces three independent verification layers:
+
+1. **Input hash (`inputHash`)**: Covers both authored geography/style/clearances (`sourceHash`) and generator/encoding parameters (`bakeConfig`: generator script, format, quality, tile size, gutter, levels) to detect when a package needs rebaking.
+2. **Archive checksum (`archive.sha256` & `bytes`)**: Verifies every downloaded `.tar.gz` before extraction.
+3. **Extracted file integrity (`files`)**: Verifies every extracted file's exact byte size and SHA-256 digest and rejects missing, corrupted, or unexpected extra files.
+
+- **CI caching rule**: CI may cache `data/terrain/` keyed on `hashFiles('data/terrain/assets-manifest.json')`, and **always** runs `node scripts/sync-terrain.ts --restore` followed by `node scripts/sync-terrain.ts --check` even on a cache hit.
+- **Unified stale-texture policy**: During `pnpm run build`, stale or missing terrain packages **fail strictly in CI** (`process.env.CI`) to prevent silently shipping outdated artwork, while **warning and falling back to vectors locally** so offline/geometry edits stay productive.
+
+## 4. Phased transition to PMTiles & external storage
+
+| Phase | Asset & distribution strategy | Trigger to advance |
+| --- | --- | --- |
+| **Current (HGSS)** | GitHub Releases (`.tar.gz`) for build restore + GitHub Pages runtime serving | Baseline established in #105 |
+| **Hoenn & Sinnoh expansion** | Independent per-region packages (`hoenn-base`, `sinnoh-base`), incremental `--restore --package <id>` | Stage 3 rollout |
+| **Multi-generation scale** | Per-region **PMTiles** + dedicated object storage (e.g., Cloudflare R2 / static CDN) | Approaching GitHub Pages 1 GB site limit or excessive small-file publish times |
+
+Before switching runtime delivery to PMTiles, validate HTTP `Range` support, CORS headers, Pokéco's custom cell-to-tile coordinate mapping, and storage/request quotas on the target host (e.g., Cloudflare R2 free-tier storage and Class B operation limits).

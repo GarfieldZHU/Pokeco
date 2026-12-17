@@ -28,3 +28,10 @@
 ## 可选近景试作
 
 构建后运行 `node scripts/bake-hgss-closeup.ts --publish`，在 `hgss/closeup/` 生成两个稀疏试区，再重新构建。清单记录相同源哈希、32 格对齐的试区范围及 16／32 档的 512 像素核心和 16 像素留边。构建器仅复制源哈希匹配的声明瓦片。Demo 使用 `?terrain=hgss&closeup=1#map` 在近景启用，覆盖区外沿用 v1。运行 `node scripts/check-terrain-seams.ts` 和 `node scripts/check-hgss-closeup.ts` 验证接缝与回退。[底图计划与实测](../../docs/terrain-texture-plan.md)。
+
+## 资产同步与不可变 Release 发布流程
+
+预烘焙 WebP 瓦片**不再提交进 Git 主仓**。仓库仅追踪 `data/terrain/assets-manifest.json`、`data/terrain/manifest.json` 与本说明文档。
+
+- **本地或 CI 恢复与校验**：执行 `node scripts/sync-terrain.ts --restore` 从 GitHub Releases 下载校验后的 `.tar.gz` 资产包并原子安装；执行 `node scripts/sync-terrain.ts --check` 完成三层校验（输入哈希、归档 SHA-256、解包后逐文件字节数与 SHA-256 且无多余文件）。
+- **重烘后发布新资产**：运行烘焙脚本（`bake-hgss.ts`、`bake-hgss-closeup.ts --publish` 或后续地区生成器）后，执行 `node scripts/sync-terrain.ts --pack target/terrain-release --tag <release-tag>` 打包并更新 `data/terrain/assets-manifest.json`，再按 **创建草稿 Release → 上传归档 → 核对 SHA-256 → 正式发布（`--draft=false`）→ 提交更新后的 `assets-manifest.json`** 顺序发布。详见[地形资产管理与分发方案](../../docs/terrain-assets.md)。

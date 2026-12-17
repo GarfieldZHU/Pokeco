@@ -53,10 +53,20 @@ try {
     const { coast, contour } = terrainProfile(style, 'scene:' + id);
     const input = JSON.stringify([scene.edition, scene.size, scene.layers.filter(layer => layer.terrain !== 'roof'), coast, contour]);
     if (createHash('sha256').update(input).digest('hex') !== hash) {
-      throw new Error('Rebake terrain or remove stale manifest entry for ' + id);
+      const message = 'Rebake terrain or remove stale manifest entry for ' + id;
+      if (process.env.CI) throw new Error(message);
+      console.warn(message + ' (falling back to vectors locally).');
+      continue;
     }
-    scene.texture = { version, tile, pad };
-    await cp(new URL('data/terrain/' + id, root), join(assets, 'terrain', id), { recursive: true });
+    const sourceDir = new URL('data/terrain/' + id, root);
+    try {
+      await cp(sourceDir, join(assets, 'terrain', id), { recursive: true });
+      scene.texture = { version, tile, pad };
+    } catch (error) {
+      const message = `Missing terrain assets for ${id}. Run node scripts/sync-terrain.ts --restore.`;
+      if (process.env.CI) throw new Error(message, { cause: error });
+      console.warn(message + ' Using vectors locally.');
+    }
   }
   const pyramid = new URL('data/terrain/hgss/', root);
   await buildAtlasCatalog(assets, atlasData, scenes, new URL('data/world/', root), pyramid);

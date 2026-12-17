@@ -13,6 +13,7 @@ Pokéco is a static Pokémon world atlas and Pokédex that also runs under a sub
 | Browser map, Pokédex search, and navigation | `typescript/map.ts`, `typescript/main.ts`, and the HTML and CSS under `web/` |
 | Pokédex JSON generation and static build | `scripts/build-pokedex.ts` and `scripts/build-web.ts` |
 | PokéAPI snapshot restore, refresh, and verification | `scripts/sync-pokeapi.ts` and `data/pokeapi/manifest.json` |
+| Baked terrain asset pack, restore, and verification | `scripts/sync-terrain.ts`, `data/terrain/assets-manifest.json`, and [terrain asset management](docs/terrain-assets.md) |
 | CI, Pages, and scheduled data refresh | `.github/workflows/` and `.github/actions/setup-build/action.yml` |
 
 Use the root Cargo workspace and `Cargo.lock`. The `pokeco-world` crate builds the native `build-atlas` tool and the browser's WebAssembly library. Use pnpm and `pnpm-lock.yaml` for the web build. Put new build and preview scripts under `scripts/`. The Node.js synchronizer uses libarchive via `bsdtar` (`tar.exe` on Windows) for archive extraction and Node.js for verification. Check the README and manifests for toolchain versions and update the badges in both READMEs if those requirements change.
@@ -25,7 +26,7 @@ Use TypeScript for authored browser code, Node.js scripts, and tests. Node.js 24
 - Reuse stable region and place IDs. Scene places refer to `region-id/place-id`. Keep normalized overview coordinates separate from integer scene cells. Terrain vertices sit on cell boundaries. Route waypoints sit on cell centers and adjacent waypoints form horizontal or vertical segments.
 - Use the Johto–Kanto detail map as the reference for cross-region changes. Check that Johto remains west of Kanto, the Mt. Silver range separates them, and Route 27 through Tohjo Falls connects toward Route 26.
 - Keep PokéAPI species numbers, Pokémon variety IDs, and form IDs distinct. Browser search uses the generated index from the pinned snapshot. For changes to index generation, compare the output against the same source commit and explain any intentional changes in records or ordering.
-- Use `--restore` for a clean checkout and `--check` for offline verification. For an intentional upstream update, run the synchronizer without flags or pin a commit with `--source-commit <sha>`. Review the generated manifest and license together. Keep `data/pokeapi/csv/`, `dist/`, and build outputs out of Git.
+- Use `--restore` for a clean checkout and `--check` for offline verification (`scripts/sync-pokeapi.ts` and `scripts/sync-terrain.ts`). For an intentional upstream PokéAPI update, run `sync-pokeapi.ts` without flags or pin a commit with `--source-commit <sha>`. For rebaked terrain tiles, pack via `scripts/sync-terrain.ts --pack`, publish an immutable GitHub Release (draft → upload → verify → publish), and commit only `data/terrain/assets-manifest.json`. Keep `data/pokeapi/csv/`, baked WebP tiles under `data/terrain/`, `dist/`, and build outputs out of Git.
 - Update English project docs and their `zh_CN/` counterparts together. Preserve the reciprocal **English | 中文** links. GitHub uses the English README and issue and PR templates by default.
 
 ## Verify and publish
@@ -36,6 +37,8 @@ Run from the repository root. For a fresh checkout or build-tool change, reprodu
 rustup target add wasm32-unknown-unknown
 node scripts/sync-pokeapi.ts --restore
 node scripts/sync-pokeapi.ts --check
+node scripts/sync-terrain.ts --restore
+node scripts/sync-terrain.ts --check
 pnpm install --frozen-lockfile
 cargo fmt --all -- --check
 cargo build --locked --workspace

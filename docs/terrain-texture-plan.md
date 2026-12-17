@@ -101,7 +101,7 @@ At 1366 CSS px / DPR 2 the HGSS sheet spans about 537 device pixels on entry and
 
 ### Diagnosing softness
 
-[The continuous HGSS sheet at `f39b9d2`](../data/terrain/hgss/manifest.json) supplies 1, 2, 4 and 8 pixels per cell. [Standalone pilots](../typescript/scene-texture.ts) use 16 pixels per scene cell for detail. Measure the [continuous map](https://garfieldzhu.github.io/Pokeco/?lang=zh&terrain=hgss#map) and [Route 29 pilot](https://garfieldzhu.github.io/Pokeco/?lang=zh&terrain=hgss-route-29-towns#map) separately because their cells can span different geographic areas.
+[The continuous HGSS sheet package](../data/terrain/assets-manifest.json) supplies 1, 2, 4 and 8 pixels per cell (restored via `node scripts/sync-terrain.ts --restore`; see [terrain asset management](terrain-assets.md)). [Standalone pilots](../typescript/scene-texture.ts) use 16 pixels per scene cell for detail. Measure the [continuous map](https://garfieldzhu.github.io/Pokeco/?lang=zh&terrain=hgss#map) and [Route 29 pilot](https://garfieldzhu.github.io/Pokeco/?lang=zh&terrain=hgss-route-29-towns#map) separately because their cells can span different geographic areas.
 
 Measure the device pixels per cell D from the canvas transform and divide by the density L of the tile actually drawn. D/L above 1 means upscaling. Log the resident tile, fallback parent and requested level to distinguish temporary softness during loading from a persistent resolution limit. The [sheet selector](../typescript/sheet-texture.ts) reduces density above 30 visible tiles. The [canvas](../typescript/map.ts) caps DPR at 3.
 
