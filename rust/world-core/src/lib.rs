@@ -1,16 +1,27 @@
+#[cfg(feature = "compiler")]
 use serde::{Deserialize, Serialize};
+#[cfg(feature = "compiler")]
 use std::collections::{HashMap, HashSet};
 
+#[cfg(feature = "compiler")]
 mod edition;
+#[cfg(feature = "compiler")]
 pub use edition::{RegionalEdition, RegionalLayout};
+#[cfg(feature = "compiler")]
 mod layout;
+#[cfg(feature = "compiler")]
 pub use layout::{compile_overview, AtlasCatalog, WorldGeography, WorldLayout};
 mod render;
+#[cfg(feature = "compiler")]
 mod scene;
+#[cfg(feature = "compiler")]
 pub use scene::{validate_scenes, TileScene};
+#[cfg(feature = "compiler")]
 mod town_buildings;
+#[cfg(feature = "compiler")]
 pub use town_buildings::TownBuildings;
 
+#[cfg(feature = "compiler")]
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Atlas {
     pub schema_version: u32,
@@ -21,6 +32,7 @@ pub struct Atlas {
     pub ridges: Vec<Ridge>,
 }
 
+#[cfg(feature = "compiler")]
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Ridge {
     pub id: String,
@@ -32,6 +44,7 @@ pub struct Ridge {
     pub source: String,
 }
 
+#[cfg(feature = "compiler")]
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Region {
     pub id: String,
@@ -47,6 +60,7 @@ pub struct Region {
     pub locations: Vec<Location>,
 }
 
+#[cfg(feature = "compiler")]
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Location {
     pub id: String,
@@ -57,6 +71,7 @@ pub struct Location {
     pub upstream_id: Option<String>,
 }
 
+#[cfg(feature = "compiler")]
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Link {
     pub from: String,
@@ -65,6 +80,7 @@ pub struct Link {
     pub source: String,
 }
 
+#[cfg(feature = "compiler")]
 pub fn validate(atlas: &Atlas) -> Result<(), String> {
     if atlas.schema_version != 1 || atlas.logical_size.contains(&0) {
         return Err("invalid schema version or logical size".into());
@@ -181,10 +197,12 @@ pub extern "C" fn snapped(value: f64, grid: f64) -> f64 {
 mod tests {
     use super::*;
 
+    #[cfg(feature = "compiler")]
     fn atlas() -> Atlas {
         layout::bundled_atlas()
     }
 
+    #[cfg(feature = "compiler")]
     #[test]
     fn bundled_atlas_passes_validation() {
         let atlas = atlas();
@@ -199,6 +217,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "compiler")]
     #[test]
     fn invalid_points_and_links_fail_validation() {
         let mut atlas = atlas();
@@ -209,6 +228,7 @@ mod tests {
         assert!(validate(&atlas).is_err());
     }
 
+    #[cfg(feature = "compiler")]
     #[test]
     fn silver_range_spans_the_shared_boundary_and_route_27_uses_the_waterfall() {
         let mut atlas = atlas();

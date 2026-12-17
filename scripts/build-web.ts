@@ -1,5 +1,6 @@
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { promisify } from 'node:util';
 import { terrainProfile } from '../typescript/terrain-style.ts';
 import type { TileScene } from '../typescript/scene.ts';
 import { copyFile, cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -26,14 +27,15 @@ try {
   ], { cwd });
   const snapshot = new URL('data/pokeapi/', root);
   const atlasData = JSON.parse(atlas.toString());
+  const execFileAsync = promisify(execFile);
   await Promise.all([
     writePokedex(snapshot, assets),
     writeMapInventory(snapshot, assets, atlasData),
+    execFileAsync('cargo', [
+      'build', '--locked', '--package', 'pokeco-world', '--lib', '--no-default-features',
+      '--profile', 'atlas', '--target', wasmTarget, '--target-dir', 'target',
+    ], { cwd }),
   ]);
-  execFileSync('cargo', [
-    'build', '--locked', '--package', 'pokeco-world', '--lib', '--profile', 'atlas',
-    '--target', wasmTarget, '--target-dir', 'target',
-  ], { cwd, stdio: 'inherit' });
   for (const [source, output] of [
     ['web/style.css', 'style.css'], ['web/pokeco-mark.png', 'pokeco-mark.png'],
     ['data/world/terrain.json', 'terrain.json'],

@@ -9,10 +9,18 @@ export async function publishWebRelease(
   const entries = await readdir(assets, { recursive: true, withFileTypes: true });
   const files = entries
     .filter(entry => entry.isFile())
-    .map(entry => relative(assets, join(entry.parentPath, entry.name)).split(sep).join('/'));
-  for (const file of files.sort()) {
-    hash.update(file + '\0');
-    hash.update(createHash('sha256').update(await readFile(resolve(assets, file))).digest());
+    .map(entry => relative(assets, join(entry.parentPath, entry.name)).split(sep).join('/'))
+    .sort();
+  const digests: Buffer[] = new Array(files.length);
+  const batchSize = 64;
+  for (let i = 0; i < files.length; i += batchSize) {
+    await Promise.all(files.slice(i, i + batchSize).map(async (file, offset) => {
+      digests[i + offset] = createHash('sha256').update(await readFile(resolve(assets, file))).digest();
+    }));
+  }
+  for (let i = 0; i < files.length; i++) {
+    hash.update(files[i] + '\0');
+    hash.update(digests[i]);
   }
   const version = hash.digest('hex').slice(0, 24);
   const assetRoot = `assets/${version}`;
