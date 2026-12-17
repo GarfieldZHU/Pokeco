@@ -339,6 +339,13 @@ export class AtlasClient {
     return { ...data, geometry, terrainRoot: assetUrl(this.base, 'terrain/') };
   }
 
+  async japaneseNames(signal?: AbortSignal): Promise<Record<string, string>> {
+    if (this.bootstrap?.japanese) return this.bootstrap.japanese;
+    const names = await this.read<Record<string, string>>('japanese.json', signal);
+    if (this.bootstrap) this.bootstrap = { ...this.bootstrap, japanese: names };
+    return names;
+  }
+
   async loadView(view: ViewRef, signal?: AbortSignal): Promise<ViewData> {
     const record = await this.published(view, signal);
     if (view.kind === 'world') return { kind: 'world' };
@@ -350,8 +357,13 @@ export class AtlasClient {
       return { kind: 'region', id: view.sheetId, sheet, tiles: assetUrl(this.base, record.tiles).href };
     }
     if (view.kind === 'scene') {
-      const scenes = this.bootstrap?.scenes ?? await this.read<readonly TileScene[]>('scenes.json', signal);
-      const scene = scenes.find(item => item.id === view.sceneId);
+      let scenes = this.bootstrap?.scenes;
+      let scene = scenes?.find(item => item.id === view.sceneId);
+      if (!scene || !scene.layers.length) {
+        scenes = await this.read<readonly TileScene[]>('scenes.json', signal);
+        if (this.bootstrap) this.bootstrap = { ...this.bootstrap, scenes };
+        scene = scenes.find(item => item.id === view.sceneId);
+      }
       if (scene) {
         if (scene.featureLabels) {
           return { kind: 'scene', scene, features: new Map(Object.entries(scene.featureLabels)),

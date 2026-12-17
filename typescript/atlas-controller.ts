@@ -34,10 +34,22 @@ type PointPresentation = {
   pick: (feature: FeatureRef) => void;
 };
 
+function usesJapanese(options?: AtlasLocaleInput | AtlasLocaleOptions): boolean {
+  if (!options) return false;
+  if (typeof options === 'string') return options.toLowerCase().startsWith('ja');
+  if (options.locale?.toLowerCase().startsWith('ja')) return true;
+  return [options.viewLocales, options.layerLocales].some(group =>
+    group && Object.values(group).some(value => typeof value === 'string' && value.toLowerCase().startsWith('ja')));
+}
+
 export async function attachAtlas(canvas: HTMLCanvasElement, options: DemoOptions): Promise<MapController> {
   const { signal, client } = options;
-  const data = await client.rendererAssets(signal);
+  const [data, japanese] = await Promise.all([
+    client.rendererAssets(signal),
+    usesJapanese(options.locale) ? client.japaneseNames(signal).catch(() => undefined) : Promise.resolve(undefined),
+  ]);
   checkAbort(signal);
+  if (japanese && !data.japanese) data.japanese = japanese;
   return new MapController(canvas, options, data, data.views);
 }
 
@@ -129,6 +141,14 @@ export class MapController implements AtlasController {
       this.syncControls();
       this.emit('localechange', { locale: next }, 'api');
     });
+    if (usesJapanese(next) && !this.data.japanese) {
+      void this.client.japaneseNames(this.lifecycle.signal).then(names => {
+        if (this.lifecycle.signal.aborted) return;
+        this.data.japanese = names;
+        this.renderer.redraw();
+        this.syncControls();
+      }, () => { /* Fallback to zh/en names if Japanese table is unavailable. */ });
+    }
   }
 
   language(layer = 'ui', view = this.view): AtlasLocale {
