@@ -9,22 +9,53 @@ const defaults: Record<State, string> = {
   unavailable: '此设备没有适合此条目的本地语音。', failed: '图鉴朗读失败。请重试。',
 };
 
+// Robotic / novelty local voices (e.g. Apple Eloquence) that read CJK text choppily character-by-character.
+const LOW_QUALITY_VOICES = /^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox)\b/i;
+const PREFERRED_VOICES = /(enhanced|premium|natural|neural|siri|tingting|ting-ting|meijia|sinji|kyoko|o-ren|hattori|samantha|daniel|karen|moira|tessa|xiaoxiao|yunxi|huihui|yaoyao)/i;
+
+function voiceScore(voice: SpeechSynthesisVoice): number {
+  let score = 0;
+  if (voice.default) score += 20;
+  if (PREFERRED_VOICES.test(voice.name)) score += 30;
+  if (LOW_QUALITY_VOICES.test(voice.name)) score -= 50;
+  return score;
+}
+
+export function normalizeNarrationText(text: string, entryLocale?: string): string {
+  const cleaned = text.replace(/\s+/g, ' ').trim();
+  const main = entryLocale?.toLowerCase().replaceAll('_', '-').split('-')[0];
+  if (main === 'zh' || main === 'ja') {
+    // Remove stray spaces introduced by replacing line/page breaks between CJK characters.
+    return cleaned.replace(
+      /([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}，。！？、；：「」『』（）])\s+(?=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])/gu,
+      '$1',
+    );
+  }
+  return cleaned;
+}
+
 export function entryVoice(voices: readonly SpeechSynthesisVoice[], entryLocale: string): SpeechSynthesisVoice | undefined {
   const normalize = (tag: string) => tag.toLowerCase().replaceAll('_', '-');
   const requested = normalize(entryLocale);
   const local = voices.filter(voice => voice.localService);
-  const exact = local.find(voice => normalize(voice.lang) === requested);
-  if (exact) return exact;
+  const pickBest = (candidates: readonly SpeechSynthesisVoice[]) => {
+    if (!candidates.length) return undefined;
+    return [...candidates].sort((a, b) => voiceScore(b) - voiceScore(a))[0];
+  };
+  const exact = local.filter(voice => normalize(voice.lang) === requested);
+  if (exact.length) return pickBest(exact);
   const main = requested.split('-')[0];
   if (main === 'zh') {
     const traditional = ['zh-hant', 'zh-tw'].includes(requested);
     const suitable = traditional ? ['zh-tw', 'zh-hant'] : ['zh-cn', 'zh-sg', 'zh-hans', 'cmn-cn'];
-    return local.find(voice => suitable.includes(normalize(voice.lang)));
+    return pickBest(local.filter(voice => suitable.includes(normalize(voice.lang))));
   }
-  return local.find(voice => normalize(voice.lang).split('-')[0] === main);
+  return pickBest(local.filter(voice => normalize(voice.lang).split('-')[0] === main));
 }
 
 export function makeEntryNarration(entry: Entry, initialLanguage: AtlasLocale) {
+  // Warm up the browser's async local voice list without producing audio.
+  window.speechSynthesis?.getVoices?.();
   const root = element('div', 'dex-narration');
   const button = element('button', 'subtle-button');
   button.type = 'button';
@@ -57,7 +88,7 @@ export function makeEntryNarration(entry: Entry, initialLanguage: AtlasLocale) {
     const create = window.SpeechSynthesisUtterance;
     const voice = synth && create && entry.locale ? entryVoice(synth.getVoices(), entry.locale) : undefined;
     if (!voice) { render('unavailable'); return; }
-    const request = new create(entry.text);
+    const request = new create(normalizeNarrationText(entry.text, entry.locale));
     request.lang = voice.lang;
     request.voice = voice;
     request.onstart = () => { if (current === request) render('playing'); };
