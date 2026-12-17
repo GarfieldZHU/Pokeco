@@ -1602,5 +1602,8 @@ dexList.addEventListener('focusin', event => {
 });
 window.addEventListener('pagehide', () => entryNarration?.stop());
 window.addEventListener('hashchange', updateView);
+if (navigator.webdriver) {
+  (window as Window & { pokecoTestMap?: () => MapController | undefined }).pokecoTestMap = () => map;
+}
 updateView();
 initGitHubStar(() => language);

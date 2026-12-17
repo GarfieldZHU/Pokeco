@@ -41,10 +41,6 @@ async function open(width: number, optIn: boolean, failure?: 'manifest' | '32' |
     paths.push(path);
     if (path.startsWith('closeup/') && response.ok()) transfers.push(response.body().then(bytes => bytes.length));
   });
-  await page.route('**/main.js', async route => {
-    const result = await route.fetch();
-    await route.fulfill({ response: result, body: await result.text() + '\nwindow.pokecoTestMap=()=>map;' });
-  });
   if (failure) await page.route('**/terrain/hgss/closeup/**', route => {
     const path = new URL(route.request().url()).pathname;
     const missing = failure === 'manifest' ? path.endsWith('/manifest.json') :
