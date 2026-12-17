@@ -142,6 +142,58 @@ mod tests {
     }
 
     #[test]
+    fn hgss_cinnabar_anchors_and_coastal_walks_are_on_land() {
+        let layout: RegionalLayout = serde_json::from_str(include_str!(
+            "../../../../../data/world/regional-layouts/hgss.json"
+        ))
+        .unwrap();
+        let edition =
+            serde_json::from_str(include_str!("../../../../../data/world/editions/hgss.json"))
+                .unwrap();
+        let chunks = layout.terrain_chunks();
+        let sample = |[x, y]: Cell| {
+            let key = [x / CHUNK_SIZE, y / CHUNK_SIZE];
+            let (_, chunk) = chunks.iter().find(|(id, _)| *id == key).unwrap();
+            tile(chunk, x % CHUNK_SIZE, y % CHUNK_SIZE)
+        };
+        let town = layout.nodes["kanto/cinnabar-island"];
+        for shore in [
+            "kanto/route-20/cinnabar-shore",
+            "kanto/route-21/cinnabar-shore",
+        ] {
+            assert_eq!(sample(layout.nodes[shore]), Surface::Land as u16, "{shore}");
+        }
+        assert_eq!(sample(town), Surface::Land as u16);
+
+        let sheet = layout.compile(&edition).unwrap();
+        for number in [20, 21] {
+            let feature = format!("kanto/route-{number}");
+            let segment = sheet
+                .segments
+                .iter()
+                .find(|segment| {
+                    segment.feature == feature
+                        && (segment.points.first() == Some(&town)
+                            || segment.points.last() == Some(&town))
+                })
+                .unwrap();
+            for pair in segment.points.windows(2) {
+                let [[x0, y0], [x1, y1]] = [pair[0], pair[1]];
+                for y in y0.min(y1)..=y0.max(y1) {
+                    for x in x0.min(x1)..=x0.max(x1) {
+                        let surface = sample([x, y]);
+                        assert!(
+                            surface == Surface::Land as u16
+                                || (number == 20 && surface == Surface::Volcanic as u16),
+                            "{feature} at [{x}, {y}]"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn emerald_dive_anchors_are_deep_water_and_inland_basins_stay_distinct() {
         let layout: RegionalLayout = serde_json::from_str(include_str!(
             "../../../../../data/world/regional-layouts/emerald.json"

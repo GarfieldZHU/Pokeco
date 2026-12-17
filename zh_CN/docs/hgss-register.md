@@ -106,7 +106,7 @@
 | 玉虹市 · `celadon-city` | `celadon-city` (545, 236) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
 | 金黄市 · `saffron-city` | `saffron-city` (608, 236) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
 | 浅红市 · `fuchsia-city` | `fuchsia-city` (597, 369) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
-| 红莲岛 · `cinnabar-island` | `cinnabar-island` (478, 418) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
+| 红莲岛 · `cinnabar-island` | `cinnabar-island` (470, 431) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
 | 石英高原 · `indigo-plateau` | `indigo-plateau` (418, 203) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
 | 海角小屋 · `sea-cottage` | `sea-cottage` (677, 113) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
 | 双子岛 · `seafoam-islands` | `seafoam-islands/east` (548, 417)<br>`seafoam-islands/west` (529, 417) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |

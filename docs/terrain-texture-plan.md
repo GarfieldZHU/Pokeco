@@ -2,7 +2,7 @@
 
 English | [中文](../zh_CN/docs/terrain-texture-plan.md)
 
-[P1 tracking issue #96](https://github.com/GarfieldZHU/Pokeco/issues/96)
+[P1 tracking issue #96](https://github.com/GarfieldZHU/Pokeco/issues/96) · [Procedural terrain material guide](terrain-material-guide.md)
 
 ## Finished atlas
 
@@ -73,9 +73,9 @@ After `pnpm run build`, run `node scripts/bake-hgss-closeup.ts` to write the com
 
 ### Second pilot · Opt-in continuous-map rendering, 17 December
 
-The New Bark and Cherrygrove patches cover `[288,352) × [288,352)` and `[224,288) × [320,384)` on the same HGSS sheet. The sparse package contains 8 level-16 and 32 level-32 WebPs (973.7 KiB combined). Source-hash validation and aligned coverage control publication. The released v1 pyramid stays available; regenerate the optional assets with `node scripts/bake-hgss-closeup.ts --publish` after a build, then rebuild.
+The original New Bark and Cherrygrove patches cover `[288,352) × [288,352)` and `[224,288) × [320,384)` on the same HGSS sheet. The first sparse package contained 8 level-16 and 32 level-32 WebPs (973.7 KiB combined). Cinnabar Island adds the aligned patch `[448,512) × [384,448)`, bringing the totals to 12 level-16 and 48 level-32 tiles. The continuous volcanic relief and western shore access follow the [material guide](terrain-material-guide.md). Source-hash validation and aligned coverage control publication. Regenerate the optional assets with `node scripts/bake-hgss-closeup.ts --publish` after a build, then rebuild.
 
-Open the preview at `/?lang=zh&terrain=hgss&closeup=1#map` and zoom into either town. Only the primary canvas requests the manifest when the close camera intersects coverage. A 9/7.5 px/cell upgrade/downgrade threshold selects 16, and 18/15 selects 32. Visible parent and child requests share the four-request and 40 MiB sheet cache limits. The 30-tile working-set cap can reduce the target level. Each clipped part paints once and falls back through 32, 16, 8 and the existing base. Missing assets, timeouts and leaving coverage are handled without changing the authored geography. Ordinary navigation without the flag uses v1 assets.
+Open the preview at `/?lang=zh&terrain=hgss&closeup=1#map` and zoom into a covered town or Cinnabar Island. Only the primary canvas requests the manifest when the close camera intersects coverage. A 9/7.5 px/cell upgrade/downgrade threshold selects 16, and 18/15 selects 32. Visible parent and child requests share the four-request and 40 MiB sheet cache limits. The 30-tile working-set cap can reduce the target level. Each clipped part paints once and falls back through 32, 16, 8 and the existing base. Missing assets, timeouts and leaving coverage are handled without changing the authored geography. Ordinary navigation without the flag uses the base pyramid.
 
 | Local Chromium viewport | Device px/cell at maximum | D/L at 32 | D/L at 40 output px/cell |
 | --- | ---: | ---: | ---: |

@@ -106,7 +106,7 @@ This register lists the features and connections in the [edition graph](../data/
 | Celadon City · `celadon-city` | `celadon-city` (545, 236) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
 | Saffron City · `saffron-city` | `saffron-city` (608, 236) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
 | Fuchsia City · `fuchsia-city` | `fuchsia-city` (597, 369) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
-| Cinnabar Island · `cinnabar-island` | `cinnabar-island` (478, 418) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
+| Cinnabar Island · `cinnabar-island` | `cinnabar-island` (470, 431) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
 | Indigo Plateau · `indigo-plateau` | `indigo-plateau` (418, 203) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
 | Sea Cottage · `sea-cottage` | `sea-cottage` (677, 113) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
 | Seafoam Islands · `seafoam-islands` | `seafoam-islands/east` (548, 417)<br>`seafoam-islands/west` (529, 417) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |

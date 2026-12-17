@@ -146,6 +146,156 @@ function distance(mask: Uint8Array, w: number, h: number, test: (k: number) => b
   }
   return field;
 }
+
+// A volcano profile defines local art units relative to an authored sheet area.
+// The same relief field serves every patch and density.
+type VolcanicProfile = {
+  bounds: readonly [left: number, top: number, right: number, bottom: number];
+  units: number;
+  summit: Point;
+  craterRadii: Point;
+  coneHeight: number;
+  craterDepth: number;
+  shoulders: ReadonlyArray<readonly [x: number, y: number, radiusX: number, radiusY: number, height: number]>;
+  bay: readonly [x: number, y: number, radiusX: number, radiusY: number];
+  coastalAccess: { feature: string; halfWidth: number; fade: number; seaward?: 'west' | 'east' };
+};
+const cinnabar: VolcanicProfile = {
+  bounds: [444, 398, 507, 445], units: 14.6,
+  summit: [574, 264],
+  craterRadii: [78, 53],
+  coneHeight: 123,
+  craterDepth: 65,
+  // Eroded shoulders west and southeast of the main cone.
+  shoulders: [[366, 278, 135, 104, 77], [642, 433, 96, 119, 58]],
+  bay: [347, 505, 174, 103],
+  // Preserve the west-side footpath, with a feathered 2–3 cell transition at its edges.
+  coastalAccess: { feature: 'kanto/route-21', halfWidth: 1.25, fade: 2.5, seaward: 'west' },
+};
+
+function volcanicRelief(layout: VolcanicProfile, coastAt: (x: number, y: number) => number,
+  paths: readonly (readonly Point[])[]) {
+  const { summit, craterRadii, shoulders, bay, bounds: [left, top, right, bottom], units, coastalAccess } = layout;
+  const w = Math.ceil((right - left) * units) + 4, h = Math.ceil((bottom - top) * units) + 4;
+  const ease = (t: number) => smooth(clamp(t));
+  const dome = (x: number, y: number, cx: number, cy: number, rx: number, ry: number) =>
+    Math.exp(-(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2));
+  // Route coordinates are cell centres. Compute the nearest path in art space
+  // so both the sand strip and its uphill transition follow the authored walk.
+  const segments = paths.flatMap(path => path.slice(1).map((end, index) => {
+    const start = path[index];
+    return {
+      x: (start[0] + .5 - left) * units, y: (start[1] + .5 - top) * units,
+      dx: (end[0] - start[0]) * units, dy: (end[1] - start[1]) * units,
+    };
+  }));
+  const pathDistance = (x: number, y: number) => {
+    let nearest = Infinity;
+    for (const { x: ax, y: ay, dx, dy } of segments) {
+      const length = dx * dx + dy * dy;
+      const t = length > 0 ? clamp(((x - ax) * dx + (y - ay) * dy) / length) : 0;
+      nearest = Math.min(nearest, Math.hypot(x - ax - dx * t, y - ay - dy * t));
+      // Where the path follows a coast, extend the low shelf all the way
+      // seaward. This prevents a separate ridge between the path and the beach.
+      const row = dy ? clamp((y - ay) / dy) : 0;
+      const edgeX = dy ? ax + dx * row : coastalAccess.seaward === 'west' ? Math.max(ax, ax + dx) : Math.min(ax, ax + dx);
+      const seaward = coastalAccess.seaward === 'west' ? x < edgeX : coastalAccess.seaward === 'east' && x > edgeX;
+      if (seaward) nearest = Math.min(nearest, Math.abs(y - ay - dy * row));
+    }
+    return nearest;
+  };
+  const elevation = new Float32Array(w * h);
+  const crater = new Float32Array(w * h);
+  const coverage = new Float32Array(w * h);
+
+  // Continuous slopes. Bend the atlas's ridged noise along the drainage direction.
+  for (let i = 0; i < elevation.length; i++) {
+    const x = i % w, y = Math.floor(i / w);
+    const d = coastAt((left + x / units) * unit, (top + y / units) * unit) * units / unit;
+    const u = x + 21 * noise(x / 68, y / 86) + 4 * noise(x / 18, y / 23);
+    const v = y + 18 * noise(x / 91 + 5, y / 72) + 3 * noise(x / 21, y / 17);
+    const dx = (u - summit[0]) / craterRadii[0];
+    const dy = (v - summit[1]) / craterRadii[1] + .18 * dx;
+    const r = Math.hypot(dx, dy);
+    const angle = Math.atan2(dy, dx);
+    const rim = r + .076 * noise(x / 26, y / 22) + .026 * noise(x / 9, y / 8) + .012 * noise(x / 4, y / 3);
+    crater[i] = rim;
+    const a = u + 12 * noise(u / 51, v / 91), b = v + 11 * noise(u / 62, v / 55);
+    const ridge = (size: number) => 1 - Math.abs(noise((a + .42 * b) / size, (b - .24 * a) / (size * 1.35)));
+    const strata = 41 * ridge(145) + 21 * ridge(65) + 10 * ridge(28) + 3.9 * ridge(11) + 1.4 * ridge(5) - 50;
+    // Sample on a circle so radial gullies have no seam at +/- pi.
+    function gully(frequency: number) {
+      const t = angle + .12 * r + .073 * noise(x / 39, y / 44);
+      return Math.abs(noise(80 + Math.cos(t) * frequency + r * 1.2, 40 + Math.sin(t) * frequency + r * .7));
+    }
+    const flutes = (gully(4) - .34) * 8 + (gully(9) - .33) * 3.2 + (gully(17) - .32) * 1.3;
+    const cone = layout.coneHeight * Math.exp(-.60 * Math.max(0, rim - 1));
+    const bowl = layout.craterDepth * ease((1.04 - rim) / .62);
+    const lip = (9 + 4 * noise(x / 16, y / 11)) * Math.exp(-(((rim - 1) / .145) ** 2));
+    let rise = cone - bowl + lip;
+    for (const [cx, cy, rx, ry, amplitude] of shoulders) rise += amplitude * dome(a, b, cx, cy, rx, ry);
+    const fan = dome(a, b, ...bay) + .1 * noise(x / 41, y / 44) + .037 * noise(x / 14, y / 12);
+    const walkDistance = pathDistance(x, y);
+    const transition = 7 * noise(x / 30, y / 24) + 2 * noise(x / 8, y / 11);
+    const access = 1 - ease((walkDistance + transition - coastalAccess.halfWidth * units) / (coastalAccess.fade * units));
+    const beach = Math.max(ease((fan - .12) / .57), access);
+    const footprint = ease((d - 5) / 62) * (1 - .99 * beach);
+    const weight = ease((d - 6) / 34) * (1 - beach);
+    const gullies = flutes * ease((r - .34) / .8) * ease((4.1 - r) / 1.8);
+    coverage[i] = weight;
+    elevation[i] = Math.max(0, rise * footprint + weight * (.84 * strata + gullies));
+  }
+
+  const basalt = palette('383747 60484a 87574a a4654c c38661 dfa573 f5d7a2');
+  const sand = palette('b48e64 d8b373 eccd88 f6df9e ffecc0');
+
+  const tint = new Uint8ClampedArray(4);
+  const stride = 2;
+  function shade(x: number, y: number, pixels: Uint8ClampedArray, p: number, grain: number) {
+    const column = Math.min(w - 3, Math.max(2, Math.round(x)));
+    const row = Math.min(h - 3, Math.max(2, Math.round(y)));
+    const i = row * w + column;
+    const wash = noise(x / 140, y / 110) * .6 + noise(x / 48, y / 38) * .28 + noise(x / 16, y / 13) * .12;
+    const fine = noise(x / 4, y / 3);
+    const dx = (elevation[i + stride] - elevation[i - stride]) / 4;
+    const dy = (elevation[i + stride * w] - elevation[i - stride * w]) / 4;
+    const light = (dx * .74 + dy * .67) / Math.sqrt(1 + dx * dx + dy * dy);
+    // Contrast narrow crests and crevices separately from the broad slope.
+    const cross = w;
+    const curvature = elevation[i] - .25 * (elevation[i - 1] + elevation[i + 1]
+      + elevation[i - cross] + elevation[i + cross]);
+    const summitBand = ease(1 - Math.abs(crater[i] - 1.03) / .22);
+    const interior = ease((1.02 - crater[i]) / .48);
+    const chips = noise(x / 2.3, y / 1.7) * .04 + noise(x / 1.1, y / .9) * .021;
+    const detail = Math.tanh(curvature * 2.2) * .105 + chips;
+    let tone = .51 + .435 * light + wash * .105 + fine * .045 - interior * .32;
+    tone += detail + summitBand * (.09 + .11 * fine + detail);
+    tone = mix(tone, Math.floor(tone * 10) / 10, .33);
+    const oxide = clamp(.59 + .34 * wash + .08 * fine + interior * .36 - summitBand * .24);
+    ramp(rockInk, tone, pixels, p, grain);
+    ramp(basalt, tone, tint, 0, grain);
+    for (let j = 0; j < 3; j++) pixels[p + j] = mix(pixels[p + j], tint[j], oxide);
+    const scree = noise(x / 13, y / 17) * .17 + fine * .09 + grain * .012;
+    const rock = ease(coverage[i] * 1.52 + wash * .31 + scree);
+    ramp(sand, .59 + .23 * wash + .055 * fine - rock * .23, tint, 0, grain);
+    for (let j = 0; j < 3; j++) pixels[p + j] = mix(tint[j], pixels[p + j], rock);
+    // Sparse, coordinate-stable chips in the graded talus material.
+    // Their size is in local art units, so close-ups resolve the same stones.
+    const cellX = Math.floor(x / 8), cellY = Math.floor(y / 8);
+    const talus = ease(1 - Math.abs(coverage[i] - .43) / .43);
+    if (talus > .05 && crater[i] > 1.15 && noise(cellX + 61, cellY + 17) > .25 - .4 * talus) {
+      const u = x - (cellX * 8 + 4 + noise(cellX + 21, cellY + 79) * 1.8);
+      const v = y - (cellY * 8 + 4 + noise(cellX + 91, cellY + 11) * 1.8);
+      const radius = 1.05 + .55 * noise(cellX + 43, cellY + 31);
+      const distance = Math.hypot(u, v * 1.25) / radius;
+      const edge = ease((1.3 - distance) / .45) * talus;
+      const highlight = 24 - (u * .74 + v * .67) / radius * 58;
+      for (let j = 0; j < 3; j++) pixels[p + j] += edge * highlight;
+    }
+  }
+  return shade;
+}
+
 export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterior[], patch?: ArtPatch) {
   const [w, h] = scene.size.map((n) => n * unit);
   const density = patch?.density ?? unit;
@@ -195,13 +345,21 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
   const ratio = unit / density;
   const baseSample = (offset: number, origin: number) => patch ? (offset + origin + .5) * ratio - .5 : offset;
   const fieldAt = (field: Float32Array, x: number, y: number) => {
-    if (!patch) return field[y * w + x];
+    if (!patch && Number.isInteger(x) && Number.isInteger(y)) return field[y * w + x];
     const u = Math.max(0, Math.min(w - 1, x)), v = Math.max(0, Math.min(h - 1, y));
     const left = Math.min(w - 2, Math.floor(u)), top = Math.min(h - 2, Math.floor(v));
     const a = top * w + left;
     return mix(mix(field[a], field[a + 1], u - left),
       mix(field[a + w], field[a + w + 1], u - left), v - top);
   };
+  const [islandX, islandY, islandEndX, islandEndY] = cinnabar.bounds.map(v => v * unit);
+  const paths = scene.segments.filter(segment => segment.feature === cinnabar.coastalAccess.feature &&
+    segment.mode === 'walk' && segment.points.every(([x, y]) =>
+      x * unit >= islandX && x * unit < islandEndX && y * unit >= islandY && y * unit < islandEndY))
+    .map(segment => segment.points);
+  const volcano = originX * ratio < islandEndX && originY * ratio < islandEndY &&
+    (originX + outW) * ratio > islandX && (originY + outH) * ratio > islandY
+    ? volcanicRelief(cinnabar, (x, y) => fieldAt(coast, x, y), paths) : undefined;
   for (let row = 0; row < outH; row++)
     for (let col = 0; col < outW; col++) {
       const x = baseSample(col, originX), y = baseSample(row, originY);
@@ -226,6 +384,8 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
           (Math.abs(t - 12) < 1.4 || Math.abs(t - 26) < 1 || Math.abs(t - 46) < 0.8) && fine + wash > -0.43;
         const wave = noise((x + 3 * wash) / 19, y / 2.4) * 6 + noise(x / 55, y / 8) * 4;
         ramp(seaInk, depth, rgba, p, grain * 0.55 + wave + (foam ? 40 : 0));
+      } else if (volcano && x > islandX && x < islandEndX && y > islandY && y < islandEndY) {
+        volcano((x - islandX) * cinnabar.units / unit, (y - islandY) * cinnabar.units / unit, rgba, p, grain);
       } else if (k === 4) {
         ramp(forestInk, (output.clear[i] ? .73 : .4) + wash * .33, rgba, p, grain);
       } else if (k >= 5 && k <= 8) {
@@ -276,6 +436,10 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
     // vector primitives with a new transform so tree and rock anchors stay put.
     for (let i = 0; i < w * h; i++) rand();
     ctx.setTransform(1 / ratio, 0, 0, 1 / ratio, -originX, -originY);
+  }
+  // Keep grass and forest decoration away from the volcanic beach.
+  for (let y = islandY; y < islandEndY; y++) for (let x = islandX; x < islandEndX; x++) {
+    if (mask[y * w + x] === 3) mask[y * w + x] = 9;
   }
   decorate(ctx, clear, w, h, mask, coast, woods, rand, patch && [
     originX * ratio, originY * ratio, (originX + outW) * ratio, (originY + outH) * ratio,
