@@ -30,11 +30,22 @@ function parseRows(source: string, table: string): CsvRow[] {
   });
 }
 
-export async function readTable(snapshot: URL, table: string): Promise<CsvRow[]> {
-  try {
-    return parseRows(await readFile(new URL(`csv/${table}.csv`, snapshot), 'utf8'), table);
-  } catch (error) {
-    if (hasErrorCode(error, 'ENOENT')) throw new Error('PokéAPI snapshot missing. Run node scripts/sync-pokeapi.ts --restore.', { cause: error });
-    throw error;
-  }
+const tableCache = new Map<string, Promise<CsvRow[]>>();
+
+export function readTable(snapshot: URL, table: string): Promise<CsvRow[]> {
+  const fileUrl = new URL(`csv/${table}.csv`, snapshot);
+  const key = fileUrl.href;
+  const cached = tableCache.get(key);
+  if (cached) return cached;
+  const promise = (async () => {
+    try {
+      return parseRows(await readFile(fileUrl, 'utf8'), table);
+    } catch (error) {
+      tableCache.delete(key);
+      if (hasErrorCode(error, 'ENOENT')) throw new Error('PokéAPI snapshot missing. Run node scripts/sync-pokeapi.ts --restore.', { cause: error });
+      throw error;
+    }
+  })();
+  tableCache.set(key, promise);
+  return promise;
 }

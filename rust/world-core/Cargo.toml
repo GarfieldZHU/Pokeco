@@ -8,6 +8,15 @@ publish = false
 [lib]
 crate-type = ["rlib", "cdylib"]
 
+[[bin]]
+name = "build-atlas"
+path = "src/bin/build-atlas.rs"
+required-features = ["compiler"]
+
+[features]
+default = ["compiler"]
+compiler = ["dep:serde", "dep:serde_json"]
+
 [dependencies]
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+serde = { version = "1.0.229", features = ["derive"], optional = true }
+serde_json = { version = "1.0.154", optional = true }

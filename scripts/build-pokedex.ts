@@ -118,6 +118,7 @@ export async function writePokedex(snapshot: URL, outputDir: string): Promise<vo
   const flavorBySpecies = groupBy(flavorText, 'species_id');
   const families = groupBy(species.filter(row => row.evolution_chain_id), 'evolution_chain_id');
   const movesByPokemon = groupBy(pokemonMoves, 'pokemon_id');
+  const pendingWrites: Array<[string, string]> = [];
   for (const row of species) {
     const family = families.get(row.evolution_chain_id) ?? [row];
     const flavor = localized(flavorBySpecies.get(row.id)?.toSorted((left, right) =>
@@ -155,7 +156,11 @@ export async function writePokedex(snapshot: URL, outputDir: string): Promise<vo
         learnsets,
       };
     }
-    await writeFile(join(detailsDir, `${row.id}.json`), JSON.stringify(detail) + '\n');
+    pendingWrites.push([join(detailsDir, `${row.id}.json`), JSON.stringify(detail) + '\n']);
+  }
+  const writeBatchSize = 64;
+  for (let i = 0; i < pendingWrites.length; i += writeBatchSize) {
+    await Promise.all(pendingWrites.slice(i, i + writeBatchSize).map(([path, content]) => writeFile(path, content)));
   }
   console.log(`Indexed ${entries.length} species, ${moves.length} moves, and ${versionGroups.length} game groups.`);
 }
