@@ -47,14 +47,18 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
     deviceScaleFactor: mobile ? 2 : 1, hasTouch: mobile, isMobile: mobile, reducedMotion: 'reduce' });
   const errors: string[] = [];
   const paths: string[] = [];
-  const initial: Promise<number>[] = [];
+  const initialShell: Promise<number>[] = [];
+  const initialTerrain: Promise<number>[] = [];
   let loading = true;
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', response => {
     const path = new URL(response.url()).pathname;
     if (path.includes('/terrain/hgss/')) paths.push(path.split('/hgss/')[1]);
-    if (loading && response.ok()) initial.push(response.body().then(body =>
-      /\.(webp|png)$/.test(path) ? body.length : gzipSync(body, { level: 9 }).length));
+    if (loading && response.ok()) {
+      const size = response.body().then(body => /\.(webp|png)$/.test(path) ? body.length : gzipSync(body, { level: 9 }).length);
+      if (path.includes('/terrain/')) initialTerrain.push(size);
+      else initialShell.push(size);
+    }
   });
   await page.route('**/main.js', async route => {
     const res = await route.fetch();
@@ -72,9 +76,16 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
     await terrainFrame(page);
     loading = false;
     const timing = await page.evaluate(() => performance.now());
-    const compressed = (await Promise.all(initial)).reduce((a, b) => a + b, 0);
+    const shellCompressed = (await Promise.all(initialShell)).reduce((a, b) => a + b, 0);
+    const terrainCompressed = (await Promise.all(initialTerrain)).reduce((a, b) => a + b, 0);
+    const compressed = shellCompressed + terrainCompressed;
     const prefix = (parent ? 'parent-' : '') + width + '-';
-    if (!parent) assert.deepEqual(paths, ['preview.webp']);
+    if (!parent) {
+      assert.deepEqual(paths, ['preview.webp']);
+      // Enforce explicit split budgets: core interactive shell vs. on-demand initial terrain preview.
+      assert.ok(shellCompressed <= 275 * 1024, `Initial app/Wasm/map shell (${shellCompressed} B) exceeded 275 KiB gate`);
+      assert.ok(terrainCompressed <= 80 * 1024, `Initial terrain preview (${terrainCompressed} B) exceeded 80 KiB gate`);
+    }
     if (failure) {
       await camera(page, 383, 214, 44);
       const result = await page.evaluate(() => {
@@ -163,7 +174,9 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
       }
       return frames.sort((a, b) => a - b)[113];
     });
-    console.log({ width, parent: !!parent, compressed, requests: initial.length, ready: Math.round(timing), p95: frames.toFixed(1) });
+    const requests = initialShell.length + initialTerrain.length;
+    console.log({ width, parent: !!parent, shellCompressed, terrainCompressed, compressed, requests, ready: Math.round(timing), p95: frames.toFixed(1) });
+    if (!parent) assert.ok(frames <= 40, `Pan/zoom P95 frame interval (${frames.toFixed(1)} ms) exceeded 40 ms gate`);
     if (!parent && width === 1366) {
       for (const id of ['johto-kanto-border', 'hgss-route-29-towns', 'hgss-cycling-road', 'hgss-seafoam-crossing', 'hgss-safari-coast']) {
         await page.evaluate(id => window.pokecoTestMap!()!.focusSurfaceDetail(id, { animate: false }), id);

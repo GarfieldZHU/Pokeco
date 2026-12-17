@@ -48,6 +48,12 @@ const ROUTE_INK: Record<Route, readonly [string, string]> = {
   underwater: ['#1d354f', '#a8d7ec'],
 };
 
+function isAxisAlignedRect(polygon: readonly Point[]): boolean {
+  if (polygon.length !== 4) return false;
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = polygon;
+  return y0 === y1 && x1 === x2 && y2 === y3 && x3 === x0 && x2 > x0 && y2 > y0;
+}
+
 export function createScenePainter(scene: TileScene, show: (layer: string) => boolean, style?: TerrainStyle,
   paintTexture?: (ctx: CanvasRenderingContext2D) => boolean) {
   const profile = terrainProfile(style, 'scene:' + scene.id);
@@ -89,7 +95,7 @@ export function createScenePainter(scene: TileScene, show: (layer: string) => bo
     }
     // Legacy scene footprints are schematic. Never include them in the ground pass.
     if (show('buildings')) for (const roof of roofs) {
-      if (scene.id === 'hgss-route-29-towns') {
+      if (scene.texture?.version === 1 && isAxisAlignedRect(roof.polygon)) {
         const [[x, y], , [right, bottom]] = roof.polygon;
         ctx.save();
         ctx.scale(CELL_PIXELS, CELL_PIXELS);
