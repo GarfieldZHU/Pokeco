@@ -108,6 +108,25 @@ function evictColdFor(size: number): boolean {
   return true;
 }
 
+function drawClamped(
+  ctx: CanvasRenderingContext2D,
+  img: ImageBitmap,
+  sx: number, sy: number, sw: number, sh: number,
+  dx: number, dy: number, dw: number, dh: number,
+): void {
+  const iw = img.width, ih = img.height;
+  let s0x = sx, s0y = sy, s1x = sx + sw, s1y = sy + sh;
+  let d0x = dx, d0y = dy, d1x = dx + dw, d1y = dy + dh;
+  if (s1x <= 0 || s1y <= 0 || s0x >= iw || s0y >= ih || sw <= 0 || sh <= 0) return;
+  if (s0x < 0) { d0x += (-s0x / sw) * dw; s0x = 0; }
+  if (s0y < 0) { d0y += (-s0y / sh) * dh; s0y = 0; }
+  if (s1x > iw) { d1x -= ((s1x - iw) / sw) * dw; s1x = iw; }
+  if (s1y > ih) { d1y -= ((s1y - ih) / sh) * dh; s1y = ih; }
+  const nw = s1x - s0x, nh = s1y - s0y, ndw = d1x - d0x, ndh = d1y - d0y;
+  if (nw <= 0 || nh <= 0 || ndw <= 0 || ndh <= 0) return;
+  ctx.drawImage(img, s0x, s0y, nw, nh, d0x, d0y, ndw, ndh);
+}
+
 // One cache per release and sheet, shared by world, regional and registered detail views.
 export class SheetTexture {
   private readonly poolId = nextPoolId++;
@@ -417,16 +436,17 @@ export class SheetTexture {
       const r = Math.round(e + (x + tile) * scale), b = Math.round(f + (y + tile) * scale);
       const dw = r - l, dh = b - t;
       if (dw <= 0 || dh <= 0) continue;
-      // Crop directly in source coordinates to avoid per-tile path clipping overhead.
+      // Crop directly in source coordinates and clamp to bitmap bounds so unpadded
+      // fallback tiles never pass negative/overflow source rects during zoom.
       if (image) {
         const sourceScale = density / source.level;
         const sx = (l - e) / sourceScale - source.col * tile + pad;
         const sy = (t - f) / sourceScale - source.row * tile + pad;
-        ctx.drawImage(image, sx, sy, dw / sourceScale, dh / sourceScale, l, t, dw, dh);
+        drawClamped(ctx, image, sx, sy, dw / sourceScale, dh / sourceScale, l, t, dw, dh);
       } else {
         const sx = (l - e) / density;
         const sy = (t - f) / density;
-        ctx.drawImage(low, sx, sy, dw / density, dh / density, l, t, dw, dh);
+        drawClamped(ctx, low, sx, sy, dw / density, dh / density, l, t, dw, dh);
       }
     }
     ctx.restore();

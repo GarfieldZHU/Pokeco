@@ -260,3 +260,57 @@ test('independent map instances wake up after global concurrency slots free up (
 
   while (gates.length) gates.shift()!();
 });
+
+test('SheetTexture clamps fallback drawImage source rectangles to bitmap bounds during zoom (#130)', async t => {
+  const originalCreateImageBitmap = globalThis.createImageBitmap;
+  t.after(() => { globalThis.createImageBitmap = originalCreateImageBitmap; });
+
+  globalThis.createImageBitmap = (async (source: unknown) => {
+    const text = await (source as Blob).text();
+    const [w, h] = text.split('x').map(Number);
+    return { width: w, height: h, close() {} };
+  }) as unknown as typeof globalThis.createImageBitmap;
+
+  const pendingTiles: Array<() => void> = [];
+  t.mock.method(globalThis, 'fetch', async (input: URL | string) => {
+    const key = new URL(String(input)).pathname.split('/').slice(-2).join('/');
+    if (key.endsWith('preview.webp')) return new Response('240x160', { status: 200 });
+    if (key === '1/0-0.webp') return new Response('768x512', { status: 200 });
+    await new Promise<void>(resolve => pendingTiles.push(resolve));
+    return new Response('544x544', { status: 200 });
+  });
+
+  const spec = { version: 1, tile: 512, pad: 16, levels: [1, 2, 4, 8] };
+  const texture = new SheetTexture(new URL('https://example.test/terrain/hgss/'), [768, 512], spec, () => {});
+  t.after(() => {
+    texture.close();
+    while (pendingTiles.length) pendingTiles.shift()!();
+  });
+
+  // Load preview and 1/0-0 base image, leaving L2+ tiles in-flight.
+  texture.paint(fakeContext(1366, 800, 1.2 / 16, 100.4, 50.4).ctx, 16, true);
+  await new Promise(resolve => setTimeout(resolve, 10));
+  texture.paint(fakeContext(1366, 800, 1.2 / 16, 100.4, 50.4).ctx, 16, true);
+  await new Promise(resolve => setTimeout(resolve, 10));
+
+  let checkedDraws = 0;
+  for (const [density, e, f] of [
+    [1.2, 100.4, 50.4],
+    [1.37, 100.3, 50.2],
+    [1.57, 194.4, 29.4],
+    [2.13, -0.4, -0.3],
+    [3.1, 15.49, 25.49],
+  ] as const) {
+    const { ctx, draws } = fakeContext(1366, 800, density / 16, e, f);
+    texture.paint(ctx, 16, true);
+    for (const args of draws) {
+      if (args.length !== 9) continue;
+      checkedDraws++;
+      const [img, sx, sy, sw, sh] = args as [{ width: number; height: number }, number, number, number, number];
+      assert.ok(sx >= 0 && sy >= 0, `negative source origin: sx=${sx}, sy=${sy}`);
+      assert.ok(sx + sw <= img.width + 1e-9, `source x overflow: ${sx + sw} > ${img.width}`);
+      assert.ok(sy + sh <= img.height + 1e-9, `source y overflow: ${sy + sh} > ${img.height}`);
+    }
+  }
+  assert.ok(checkedDraws >= 10, `expected fallback tile draws to be exercised, got ${checkedDraws}`);
+});
