@@ -499,155 +499,220 @@ pub fn apply_map_override(
         }
     }
 
-    // 1. Places (immutable copy)
+    // 1. Places (immutable copy with strict validation)
     let mut places = sheet.places.clone();
     if let Some(place_patches) = &override_data.places {
         for patch in place_patches {
             match patch.op.as_str() {
-                "remove" => places.retain(|p| p.id != patch.id),
+                "remove" => {
+                    let before = places.len();
+                    places.retain(|p| p.id != patch.id);
+                    if places.len() == before {
+                        return Err(format!("place remove target not found: {}", patch.id));
+                    }
+                }
                 "move" => {
-                    for p in &mut places {
-                        if p.id == patch.id {
-                            if let Some(cell) = patch.cell {
-                                p.cell = cell;
-                            }
-                            if let Some(kind) = &patch.kind {
-                                p.kind = kind.clone();
-                            }
-                            if let Some(names) = &patch.names {
-                                p.name = names.zh.clone();
-                                p.en = names.en.clone();
-                            }
-                        }
+                    let Some(target) = places.iter_mut().find(|p| p.id == patch.id) else {
+                        return Err(format!("place move target not found: {}", patch.id));
+                    };
+                    if let Some(cell) = patch.cell {
+                        target.cell = cell;
+                    }
+                    if let Some(kind) = &patch.kind {
+                        target.kind = kind.clone();
+                    }
+                    if let Some(names) = &patch.names {
+                        target.name = names.zh.clone();
+                        target.en = names.en.clone();
                     }
                 }
                 "add" => {
-                    if let (Some(cell), Some(names)) = (patch.cell, &patch.names) {
-                        places.retain(|p| p.id != patch.id);
-                        places.push(RegionalPlace {
-                            id: patch.id.clone(),
-                            kind: patch.kind.clone().unwrap_or_else(|| "landmark".to_string()),
-                            name: names.zh.clone(),
-                            en: names.en.clone(),
-                            cell,
-                            url: String::new(),
-                            overview: None,
-                        });
-                    }
+                    let (Some(cell), Some(names)) = (patch.cell, &patch.names) else {
+                        return Err(format!(
+                            "place add requires both `cell` and `names`: {}",
+                            patch.id
+                        ));
+                    };
+                    places.retain(|p| p.id != patch.id);
+                    places.push(RegionalPlace {
+                        id: patch.id.clone(),
+                        kind: patch.kind.clone().unwrap_or_else(|| "landmark".to_string()),
+                        name: names.zh.clone(),
+                        en: names.en.clone(),
+                        cell,
+                        url: String::new(),
+                        overview: None,
+                    });
                 }
-                _ => {}
+                other => {
+                    return Err(format!(
+                        "unknown place override op `{other}` for {}",
+                        patch.id
+                    ));
+                }
             }
         }
     }
 
-    // 2. Routes / segments (immutable copy)
+    // 2. Routes / segments (immutable copy; match by feature ID and verify segmentIndex)
     let mut segments = sheet.segments.clone();
     if let Some(route_patches) = &override_data.routes {
         for patch in route_patches {
-            let idx = patch
-                .segment_index
-                .or_else(|| segments.iter().position(|seg| seg.feature == patch.id));
             match patch.op.as_str() {
-                "remove" => {
-                    if let Some(i) = idx {
-                        if i < segments.len() {
-                            segments.remove(i);
+                "remove" | "update" => {
+                    let idx = if let Some(i) = patch.segment_index {
+                        match segments.get(i) {
+                            Some(seg) if seg.feature == patch.id => i,
+                            Some(seg) => {
+                                return Err(format!(
+                                    "route {} segmentIndex {i} points to `{}` instead of `{}`",
+                                    patch.op, seg.feature, patch.id
+                                ));
+                            }
+                            None => {
+                                return Err(format!(
+                                    "route {} segmentIndex {i} out of bounds for `{}`",
+                                    patch.op, patch.id
+                                ));
+                            }
                         }
-                    }
-                }
-                "update" => {
-                    if let Some(i) = idx {
-                        if let Some(seg) = segments.get_mut(i) {
-                            if let Some(mode) = &patch.mode {
-                                seg.mode = mode.clone();
+                    } else {
+                        segments
+                            .iter()
+                            .position(|seg| seg.feature == patch.id)
+                            .ok_or_else(|| {
+                                format!("route {} target not found: {}", patch.op, patch.id)
+                            })?
+                    };
+                    if patch.op == "remove" {
+                        segments.remove(idx);
+                    } else {
+                        let seg = &mut segments[idx];
+                        if let Some(mode) = &patch.mode {
+                            seg.mode = mode.clone();
+                        }
+                        if let Some(points) = &patch.points {
+                            if points.len() < 2 {
+                                return Err(format!(
+                                    "route update requires at least 2 points: {}",
+                                    patch.id
+                                ));
                             }
-                            if let Some(points) = &patch.points {
-                                if !points.is_empty() {
-                                    seg.points = points.clone();
-                                }
-                            }
+                            seg.points = points.clone();
                         }
                     }
                 }
                 "add" => {
-                    if let (Some(mode), Some(points)) = (&patch.mode, &patch.points) {
-                        if points.len() >= 2 {
-                            segments.push(RegionalSegment {
-                                feature: patch.id.clone(),
-                                mode: mode.clone(),
-                                points: points.clone(),
-                                offshore_only: None,
-                            });
-                        }
+                    let (Some(mode), Some(points)) = (&patch.mode, &patch.points) else {
+                        return Err(format!(
+                            "route add requires `mode` and `points`: {}",
+                            patch.id
+                        ));
+                    };
+                    if points.len() < 2 {
+                        return Err(format!(
+                            "route add requires at least 2 points: {}",
+                            patch.id
+                        ));
                     }
+                    segments.push(RegionalSegment {
+                        feature: patch.id.clone(),
+                        mode: mode.clone(),
+                        points: points.clone(),
+                        offshore_only: None,
+                    });
                 }
-                _ => {}
+                other => {
+                    return Err(format!(
+                        "unknown route override op `{other}` for {}",
+                        patch.id
+                    ));
+                }
             }
         }
     }
 
-    // 3. Buildings (immutable copy, preserving order)
+    // 3. Buildings (immutable copy with strict validation)
     let mut buildings = extract_editor_buildings(sheet_id, towns);
     if let Some(building_patches) = &override_data.buildings {
         for patch in building_patches {
             match patch.op.as_str() {
-                "remove" => buildings.retain(|b| b.id != patch.id),
+                "remove" => {
+                    let before = buildings.len();
+                    buildings.retain(|b| b.id != patch.id);
+                    if buildings.len() == before {
+                        return Err(format!("building remove target not found: {}", patch.id));
+                    }
+                }
                 "move" | "update" => {
-                    if let Some(b) = buildings.iter_mut().find(|b| b.id == patch.id) {
-                        if let Some(cat) = &patch.category {
-                            b.category = cat.clone();
-                            if let Some(&idx) = type_index.get(cat) {
-                                if let Some(rk) = &building_types[idx].roof_kind {
-                                    b.kind = rk.clone();
-                                }
+                    let Some(b) = buildings.iter_mut().find(|b| b.id == patch.id) else {
+                        return Err(format!(
+                            "building {} target not found: {}",
+                            patch.op, patch.id
+                        ));
+                    };
+                    if let Some(cat) = &patch.category {
+                        b.category = cat.clone();
+                        if let Some(&idx) = type_index.get(cat) {
+                            if let Some(rk) = &building_types[idx].roof_kind {
+                                b.kind = rk.clone();
                             }
                         }
-                        if let Some(names) = &patch.names {
-                            b.names = names.clone();
-                        }
-                        if let Some(center) = patch.center {
-                            b.center = center;
-                        }
-                        if let Some(size) = patch.size {
-                            b.size = size;
-                        }
-                        if let Some(color) = &patch.roof_color {
-                            b.roof_color = Some(color.clone());
-                        }
+                    }
+                    if let Some(names) = &patch.names {
+                        b.names = names.clone();
+                    }
+                    if let Some(center) = patch.center {
+                        b.center = center;
+                    }
+                    if let Some(size) = patch.size {
+                        b.size = size;
+                    }
+                    if let Some(color) = &patch.roof_color {
+                        b.roof_color = Some(color.clone());
                     }
                 }
                 "add" => {
-                    if let (Some(center), Some(size), Some(names)) =
+                    let (Some(center), Some(size), Some(names)) =
                         (patch.center, patch.size, &patch.names)
-                    {
-                        let category = patch
-                            .category
+                    else {
+                        return Err(format!(
+                            "building add requires `center`, `size`, and `names`: {}",
+                            patch.id
+                        ));
+                    };
+                    let category = patch
+                        .category
+                        .clone()
+                        .unwrap_or_else(|| "house".to_string());
+                    let roof_kind = type_index
+                        .get(&category)
+                        .and_then(|&idx| building_types[idx].roof_kind.clone())
+                        .unwrap_or_else(|| "house".to_string());
+                    buildings.retain(|b| b.id != patch.id);
+                    buildings.push(EditorBuilding {
+                        id: patch.id.clone(),
+                        sheet_id: sheet_id.to_string(),
+                        town_id: patch
+                            .town_id
                             .clone()
-                            .unwrap_or_else(|| "house".to_string());
-                        let roof_kind = type_index
-                            .get(&category)
-                            .and_then(|&idx| building_types[idx].roof_kind.clone())
-                            .unwrap_or_else(|| "house".to_string());
-                        buildings.retain(|b| b.id != patch.id);
-                        buildings.push(EditorBuilding {
-                            id: patch.id.clone(),
-                            sheet_id: sheet_id.to_string(),
-                            town_id: patch
-                                .town_id
-                                .clone()
-                                .unwrap_or_else(|| format!("{sheet_id}/custom")),
-                            category,
-                            kind: roof_kind,
-                            names: names.clone(),
-                            center,
-                            size,
-                            roof_color: patch.roof_color.clone(),
-                            source: "override".to_string(),
-                            built_in: false,
-                        });
-                    }
+                            .unwrap_or_else(|| format!("{sheet_id}/custom")),
+                        category,
+                        kind: roof_kind,
+                        names: names.clone(),
+                        center,
+                        size,
+                        roof_color: patch.roof_color.clone(),
+                        source: "override".to_string(),
+                        built_in: false,
+                    });
                 }
-                _ => {}
+                other => {
+                    return Err(format!(
+                        "unknown building override op `{other}` for {}",
+                        patch.id
+                    ));
+                }
             }
         }
     }

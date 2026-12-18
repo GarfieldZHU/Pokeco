@@ -1,39 +1,24 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { access, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { promisify } from 'node:util';
 import { EditorWasmEngine } from '../typescript/editor-wasm.ts';
-
-const runFile = promisify(execFile);
-
-async function ensureWasm(pkg: 'pokeco-editor' | 'pokeco-world', extraArgs: string[], outPath: string): Promise<Uint8Array<ArrayBuffer>> {
-  try {
-    await access(outPath);
-  } catch {
-    await runFile('cargo', [
-      'build', '--locked', '--package', pkg, '--lib', ...extraArgs,
-      '--target', 'wasm32-unknown-unknown', '--profile', 'atlas',
-    ]);
-  }
-  const buf = await readFile(outPath);
-  return new Uint8Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
-}
-import {
-  applyMapOverride,
-  checkBuildingPlacement,
-  terrainAtCell,
-  validateMapOverride,
-  type EditorBuilding,
-  type MapOverrideV1,
-} from '../typescript/map-override.ts';
+import type { MapOverrideV1 } from '../typescript/map-override.ts';
 import type { RegionalSheet } from '../typescript/regional.ts';
 import type { TownExterior } from '../typescript/town-buildings.ts';
 
-/**
- * Shared golden fixtures used to verify 1:1 behavioral parity before and after
- * migrating the vector editor core to Rust (`pokeco-core` + `pokeco-editor` Wasm).
- */
+const runFile = promisify(execFile);
+
+async function buildWasm(pkg: 'pokeco-editor' | 'pokeco-world', extraArgs: string[], outPath: string): Promise<Uint8Array<ArrayBuffer>> {
+  await runFile('cargo', [
+    'build', '--locked', '--package', pkg, '--lib', ...extraArgs,
+    '--target', 'wasm32-unknown-unknown', '--profile', 'atlas',
+  ]);
+  const buf = await readFile(outPath);
+  return new Uint8Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+}
+
 export const GOLDEN_SHEET: RegionalSheet = {
   edition: 'Golden Parity Edition',
   regions: ['johto'],
@@ -92,6 +77,7 @@ export const GOLDEN_OVERRIDE: MapOverrideV1 = {
   places: [
     { op: 'move', id: 'johto/new-bark-town', cell: [7, 6] },
     { op: 'add', id: 'johto/harbor', cell: [11, 9], kind: 'landmark', names: { zh: '海港', en: 'Harbor' } },
+    { op: 'remove', id: 'johto/cherrygrove-city' },
   ],
   routes: [
     { op: 'update', id: 'johto/route-29', segmentIndex: 0, mode: 'bike', points: [[7, 6], [12, 6], [18, 6]] },
@@ -112,104 +98,85 @@ export const GOLDEN_OVERRIDE: MapOverrideV1 = {
   ],
 };
 
-export const GOLDEN_EXISTING: EditorBuilding[] = [
-  {
-    id: 'johto/elm-lab',
-    sheetId: 'golden',
-    townId: 'johto/new-bark-town',
-    category: 'lab',
-    kind: 'lab',
-    names: { zh: '空木研究所', en: "Elm's Lab" },
-    center: [7, 6],
-    size: [2, 2],
-    source: 'golden',
-    builtIn: true,
-  },
-];
+test('Rust pokeco_editor.wasm enforces MapOverrideV1 contract, collision rules, strict errors, and world.wasm isolation', async () => {
+  const editorWasmBytes = await buildWasm('pokeco-editor', [], 'target/wasm32-unknown-unknown/atlas/pokeco_editor.wasm');
+  const worldWasmBytes = await buildWasm('pokeco-world', ['--no-default-features'], 'target/wasm32-unknown-unknown/atlas/pokeco_world.wasm');
 
-test('baseline golden contract: terrain lookup, Red-Alert collision, validation, and override merge', () => {
-  assert.equal(validateMapOverride(GOLDEN_OVERRIDE), true);
-  assert.equal(validateMapOverride({ schemaVersion: 2, sheetId: 'golden' }), false);
-
-  assert.equal(terrainAtCell(GOLDEN_SHEET, 0, 0), 'ocean');
-  assert.equal(terrainAtCell(GOLDEN_SHEET, -1, 0), 'out_of_bounds');
-  assert.equal(terrainAtCell(GOLDEN_SHEET, 6, 6), 'city');
-  assert.equal(terrainAtCell(GOLDEN_SHEET, 12, 12), 'water');
-  assert.equal(terrainAtCell(GOLDEN_SHEET, 5, 16), 'mountain');
-
-  const ok = checkBuildingPlacement(GOLDEN_SHEET, GOLDEN_EXISTING, { center: [18, 8], size: [2, 2] });
-  assert.equal(ok.valid, true);
-  assert.equal(ok.cells.length, 4);
-
-  const waterBlocked = checkBuildingPlacement(GOLDEN_SHEET, GOLDEN_EXISTING, { center: [12, 12], size: [2, 2] });
-  assert.equal(waterBlocked.valid, false);
-  assert.ok(waterBlocked.cells.every(c => c.status === 'terrain' && c.terrain === 'water'));
-
-  const buildingBlocked = checkBuildingPlacement(GOLDEN_SHEET, GOLDEN_EXISTING, { center: [7.5, 6], size: [2, 2] });
-  assert.equal(buildingBlocked.valid, false);
-  assert.ok(buildingBlocked.cells.some(c => c.status === 'building' && c.blocker === 'johto/elm-lab'));
-
-  const disabled = checkBuildingPlacement(GOLDEN_SHEET, GOLDEN_EXISTING, { center: [12, 12], size: [2, 2] }, { enabled: false });
-  assert.equal(disabled.valid, true);
-
-  const customWater = checkBuildingPlacement(GOLDEN_SHEET, GOLDEN_EXISTING, {
-    center: [12, 12], size: [2, 2], allowedTerrains: ['water', 'land'],
-  });
-  assert.equal(customWater.valid, true);
-
-  const merged = applyMapOverride('golden', GOLDEN_SHEET, GOLDEN_TOWNS, GOLDEN_OVERRIDE);
-  assert.deepEqual(merged.sheet.places.find(p => p.id === 'johto/new-bark-town')?.cell, [7, 6]);
-  assert.equal(merged.sheet.places.length, 3);
-  assert.equal(merged.sheet.segments.length, 2);
-  assert.equal(merged.sheet.segments[0].mode, 'bike');
-  assert.equal(merged.buildings.length, 2);
-  assert.ok(merged.buildingTypes.some(t => t.id === 'marina'));
-});
-
-test('Rust pokeco_editor.wasm matches golden contract 1:1 and stays isolated from pokeco_world.wasm', async () => {
-  const editorWasmBytes = await ensureWasm('pokeco-editor', [], 'target/wasm32-unknown-unknown/atlas/pokeco_editor.wasm');
-  const worldWasmBytes = await ensureWasm('pokeco-world', ['--no-default-features'], 'target/wasm32-unknown-unknown/atlas/pokeco_world.wasm');
-
-  // Verify strict crate/Wasm isolation: world.wasm stays small and has zero editor exports
+  // 1. Strict crate/Wasm isolation: world.wasm stays small and has zero editor exports
   assert.ok(worldWasmBytes.byteLength < 48 * 1024, `world.wasm grew unexpectedly: ${worldWasmBytes.byteLength} bytes`);
   const worldMod = await WebAssembly.compile(worldWasmBytes);
   const worldExports = WebAssembly.Module.exports(worldMod).map(e => e.name);
   assert.ok(!worldExports.some(name => name.startsWith('editor_')), 'world.wasm must not export editor functions');
 
-  // Verify Rust editor.wasm parity against TS baseline on every golden operation
+  // 2. Validation & terrain lookup
   const engine = await EditorWasmEngine.fromBytes(editorWasmBytes);
   assert.equal(engine.validateOverride(GOLDEN_OVERRIDE), true);
   assert.equal(engine.validateOverride({ schemaVersion: 2, sheetId: 'golden' }), false);
 
   const initial = engine.loadSession('golden', GOLDEN_SHEET, GOLDEN_TOWNS, null);
   assert.equal(initial.buildings.length, 1);
+  assert.equal(engine.terrainAt(0, 0), 'ocean');
+  assert.equal(engine.terrainAt(-1, 0), 'out_of_bounds');
+  assert.equal(engine.terrainAt(6, 6), 'city');
+  assert.equal(engine.terrainAt(12, 12), 'water');
+  assert.equal(engine.terrainAt(5, 16), 'mountain');
 
-  for (const [col, row] of [[0, 0], [-1, 0], [6, 6], [12, 12], [5, 16]] as const) {
-    assert.equal(engine.terrainAt(col, row), terrainAtCell(GOLDEN_SHEET, col, row));
-  }
+  // 3. Red-Alert footprint collision checks
+  const ok = engine.checkPlacement({ center: [18, 8], size: [2, 2], enabled: true });
+  assert.equal(ok.valid, true);
+  assert.ok(ok.cells.every(c => c.status === 'ok'));
 
-  const cases = [
-    { center: [18, 8] as [number, number], size: [2, 2] as [number, number], enabled: true },
-    { center: [12, 12] as [number, number], size: [2, 2] as [number, number], enabled: true },
-    { center: [7.5, 6] as [number, number], size: [2, 2] as [number, number], enabled: true },
-    { center: [12, 12] as [number, number], size: [2, 2] as [number, number], enabled: false },
-    { center: [12, 12] as [number, number], size: [2, 2] as [number, number], allowedTerrains: ['water', 'land'], enabled: true },
-  ];
-  for (const c of cases) {
-    const rustResult = engine.checkPlacement(c);
-    const tsResult = checkBuildingPlacement(
-      GOLDEN_SHEET,
-      GOLDEN_EXISTING,
-      { center: c.center, size: c.size, allowedTerrains: c.allowedTerrains },
-      { enabled: c.enabled },
-    );
-    assert.deepEqual(rustResult, tsResult);
-  }
+  const water = engine.checkPlacement({ center: [12, 12], size: [2, 2], enabled: true });
+  assert.equal(water.valid, false);
+  assert.ok(water.cells.every(c => c.status === 'terrain' && c.terrain === 'water'));
 
-  const rustMerged = engine.applyOverride(GOLDEN_OVERRIDE);
-  const tsMerged = applyMapOverride('golden', GOLDEN_SHEET, GOLDEN_TOWNS, GOLDEN_OVERRIDE);
-  assert.deepEqual(rustMerged.sheet, tsMerged.sheet);
-  assert.deepEqual(rustMerged.buildings, tsMerged.buildings);
-  assert.deepEqual(rustMerged.buildingTypes, tsMerged.buildingTypes);
-  assert.deepEqual(rustMerged.towns, tsMerged.towns);
+  const mountain = engine.checkPlacement({ center: [5, 16], size: [2, 2], enabled: true });
+  assert.equal(mountain.valid, false);
+  assert.ok(mountain.cells.every(c => c.status === 'terrain' && c.terrain === 'mountain'));
+
+  const bounds = engine.checkPlacement({ center: [0, 0], size: [2, 2], enabled: true });
+  assert.equal(bounds.valid, false);
+  assert.ok(bounds.cells.some(c => c.status === 'bounds'));
+
+  const overlap = engine.checkPlacement({ center: [7.5, 6], size: [2, 2], enabled: true });
+  assert.equal(overlap.valid, false);
+  assert.ok(overlap.cells.some(c => c.status === 'building' && c.blocker === 'johto/elm-lab'));
+
+  const disabled = engine.checkPlacement({ center: [12, 12], size: [2, 2], enabled: false });
+  assert.equal(disabled.valid, true);
+
+  const customWater = engine.checkPlacement({ center: [12, 12], size: [2, 2], allowedTerrains: ['water', 'land'], enabled: true });
+  assert.equal(customWater.valid, true);
+
+  // 4. Full override merge (move/add/remove/update + custom buildingTypes)
+  const merged = engine.applyOverride(GOLDEN_OVERRIDE);
+  assert.deepEqual(merged.sheet.places.find(p => p.id === 'johto/new-bark-town')?.cell, [7, 6]);
+  assert.equal(merged.sheet.places.length, 2);
+  assert.equal(merged.sheet.places.some(p => p.id === 'johto/cherrygrove-city'), false);
+  assert.equal(merged.sheet.segments.length, 2);
+  assert.equal(merged.sheet.segments[0].mode, 'bike');
+  assert.equal(merged.buildings.length, 2);
+  assert.deepEqual(merged.buildings.find(b => b.id === 'johto/elm-lab')?.center, [8, 6]);
+  assert.ok(merged.buildingTypes.some(t => t.id === 'marina'));
+
+  // 5. Strict error reporting on invalid ops, missing targets, and mismatched segmentIndex
+  assert.throws(() => engine.applyOverride({
+    schemaVersion: 1, sheetId: 'golden',
+    places: [{ op: 'move', id: 'johto/does-not-exist', cell: [5, 5] }],
+  }), /not found/);
+
+  assert.throws(() => engine.applyOverride({
+    schemaVersion: 1, sheetId: 'golden',
+    places: [{ op: 'teleport' as 'move', id: 'johto/new-bark-town' }],
+  }), /unknown place override op/);
+
+  assert.throws(() => engine.applyOverride({
+    schemaVersion: 1, sheetId: 'golden',
+    routes: [{ op: 'update', id: 'johto/wrong-route', segmentIndex: 0, mode: 'bike' }],
+  }), /points to `johto\/route-29` instead of `johto\/wrong-route`/);
+
+  assert.throws(() => engine.applyOverride({
+    schemaVersion: 1, sheetId: 'golden',
+    buildings: [{ op: 'remove', id: 'johto/missing-building' }],
+  }), /not found/);
 });

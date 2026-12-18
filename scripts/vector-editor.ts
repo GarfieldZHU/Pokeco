@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -8,7 +8,8 @@ import { parseArgs, promisify } from 'node:util';
 import { hasErrorCode } from './node-error.ts';
 import type { RegionalSheet } from '../typescript/regional.ts';
 import type { TownExterior } from '../typescript/town-buildings.ts';
-import { validateMapOverride, type MapOverrideV1 } from '../typescript/map-override.ts';
+import { EditorWasmEngine } from '../typescript/editor-wasm.ts';
+import type { MapOverrideV1 } from '../typescript/map-override.ts';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const UI_DIR = fileURLToPath(new URL('./vector-editor/', import.meta.url));
@@ -19,17 +20,17 @@ const DEFAULT_EDITOR_WASM = join(ROOT, 'target', 'wasm32-unknown-unknown', 'atla
 const SHEET_ID = /^[a-z0-9-]+$/;
 const runFile = promisify(execFile);
 
+/**
+ * Always invokes incremental `cargo build --locked` so the editor never serves a stale Wasm binary.
+ */
 export async function ensureEditorWasm(wasmPath = DEFAULT_EDITOR_WASM): Promise<string> {
-  try {
-    await access(wasmPath);
-    return wasmPath;
-  } catch {
+  if (wasmPath === DEFAULT_EDITOR_WASM) {
     await runFile('cargo', [
       'build', '--locked', '--package', 'pokeco-editor', '--lib',
       '--target', 'wasm32-unknown-unknown', '--profile', 'atlas',
     ], { cwd: ROOT });
-    return wasmPath;
   }
+  return wasmPath;
 }
 
 async function readJsonBody(request: IncomingMessage): Promise<unknown> {
@@ -65,7 +66,10 @@ export async function vectorEditorServer(options: { distDir?: string; overridesD
 
   const html = await readFile(join(UI_DIR, 'index.html'));
   const css = await readFile(join(UI_DIR, 'editor.css'));
-  const editorWasm = await readFile(wasmPath);
+  const editorWasmBuf = await readFile(wasmPath);
+  const validator = await EditorWasmEngine.fromBytes(
+    new Uint8Array(editorWasmBuf.buffer.slice(editorWasmBuf.byteOffset, editorWasmBuf.byteOffset + editorWasmBuf.byteLength)),
+  );
   const editorJs = stripTypeScriptTypes(await readFile(join(UI_DIR, 'editor.ts'), 'utf8'), { mode: 'strip' })
     .replaceAll('../../typescript/map-override.ts', '/map-override.js')
     .replaceAll('../../typescript/editor-wasm.ts', '/editor-wasm.js');
@@ -102,7 +106,7 @@ export async function vectorEditorServer(options: { distDir?: string; overridesD
         return;
       }
       if (request.method === 'GET' && pathname === '/editor.wasm') {
-        response.writeHead(200, { 'Content-Type': 'application/wasm' }).end(editorWasm);
+        response.writeHead(200, { 'Content-Type': 'application/wasm' }).end(editorWasmBuf);
         return;
       }
       if (request.method === 'GET' && pathname === '/api/sheets') {
@@ -125,7 +129,7 @@ export async function vectorEditorServer(options: { distDir?: string; overridesD
         let override: MapOverrideV1 | null = null;
         try {
           const raw = JSON.parse(await readFile(join(overridesDir, `${id}.override.json`), 'utf8'));
-          if (validateMapOverride(raw) && raw.sheetId === id) override = raw;
+          if (validator.validateOverride(raw) && raw.sheetId === id) override = raw;
         } catch (error) {
           if (!hasErrorCode(error, 'ENOENT')) throw error;
         }
@@ -145,7 +149,7 @@ export async function vectorEditorServer(options: { distDir?: string; overridesD
           return;
         }
         const payload = await readJsonBody(request);
-        if (!validateMapOverride(payload) || payload.sheetId !== id) {
+        if (!validator.validateOverride(payload) || payload.sheetId !== id) {
           sendJson(response, 400, { error: 'Invalid MapOverrideV1 payload' });
           return;
         }

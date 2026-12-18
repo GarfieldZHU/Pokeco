@@ -1,6 +1,8 @@
 import { buildTownBuildings } from './build-town-buildings.ts';
 import type { TownExterior } from '../typescript/town-buildings.ts';
-import { applyMapOverride, validateMapOverride } from '../typescript/map-override.ts';
+import { EditorWasmEngine } from '../typescript/editor-wasm.ts';
+import type { MapOverrideV1 } from '../typescript/map-override.ts';
+import { ensureEditorWasm } from './vector-editor.ts';
 import { buildSurfaceDetails } from './build-surface-details.ts';
 import { projectSurfacePatch } from '../typescript/surface-detail.ts';
 import { mapLocaleSource } from './build-map-locales.ts';
@@ -133,7 +135,39 @@ async function publishSheetPyramid(
   sheet.pyramid.closeup = coverage;
 }
 
-export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: readonly TileScene[], worldDirectory: URL, pyramid?: URL): Promise<void> {
+export async function buildAtlasCatalog(
+  assets: string,
+  atlas: Atlas,
+  scenes: readonly TileScene[],
+  worldDirectory: URL,
+  pyramid?: URL,
+  options: { applyOverrides?: boolean } = {},
+): Promise<void> {
+  const overridesDir = new URL('../overrides/', worldDirectory);
+  const overrideFiles = (await readdir(overridesDir).catch(error => {
+    if (hasErrorCode(error, 'ENOENT')) return [] as string[];
+    throw error;
+  })).filter(file => file.endsWith('.override.json')).sort();
+  if (process.env.CI && overrideFiles.length > 0) {
+    throw new Error(`Unexpected local map overrides in CI: ${overrideFiles.join(', ')}`);
+  }
+  const overrideBySheet = new Map<string, MapOverrideV1>();
+  let editorEngine: EditorWasmEngine | null = null;
+  if (options.applyOverrides && overrideFiles.length > 0) {
+    const wasmPath = await ensureEditorWasm();
+    const buf = await readFile(wasmPath);
+    editorEngine = await EditorWasmEngine.fromBytes(
+      new Uint8Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)),
+    );
+    for (const file of overrideFiles) {
+      const sheetId = file.slice(0, -'.override.json'.length);
+      const parsed = JSON.parse(await readFile(new URL(file, overridesDir), 'utf8'));
+      if (!editorEngine.validateOverride(parsed) || parsed.sheetId !== sheetId) {
+        throw new Error(`Invalid override file data/overrides/${file}`);
+      }
+      overrideBySheet.set(sheetId, parsed);
+    }
+  }
   const locales = await mapLocaleSource(worldDirectory, atlas);
   const world: ViewRef = { kind: 'world' };
   const views: PublishedView[] = [{
@@ -179,7 +213,14 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
     const path = 'regions/' + filename;
     const sheetId = filename.slice(0, -5);
     const view: ViewRef = { kind: 'region', sheetId };
-    const sheet = JSON.parse(await readFile(join(assets, path), 'utf8')) as RegionalSheet;
+    let sheet = JSON.parse(await readFile(join(assets, path), 'utf8')) as RegionalSheet;
+    const sheetOverride = overrideBySheet.get(sheetId);
+    if (sheetOverride && editorEngine) {
+      // Apply place & route overrides BEFORE building views, catalog features, and coverage
+      const merged = editorEngine.loadSession(sheetId, sheet, [], { ...sheetOverride, buildings: [] });
+      sheet = merged.sheet;
+      await writeFile(join(assets, path), JSON.stringify(sheet));
+    }
     const config = worldSheetConfig[sheetId];
     const registration = config && worldSheetTransform(sheet, atlas.regions);
     if (registration) {
@@ -242,19 +283,18 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
   }
   const style = JSON.parse(await readFile(new URL('terrain-style.json', worldDirectory), 'utf8')) as TerrainStyle;
   let { towns: townBuildings, coverage: townCoverage } = await buildTownBuildings(worldDirectory, atlas, worldSheets, style);
-  const overridesDir = new URL('../overrides/', worldDirectory);
-  for (const worldSheet of worldSheets) {
-    const rawOverride = await readFile(new URL(`${worldSheet.id}.override.json`, overridesDir), 'utf8')
-      .catch(error => { if (!hasErrorCode(error, 'ENOENT')) throw error; });
-    if (!rawOverride) continue;
-    const parsed = JSON.parse(rawOverride);
-    if (!validateMapOverride(parsed) || parsed.sheetId !== worldSheet.id) {
-      throw new Error(`Invalid override file data/overrides/${worldSheet.id}.override.json`);
+  if (editorEngine && overrideBySheet.size > 0) {
+    for (const worldSheet of worldSheets) {
+      const sheetOverride = overrideBySheet.get(worldSheet.id);
+      if (!sheetOverride?.buildings?.length) continue;
+      const merged = editorEngine.loadSession(worldSheet.id, worldSheet.sheet, townBuildings, {
+        schemaVersion: 1,
+        sheetId: worldSheet.id,
+        buildingTypes: sheetOverride.buildingTypes,
+        buildings: sheetOverride.buildings,
+      });
+      townBuildings = merged.towns;
     }
-    const merged = applyMapOverride(worldSheet.id, worldSheet.sheet, townBuildings, parsed);
-    worldSheet.sheet = merged.sheet;
-    townBuildings = merged.towns;
-    await writeFile(join(assets, 'regions', `${worldSheet.id}.json`), JSON.stringify(merged.sheet));
   }
   if (pyramid) await publishSheetPyramid(assets, pyramid, worldSheets, style, townBuildings);
   const buildingLayer = { id: 'buildings', names: { en: 'Town buildings', zh: '城镇建筑', ja: '町の建物' } };

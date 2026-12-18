@@ -37,7 +37,7 @@ node scripts/vector-editor.ts --port 4200
 
 - **保存到 `data/overrides/`**：点击 **保存到 overrides**，增量文件将写入 `data/overrides/<sheetId>.override.json`，**原始 `data/world/` 目录始终只读不被修改**。
 - **导出 / 导入 JSON**：通过 **导出 JSON** 下载独立增量文件用于备份或分享，通过 **导入 JSON** 随时载入已有增量。
-- **运行生效**：只要 `data/overrides/<sheetId>.override.json` 存在，执行 `pnpm run build && pnpm run preview` 即可在 Pokéco Demo 中直接看到覆盖后的矢量地图效果。
+- **运行生效**：将 `data/overrides/<sheetId>.override.json` 放好后，执行 `node scripts/build-web.ts --overrides && pnpm run preview` 即可在 Pokéco Demo 中预览覆盖效果（默认 `pnpm run build` 不套用本地覆盖以保证与 CI 产物一致）。
 
 ## 4. 作者工作流：将校验后的增量合入原始源码
 
@@ -45,11 +45,13 @@ node scripts/vector-editor.ts --port 4200
 
 ```bash
 # 1. 先做 dry-run 预览将要变更的条目（不写盘）
-node scripts/apply-map-override.ts data/overrides/hgss.override.json
+cargo run --locked -p pokeco-editor --bin apply-override -- data/overrides/hgss.override.json
 
 # 2. 确认无误后正式合入 data/world/
-node scripts/apply-map-override.ts data/overrides/hgss.override.json --write
+cargo run --locked -p pokeco-editor --bin apply-override -- data/overrides/hgss.override.json --write
 
-# 3. 运行 Rust 校验器确认全部数据契约通过
-cargo test --locked -p pokeco-world
+# 3. 运行全量 Rust 校验器确认全部数据契约通过
+cargo test --locked --workspace
 ```
+
+说明：线路几何改动暂不支持自动合入 `data/world/editions/` 与 `data/world/regional-layouts/`，工具会输出人工复核提示。

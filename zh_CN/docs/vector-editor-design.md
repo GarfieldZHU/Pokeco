@@ -51,12 +51,12 @@ flowchart LR
 ```
 
 1. **原始数据只读**：编辑器本地服务（`scripts/vector-editor.ts`）仅从 `dist/` 读取矢量底图，**仅向 `data/overrides/<sheetId>.override.json` 写入增量补丁**。
-2. **运行时 / 构建期自动覆盖**：将 `<sheetId>.override.json` 放入 `data/overrides/` 后，`scripts/build-atlas-api.ts` 会在构建阶段自动叠加覆盖内置数据，零改动原始源码即可生效。
-3. **作者一键合入源码**：维护者校对完成后，可执行 `node scripts/apply-map-override.ts <override.json> [--write]` 先做 dry-run 预览，确认无误后再安全合入 `data/world/regional-layouts/<sheetId>.json` 与 `data/world/town-buildings.json`，并运行 `cargo test --locked --workspace` 验收。
+2. **显式开关构建覆盖（`--overrides`）**：默认 `pnpm run build` 不读取本地 `data/overrides/*.override.json`，确保本地构建与 CI 产物一致（且 CI 环境一旦检测到残留覆盖文件会立即报错）。需要预览覆盖效果时显式运行 `node scripts/build-web.ts --overrides`（或 `POKECO_OVERRIDES=1`），构建管线会在生成 `catalog`、`views` 与 `coverage` **之前**通过 `pokeco_editor.wasm` 完成叠加。
+3. **作者合入源码（唯一 Rust CLI）**：维护者校对完成后，执行 `cargo run --locked -p pokeco-editor --bin apply-override -- <override.json> [--write]` 先做 dry-run 预览，确认无误后再安全合入 `data/world/regional-layouts/<sheetId>.json` 与 `data/world/town-buildings.json`，并运行 `cargo test --locked --workspace` 验收。**当前限制**：线路几何改动会输出人工复核提示，暂不支持自动合入 `data/world/editions/` 或 `data/world/regional-layouts/`。
 
 ## 4. 增量覆盖数据契约（`MapOverrideV1`）
 
-权威 Rust 定义位于 `rust/core/src/override_model.rs`（TS 类型镜像于 `typescript/map-override.ts`，并由 `tests/editor-consistency.test.ts` 做 1:1 严格一致性校验）：
+唯一权威 Rust 实现位于 `rust/core/src/override_model.rs`（`typescript/map-override.ts` 仅保留 TS 类型接口与 UI 常量，全部校验、合并、地形查询与碰撞计算均由 Rust / `pokeco_editor.wasm` 执行）。遇到未知 `op`、目标 ID 不存在、必填字段缺失或线路 `segmentIndex` 与 `feature` 不匹配时会立即返回错误：
 
 ```ts
 interface MapOverrideV1 {

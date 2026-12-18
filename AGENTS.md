@@ -6,7 +6,8 @@ Pokéco is a static Pokémon world atlas and Pokédex that also runs under a sub
 
 | Task | Entry point |
 | --- | --- |
-| Atlas schema, validation, geometry, and Wasm exports | `rust/world-core/src/lib.rs` and `rust/world-core/src/scene.rs` |
+| Atlas schema, validation, geometry, and Wasm exports | `rust/core/src/lib.rs`, `rust/world-core/src/lib.rs`, and `rust/world-core/src/scene.rs` |
+| Vector map editor Wasm engine, override schema, and merge CLI | `rust/core/src/override_model.rs`, `rust/editor/src/lib.rs`, `rust/editor/src/bin/apply-override.rs`, and `scripts/vector-editor.ts` |
 | Region IDs, routes, and terrain | `data/world/atlas.json` and `data/world/terrain.json` |
 | Overview placement and source-backed relationships | `data/world/layout.json`, `data/world/geography.json`, and [world geography review](docs/world-geography.md) |
 | Detailed tile maps | `data/world/scenes.json` and `typescript/scene.ts` |

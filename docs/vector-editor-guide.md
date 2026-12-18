@@ -37,7 +37,7 @@ node scripts/vector-editor.ts --port 4200
 
 - **Save to `data/overrides/`**: Click **保存到 overrides** to write `data/overrides/<sheetId>.override.json`. Source files under `data/world/` are **never** modified.
 - **Export / Import JSON**: Use **导出 JSON** to share an override file or keep multiple drafts, and **导入 JSON** to reload one into the editor.
-- **Run with overrides**: With `data/overrides/<sheetId>.override.json` in place, run `pnpm run build && pnpm run preview` to see your vector overrides live in the Pokéco Demo.
+- **Run with overrides**: With `data/overrides/<sheetId>.override.json` in place, run `node scripts/build-web.ts --overrides && pnpm run preview` to preview your vector overrides live in the Pokéco Demo (plain `pnpm run build` ignores local overrides to keep builds reproducible).
 
 ## 4. Maintainer workflow: merging verified overrides into `data/world/`
 
@@ -45,11 +45,13 @@ When you (as maintainer) want to promote a verified override into canonical sour
 
 ```bash
 # 1. Preview changes without touching data/world/
-node scripts/apply-map-override.ts data/overrides/hgss.override.json
+cargo run --locked -p pokeco-editor --bin apply-override -- data/overrides/hgss.override.json
 
 # 2. Apply place & building edits to data/world/
-node scripts/apply-map-override.ts data/overrides/hgss.override.json --write
+cargo run --locked -p pokeco-editor --bin apply-override -- data/overrides/hgss.override.json --write
 
-# 3. Validate with the Rust world compiler & tests
-cargo test --locked -p pokeco-world
+# 3. Validate with the full Rust workspace tests
+cargo test --locked --workspace
 ```
+
+Note: Route geometry edits are listed as manual review notes and are not auto-merged into `data/world/editions/` or `data/world/regional-layouts/`.

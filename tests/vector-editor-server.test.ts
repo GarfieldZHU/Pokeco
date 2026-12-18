@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { applyOverrideToWorldSource } from '../scripts/apply-map-override.ts';
+import { promisify } from 'node:util';
 import { vectorEditorServer } from '../scripts/vector-editor.ts';
 import type { MapOverrideV1 } from '../typescript/map-override.ts';
 import { GOLDEN_SHEET, GOLDEN_TOWNS } from './editor-consistency.test.ts';
+
+const runFile = promisify(execFile);
 
 test('vectorEditorServer serves UI, Rust editor.wasm, saves incremental override without touching data/world, and reloads it', async t => {
   const tempRoot = await mkdtemp(join(tmpdir(), 'pokeco-editor-srv-'));
@@ -69,7 +72,7 @@ test('vectorEditorServer serves UI, Rust editor.wasm, saves incremental override
   assert.equal(reloaded.override?.buildingTypes?.[0].id, 'marina');
 });
 
-test('applyOverrideToWorldSource dry-run previews and --write merges into a copy of data/world', async t => {
+test('Rust pokeco-editor apply-override CLI dry-run previews and --write merges into a copy of data/world', async t => {
   const tempRoot = await mkdtemp(join(tmpdir(), 'pokeco-world-merge-'));
   t.after(() => rm(tempRoot, { recursive: true, force: true }));
   const worldCopy = join(tempRoot, 'world');
@@ -88,19 +91,24 @@ test('applyOverrideToWorldSource dry-run previews and --write merges into a copy
     sheetId: 'hgss',
     places: [{ op: 'move', id: firstPlaceId, cell: movedPos }],
   };
-  const { writeFile } = await import('node:fs/promises');
   await writeFile(overridePath, JSON.stringify(override));
 
   // Dry-run does not modify files
-  const dry = await applyOverrideToWorldSource(overridePath, { worldDir: worldCopy, write: false });
-  assert.ok(dry.summary.some(line => line.includes(firstPlaceId)));
+  const { stdout: dryOut } = await runFile('cargo', [
+    'run', '--quiet', '--locked', '-p', 'pokeco-editor', '--bin', 'apply-override', '--',
+    overridePath, '--world', worldCopy,
+  ]);
+  assert.ok(dryOut.includes(firstPlaceId));
   const stillOriginal = JSON.parse(await readFile(join(worldCopy, 'regional-layouts', 'hgss.json'), 'utf8')) as {
     nodes: Record<string, [number, number]>;
   };
   assert.deepEqual(stillOriginal.nodes[firstPlaceId], origPos);
 
   // Write mode merges into worldCopy
-  await applyOverrideToWorldSource(overridePath, { worldDir: worldCopy, write: true });
+  await runFile('cargo', [
+    'run', '--quiet', '--locked', '-p', 'pokeco-editor', '--bin', 'apply-override', '--',
+    overridePath, '--world', worldCopy, '--write',
+  ]);
   const after = JSON.parse(await readFile(join(worldCopy, 'regional-layouts', 'hgss.json'), 'utf8')) as {
     nodes: Record<string, [number, number]>;
   };

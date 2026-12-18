@@ -71,7 +71,8 @@ try {
     }
   }
   const pyramid = new URL('data/terrain/hgss/', root);
-  await buildAtlasCatalog(assets, atlasData, scenes, new URL('data/world/', root), pyramid);
+  const applyOverrides = process.argv.includes('--overrides') || process.env.POKECO_OVERRIDES === '1';
+  await buildAtlasCatalog(assets, atlasData, scenes, new URL('data/world/', root), pyramid, { applyOverrides });
   await Promise.all([
     writeEncounters(snapshot, assets, atlasData),
     writeMapData(assets, new URL('data/world/', root), atlasData),

@@ -3,12 +3,18 @@
 Place incremental `<sheetId>.override.json` files exported by the Pokéco Vector Map Editor (`pnpm run editor`) in this directory.
 
 - **Non-destructive**: Source files under `data/world/` are never modified by the editor.
-- **Runtime / build application**: When `<sheetId>.override.json` exists here, `pnpm run build` automatically applies its incremental `places`, `routes`, `buildings`, and custom `buildingTypes` on top of the built-in regional sheet.
-- **Author merge-back**: Maintainers can merge a verified override back into `data/world/` with:
+- **Explicit build opt-in**: Plain `pnpm run build` ignores local overrides so local builds match CI. To preview overrides in `dist/`, pass `--overrides` (or `POKECO_OVERRIDES=1`):
   ```bash
-  node scripts/apply-map-override.ts data/overrides/<sheetId>.override.json        # dry-run preview
-  node scripts/apply-map-override.ts data/overrides/<sheetId>.override.json --write
-  cargo test --locked -p pokeco-world
+  node scripts/build-web.ts --overrides
+  pnpm run preview
   ```
+  In CI (`CI=true`), any stray `*.override.json` file under `data/overrides/` causes the build to fail fast.
+- **Author merge-back (canonical Rust CLI)**: Maintainers can promote verified place and building overrides into `data/world/` with:
+  ```bash
+  cargo run --locked -p pokeco-editor --bin apply-override -- data/overrides/<sheetId>.override.json        # dry-run preview
+  cargo run --locked -p pokeco-editor --bin apply-override -- data/overrides/<sheetId>.override.json --write
+  cargo test --locked --workspace
+  ```
+  Note: Route geometry overrides are reported as manual review notes and are not auto-merged into `data/world/editions/` or `data/world/regional-layouts/`.
 
 See [Vector Map Editor Design](../docs/vector-editor-design.md) and [Editor User Guide](../docs/vector-editor-guide.md).
