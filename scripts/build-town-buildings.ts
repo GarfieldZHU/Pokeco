@@ -20,9 +20,9 @@ export async function buildTownBuildings(world: URL, atlas: Atlas, sheets: reado
   };
   const towns: TownExterior[] = data.towns.map(town => {
     const sheet = sheets.find(item => item.id === town.sheetId)?.sheet;
-    const settlement = sheet?.places.find(item => item.kind === 'settlement' && item.id === town.townId);
-    if (!sheet || !settlement) throw new Error('Unmapped town exterior: ' + town.townId);
-    const center: Point = [settlement.cell[0] + .5, settlement.cell[1] + .5];
+    const host = sheet?.places.find(item => (item.kind === 'settlement' || item.kind === 'landmark') && item.id === town.townId);
+    if (!sheet || !host) throw new Error('Unmapped town exterior: ' + town.townId);
+    const center: Point = [host.cell[0] + .5, host.cell[1] + .5];
     const worldGrid = worldSheetTransform(sheet, atlas.regions);
     if (Object.hasOwn(town, 'land')) throw new Error('Town exterior must use the edition coastline: ' + town.townId);
     validateTownExterior(town, center, sheet, style);

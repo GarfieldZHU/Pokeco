@@ -230,6 +230,12 @@ try {
   assert.equal(townCoverage.length, 116);
   assert.equal(townCoverage.filter(item => item.mappedExteriors > 0).length, 4);
   assert.equal(townCoverage.reduce((total, row) => total + row.mappedExteriors, 0), 13);
+  for (const id of ['kanto/mt-moon-square-shop', 'kanto/mt-moon-northeast-cave-entrance', 'kanto/mt-moon-southeast-cave-entrance']) {
+    const building = await client.getFeature({ namespace: 'pokeco', id });
+    assert.equal(building?.kind, 'building', id);
+    assert.ok(building?.placements.some(item => item.view.kind === 'region' && item.view.sheetId === 'hgss'), id);
+    assert.ok(building?.placements.some(item => item.view.kind === 'world'), id);
+  }
   const clinic = await client.getFeature({ namespace: 'pokeco', id: 'johto/cherrygrove-center' });
   assert.equal(clinic?.kind, 'building');
   assert.equal(clinic?.names.ja, 'ポケモンセンター');
@@ -289,7 +295,7 @@ try {
   assert.ok(tunnel);
   const seafoamPassage = hgss.segments.find(segment => segment.feature === 'kanto/seafoam-passage')!;
   const westernWalk = hgss.segments.find(segment => segment.feature === 'kanto/route-20' &&
-    segment.mode === 'walk' && sameCell(segment.points[0], [538, 429]))!;
+    segment.mode === 'walk' && sameCell(segment.points[0], [537, 431]))!;
   const islandSurf = hgss.segments.find(segment => segment.feature === 'kanto/route-20' &&
     segment.mode === 'surf' && sameCell(segment.points[0], [553, 427]))!;
   const approach = hgss.segments.find(segment => segment.feature === 'kanto/route-20' &&
@@ -299,8 +305,8 @@ try {
   const surf = hgss.segments.find(segment => segment.feature === 'kanto/route-20' &&
     segment.mode === 'surf' && sameCell(segment.points[0], [560, 417]))!;
   assert.deepEqual(tunnel.points, [crater, [537, 417], [537, 425], [553, 425]]);
-  assert.deepEqual(westernWalk.points, [[538, 429], [508, 429]]);
-  assert.deepEqual(islandSurf.points, [[553, 427], [553, 429], [538, 429]]);
+  assert.deepEqual(westernWalk.points, [[537, 431], [507, 431]]);
+  assert.deepEqual(islandSurf.points, [[553, 427], [553, 431], [537, 431]]);
   assert.deepEqual(approach.points, [[553, 425], [553, 427]]);
   assert.deepEqual(seafoamPassage.points, [[553, 425], [553, 420], [543, 420], [543, 417]]);
   assert.deepEqual(road.points, [[543, 417], [560, 417]]);
@@ -313,11 +319,32 @@ try {
     item.mode === 'surf' && ['johto/route-47', 'kanto/route-19', 'kanto/route-20', 'kanto/route-21'].includes(item.feature))) {
     const points = segment.offshore_only ? segment.points.slice(1, -1) : segment.points;
     const permitted = segment.feature === 'kanto/route-21' ? [shore] :
-      segment.feature === 'kanto/route-20' ? [[538, 429], [553, 427], [560, 417]] as Point[] : [];
+      segment.feature === 'kanto/route-20' ? [[537, 431], [553, 427], [560, 417]] as Point[] : [];
     const landfalls: Point[] = permitted.filter(cell => sameCell(points[0], cell) || sameCell(points.at(-1)!, cell))
       .map(([x, y]) => [x + .5, y + .5]);
     checkCells(points, cell => !onLand(cell) || landfalls.some(landing => sameCell(cell, landing)), segment.feature);
   }
+  const moonCaves = hgss.segments.filter(segment => segment.feature === 'kanto/mt-moon' && segment.mode === 'cave');
+  const moonTrails = hgss.segments.filter(segment => segment.feature === 'kanto/mt-moon-square' && segment.mode === 'trail');
+  assert.ok(moonCaves.some(segment => sameCell(segment.points[0], [511, 183]) && sameCell(segment.points.at(-1)!, [543, 155])));
+  assert.ok(moonCaves.some(segment => sameCell(segment.points[0], [548, 166]) && sameCell(segment.points.at(-1)!, [555, 173])));
+  assert.deepEqual(moonTrails.map(segment => segment.points), [
+    [[543, 155], [543, 158], [540, 158]], [[540, 158], [540, 166], [548, 166]],
+  ]);
+  for (const segment of moonTrails) {
+    checkCells(segment.points, cell => terrainAt(hgss, cell) === 'land', 'Mt. Moon Square trail');
+  }
+  for (const feature of ['kanto/route-3', 'kanto/route-4']) {
+    const walk = hgss.segments.find(segment => segment.feature === feature && segment.mode === 'walk')!;
+    checkCells(walk.points, cell => terrainAt(hgss, cell) === 'land', feature + ' surface approach');
+  }
+  assert.equal(terrainAt(hgss, [527.5, 158.5]), 'lake');
+  assert.equal(terrainAt(hgss, [536, 155.5]), 'land');
+  // The spur behind the southeast mouth must meet the outer mountain.
+  for (let x = 548.5; x <= 556.5; x++) {
+    assert.ok(['cliff', 'mountain'].includes(terrainAt(hgss, [x, 162.5])), 'Gap east of the summit cave at ' + x);
+  }
+  assert.equal(terrainAt(hgss, [515.5, 156.5]), 'mountain');
   for (const [sheetId, feature] of [['platinum', 'sinnoh/lake-verity'], ['x-y', 'kalos/azure-bay']]) {
     const { sheet } = worldSheets.find(item => item.id === sheetId)!;
     const segments = sheet.segments.filter(segment => segment.feature === feature && segment.mode === 'surf');
@@ -740,6 +767,16 @@ try {
   const fromIslet = await client.planRoute({ ...isletRoute, from: isletRoute.to, to: isletRoute.from, prerequisites: ['surf'] });
   assert.equal(fromIslet.status, 'verified');
   assert.deepEqual(fromIslet.legs.map(leg => leg.mode), ['walk', 'surf', 'walk']);
+  const moonRoute = { edition: 'hgss', from: 'kanto/route-3-east-junction', to: 'kanto/mt-moon/square-northeast-mouth' };
+  assert.equal((await client.planRoute(moonRoute)).status, 'verified');
+  const acrossSquare = await client.planRoute({
+    edition: 'hgss', from: moonRoute.to, to: 'kanto/mt-moon/square-southeast-mouth', modes: ['trail'],
+  });
+  assert.equal(acrossSquare.status, 'verified');
+  assert.deepEqual(acrossSquare.legs.map(leg => leg.mode), ['trail', 'trail']);
+  assert.equal((await client.planRoute({
+    edition: 'hgss', from: 'kanto/mt-moon/square-southeast-mouth', to: 'kanto/route-4-west-junction',
+  })).status, 'verified');
   const diveRoute = await client.planRoute({ edition: 'emerald', from: 'hoenn/route-126/dive-entry', to: 'hoenn/sootopolis-city',
     prerequisites: ['surf', 'dive'] });
   assert.deepEqual(diveRoute.legs.map(leg => [leg.mode, leg.fromLayer, leg.toLayer, leg.transferId]), [

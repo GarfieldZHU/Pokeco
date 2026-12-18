@@ -1,5 +1,6 @@
+import { paintCaveExterior, townBuildingOpacity } from './town-buildings.js';
 import type { SheetTexture } from './sheet-texture.js';
-import { roundRoute, traceContour, traceLine } from './map-lines.js';
+import { caveFace, type CaveFace, roundRoute, traceContour, traceLine } from './map-lines.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { Point } from './map-gestures.js';
 import { CELL_PIXELS } from './scene.js';
@@ -64,29 +65,12 @@ export function isShore(terrain: Surface): boolean {
   return terrain === 'land' || terrain === 'shallows';
 }
 
-function paintCaveMouth(ctx: CanvasRenderingContext2D, cell: Point) {
+function paintCaveMouth(ctx: CanvasRenderingContext2D, cell: Point, opacity: number, face: CaveFace) {
   ctx.save();
   ctx.translate(...sheetPoint(cell));
   ctx.scale(CELL_PIXELS, CELL_PIXELS);
-  ctx.fillStyle = '#49392e62';
-  ctx.beginPath();
-  ctx.ellipse(0, .1, 1.46, .44, 0, 0, Math.PI * 2);
-  ctx.fill();
-  const arch = new Path2D('M-1.32 .08L-1.25 -.67L-.87 -1.23L-.35 -1.48L.38 -1.43L1 -1.05L1.28 -.48L1.34 .08Z');
-  const rock = ctx.createLinearGradient(-.7, -1.4, .7, .1);
-  rock.addColorStop(0, '#c5ad82');
-  rock.addColorStop(.4, '#846a51');
-  rock.addColorStop(1, '#443d39');
-  ctx.fillStyle = rock;
-  ctx.fill(arch);
-  ctx.fillStyle = '#241f23';
-  ctx.beginPath();
-  ctx.ellipse(0, .03, 1.04, 1.18, 0, Math.PI, 2 * Math.PI);
-  ctx.fill();
-  ctx.fillStyle = '#a48962';
-  ctx.beginPath();
-  ctx.ellipse(0, .06, 1.05, .14, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.globalAlpha *= opacity;
+  paintCaveExterior(ctx, [0, -.9], [2.5, 1.8], false, face);
   ctx.restore();
 }
 
@@ -109,7 +93,16 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
       maxX: Math.max(...xs), maxY: Math.max(...ys) };
   });
   const passage = sheet.segments.find(segment => segment.feature === 'kanto/seafoam-passage');
-  const mouths = passage ? [passage.points[0], passage.points.at(-1)!] : [];
+  const endpoints = passage ? [passage.points[0], passage.points.at(-1)!] : [];
+  if (sheet.segments.some(segment => segment.feature === 'kanto/mt-moon')) {
+    const route3 = sheet.segments.find(segment => segment.feature === 'kanto/route-3');
+    const route4 = sheet.segments.find(segment => segment.feature === 'kanto/route-4');
+    if (route3 && route4) endpoints.push(route3.points.at(-1)!, route4.points[0]);
+  }
+  const mouths = endpoints.flatMap(cell => {
+    const face = caveFace(sheet.layers, profile.contour, [cell[0] + .5, cell[1] + .5], 2.5);
+    return face ? [{ cell, face }] : [];
+  });
   let routes: Map<Mode, Path2D> | undefined;
   const divePoints = (sheet.dive_points ?? []).map(sheetPoint);
 
@@ -117,7 +110,8 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     const showTerrain = showBlocks && show('terrain');
     const showRoutes = opacity > 0 && show('routes');
     if (!showTerrain) tiles?.close();
-    const showMouths = mouths.length && opacity > 0 && zoom * CELL_PIXELS >= 6 && show('building:cave-entrance');
+    const mouthOpacity = townBuildingOpacity(zoom * CELL_PIXELS);
+    const showMouths = mouths.length && opacity > 0 && mouthOpacity > 0 && show('building:cave-entrance');
     if (!showTerrain && !showRoutes && !showMouths) return;
     ctx.save();
     ctx.translate(...origin);
@@ -145,7 +139,7 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
 
     if (showTerrain) tiles?.paint(ctx, origin, viewport, zoom, CELL_PIXELS);
     if (!showRoutes) {
-      if (showMouths) for (const point of mouths) paintCaveMouth(ctx, point);
+      if (showMouths) for (const { cell, face } of mouths) paintCaveMouth(ctx, cell, mouthOpacity, face);
       ctx.restore();
       return;
     }
@@ -173,7 +167,7 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
       ctx.stroke(path);
     }
     ctx.setLineDash([]);
-    if (showMouths) for (const point of mouths) paintCaveMouth(ctx, point);
+    if (showMouths) for (const { cell, face } of mouths) paintCaveMouth(ctx, cell, mouthOpacity, face);
     ctx.fillStyle = '#234169';
     ctx.strokeStyle = '#d3ecff';
     ctx.lineWidth = 1.7 / zoom;

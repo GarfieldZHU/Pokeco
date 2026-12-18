@@ -49,7 +49,7 @@ Route 21 lands at `[466,436]`. From the Pokémon Center `[470,431]`, the mountai
 
 ## Seafoam Islands and shallow-water reefs
 
-Two rocky hills on the northeastern island frame a sandy saddle. Their south-facing cave mouths follow the endpoints of the cave segment and respect the building layer and cave category. Reefs follow the western and southern shallows. The forked southwestern islet is about 32 cells wide and the northeastern main island about 23 cells wide. A separate two-way branch from the southeast cave leads through the south shore, crosses the channel by Surf, and follows a straight beach path across the islet. The main route crosses the cave to the northwest mouth and follows the straight sandy saddle to the east coast.
+Two rocky hills on the northeastern island frame a sandy saddle. Their south-facing cave mouths follow the endpoints of the cave segment and respect the building layer and cave category. Reefs follow the western and southern shallows. The forked southwestern islet is about 32 cells wide and the northeastern main island about 23 cells wide, with a widened channel after shifting the islet one cell west and two south. A separate two-way branch from the southeast cave leads through the south shore, crosses the channel by Surf, and follows a straight beach path across the islet. The main route crosses the cave to the northwest mouth and follows the straight sandy saddle to the east coast.
 
 ![Seafoam Islands](assets/terrain-texture-demo/seafoam.jpg)
 
@@ -58,6 +58,26 @@ Two rocky hills on the northeastern island frame a sandy saddle. Their south-fac
 ![Reef samples](assets/terrain-texture-demo/reef-stamps.png)
 
 For Hoenn or other regional sheets, place reefs as `[x, y, radius, variant]` in sheet cells. Alternate profiles along shallow edges, keeping surf lanes and landfalls clear. Stamp the continuous sheet before slicing. Reefs provide visual guidance while route data defines traversal.
+
+## Reusable cliff-aligned cave entrance
+
+Mt. Moon and Seafoam share the original procedural `paintCaveExterior` in `typescript/town-buildings.ts`. The renderer caches a single transparent 200 × 144 stamp with a low recess, broken rock strata and scattered scree. The exterior fades in from 6 to 10 CSS pixels per cell. Keep it on the building layer so hiding entrances leaves the underlying relief intact.
+
+For the standard 2.5 × 1.8 cell footprint, centre the exterior 0.9 cells above the route node. `caveFace` projects the endpoint onto the rounded rock contour, measures the slope across the opening and turns the threshold toward the approach. The entrance shading extends at most one fifth of the footprint width (normally 0.5 cells), independent of the distance to the route node. If no suitable contour lies within 1.25 footprint widths, no entrance is drawn. Check the slope at 12 and 32 pixels per cell with routes both on and off.
+
+## Mt. Moon summit clearing
+
+Mt. Moon uses the shared ridged material. Distance to the outer mountain and the clearing shapes a raised, irregular platform framed by rock. The western pond uses a blue-green freshwater palette with a gradual shallow edge. The shop stands between the fenced pond and the northeast entrance, 7.5 cells west of its trail node. A staggered grove backs the shop. A second grove frames a narrow clearing east of the cave. Terrain tiles reserve open ground. The shop, its shadow and its short access path are drawn together on the building layer. The northeast and southeast cave mouths face south. The shop and both square entrances belong to the independent exterior catalogue, with category visibility and override support.
+
+![Mt. Moon Square](assets/terrain-texture-demo/mt-moon-square.jpg)
+
+The southeast spur and outer wall share a single height field. Only the edge of the clearing slopes down to the grass. Around the pond, `flowerBed` reuses the terrain flower brush with a local seed. The original `paintFence` brush in `typescript/town-buildings.ts` spaces posts along runs in local cells. Leave gaps toward the shop and the southern path. Hiding buildings removes the fence while the flowers stay on the terrain.
+
+![The summit garden and connected ridge](assets/terrain-texture-demo/mt-moon-garden.jpg)
+
+![Mt. Moon routes](assets/terrain-texture-demo/mt-moon-routes.jpg)
+
+The edition graph retains the underground connection between Routes 3 and 4. Route 3 also connects to the northeast square entrance, while the southeast entrance connects to Route 4. The square trail is two-way and Route 4 descends east toward Cerulean City. [Mt. Moon Square](https://bulbapedia.bulbagarden.net/wiki/Mt._Moon_Square) · [HGSS walkthrough](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_25)
 
 ## Generation and acceptance
 

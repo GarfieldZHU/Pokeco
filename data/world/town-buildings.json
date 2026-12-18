@@ -5,7 +5,8 @@
     "hgss-new-bark": "https://bulbapedia.bulbagarden.net/wiki/Appendix:HeartGold_and_SoulSilver_walkthrough/Section_1",
     "hgss-violet": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_3",
     "hgss-azalea": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_5#Azalea_Town",
-    "hgss-cherrygrove": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_2"
+    "hgss-cherrygrove": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_2",
+    "hgss-mt-moon-square": "https://bulbapedia.bulbagarden.net/wiki/Mt._Moon_Square"
   },
   "towns": [
     {
@@ -47,6 +48,16 @@
       "buildings": [
         { "id": "johto/kurts-house", "kind": "house", "center": [-1, -5], "size": [2.8, 2.4], "source": "hgss-azalea", "names": { "zh": "钢铁的家", "en": "Kurt’s house", "ja": "ガンテツの家" } },
         { "id": "johto/azalea-gym", "kind": "gym", "center": [-1, 4], "size": [3.2, 2.6], "source": "hgss-azalea", "names": { "zh": "桧皮道馆", "en": "Azalea Gym", "ja": "ヒワダジム" } }
+      ]
+    },
+    {
+      "sheetId": "hgss",
+      "townId": "kanto/mt-moon-square",
+      "paths": [[[-4.5, -1.8], [-4.5, 0], [0, 0]]],
+      "buildings": [
+        { "id": "kanto/mt-moon-square-shop", "kind": "shop", "center": [-4.5, -3], "size": [2.5, 1.8], "roofColor": "#537B70", "source": "hgss-mt-moon-square", "names": { "zh": "月见山小商店", "en": "Mt. Moon Square Shop", "ja": "おつきみやまひろばの売店" } },
+        { "id": "kanto/mt-moon-northeast-cave-entrance", "kind": "cave-entrance", "center": [3, -3.9], "size": [2.5, 1.8], "source": "hgss-mt-moon-square", "names": { "zh": "东北洞口", "en": "Northeast cave entrance", "ja": "北東の洞窟入口" } },
+        { "id": "kanto/mt-moon-southeast-cave-entrance", "kind": "cave-entrance", "center": [8, 7.1], "size": [2.5, 1.8], "source": "hgss-mt-moon-square", "names": { "zh": "东南洞口", "en": "Southeast cave entrance", "ja": "南東の洞窟入口" } }
       ]
     }
   ]

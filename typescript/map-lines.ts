@@ -67,3 +67,49 @@ export function distanceToLineSquared([x, y]: Point, [ax, ay]: Point, [bx, by]: 
   const t = span ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / span)) : 0;
   return (x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2;
 }
+
+export type CaveFace = { offset: Point; angle: number };
+
+// Project the trail endpoint onto the same rounded outline as traceContour.
+// A chord spanning the opening smooths out small changes of slope at vertices.
+export function caveFace(layers: readonly { terrain: string; polygon: readonly Point[] }[], radius: number,
+  [x, y]: Point, width: number): CaveFace | undefined {
+  let best = width * 1.25;
+  let face: CaveFace | undefined;
+  for (const { terrain, polygon } of layers) {
+    if (!['mountain', 'cliff', 'volcanic', 'snow', 'foothill'].includes(terrain) || polygon.length < 3) continue;
+    if (polygon.every(p => p[0] < x - best) || polygon.every(p => p[0] > x + best)
+      || polygon.every(p => p[1] < y - best) || polygon.every(p => p[1] > y + best)) continue;
+    const ring = roundRoute([polygon.at(-1)!, ...polygon, polygon[0]], radius).slice(1, -1);
+    const lengths = [0];
+    for (const [i, a] of ring.entries()) {
+      const b = ring[(i + 1) % ring.length];
+      lengths.push(lengths[i] + Math.hypot(b[0] - a[0], b[1] - a[1]));
+    }
+    const perimeter = lengths.at(-1)!;
+    if (!perimeter) continue;
+    const along = (s: number): Point => {
+      const d = ((s % perimeter) + perimeter) % perimeter;
+      const i = lengths.findIndex(v => v > d) - 1;
+      const a = ring[i], b = ring[(i + 1) % ring.length];
+      return toward(a, b, d - lengths[i], lengths[i + 1] - lengths[i]);
+    };
+    for (const [i, a] of ring.entries()) {
+      const b = ring[(i + 1) % ring.length];
+      const length = lengths[i + 1] - lengths[i];
+      if (!length) continue;
+      const dot = (x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1]);
+      const s = lengths[i] + Math.max(0, Math.min(length, dot / length));
+      const [px, py] = toward(a, b, s - lengths[i], length);
+      const distance = Math.hypot(px - x, py - y);
+      if (distance >= best) continue;
+      const left = along(s - width * .35), right = along(s + width * .35);
+      let angle = Math.atan2(right[1] - left[1], right[0] - left[0]);
+      // Local +Y faces the approach, even for reversed polygon winding.
+      if ((y - py) * Math.cos(angle) - (x - px) * Math.sin(angle) < 0) angle += Math.PI;
+      best = distance;
+      face = { offset: [px - x, py - y], angle };
+    }
+  }
+  return face;
+}

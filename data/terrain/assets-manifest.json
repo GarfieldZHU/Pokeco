@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseTag": "terrain-assets-v10",
+  "releaseTag": "terrain-assets-v14",
   "repository": "GarfieldZHU/Pokeco",
   "packages": [
     {
@@ -9,7 +9,7 @@
       "exclude": [
         "closeup"
       ],
-      "inputHash": "fb201efa7bc4017778a4a0bf979595e8487a2d9121b34c1f6797c4f02e469297",
+      "inputHash": "fcdcf202d20cbd0693d71110c5c4ee9d11fbd958cb2efaf692fa38df11814962",
       "bakeConfig": {
         "generator": "scripts/bake-hgss.ts",
         "format": "webp",
@@ -24,155 +24,155 @@
         ]
       },
       "archive": {
-        "filename": "hgss-base-ec86bec8.tar.gz",
-        "url": "https://github.com/GarfieldZHU/Pokeco/releases/download/terrain-assets-v10/hgss-base-ec86bec8.tar.gz",
-        "bytes": 5353050,
-        "sha256": "ec86bec8fcab93cce30445bcdc01700b417c59e097c049b9e849af9522aba0a2"
+        "filename": "hgss-base-711b9c73.tar.gz",
+        "url": "https://github.com/GarfieldZHU/Pokeco/releases/download/terrain-assets-v14/hgss-base-711b9c73.tar.gz",
+        "bytes": 5378658,
+        "sha256": "711b9c73dcb045235d8249b18309addada177f41560b0849c2ad1336926490d2"
       },
       "files": {
         "1/0-0.webp": {
-          "bytes": 64846,
-          "sha256": "1b3af03b24a9e1fec1b16bfe46f479163eab8b86bad78e16b21c0ab4aa54c46a"
+          "bytes": 64482,
+          "sha256": "8f4048eca6d14797849430a1ac1c97870fa1a98f8a1bde825c6c3d69c3089a67"
         },
         "2/0-0.webp": {
-          "bytes": 60944,
-          "sha256": "1f8e72893d2dfab5b5f9041f1641e234ebc902148d1652bd0e16874440bc1ea8"
+          "bytes": 60798,
+          "sha256": "dfd7b295912a48d00f72d81e81d25209e90c735551940b0c137e5479a95e13b6"
         },
         "2/0-512.webp": {
-          "bytes": 39570,
-          "sha256": "e0cb3c29413bb7dd865b4fabbf87d6b273dd9b403c92958c9547b6e3336fe4f5"
+          "bytes": 39562,
+          "sha256": "bd6ba9f8b4b86175d41248225100b29086958400b1420d6b86fe405b087caea5"
         },
         "2/1024-0.webp": {
-          "bytes": 54240,
-          "sha256": "af056cc62f0f6df7a27683ffcdf6551151974623cce0a4b36e622d007b1bac4a"
+          "bytes": 54920,
+          "sha256": "7187c7625e427a549738d3d86d8ca0c5d2a3c7d0484b752011d3a8d4352f6140"
         },
         "2/1024-512.webp": {
-          "bytes": 55458,
-          "sha256": "9269008d8e7f0eb99d31963df11a4a9e818de5beb01ca90abe208e90c6b2b3c2"
+          "bytes": 55526,
+          "sha256": "08c7d84f39285aa5e9bf37904c4f6ba30eb9ed53ced81d2cfc56d96711c728f5"
         },
         "2/512-0.webp": {
-          "bytes": 54060,
-          "sha256": "81b52c0fbf279a61e0fc1ccb353ab03ca67ee6aa02bce3884d4a2e1aa07a51fe"
+          "bytes": 53590,
+          "sha256": "fcae38d549cefe6566847a4a125a126c62c8780612dc193c8a86d0cd7ed4d4e3"
         },
         "2/512-512.webp": {
-          "bytes": 53304,
-          "sha256": "d540acbe79d098767b2bb70dfbe56b065419454f82323881f8d86bcfdbb4ef4e"
+          "bytes": 53392,
+          "sha256": "5da4e66144a198cf15d5a3af3389c5be325f02beb50929719937e26c72b0781a"
         },
         "4/0-0.webp": {
-          "bytes": 22106,
-          "sha256": "6ed8a0b60456252069335e8f5849e0391915d2e6ba23eedc9f36cf15771d1db1"
+          "bytes": 22128,
+          "sha256": "5b6274c62fcb84bc4461803352c238614d1d78e4c55b15f9b8b63cc2568bbaa1"
         },
         "4/0-1024.webp": {
-          "bytes": 56762,
-          "sha256": "8b2fa281d3f054cb2ce24262150542b6268e184c4b74b77ebc64cf9cdc1d5ac3"
+          "bytes": 57034,
+          "sha256": "498e9fc8a591bfbc2b5e70ca4d9121e7d0707ef8b84e82b7487ca1c46a71e372"
         },
         "4/0-1536.webp": {
           "bytes": 1108,
           "sha256": "76a181b104ad3f0598e1e8ba7ebc02b51736890c8ce09fa4ca99a38febde8367"
         },
         "4/0-512.webp": {
-          "bytes": 76638,
-          "sha256": "c928529734fb034b24baa7754d706778b128e74abdc11235382ac73802a51741"
+          "bytes": 76760,
+          "sha256": "98d16bc20910a5273b1427a7d29e66cb7bdec2e3b0bef42ef678ae39596ba565"
         },
         "4/1024-0.webp": {
-          "bytes": 40564,
-          "sha256": "37ca3b9260417c6643b9f5b91e161fb5f144bd0b92a046d547570c6649854179"
+          "bytes": 40706,
+          "sha256": "a707f93a7bbb36228e35bf8f0404cd83bbd45efd4342b3f3014fb011d27d0186"
         },
         "4/1024-1024.webp": {
-          "bytes": 72926,
-          "sha256": "b7a410da7e115622c675ac9af0aba1ba7905ee12ff0028b463009a6946bdc4dc"
+          "bytes": 73014,
+          "sha256": "151f595c63a959a7ced6d88ecdddc05aa1afca80ab53b6af4ab93d599f725fa4"
         },
         "4/1024-1536.webp": {
-          "bytes": 8450,
-          "sha256": "41fc137564a67ab3ae10bd8c85752506f2489baea2a79ef8415cc13486c19976"
+          "bytes": 8468,
+          "sha256": "1466ab7875f924715bc1b25802559c70f3ee5cb2ed913e90672076c95e29b0dc"
         },
         "4/1024-512.webp": {
-          "bytes": 64282,
-          "sha256": "bdf3015c8d33b9e6d77d3f34403f7c50e5ad857b69fdb5bfac5f64c68626fb66"
+          "bytes": 63308,
+          "sha256": "080f4385a2a3adc921f8ce8a371496696294529b00d80d7a5393b620068c1466"
         },
         "4/1536-0.webp": {
-          "bytes": 18668,
-          "sha256": "1eb0847899f3f1eb9cfad5f01f3c3c2ddfb61210209e09fda848b97b688f0ed5"
+          "bytes": 18688,
+          "sha256": "39143dbcae53f1897534e2eba53618bc0974cd6606b5a9d59f2734222a1cab57"
         },
         "4/1536-1024.webp": {
-          "bytes": 67794,
-          "sha256": "27b52d537e70fadf8644964d8a3bdad310146c35fca29a719c551b79f29f4d7b"
+          "bytes": 67740,
+          "sha256": "490dfcaa763b340ea85a0ea133d3e77f523e609e63b4ab1d2af17e53f9c88f0f"
         },
         "4/1536-1536.webp": {
-          "bytes": 41944,
-          "sha256": "4f0aecb11805a0a722291e88ce9d2c852ccdb5ce318d027277c7285be34bf5df"
+          "bytes": 42402,
+          "sha256": "443db2a0012a5abf73d0f9589348820c0c81c2256723651a19273f4eaa778b83"
         },
         "4/1536-512.webp": {
-          "bytes": 69458,
-          "sha256": "e844563b7776472a62dd1b47e98e607eb36b660b94d2c860e8822422ec5dd1a6"
+          "bytes": 72374,
+          "sha256": "6dced484b6ba3ef35356aa5d3688930e05611170f81651789e12d9b7b5b25b50"
         },
         "4/2048-0.webp": {
-          "bytes": 31552,
-          "sha256": "85b4a28cc9de7cc3b12c728dcdd3592b97b3d585dce9dacc5578ac76ea6e319f"
+          "bytes": 31754,
+          "sha256": "885d0844dbbf12ce872d6ca03cf77f39f04386a5f90c150d1e530e24a7991b1a"
         },
         "4/2048-1024.webp": {
-          "bytes": 69068,
-          "sha256": "dac440337aaffaee70ac0326a018a6850d89b63b240592c08899901280ca338b"
+          "bytes": 68442,
+          "sha256": "29220d78f9f2e93e3a73353b9e1ebe09e37ac6edebaf54eed6b922fb409ba1fe"
         },
         "4/2048-1536.webp": {
-          "bytes": 42002,
-          "sha256": "f8ce2be7e1493673e4d8bf1ab292b9bc0a120b0c7dfe467dd2d9af5d9e705531"
+          "bytes": 42088,
+          "sha256": "2f562eed353a54c63aa6f519de89eef6973fb23ac0cb52ee561172c78b976b7a"
         },
         "4/2048-512.webp": {
-          "bytes": 63828,
-          "sha256": "0bfc3afbafc4dd00b80452f572c8278dadab887382eadecc44149cb94a3678b2"
+          "bytes": 68100,
+          "sha256": "753cfaf6520c8763dc55a92469a74f36a360bf62efe6c9fbec3f38863ce333cf"
         },
         "4/2560-0.webp": {
-          "bytes": 32384,
-          "sha256": "34a394cdc1d4912347a672009f2f367a4d0312057254a03e32d835284663bfeb"
+          "bytes": 32008,
+          "sha256": "30521c2dea0b5ddc0d7b1e9e0a930351b1482d9b72422ce3485cab088953b11d"
         },
         "4/2560-1024.webp": {
-          "bytes": 69106,
-          "sha256": "f85c7331380a10096898cdaa2e97c0cb4a8b0e955c789b1cf2808126704be402"
+          "bytes": 68740,
+          "sha256": "4d538110285eb474d0c8d0f12c56ce0c53588dfa451c9ed1a9dc3caeaf78e86c"
         },
         "4/2560-1536.webp": {
-          "bytes": 15792,
-          "sha256": "aa39f9ca1f5fedb2a99e33652ddae79174142d27ff91bfb8aaa4412d20af976a"
+          "bytes": 15820,
+          "sha256": "da1ca0db861334406c0b2d668e2fe28e6ef8fbe49d70d7f555676be855ca6cc4"
         },
         "4/2560-512.webp": {
-          "bytes": 68070,
-          "sha256": "be242cbdf7f3e0dae57c309debfb7a9f54fbd60cacac5656554fa576924dbc29"
+          "bytes": 67944,
+          "sha256": "aafdcff72ded0aaceef64e4f35661cf76ab6925f88a44af3687149504514814a"
         },
         "4/512-0.webp": {
-          "bytes": 49486,
-          "sha256": "e0bfcf549aa5d1c6300e6f993e0e351b5b2a5b545b1af6b23732c82ecba9a64d"
+          "bytes": 49260,
+          "sha256": "3752ccc4eb5ee10b5092c162d33f1dfe7ae0d7994d3259cae61334d9e2c82bf0"
         },
         "4/512-1024.webp": {
-          "bytes": 75690,
-          "sha256": "81e26e86a4c79877f10cf4880b29efa5e3ceb146dc1ec11bcd74103bd8b8e86d"
+          "bytes": 75850,
+          "sha256": "49f3540a7ea7926fb5a13bbda29655b9ef4d5101bb9d73f8edb1ec132c84d4f7"
         },
         "4/512-1536.webp": {
-          "bytes": 9582,
-          "sha256": "98d4f6eb079e934d99a0c0c1c9a2fa7b7d4234155724c85d33e5842865d4ec88"
+          "bytes": 9604,
+          "sha256": "20ec6fc910350e5e6eebe9744505e6fa7fba46cca2030a7451ec1496debc5880"
         },
         "4/512-512.webp": {
-          "bytes": 74420,
-          "sha256": "097528a04f447e135e37d93f2f497efc23c1274bf07a843d5ba499fc9ffaa068"
+          "bytes": 73680,
+          "sha256": "4d15fde00bc1f3243f20eb6802630a66c22f7b80570d66f2454503f29620d860"
         },
         "8/0-0.webp": {
           "bytes": 1108,
           "sha256": "76a181b104ad3f0598e1e8ba7ebc02b51736890c8ce09fa4ca99a38febde8367"
         },
         "8/0-1024.webp": {
-          "bytes": 55286,
-          "sha256": "30dd56215b46591d6419a901d1fee3b427e6ec4c1824f55fa02793c480f40c1c"
+          "bytes": 55120,
+          "sha256": "2b74b7528e0ae13bbe5a9cbb9ca8f265347b903a9d61f507b89364687f47f91f"
         },
         "8/0-1536.webp": {
-          "bytes": 61358,
-          "sha256": "e6153bf8c0da3b5adb096b4aea22307bf269d76707694ec6cab32b32d01cec52"
+          "bytes": 61108,
+          "sha256": "190db7b93620fb997d1327cb0ba5bf3c3a3c06f25ddd57065c7cbe4c7aca9f30"
         },
         "8/0-2048.webp": {
-          "bytes": 58142,
-          "sha256": "1be041191dd42c4b617e9fdd648d70f90625fb78eba6834e455aaa8ffe921eb0"
+          "bytes": 57714,
+          "sha256": "bed6071700ccf6216c7a0e5f7690967197cd4eb720a39dcd5aca2f1a5437b9d3"
         },
         "8/0-2560.webp": {
-          "bytes": 23230,
-          "sha256": "d91a137e304bacdcbdb2eacbdb27c55acd8972354dbd4030f0b9a82f3979218f"
+          "bytes": 23214,
+          "sha256": "553f28d8cadc1aebf845417f373f29e4f382537b079608c99298ad8e92ca3ad5"
         },
         "8/0-3072.webp": {
           "bytes": 1108,
@@ -183,124 +183,124 @@
           "sha256": "76a181b104ad3f0598e1e8ba7ebc02b51736890c8ce09fa4ca99a38febde8367"
         },
         "8/0-512.webp": {
-          "bytes": 13694,
-          "sha256": "2013be5c8799064d4baf1e89d68a8c9979e7e9e1fe691745d552bfaee6e0c05d"
+          "bytes": 13738,
+          "sha256": "4d0757c67df300cc80a805efad2e8a509b6db4ad6e3eaa263da5d002d7478ef6"
         },
         "8/1024-0.webp": {
-          "bytes": 14260,
-          "sha256": "596f5458bfb7e73420de39de9d18e495e22bd9936822f9a1742beea8873a503f"
+          "bytes": 14282,
+          "sha256": "9f69df7d6d641caaabfcf6929046ae6bb469705bdc9819603a244a6a21fe359e"
         },
         "8/1024-1024.webp": {
-          "bytes": 69388,
-          "sha256": "d5f4c12dd5b1f6153ebbdcab4a9cbc5e49e2027d2452597ca5c1bdb01242a2bb"
+          "bytes": 68704,
+          "sha256": "ce63f26b9bb39542890dc8d5bf59ff9ec0426985a021905854764ee882eae285"
         },
         "8/1024-1536.webp": {
-          "bytes": 57368,
-          "sha256": "d4d5ccd0526f9ee1a1e2d4f1cc15dd8d08b79a1982e2015aefa945abe607cc41"
+          "bytes": 56998,
+          "sha256": "dadcd6ade3f24860dc32a06aa145a2be539a0f5474ab0c2a449654cb386e2769"
         },
         "8/1024-2048.webp": {
-          "bytes": 74894,
-          "sha256": "a312124db8e2c81a47dfd7430ffdb7d891ab2474787ccf341aa0a85047551d80"
+          "bytes": 74268,
+          "sha256": "b813fa1aab4ffe27c22b56548e0d339f51fa1bdc4fa2b7e507142f48d7c787e2"
         },
         "8/1024-2560.webp": {
-          "bytes": 58322,
-          "sha256": "98949a6fad36e45561a20f842821c480ae7be07111b625b7a664bbf6c6db7115"
+          "bytes": 58310,
+          "sha256": "1c564426eee3b75ed1a1fa9ea8e7b4aeefb6d0eed428496d9076284ade4ffdf0"
         },
         "8/1024-3072.webp": {
-          "bytes": 6964,
-          "sha256": "92b201f42d8fa5ce8d6b481a629b2fbfe61e7a80942e61a023270b31010768a5"
+          "bytes": 7020,
+          "sha256": "e7db0d6a2ffd90437934cdc35cb766fe8529e25a2b28f9b77134fa77b1a6bec4"
         },
         "8/1024-3584.webp": {
           "bytes": 1108,
           "sha256": "76a181b104ad3f0598e1e8ba7ebc02b51736890c8ce09fa4ca99a38febde8367"
         },
         "8/1024-512.webp": {
-          "bytes": 65830,
-          "sha256": "2baf23b02d8a768f1dc628a3b9fdd92772913f09a87d87146544b512103e5829"
+          "bytes": 65912,
+          "sha256": "ab7576ddfd0dab83475084341ec76d7e2239f4d28093bf1d99f91419d0fca120"
         },
         "8/1536-0.webp": {
-          "bytes": 38244,
-          "sha256": "fdd9f5515e823c6179e80233ed6132e7677c15b5b225c621043729bd71ccd529"
+          "bytes": 38054,
+          "sha256": "5799eebb64b8fb14df99a2a40912f46e85137c134fd9e244539e7a1307cf2b14"
         },
         "8/1536-1024.webp": {
-          "bytes": 71460,
-          "sha256": "5afcf40a478219f30efef95725706d3452fbb515ea71d12576da34baa172f62a"
+          "bytes": 69778,
+          "sha256": "a46b502e4f415b2c0ea481dde9274798a34aa708a83879876727fe1e38a761e6"
         },
         "8/1536-1536.webp": {
-          "bytes": 59004,
-          "sha256": "597ca146b141a04a7ea9baa0c58d9ff415259b5bc1d40027ce0af4c42402a0f4"
+          "bytes": 58526,
+          "sha256": "716ed1a3d25cd987066b4ede6009c571f24b79bd968f056d032f93ff427743a1"
         },
         "8/1536-2048.webp": {
-          "bytes": 59062,
-          "sha256": "397a13df631005de424e9da5c196980e8d928d837a62bec29c6f2d50480e3dc8"
+          "bytes": 59212,
+          "sha256": "5beed8b6b6b1d5ee622ef654190e9d20f6e0371d0ed4cb025a5e1ff653209db3"
         },
         "8/1536-2560.webp": {
-          "bytes": 60360,
-          "sha256": "2a40aa6ee44febb32cca0112557f9baf0437bef12997b5464f155580f856924e"
+          "bytes": 59904,
+          "sha256": "2aa19b32b11208440a535de239db851ba360db95ec5ec60b743e75c279a98b1d"
         },
         "8/1536-3072.webp": {
-          "bytes": 16650,
-          "sha256": "850d194c994df4aa5362bd5c01a102ff9bbfa591813705405a58f5f07b1b3daf"
+          "bytes": 16768,
+          "sha256": "a668392751a9a8b502beff74533c79e2260e8bae6db33448f03caa405c7c1b52"
         },
         "8/1536-3584.webp": {
           "bytes": 1108,
           "sha256": "76a181b104ad3f0598e1e8ba7ebc02b51736890c8ce09fa4ca99a38febde8367"
         },
         "8/1536-512.webp": {
-          "bytes": 58998,
-          "sha256": "2894d7a6af836caa5555278cbf6a6cbaed391dea7c56b75c103309b66edabb58"
+          "bytes": 58382,
+          "sha256": "a1821bed37e3f05c4ea3742e6359fc0379a5a721791ae3b7e782ec167fb8dcdf"
         },
         "8/2048-0.webp": {
-          "bytes": 30240,
-          "sha256": "e23b366fb8b927756cf46b5fdb56011a488cd45089d3acf533623acf3bc650b3"
+          "bytes": 30292,
+          "sha256": "9bb642fd6dbc7afe718d9b0b35489d07dda61df2e4b181570a45ef4e3892c162"
         },
         "8/2048-1024.webp": {
-          "bytes": 59532,
-          "sha256": "6b02897b481f9a2d7037ddb882a1ec3807d4d0360ba217cfef975d3274d8b56c"
+          "bytes": 59472,
+          "sha256": "cbe078b43b927c5481ce07e653cd1fcfe375326cc201759e148c443f228e88ab"
         },
         "8/2048-1536.webp": {
-          "bytes": 56260,
-          "sha256": "61331550fca2b29cf62b601301679fee80b8573664bee333951432686547f577"
+          "bytes": 57078,
+          "sha256": "fc52d5da4b3544418c4a01c33a95863df96e2ec7a7a4593de4d18180754dfc35"
         },
         "8/2048-2048.webp": {
-          "bytes": 73884,
-          "sha256": "2fc7c5f60b91da20f92a865eef29226b8b63ad30da9e798b64e4cef0800b1f34"
+          "bytes": 74798,
+          "sha256": "3b971021c4fc665d3b2901f79bcc9b0aa27eb2c3e556792af93ac02786a1e72a"
         },
         "8/2048-2560.webp": {
-          "bytes": 55868,
-          "sha256": "73192bb7c551d8454b21a78c2a126308895066103c1a367e080db298d61d3372"
+          "bytes": 55370,
+          "sha256": "672ab317180293062494622ec1ee6c11112c32b1d5eaedeb4d6f669ab3f233ad"
         },
         "8/2048-3072.webp": {
-          "bytes": 10746,
-          "sha256": "2f0b8e43c62c5b9a3c906f2f1d92f7da5039ac14f5273c3f67f6f574bfc6308a"
+          "bytes": 10750,
+          "sha256": "e90e743501d4b785c33dbb7405822067bd0a7489f300832505017e9694c5f302"
         },
         "8/2048-3584.webp": {
           "bytes": 1108,
           "sha256": "76a181b104ad3f0598e1e8ba7ebc02b51736890c8ce09fa4ca99a38febde8367"
         },
         "8/2048-512.webp": {
-          "bytes": 59744,
-          "sha256": "2051461fca12fa12ef0924939f42ce9203793e2ce01510a1562e53909f5c7410"
+          "bytes": 60204,
+          "sha256": "ba7b9e76ee138cd0a78e3914ded03260911a2beaa51749a3b71121d5c9a62c90"
         },
         "8/2560-0.webp": {
           "bytes": 2424,
-          "sha256": "7392a55199674758749baea122c61302997648aab2d07c9874c4dd69b192c0a4"
+          "sha256": "85afeb189cce17bdd9dd32ec5e7cf415218b57141ece6598d727462838275835"
         },
         "8/2560-1024.webp": {
-          "bytes": 45140,
-          "sha256": "2d3d3f13bab8a735f8647d46dfecde11b2b104fb901214d15e82adad242d599a"
+          "bytes": 45154,
+          "sha256": "c43cba2afc53a102f44efecebb4e733bd9181de276c9d6316d155b6373f6c52a"
         },
         "8/2560-1536.webp": {
-          "bytes": 50136,
-          "sha256": "25d404580c5caa5645af179ab60bf87cc799d6aad6aaceb9bb0c87e536c87248"
+          "bytes": 50064,
+          "sha256": "c71cbba0cc10fbce5646870cd5439d0779f4bbb72bc559fd9148ac2c7045297d"
         },
         "8/2560-2048.webp": {
-          "bytes": 48462,
-          "sha256": "77d92ef60dacd6a60ad9d307c3d8a352a0dbc1f419fc5c0b6567548d81215a30"
+          "bytes": 48728,
+          "sha256": "77efb64852945896846a7e0433cc316719855b8493b457b094337c4fe3992e14"
         },
         "8/2560-2560.webp": {
-          "bytes": 63390,
-          "sha256": "82fe37bc414d938866040ec3837513bb02ae8dbc58546994aa98f0c446196355"
+          "bytes": 62828,
+          "sha256": "c17496e9e3156aa197602dc699d962b10803728621cd0aefb5ae4528fe8ee0fc"
         },
         "8/2560-3072.webp": {
           "bytes": 7440,
@@ -311,156 +311,156 @@
           "sha256": "76a181b104ad3f0598e1e8ba7ebc02b51736890c8ce09fa4ca99a38febde8367"
         },
         "8/2560-512.webp": {
-          "bytes": 50978,
-          "sha256": "927b2f96195200f57e1ed2ddfbddd0c564024fce4d85fa882d39ed83bef97988"
+          "bytes": 50948,
+          "sha256": "4dbf985a214390ba5742e17e3131c47889f548ff69b56cb065bc2ff460c2f5cb"
         },
         "8/3072-0.webp": {
           "bytes": 1108,
           "sha256": "76a181b104ad3f0598e1e8ba7ebc02b51736890c8ce09fa4ca99a38febde8367"
         },
         "8/3072-1024.webp": {
-          "bytes": 54956,
-          "sha256": "aaa5ebda8d962d637ed852745fbba053b4eadecac65bf71401013b0b1fe383ee"
+          "bytes": 54968,
+          "sha256": "138fc9da7e48e76c10bcfb993bf1be10f8d7e6527149bca6d5ed1464c00a21d2"
         },
         "8/3072-1536.webp": {
-          "bytes": 53586,
-          "sha256": "aa71464c029d0df55fd471d7d65aa0b926767c732872d28b8e77d7cfbb4c6dde"
+          "bytes": 53688,
+          "sha256": "472f9be0fe0e66306d107e8550083a99fc9226d6d328982af3cd142358225491"
         },
         "8/3072-2048.webp": {
-          "bytes": 54754,
-          "sha256": "a661816960f7736ab10643faa3455e8a3e651abe4d9cc934af85b85d7a446381"
+          "bytes": 54344,
+          "sha256": "3093f79ee9d1f8681ba9e0c98635ee2b13cde349f30d5f0943ac0a876587b14a"
         },
         "8/3072-2560.webp": {
-          "bytes": 65926,
-          "sha256": "fd8142edf309326e2665a6b1b066fb3adbfa36e2e5fabab64383d6ecdde8d40e"
+          "bytes": 65972,
+          "sha256": "2b1db611d28b84c126b3b3ee95c1cf8781ea7fd7bf4cf8dcd6c7909ed2486cab"
         },
         "8/3072-3072.webp": {
-          "bytes": 37246,
-          "sha256": "f541b02cd8ff69d7ed59b3daef1abbeac1ea27f2b6aaeda7d5f4ee918a92bf41"
+          "bytes": 37192,
+          "sha256": "5c997cc55edab0a6b709c4c5042e21b312825b62cf37dc512c215046e81ef7c5"
         },
         "8/3072-3584.webp": {
-          "bytes": 11312,
-          "sha256": "7f13d17d43b144571a079f3de5170653e8b0a146b70f6e6f521d23bacc3987ff"
+          "bytes": 11368,
+          "sha256": "a4af08f4b97775019cd1e3ca3b5659cadbe3ea277b8d6b381eb0cb492e1b6bd0"
         },
         "8/3072-512.webp": {
-          "bytes": 33218,
-          "sha256": "35346a28c9791437b21d0cccf7f2ca6f8e1262ce73fcbe4c80b570196ea92a0a"
+          "bytes": 33134,
+          "sha256": "8e70c03c3ef86c725b11e074628f84663b98a1b545981454e89c147fced9f600"
         },
         "8/3584-0.webp": {
           "bytes": 1108,
           "sha256": "76a181b104ad3f0598e1e8ba7ebc02b51736890c8ce09fa4ca99a38febde8367"
         },
         "8/3584-1024.webp": {
-          "bytes": 54792,
-          "sha256": "65b65cf986bef6572220717264cb840fc4b7d1ee6bd3b3b41746e047f0d12078"
+          "bytes": 60352,
+          "sha256": "76fbacdd7c0f7490f5d1dc52a23513a5aa15d3dfd942a22f9757635d3ae21d15"
         },
         "8/3584-1536.webp": {
-          "bytes": 72072,
-          "sha256": "92a86feb69635d43abeb42622a53e1122276bd561bef9bc92756cbecbf2c6bf3"
+          "bytes": 72110,
+          "sha256": "7a320ab8cd365707346f65377adbd119812275ad1b748fa271f1e1cacca696c9"
         },
         "8/3584-2048.webp": {
-          "bytes": 56726,
-          "sha256": "a5900d5ed8442849e50cf3d9205a026cee2223945e488b1ae7bcc8b234182a84"
+          "bytes": 56994,
+          "sha256": "53725788027f0945d6d09be7ce6dec396117b5389b351b301481dd61837a8ad2"
         },
         "8/3584-2560.webp": {
-          "bytes": 58162,
-          "sha256": "a9b77a831bd81b31ff4d8913cb824ae2cf46684a97a2cad7ffefa870887fdbb2"
+          "bytes": 58296,
+          "sha256": "204c0cbf1a27bae25161a663f5ff36d0342d0b4bead04178d1e92526c3f2d2e3"
         },
         "8/3584-3072.webp": {
-          "bytes": 65568,
-          "sha256": "1df35cf6c9c78ad47f606b2c8377045c85d98942bc4f4632c01a2d66a23f6d0e"
+          "bytes": 65450,
+          "sha256": "725b7f8c7b376e104ee2bafd656de60872f625e6373cddf2b477959c17c41d5e"
         },
         "8/3584-3584.webp": {
-          "bytes": 32724,
-          "sha256": "640a20fe326cf0f54d4543a8729d64123e98128162c8a712d77e1a37a4dec2b5"
+          "bytes": 32776,
+          "sha256": "0b76ce275e1b0c8b98d73a798749bdf3512027e717afeaadc4a4559b4ccc13f1"
         },
         "8/3584-512.webp": {
-          "bytes": 23460,
-          "sha256": "43f33f40965e577f2e7cf8290d3707b89a2f4b25d77992a789e461da98817172"
+          "bytes": 23508,
+          "sha256": "cd50d54525950c313add6f0c1b47b3b80205cf3f58e8e444b0182d686db5a353"
         },
         "8/4096-0.webp": {
           "bytes": 1142,
           "sha256": "7c0d5af0708b4e7ea825ef95901d4957942cac946e70c2d2c7d5cfcd4741dfb6"
         },
         "8/4096-1024.webp": {
-          "bytes": 51596,
-          "sha256": "60922d687a9070f973f1b186fe8c66f0ca29df366e6bb7d88cfc1ac6eb0c7d93"
+          "bytes": 72892,
+          "sha256": "fa18cee1fe0c9ace237d23cc1f54577ad4cc9684982bbd24e458c79722852d9d"
         },
         "8/4096-1536.webp": {
-          "bytes": 56750,
-          "sha256": "457996d26efc3af6bf30cbb43803a526326572beddf91da31b65ad637ea50f52"
+          "bytes": 57260,
+          "sha256": "6c5b168103d485da246f18756c79ddc4cc81de2761c7c5c377465abd43fc8376"
         },
         "8/4096-2048.webp": {
-          "bytes": 58816,
-          "sha256": "a13593d36cc7d15f64dd823ce19a16a9c47da7df11fb6e3fa8e6cddb0e46f8e1"
+          "bytes": 57324,
+          "sha256": "1687ca10d86d13ed40c379740f0703183c1ac9b52bcc0fd54e1c611748902030"
         },
         "8/4096-2560.webp": {
-          "bytes": 57470,
-          "sha256": "6404d73b89a05bd30eb4b823e74585ed45f26832db643f96b18458435c7d49ba"
+          "bytes": 57298,
+          "sha256": "f47f857d1a2550d9eee7ba2b06779c7f3138c231f8e9fc77cefc60790bb6fb9e"
         },
         "8/4096-3072.webp": {
-          "bytes": 61662,
-          "sha256": "fb08b3470a97e5df30d5008ccd7a6b8817fd90069c976eb3edcd4586e439189c"
+          "bytes": 61566,
+          "sha256": "bd2ad01177d7278b9930b899624e7a685455d3e100a89c877ee71f42b4a2bea9"
         },
         "8/4096-3584.webp": {
-          "bytes": 26440,
-          "sha256": "bf9cd0e9b292f4f7bd7fcb4e47cec76bc48b1f2db18c7324870a952a04a60c1d"
+          "bytes": 27168,
+          "sha256": "9ac6318548ed7c9e311a8485aa3b48ad55cf8634b7227c8c6940636199b238ff"
         },
         "8/4096-512.webp": {
-          "bytes": 41276,
-          "sha256": "6be3722608f67dd9f10f2c495c07ab5f470410f13306e9720e872d553c7b0c80"
+          "bytes": 41394,
+          "sha256": "06b02150ff20a1c98a41109ecd4bc962eb9314812bbec87cf1812b612443cedd"
         },
         "8/4608-0.webp": {
-          "bytes": 9400,
-          "sha256": "2e7641e32177121481803e68ae2642b26604014a1223b66da38fbe4a966e9a5c"
+          "bytes": 9380,
+          "sha256": "76f54ef13726b312d05a9ea14be9d3350c38242a2b296a14472cc436f10783a5"
         },
         "8/4608-1024.webp": {
-          "bytes": 57326,
-          "sha256": "ba1794a65cc29c48b2717913f3ecc6b4a9029a53c40909d4bca1ca8c3be01661"
+          "bytes": 57242,
+          "sha256": "e695f2a17fa115930d768f340ff1afa4ddbefbe22ca5abb3bcac1810a4eb35af"
         },
         "8/4608-1536.webp": {
-          "bytes": 58534,
-          "sha256": "ae955e23ff55508f8629b3a411fcbdb7f118fee309dacd0f629f45b1c080e60d"
+          "bytes": 57848,
+          "sha256": "ab729184553886dbf275931d752887623c68b03f7beaf4df01145f22868c2be0"
         },
         "8/4608-2048.webp": {
-          "bytes": 58570,
-          "sha256": "efc07031d3b877bbedd97e8a1e3fbcdc27add870b1131526e89564f35f3cc29e"
+          "bytes": 58986,
+          "sha256": "9eece47391c7cb3a548bcd0fcc8c1cc22455adb6ccd84296839abcc3b75a7db4"
         },
         "8/4608-2560.webp": {
-          "bytes": 62406,
-          "sha256": "7f2fb4301727f90f3a5ca8153c9cb9f1b2addb5f58a964b1b8e7487b84efede9"
+          "bytes": 62738,
+          "sha256": "1fcdf67c848900a6fba9c29a9f5f0403eacb44e35db665aa350cb226035ca2fc"
         },
         "8/4608-3072.webp": {
-          "bytes": 50448,
-          "sha256": "a6d03054257d9bd7af46cf80b69a3a3981f9b02ca1cdd40c9a993a81d9938501"
+          "bytes": 50572,
+          "sha256": "6dea4b361ecde604f9c144e5d6c670d2603c450c778f762cc4d4d61c2d4d2291"
         },
         "8/4608-3584.webp": {
-          "bytes": 4760,
-          "sha256": "af38b8b50119c697e775cafca6bebc737518359e65aa0ebca3eca702be664d49"
+          "bytes": 4756,
+          "sha256": "6e6bee1f3067cf0ea060516dabc9915f1c865e298bea6e606e3d6256e07fdcd1"
         },
         "8/4608-512.webp": {
-          "bytes": 57594,
-          "sha256": "3a6b46db1c0943f59ecf389e1090c87e1f9edb183fe69defec5d21aa05d81d08"
+          "bytes": 57866,
+          "sha256": "a141a5aadc378947368127c1dfdc54ec5b51818740ab0007e7586a509775435e"
         },
         "8/512-0.webp": {
           "bytes": 1430,
           "sha256": "6bde41a5a376711af9231492f2efeae0f8f2945137e638e22ec7f1cc939c029b"
         },
         "8/512-1024.webp": {
-          "bytes": 72362,
-          "sha256": "df31a23153fb40159613ad010892b467f958f998b60bc27be496011e50dac5f3"
+          "bytes": 72206,
+          "sha256": "28bc1f872b4f7460c5a106fa65bf795b6643a22464b8819da1dedc543ee371bd"
         },
         "8/512-1536.webp": {
-          "bytes": 58758,
-          "sha256": "b6d9393db22eaa170f578bddfb0820c64459b96eeea8fc0c561d2e64d4ecd66f"
+          "bytes": 59032,
+          "sha256": "10ef853b58e679873637562b20d181272bf2e368825945b2ef43af2a5548eb3d"
         },
         "8/512-2048.webp": {
-          "bytes": 66528,
-          "sha256": "5ce185d09a88351939515cbb8a77439c8e4086f5be6a45f14944f426e6ca9d66"
+          "bytes": 66498,
+          "sha256": "ae18e37805f37b7247b8976e30da1f2a30af90b279caca559fe39f19e196def1"
         },
         "8/512-2560.webp": {
-          "bytes": 40482,
-          "sha256": "3142a42a5eec4acfcc629c4aaa7e1869ea8309337a55e3a979bbbea3ceb64fc8"
+          "bytes": 40384,
+          "sha256": "5aa12cd2de68693c7d56a6d60d555724133ba1cb208a526e52be776852dad502"
         },
         "8/512-3072.webp": {
           "bytes": 1108,
@@ -471,87 +471,87 @@
           "sha256": "76a181b104ad3f0598e1e8ba7ebc02b51736890c8ce09fa4ca99a38febde8367"
         },
         "8/512-512.webp": {
-          "bytes": 59472,
-          "sha256": "f6ad90ccbba1163d33c470d97e422f9c3058f2d6a2405d715711ad85c5c4a25c"
+          "bytes": 59214,
+          "sha256": "b08e6231351e5892c83b4a092eecaed0509cec00ce996eacfccb8f9200a6ec79"
         },
         "8/5120-0.webp": {
-          "bytes": 6582,
-          "sha256": "bd9eaf378818481f8217c9cd6a2f2051e9c98bab47610075fc9ce9041be4fd15"
+          "bytes": 6570,
+          "sha256": "c4fc17f16d2717f8e5d85f6707733185f6a65c03ccd65b7bdacd3a4c12588995"
         },
         "8/5120-1024.webp": {
-          "bytes": 55074,
-          "sha256": "c9a208d75b676b6d18abdb2188feca6ec2f9454e083d19588128195fdf646d04"
+          "bytes": 54628,
+          "sha256": "bedc968b9b92857b6efcbca8bfad93c67cd80e5029e5bf994426e6dfe605984a"
         },
         "8/5120-1536.webp": {
-          "bytes": 59640,
-          "sha256": "548619aa6efb76c8d20912e32b549ea611ebfc39f09c0c52599c89f606c5f737"
+          "bytes": 59374,
+          "sha256": "364fab3377710a3f29764ede49138033fae29a8e8c92bd55b746d2845bbaac31"
         },
         "8/5120-2048.webp": {
-          "bytes": 61868,
-          "sha256": "abf5d39badbbeb0ca5dc5100fd6d373ce075e6def5a78a550287e634f4229c11"
+          "bytes": 61650,
+          "sha256": "8fa30fd1e977d2b81a0b6a0c7d7b1665117ff109d177cea2dd4ec0f4ddc753ea"
         },
         "8/5120-2560.webp": {
-          "bytes": 73842,
-          "sha256": "d685842fa5fae027091246d73f2d9f0e9d58a6753bdb4c8629845333bdafb5b9"
+          "bytes": 73650,
+          "sha256": "9b57503a91dce6798540bfc10606fc8b689283bc5dba8b02987e3ea7501fe32c"
         },
         "8/5120-3072.webp": {
-          "bytes": 37972,
-          "sha256": "fd96695bcb5f886a738a93c9b8a4fc2dd9b3043d662de0b2aefb7bb0d59c0c94"
+          "bytes": 37906,
+          "sha256": "f094b9b6e3d6ab1f77a66dd0c073b2e92666b6b3c53be0760e91b788cf29f75b"
         },
         "8/5120-3584.webp": {
           "bytes": 1108,
           "sha256": "76a181b104ad3f0598e1e8ba7ebc02b51736890c8ce09fa4ca99a38febde8367"
         },
         "8/5120-512.webp": {
-          "bytes": 57326,
-          "sha256": "447bf5a66b673afbbd418a2ed42f1c84becad21088218fef2e28dad51cce74cb"
+          "bytes": 56560,
+          "sha256": "f04eb82f0b42387fa3347bf4335e6bd0faada1c2efc1f6fe7ff4414da85bd6f9"
         },
         "8/5632-0.webp": {
           "bytes": 1108,
           "sha256": "76a181b104ad3f0598e1e8ba7ebc02b51736890c8ce09fa4ca99a38febde8367"
         },
         "8/5632-1024.webp": {
-          "bytes": 57734,
-          "sha256": "3892535d3598217aa2352b03ee072538f97341f26b3d03dd5dcd05e1c7cdffa2"
+          "bytes": 57378,
+          "sha256": "817384f493a8e189509dcb82ddb223347feb52d5bc3c3747abb62b24a9f2d1b0"
         },
         "8/5632-1536.webp": {
-          "bytes": 54412,
-          "sha256": "53d36067e4825db85f89b705f9da6ea77a5192da2d7f40404f7901b9eaeac565"
+          "bytes": 54520,
+          "sha256": "559128d13d313ed2b7dfebd44a8d01a865280b8ce804a17a9086d8443d98e37d"
         },
         "8/5632-2048.webp": {
-          "bytes": 53606,
-          "sha256": "0e2dec120aa16fc5947aab270616007db6dad447642a1c29e904cd82ec05f931"
+          "bytes": 53306,
+          "sha256": "bfec8a1a4c028e448e2de68050387e40527dcc73ad830f2d98dad6d484eae6fd"
         },
         "8/5632-2560.webp": {
-          "bytes": 44510,
-          "sha256": "8a6c5b3cb23e5d5ee54b9023bda84349be43a7d304e725b702f1dcdd77ce6375"
+          "bytes": 44458,
+          "sha256": "b1dea2fc3762bdd568fbf27cffe0f589e8908efed5a6403bb74807b323af1635"
         },
         "8/5632-3072.webp": {
-          "bytes": 10162,
-          "sha256": "7121d69b68985647f9d6eabe1870439c4f5b2a1844bc51fea0943bd3dc5671aa"
+          "bytes": 10184,
+          "sha256": "2fa593cff79a74c1312a5ea5edb8e065361468f1ce3da7e045899140f43c64c6"
         },
         "8/5632-3584.webp": {
           "bytes": 1108,
           "sha256": "76a181b104ad3f0598e1e8ba7ebc02b51736890c8ce09fa4ca99a38febde8367"
         },
         "8/5632-512.webp": {
-          "bytes": 41576,
-          "sha256": "7e478d8d0fe62bf4b123294feb010ca2d72d34a37b7729b33e0606e7cee75c32"
+          "bytes": 41566,
+          "sha256": "15b47662b52106679f1e7f37e6ea864d202a06018980c3d0e3cd6f45bc5697d5"
         },
         "manifest.json": {
           "bytes": 171,
-          "sha256": "bbe0e5fbf986399186646f0db6c905897e9a020e29170be5208476dc31361cad"
+          "sha256": "8cfd12af0d76f7862405802997d7d0832545e742aba2a3a3260d722e2b5e8989"
         },
         "preview.webp": {
-          "bytes": 8568,
-          "sha256": "5a2edd9b8fee70c060082255c8884f13468268eda2df3db1472be7a752f1971f"
+          "bytes": 8596,
+          "sha256": "ffc86e02c0d193c9af7ea6423224ac59cde3f6bd39917634779eb2baef9ab133"
         }
       }
     },
     {
       "id": "hgss-closeup",
       "target": "hgss/closeup",
-      "inputHash": "d467500ebb479bcabd2e758f1694036896871d907929b715ec23ced4be02cdd4",
+      "inputHash": "a0241e9d796cb6276da303b8bb204cb9823321747f5bd461c724673e1c60f35e",
       "bakeConfig": {
         "generator": "scripts/bake-hgss-closeup.ts",
         "format": "webp",
@@ -564,123 +564,159 @@
         ]
       },
       "archive": {
-        "filename": "hgss-closeup-33dd5b09.tar.gz",
-        "url": "https://github.com/GarfieldZHU/Pokeco/releases/download/terrain-assets-v10/hgss-closeup-33dd5b09.tar.gz",
-        "bytes": 2110942,
-        "sha256": "33dd5b098a0f952d225143378d3751f0336654a0d08fb39422050bd498902b84"
+        "filename": "hgss-closeup-75d451b7.tar.gz",
+        "url": "https://github.com/GarfieldZHU/Pokeco/releases/download/terrain-assets-v14/hgss-closeup-75d451b7.tar.gz",
+        "bytes": 3399390,
+        "sha256": "75d451b70e1b3f233c92ae7f38a48419bd1aa30c18cb25085f4a90d8a2a231b0"
       },
       "files": {
         "16/3584-5120.webp": {
-          "bytes": 39250,
-          "sha256": "dc15bcc28140b80865931662bf486421af61f6e8e9351a140acee820d8db6da0"
+          "bytes": 38570,
+          "sha256": "4198e26ce491c4b67c3edecad7d0fa9c00c0bd0675fee774c1f933b0acfe56f7"
         },
         "16/3584-5632.webp": {
-          "bytes": 36494,
-          "sha256": "516bc28de289da42b779b4e96f8078d7b4dd005abfa4648cf21a8ea3f51ab04e"
+          "bytes": 35890,
+          "sha256": "044675513a4d34a6d8fa7993a87bb6854d49e6184ab3887848b58144f7e2221c"
         },
         "16/4096-5120.webp": {
-          "bytes": 38056,
-          "sha256": "c4d2f7621b42a2a61150e4b9b4abf991176ef1628de2b9b27e0421210dc368bd"
+          "bytes": 36896,
+          "sha256": "a9c7abb7f20126d9e2d09191c343225c47d01740cf2d158c1ca1839582615889"
         },
         "16/4096-5632.webp": {
-          "bytes": 27856,
-          "sha256": "3edfe95b4a14c11e74f70947e55b4b8300596c8fb73a1436428bd940895fa2ac"
+          "bytes": 27898,
+          "sha256": "5b1cc30127a1dabb82f5bb098b4c52a835bbab468c3f156ece754c9d35d42dcf"
         },
         "16/4608-4608.webp": {
-          "bytes": 43248,
-          "sha256": "66357654e74dbc320e9ae0cce279aec33ea589ca34502e9c16992a84685f83e3"
+          "bytes": 43706,
+          "sha256": "4fc16eee1a87aadd97251d4144299e52530065cb60261480c3bffc678d056655"
         },
         "16/4608-5120.webp": {
-          "bytes": 35764,
-          "sha256": "4954f8d1555ced1da2b695c8969c54e385250064ed5d49d929ef37c5cfa49640"
+          "bytes": 35640,
+          "sha256": "dea3d38fdef735910d20d83108b10b9516faaee23876fba607adfbd9a868d1c5"
         },
         "16/5120-4608.webp": {
-          "bytes": 29166,
-          "sha256": "25a42d72939d418169fdbe1cd5ae5174606b91ed2485cfea7f9eafed339d1bb6"
+          "bytes": 28782,
+          "sha256": "d2177faf101722a1b79a2409ea36af85376d521e259b58650a0bfda8c41149dc"
         },
         "16/5120-5120.webp": {
-          "bytes": 39656,
-          "sha256": "fad4f4f1a1f844e643996b50a2045675acddc5c8e90e75137f8efff9d44d8fbf"
+          "bytes": 39540,
+          "sha256": "2662ef5ac19dfccf7364dcda759f96c9fdd25163eecb74d9c8375de1ad8e4fa0"
         },
         "16/7168-6144.webp": {
-          "bytes": 38802,
-          "sha256": "07865b5f6b237ffed2c92d8e5c0b6c86fee29464332cbaf75dac040d3f6b661e"
+          "bytes": 38852,
+          "sha256": "4fd668b6c1395d313a293dbc34964a33f9b5dbf369093f242f7660d0089b6721"
         },
         "16/7168-6656.webp": {
-          "bytes": 41608,
-          "sha256": "ef08a253422aeeb3bb02e598a0c7699b345fe36f3ba88ce3d57a3bca6409501c"
+          "bytes": 41806,
+          "sha256": "695347f1ea656eca66deaf6e76bc176767c648ac2d7ce3ca7fd212eb2b29a6e5"
+        },
+        "16/7680-2048.webp": {
+          "bytes": 40576,
+          "sha256": "003abda6729677f073a60e248d0d2d3e1cb0fdec9fb83b381fe3065ddcc39e3d"
+        },
+        "16/7680-2560.webp": {
+          "bytes": 41712,
+          "sha256": "cf4fbec53da276306dbe8b2b68a2d71e721da57dc52cd51bd2052f6a4ee280fd"
+        },
+        "16/7680-3072.webp": {
+          "bytes": 52712,
+          "sha256": "0e1b2ebb6d2e316d56eddce30ac29b3cced51b865a339f1a7bde6998bda1cbd4"
         },
         "16/7680-6144.webp": {
-          "bytes": 43232,
-          "sha256": "9d391fbc841f36abb7a90db25352047bee58ae45e32c90a7956b6d3af5bad1ef"
+          "bytes": 43344,
+          "sha256": "c3dfeea14d69d5f39695a6a3f6a5833c0bf0f61612977d72909094cb90662cf4"
         },
         "16/7680-6656.webp": {
-          "bytes": 45176,
-          "sha256": "4e8196277dd475191079f9f42fd019f000441a1bb54d0dc7f2d94c8c4e4f784b"
+          "bytes": 45078,
+          "sha256": "e63e80c9f81a8f7eef45b9383c6e1b03d8c6cf283b20f9938bdf476360b64b74"
+        },
+        "16/8192-2048.webp": {
+          "bytes": 47558,
+          "sha256": "51c9e8b4f5c5ab414b4e5b286817a6d6a77d9c500f484bbfe1efaffdb7dbbe80"
+        },
+        "16/8192-2560.webp": {
+          "bytes": 44994,
+          "sha256": "f628bce2d63661c12eec91bd190c70cc9341b59dcab9111f0b97727d21a28af6"
+        },
+        "16/8192-3072.webp": {
+          "bytes": 37260,
+          "sha256": "61723e4becbe274bf4d25a4f3bb2ffc9f400d90bed653aaf457fa718f5752dc3"
         },
         "16/8192-6144.webp": {
-          "bytes": 42174,
-          "sha256": "422cdf23822005c5ef23c2b150740efab93db492cf03f3e6f9a6a785f17526b0"
+          "bytes": 43136,
+          "sha256": "231b2758661b8ff698727cb41091b1d112529d28beaab02c607f8100a517d1d8"
         },
         "16/8192-6656.webp": {
-          "bytes": 41304,
-          "sha256": "c1f3a5e164ec2fd61caf1906c37495c5919ddd3412db1c23977486ee048023a3"
+          "bytes": 40420,
+          "sha256": "f8442be9828f1b3adce2c62898bf39d6c9c5b75f074b7c119a2d7d49daea38c3"
+        },
+        "16/8704-2048.webp": {
+          "bytes": 44954,
+          "sha256": "dc072af4f9d3180e7ee313fa82bd968289794c52f108135c42bcdfa55c533791"
+        },
+        "16/8704-2560.webp": {
+          "bytes": 37544,
+          "sha256": "9edf2493bd74716f75d52b32cc08f8ec7c67aed31257b48d149a4c1003c0ff7a"
+        },
+        "16/8704-3072.webp": {
+          "bytes": 33136,
+          "sha256": "813014b24d65937fd852cd9c2ccc4a83435c3ad9d6cb5fb08fb025ea223253aa"
         },
         "16/8704-6144.webp": {
-          "bytes": 33870,
-          "sha256": "fdda67e0f1d22b72eeaa003ad82cc6ac2295e44868d0231f7a7f1f7ea9075b5d"
+          "bytes": 33748,
+          "sha256": "0c74cf098ec9621f618ac6ee2cef47a748c4ee5edb13a0f27717b2b7078b8e2e"
         },
         "16/8704-6656.webp": {
-          "bytes": 42400,
-          "sha256": "7fd5e7588bee01bee96390e144b675967c5f7f132b85e4920e9b14796819c7d3"
+          "bytes": 42868,
+          "sha256": "61aac59fd75386387aac6ec635bf41454fe9d03e979204428e910e80f6f7e3c8"
         },
         "32/10240-10240.webp": {
-          "bytes": 22404,
-          "sha256": "94d7d352879dbb8105d7d08d37b75d87fbd58ff27994221f5430a51eb6f055a3"
+          "bytes": 22380,
+          "sha256": "232b7b136ef4453f4959fcf14ab0c30010a77f302e10ab83b18c231700a74552"
         },
         "32/10240-10752.webp": {
-          "bytes": 21654,
-          "sha256": "f3fa8fd732625dc61c277500571caa1938d3917828419d6fad06f6685b4d3796"
+          "bytes": 21716,
+          "sha256": "441dec362a3458ad1cc654836d66b9cb3dcd53c699d693be517ab65f292fa978"
         },
         "32/10240-9216.webp": {
-          "bytes": 21552,
-          "sha256": "6c1a85a8a23f2bcc1711c16db8ea68fbb065895ccc352ba126bd1bd5f4c97524"
+          "bytes": 20222,
+          "sha256": "b772b82f95be73e6c59a4dfb038ca36bc0c3129ca2398a8f143a965b6ad3dd73"
         },
         "32/10240-9728.webp": {
-          "bytes": 22368,
-          "sha256": "bfa7af580d5ba6d0d2dcb7d1d724eeef50601957520440288a21074c348a8bab"
+          "bytes": 22356,
+          "sha256": "f75ac214be30e7f85e4abffb57bd34079a75b4ab9ce25e6cc6018d19158be270"
         },
         "32/10752-10240.webp": {
-          "bytes": 23152,
-          "sha256": "a13c866cae2d106530bb2be87f151a74c11556ec7bdeeabc4af5ebe66219c9b5"
+          "bytes": 23100,
+          "sha256": "813c2c8f46559c695a45d47caf244aa43977558e549b1288dcf2726eb8310707"
         },
         "32/10752-10752.webp": {
-          "bytes": 27832,
-          "sha256": "5a36b474d0fb2d58154bb068e1381273a106dda0f8f864cb64d2dd8869d6a912"
+          "bytes": 29054,
+          "sha256": "f311b19efe9c538d120a59bf880918bf54fefc0db7ffa4061182e565ee3f8ebd"
         },
         "32/10752-9216.webp": {
-          "bytes": 12916,
-          "sha256": "e2f10f059604d485d793839aa226a27bf149a22ac678c3b7dd504a58c881c518"
+          "bytes": 12980,
+          "sha256": "79d20f46084818f94d2512530197d67b6a4b3d476d251754d51c545e9605466b"
         },
         "32/10752-9728.webp": {
-          "bytes": 15570,
-          "sha256": "771dadbe9082b0708af7c81c0488f88a7bf1051b96ce7e9230d42632862a2d9a"
+          "bytes": 15560,
+          "sha256": "a0e5e13c273677cf8f433fbbaa4e30593f4b82f9aadb3fac9d57e4679e79662a"
         },
         "32/14336-12288.webp": {
-          "bytes": 19366,
-          "sha256": "8e564545104dec8967959e06be567788635905e03636db11a7cb14d47538bdbd"
+          "bytes": 19352,
+          "sha256": "b4d4184ba46bcd5a9afdb6b889fdcc128d3266b6fd8dcbb2fb346cb7c971fd6a"
         },
         "32/14336-12800.webp": {
-          "bytes": 22274,
-          "sha256": "760214361df898087be03f8d8fe7719291c14ac833014d5e1bfd691568abbe52"
+          "bytes": 22294,
+          "sha256": "bcb2464098e950a310e7ea1d4886819b00be5d9f921b8baf4cf9a946c796c90b"
         },
         "32/14336-13312.webp": {
-          "bytes": 31718,
-          "sha256": "50f8f89baf615c896801ff3fc877e1902a0ad2c34281463a632609fca65c79cd"
+          "bytes": 31814,
+          "sha256": "c1131087c6524e19aca93b3e2922cfe065f724e828a1ea3a381aa7922dde02ad"
         },
         "32/14336-13824.webp": {
-          "bytes": 18234,
-          "sha256": "f0f66701ba64aa9736b42edc77e6899da38f90094073a367e8d5b3b1e5bead3b"
+          "bytes": 18320,
+          "sha256": "704c2db62d5279c2b5d9a812d8ea89454349a63e00f637f69a90f5f39fda344c"
         },
         "32/14848-12288.webp": {
           "bytes": 20402,
@@ -695,204 +731,348 @@
           "sha256": "96619a85d6c3176bcc6064031ab4ed67056bf2b8ab36955ed6d30e9baed56b54"
         },
         "32/14848-13824.webp": {
-          "bytes": 18380,
-          "sha256": "c5047ec83a12f9e7d52221008df4b6455d24011d5d212bb2aa68a44c4ab3742b"
+          "bytes": 18564,
+          "sha256": "9aceefc7a1a48afda94a5cf44b656358e4168fe3d4460f1c2d29dc7051bf5b0b"
         },
         "32/15360-12288.webp": {
-          "bytes": 21064,
-          "sha256": "fcd4c69a73d951adc10b7bc7a8acba85a10af8b88eb8695b15009087742e204b"
+          "bytes": 21254,
+          "sha256": "6beb84d270f56338671e304d5887881fcd3ecb4e3669e9da79e1e2c258d9ed61"
         },
         "32/15360-12800.webp": {
-          "bytes": 35022,
-          "sha256": "dd1367b765ef217b21ee11a646bf9bae553d48e6652b6fb71a788f6bc7590ca3"
+          "bytes": 34422,
+          "sha256": "7e27982fdeeb9d186cb8700aa57c4cb37a4271bae76d397b998214341f75e570"
         },
         "32/15360-13312.webp": {
           "bytes": 41496,
           "sha256": "ee2a26f4ca74ed036957d394cbc5f671bb845be88ebf76546001ae9ecac26b03"
         },
         "32/15360-13824.webp": {
-          "bytes": 28998,
-          "sha256": "db18d24809ae5f4d84fa29c6f094dca55786a2c1aa6ed736a1847ace2849f289"
+          "bytes": 29038,
+          "sha256": "9af29eff835c50d171fac7d615084dd38c18d22e04506fda42e450d5375f39de"
+        },
+        "32/15360-4096.webp": {
+          "bytes": 18730,
+          "sha256": "25f18483409f2226f513569489bf5e2c4e209bd639f0251a02f92cda3b412cd9"
+        },
+        "32/15360-4608.webp": {
+          "bytes": 25884,
+          "sha256": "9baed1b82f62cc549a03c6d3b90228d05797c78c0c526955f618ebc4e73f7d2c"
+        },
+        "32/15360-5120.webp": {
+          "bytes": 23706,
+          "sha256": "c4b6069d1e1848dcb2725f52d3f72357514ea879d728ce50666fb7898cc0f600"
+        },
+        "32/15360-5632.webp": {
+          "bytes": 25476,
+          "sha256": "fb73db6ddb8ba636d19e46f6afd594ed144d8b28172b26044b23c94791ddcb3d"
+        },
+        "32/15360-6144.webp": {
+          "bytes": 31378,
+          "sha256": "38720f1b2605ac7ee5a9ff555d55dce7422b6ff90fb8ee882d21eb368f2aefdb"
+        },
+        "32/15360-6656.webp": {
+          "bytes": 34178,
+          "sha256": "16410c9eb32159b1a50915a29a6c765785b123478e5352a2613975247ce57d21"
         },
         "32/15872-12288.webp": {
-          "bytes": 30962,
-          "sha256": "8167e5fb24539a90d7f36aca9783411801051b7276a255a7b0129507d7bb11fa"
+          "bytes": 30878,
+          "sha256": "c9ba7c16cbdbaa96c2cedefcccc50331275f7f8aa4fb94fbd74010fb1d2b49fb"
         },
         "32/15872-12800.webp": {
-          "bytes": 25246,
-          "sha256": "a11580045108afd60344ac33340c88fc7f0f8beca61366481176f018efcc1c60"
+          "bytes": 25086,
+          "sha256": "709f239237bfe52b74ab8461efd21a39591bb8f636a01444d4ccc8aaa49fefce"
         },
         "32/15872-13312.webp": {
-          "bytes": 25456,
-          "sha256": "3e35a5bb9e69d9f68eae6ec2ecd3c199d7140bbbd33db35f19f43d905e2418df"
+          "bytes": 25942,
+          "sha256": "a1a241e00aec734c640b9b01d7db8a55d9876318411fc02f7acd5864d43b69fd"
         },
         "32/15872-13824.webp": {
-          "bytes": 20006,
-          "sha256": "d8ffde98ee435e05b62e85d16f6180f9a7aa02e62ff028da31446c2640d26c56"
+          "bytes": 18528,
+          "sha256": "df99eee195ba6b6059fd5c0ac820570c1e4d6d264c1072f1945f0bab4b545ed8"
+        },
+        "32/15872-4096.webp": {
+          "bytes": 21090,
+          "sha256": "ff93e48c88967ac1743978507d84babd8d66d87841bf74c48f3e795e733dfcfe"
+        },
+        "32/15872-4608.webp": {
+          "bytes": 30112,
+          "sha256": "cbeb9096341bf94c3d5ef522ea973cd48718f672eb0db22ec70a76f3100332e6"
+        },
+        "32/15872-5120.webp": {
+          "bytes": 30376,
+          "sha256": "6690961137ef613b758d07dce3db83605919656fec007d0570e9e4e590bdff3a"
+        },
+        "32/15872-5632.webp": {
+          "bytes": 18854,
+          "sha256": "2173038eb417642f41a51b34ed0eee074b7db621eed56201c942aad60df5370b"
+        },
+        "32/15872-6144.webp": {
+          "bytes": 30124,
+          "sha256": "f9bf20c3671641d0c0968f14e33fc5749a8c6a0781f6d0ba422a9901a98c768c"
+        },
+        "32/15872-6656.webp": {
+          "bytes": 30852,
+          "sha256": "14c03ed24bc2441872e7641a09d5a0c23e2b01332fc42a00988c17b4dc5e3be5"
         },
         "32/16384-12288.webp": {
-          "bytes": 38486,
-          "sha256": "02be89276e6098138e64c27f18d1a85cb8eba47069bdab02417f903e0b690a91"
+          "bytes": 38562,
+          "sha256": "afe5f19f15a7edd9522b76afa30386e4ce3ce408db59929debc687f9d1bbc0e6"
         },
         "32/16384-12800.webp": {
-          "bytes": 24790,
-          "sha256": "0eccefe644921383fc20fcc9278ff2b74af710daf0f7aa7803c4b97463faa52c"
+          "bytes": 27378,
+          "sha256": "8f5ccc9afe8b8a8cb512414f3c20eb6843f61ad3545cfe67e706da64bbcdce33"
         },
         "32/16384-13312.webp": {
-          "bytes": 28500,
-          "sha256": "8d774d96f332c06115b56367730ce5aec50c7956c8c5129b525f5c8ab9f64d23"
+          "bytes": 25368,
+          "sha256": "8d248ad28092ee1ac966934b921cfcfb75560d936164de32acbaa838c205506c"
         },
         "32/16384-13824.webp": {
-          "bytes": 18154,
-          "sha256": "d7b4e002e1232762c8f67ee1b8583eb7305472d8808df62ef4916806f1775a8b"
+          "bytes": 19698,
+          "sha256": "f4c512b18d24b9a2058d2c917e7c1baa521fdf961dd9b640aef330814e6c7427"
+        },
+        "32/16384-4096.webp": {
+          "bytes": 22650,
+          "sha256": "736b37c5f45a9f139d7a3939d40e0066709ece115ebc69ee1f5b9b0488ac3409"
+        },
+        "32/16384-4608.webp": {
+          "bytes": 31930,
+          "sha256": "df2113d529cfffa751d0d50c78cecf27c00e88357678d429887e055e93832a10"
+        },
+        "32/16384-5120.webp": {
+          "bytes": 32602,
+          "sha256": "7c9e67af3a38bd2c46400feb86d8fea6aa4ac153345a223d867ab45019282294"
+        },
+        "32/16384-5632.webp": {
+          "bytes": 25092,
+          "sha256": "decd1235a55131b038264c52f2a2df1e6db5417ab4f34b75dfba6e30fc4f339b"
+        },
+        "32/16384-6144.webp": {
+          "bytes": 25668,
+          "sha256": "78db0d737898dec77660b2a7ad3590b5d92737f99fc4133c307ec901a42ebad9"
+        },
+        "32/16384-6656.webp": {
+          "bytes": 25604,
+          "sha256": "6a69caefd29ae4848a8c243033a9ed8ae6265593e2c7e61bbe32b2304247c6e3"
         },
         "32/16896-12288.webp": {
-          "bytes": 20564,
-          "sha256": "6185d13a257d21f853510d312092c25fcd15e2448995b6eb7477e62f97de9202"
+          "bytes": 20588,
+          "sha256": "9910b4e668a8179c31840ee87ee0de1024b027c024b819b695cdfa009632abc1"
         },
         "32/16896-12800.webp": {
-          "bytes": 25036,
-          "sha256": "936444f3a45f3320a8438d3d02f799151849edfa2143fc4afd1d48e4178c5e8b"
+          "bytes": 25022,
+          "sha256": "723e19938b3ec0ead6a542a8b2c1b2ce039e64ce809816982597ed21a0fa28df"
         },
         "32/16896-13312.webp": {
-          "bytes": 34194,
-          "sha256": "74ec684de55a46f20f9ba45244d34dd785d2b27e8aa1037b61ded66073c33f33"
+          "bytes": 30978,
+          "sha256": "66d9e5868c72238c5e2cc2c536957cd196acb34078bc540d6fe382a78573c71e"
         },
         "32/16896-13824.webp": {
-          "bytes": 21520,
-          "sha256": "96cae7899e7058b157cbc558a7fdb04e415c80c7c9609ab3bab81d15e7a9f6d8"
+          "bytes": 21790,
+          "sha256": "119772a3cdbd19e3d39ba30fb436b7d558395eef1dee605694a494f08060ca91"
+        },
+        "32/16896-4096.webp": {
+          "bytes": 28842,
+          "sha256": "ca2225cf37321c9e1146b37a61bb19c47bbd82ab907c4f58f6395d94ed69b16c"
+        },
+        "32/16896-4608.webp": {
+          "bytes": 31846,
+          "sha256": "1774eefcac8371136ffb37df1de764e06123cc90c7f3332b6bf94169310358bb"
+        },
+        "32/16896-5120.webp": {
+          "bytes": 28984,
+          "sha256": "86c6608a6cf2aa209bcc8535c7c5bb3dc1508fe1a44938c7a978b0fb0197ee89"
+        },
+        "32/16896-5632.webp": {
+          "bytes": 23876,
+          "sha256": "b4db5d5f0f22a7d47f95db1e47c931f42a763d690d7dbad440f7b14d579412a7"
+        },
+        "32/16896-6144.webp": {
+          "bytes": 18850,
+          "sha256": "7514a741cf0e51886f1c8cb3b82e0c9d5c69770192c45b3541bfe410759629d3"
+        },
+        "32/16896-6656.webp": {
+          "bytes": 22458,
+          "sha256": "4b2e9fe6feefa248d161007a18cbc71363ee48c858ffb523c68eb86bdb4c05c3"
         },
         "32/17408-12288.webp": {
-          "bytes": 17552,
-          "sha256": "8ee1af890211796cf6185bb35c4b4eceb640b3b113abdcea7b21c8fba12f43b3"
+          "bytes": 17204,
+          "sha256": "0ab861da30e04dd4916754018eb4ccd23ecd14f6fb5fa7ece8e0f880061dc449"
         },
         "32/17408-12800.webp": {
-          "bytes": 22164,
-          "sha256": "62ac75777e865aa26f15446d6106910c7071e540e8f4f2f227e13a1548686e42"
+          "bytes": 21942,
+          "sha256": "bd1cecfad6b35b025555f733ed8d067c3444c07d778ab7650de536284c2129e4"
         },
         "32/17408-13312.webp": {
-          "bytes": 31670,
-          "sha256": "2b49c0320546dea98fbf3c1d20aa363efae28c2461e48f4149a811e31b5096a6"
+          "bytes": 31982,
+          "sha256": "e26567f4b4d67926a011acd5945aa4729ee1ab58df90d481b3639b4c341b5f32"
         },
         "32/17408-13824.webp": {
-          "bytes": 21366,
-          "sha256": "5990e87bfcb1736631b517cd2d3ff52af6d28fdb8361e551892df028a51df78c"
+          "bytes": 22452,
+          "sha256": "42f892612a4e1c2181f41222b4fa9de25ef9fafa99d474e727276636a04e041f"
+        },
+        "32/17408-4096.webp": {
+          "bytes": 31548,
+          "sha256": "e584c5d619dd3bcae29180ac7df2a2a259aaacd35681c802c3ccf62dfde8d1c0"
+        },
+        "32/17408-4608.webp": {
+          "bytes": 30730,
+          "sha256": "f79fda95561f55d77fba9e0d259329e53acc1693404d333c93ff121570de7cc6"
+        },
+        "32/17408-5120.webp": {
+          "bytes": 25504,
+          "sha256": "9c84853b04eaf7195c18999b8691b3e832a356c6dfb4407ea8cbe74836b5e708"
+        },
+        "32/17408-5632.webp": {
+          "bytes": 22146,
+          "sha256": "0725d2306990cd585abd1a00b852376a5c512a30ce525c3c6b4ecf26883be263"
+        },
+        "32/17408-6144.webp": {
+          "bytes": 17256,
+          "sha256": "77b37cbfa041e28fb2ac7cbcf1e5691fcd8fafe97538b99f9fda6494b7950dde"
+        },
+        "32/17408-6656.webp": {
+          "bytes": 17152,
+          "sha256": "cb1d2831781b409b28b6918c84db73f51d00b18732b38a4aa67a6779d8e0f184"
         },
         "32/17920-12288.webp": {
-          "bytes": 15640,
-          "sha256": "c0273356bde1d1c3d7517b5e0f9610cfe446e7e5500bfce6d7acaf1e55e3db9f"
+          "bytes": 15618,
+          "sha256": "b77dbc913cb6c26501e2ba8b5cbf24c3f3ed6745748c7f39912461730e25ea35"
         },
         "32/17920-12800.webp": {
-          "bytes": 22074,
-          "sha256": "65f64c350697d991cda226df6aa73796efffaba82a1f737fd47f1d454cc8f1a3"
+          "bytes": 22154,
+          "sha256": "8d083b7f964353f5add3d6111f557f58272e1584282e34cd56c7b6160e34cb96"
         },
         "32/17920-13312.webp": {
-          "bytes": 24424,
-          "sha256": "ae58f192293eb2065703cf5994f55339e444085fed0b7550553bc2392886acbf"
+          "bytes": 24420,
+          "sha256": "c6470fa82c1df7d4326e88f0244ddab7ab5e1eaff1e9f8ea453224347299fa05"
         },
         "32/17920-13824.webp": {
-          "bytes": 27344,
-          "sha256": "a3ea6e456380abeda13373d7f5f311002063f0e9ecfc17fd704b84a698b05079"
+          "bytes": 27380,
+          "sha256": "fccad9bd6127c7a8a9076ebc080c4672575864ffe7f7cc09e9bf0a60795319c2"
+        },
+        "32/17920-4096.webp": {
+          "bytes": 24620,
+          "sha256": "6c55941e3d231e4fe6b9bb21bc72d7d711f7e7867de8f4a4ba2fdf1ccadf5488"
+        },
+        "32/17920-4608.webp": {
+          "bytes": 25070,
+          "sha256": "edfd9a22562617abae03cabd5b312a42c77e013459e40761a54dde7c0bef12da"
+        },
+        "32/17920-5120.webp": {
+          "bytes": 21528,
+          "sha256": "baa8b443742434a75c623f3d4243f4c9bd9e5ef876fe3c082c9b0e6cbcb0bef4"
+        },
+        "32/17920-5632.webp": {
+          "bytes": 22824,
+          "sha256": "6292dc94fd7932d9fc7fd603038b1215ff8b091f7b0d1341400459a576264a2a"
+        },
+        "32/17920-6144.webp": {
+          "bytes": 25766,
+          "sha256": "3ebd16178a0ae0971c7276aabbf42d12d5f1feb42b709b1af33cdd8d0a65d8eb"
+        },
+        "32/17920-6656.webp": {
+          "bytes": 21432,
+          "sha256": "e48f9ffade7b9234c411ccc6ddc824ef67000043a437f1fc2efc1cdb422a994f"
         },
         "32/7168-10240.webp": {
-          "bytes": 27432,
-          "sha256": "4f561a54abf037e9a16398d1d3d365460851dab453ecd335925113cf0d868000"
+          "bytes": 25468,
+          "sha256": "c5c6a65520ca792b964bca01f4aa7a7cc203ced73160b338bb2efe32e73da544"
         },
         "32/7168-10752.webp": {
-          "bytes": 18636,
-          "sha256": "1293747b3f0ff54f814a86ec20b75fbe9c8498a1fc10f28164f47833b7c46eab"
+          "bytes": 18894,
+          "sha256": "f41aa7f548feeede0d4830122f3a37c1753ff590e972ae4c15283481865ab940"
         },
         "32/7168-11264.webp": {
-          "bytes": 23800,
-          "sha256": "74f26840fb50adc05ca40381f2ce7bff13cee815ba973a05412e498f2ebaa954"
+          "bytes": 22902,
+          "sha256": "8868fc7b12eaf3c78b28245951f3777f9be937a16fbd14a3a0667ecb77c954be"
         },
         "32/7168-11776.webp": {
-          "bytes": 22934,
-          "sha256": "325ca0e5a91b4597809fbb34f0ff56ed88f398ea5b2b8e9b068d6c9004b7c73e"
+          "bytes": 22998,
+          "sha256": "9d8b4a2b8ba094d9a687165e76ef581e9a449394a9ede820441e8d3b45ba8b42"
         },
         "32/7680-10240.webp": {
-          "bytes": 26580,
-          "sha256": "9f756d96c10d35b8de755bde2e513d2cf241e325a6f9a9828ea1527d8ff98394"
+          "bytes": 25758,
+          "sha256": "1b5ac53ecb5f70b716e2883ba980eb34f9bb0e5b352248f43879199624df4b47"
         },
         "32/7680-10752.webp": {
-          "bytes": 25802,
-          "sha256": "c9ff023249c21200352b541167fd29c9fb66e272a8d4712d402107f1d27b0f8c"
+          "bytes": 26088,
+          "sha256": "d7211b0db4034fd6f2d39d974044b2aff4f433716ce1cb2760677c3dcb794205"
         },
         "32/7680-11264.webp": {
-          "bytes": 19194,
-          "sha256": "0d909c720c1c6bd19dc61220b261588ac2ee5c8b4a2fdbb8e24d8292cc40f6db"
+          "bytes": 19188,
+          "sha256": "94e2617cf22578ec75805a108dad8764115d1572009692849c3f739b2f3972f2"
         },
         "32/7680-11776.webp": {
-          "bytes": 22942,
-          "sha256": "2fbf304ab2ee308ccc790d46ee802f4020ee8c62e57d8591714693ef7e9e8196"
+          "bytes": 23016,
+          "sha256": "087bf2a3d5001f0be370b0ac2e0d2be8ea7d416ad9ca3191b47605d62076f729"
         },
         "32/8192-10240.webp": {
-          "bytes": 19558,
-          "sha256": "031a6baeb0352afcbde829ce876df22cc788f2d85a4f1923eff2724eed06b95b"
+          "bytes": 17898,
+          "sha256": "091218ee7dcfd21aaa0cf7271842ee124b3b166cc2a47f66a425d4b09f0d8b87"
         },
         "32/8192-10752.webp": {
-          "bytes": 18870,
-          "sha256": "0812c7ea70be053329c458886af2a70dc2c6d3962fda2274642798abbaddd336"
+          "bytes": 18906,
+          "sha256": "24110549f22baf5c90ccd13114856eab4531351c954a7cc5134bc96c8afa5bf2"
         },
         "32/8192-11264.webp": {
-          "bytes": 14938,
-          "sha256": "69e3ddfcd66369a74edf9c210fae2e2b9787b8c09d6be95ffcc00569342e8862"
+          "bytes": 14584,
+          "sha256": "32dc1ea04bf5d6aaffa0cc317e5f18694f4fbb7ad0d99955113343e038e3bbdb"
         },
         "32/8192-11776.webp": {
-          "bytes": 18904,
-          "sha256": "eb27bbf3ca4ad2bcb2032c930bc31b224572d1aa52a6ec4f02f389932a394016"
+          "bytes": 18942,
+          "sha256": "c5ca83c0f1088fb21aa8b1cba039b883babc90e043a4de29833e70efe88648d4"
         },
         "32/8704-10240.webp": {
-          "bytes": 27842,
-          "sha256": "200de2b251b32dd982c4ce9725c59d89eae4a379ab7cd7e123c46e83318b433c"
+          "bytes": 26584,
+          "sha256": "c8ad006e75e2669292e08129d535552e5d588a52b83ec0b2ab0b30c0fc225b49"
         },
         "32/8704-10752.webp": {
-          "bytes": 24148,
-          "sha256": "18adf1e5d827f4882ba06dc164f7c5b55488eae0292d61ce1157a7b15fa1903c"
+          "bytes": 24222,
+          "sha256": "23ed2ba734db03f63ff1e4033250460bdcfab4d118db2ffbae402f8e8fb991ce"
         },
         "32/8704-11264.webp": {
-          "bytes": 17190,
-          "sha256": "eba321a888a4a23f4374e5fafc0363992dbd4916ad5a5d8dc25b58627ad79b95"
+          "bytes": 17252,
+          "sha256": "eb2845d54958125a2e01491d93b1d040346abef66844504c5bc2473b951c754e"
         },
         "32/8704-11776.webp": {
-          "bytes": 18224,
-          "sha256": "4c3246988512c42fc5058da03e5aa0a715a4eaf906e450c433522b1314636fa1"
+          "bytes": 18206,
+          "sha256": "99389a25f523c9c6bca8b28dfc5861791075aaac4c5ef425e12876b5307e4147"
         },
         "32/9216-10240.webp": {
-          "bytes": 24036,
-          "sha256": "eb502b041e9677915fa2694179ab5dd5733b038ea2cbf8d874ed258e228fe60c"
+          "bytes": 24240,
+          "sha256": "d9df427f4ed2a107cc56947f4fa663e862fb8697e8382a04279f16c5c8cabf9e"
         },
         "32/9216-10752.webp": {
-          "bytes": 24468,
-          "sha256": "4810589f212aa7dd5e0419404d5f34f70d399dbab07f97bcc0419fdab8d36996"
+          "bytes": 24448,
+          "sha256": "0f3fd3653039d52c8fad34e6f2fceddd45ff4ae8bcad40734588392a3ca8ee1c"
         },
         "32/9216-9216.webp": {
-          "bytes": 31024,
-          "sha256": "ef47118d3af4e79ca8368fb710682aecc99a9ed730b191a1d98bc329fa09154a"
+          "bytes": 31212,
+          "sha256": "b332a6eb6063000df7597e2d57e2425bb7eafb99765a4a7d87379dc30132f973"
         },
         "32/9216-9728.webp": {
-          "bytes": 23422,
-          "sha256": "a3df4ee550d1e00658ab429b9e6cd2e1fb0b2f5e4331c85968824ba173d0a208"
+          "bytes": 24492,
+          "sha256": "e26aed3aea229fd60773df9130e1e305c4400365e12256d8ad6f8cefe953fd70"
         },
         "32/9728-10240.webp": {
-          "bytes": 18350,
-          "sha256": "9493f10a7acb556e85fe0a83832f6d242b68c64c2a5298f32c199cf75f02eb62"
+          "bytes": 18302,
+          "sha256": "58a35d5dc914c167cb238278070c7d60ec3c6bd2e945855cae4c0e48512a84b2"
         },
         "32/9728-10752.webp": {
-          "bytes": 20472,
-          "sha256": "1f910f36159fc7bbad0caf1967fdf96e987f9eb104bc2fb410ea11e3f204b8c7"
+          "bytes": 20534,
+          "sha256": "4eaa6bc55ac9e45d678a953849e9c21806600f2e6f0aeb16c2cb024662f3e081"
         },
         "32/9728-9216.webp": {
-          "bytes": 30866,
-          "sha256": "49349d8af9baec0e68f93442437f95c0ccfa89c1535b03b07d488aeac91176d7"
+          "bytes": 31150,
+          "sha256": "9d7a2512858dbf197e4048c8868470c2da159551df84e5d4c5fcdc9a6d0f7024"
         },
         "32/9728-9728.webp": {
-          "bytes": 18454,
-          "sha256": "43b1127843b46903765f30e36d64735b1495a6339af66d9ead79c573b5016164"
+          "bytes": 19180,
+          "sha256": "d96ba52075118b1688636c66549cbf9275aca804ccd7ae8c51c9707436383356"
         },
         "manifest.json": {
-          "bytes": 426,
-          "sha256": "f113688636dce2d8bf1063ed88d3cb31e09c06a0716687a66df9212c5ef6f472"
+          "bytes": 488,
+          "sha256": "7f827a9d80f93a83f63c905faf73647b130643f0579c2954ca5e9ce405e4dad6"
         }
       }
     },

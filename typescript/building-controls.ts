@@ -17,7 +17,7 @@ export const BUILDING_CATEGORIES: readonly { id: BuildingCategoryId; names: Atla
 ];
 
 const CATEGORY_SET = new Set<string>(BUILDING_CATEGORIES.map(item => item.id));
-const ASSET_SET = new Set<string>(['lab', 'house', 'center', 'shop', 'gym']);
+const ASSET_SET = new Set<string>(['lab', 'house', 'center', 'shop', 'gym', 'cave-entrance']);
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 const NAMESPACE_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const FEATURE_ID = /^[a-z0-9][a-z0-9/_-]{0,127}$/;
@@ -102,7 +102,7 @@ export class BuildingRegistry {
           center: [town.center[0] + building.center[0], town.center[1] + building.center[1]],
           size: [building.size[0], building.size[1]],
           entrances: [[0, building.size[1] / 2]],
-          style: { assetId: building.kind },
+          style: { assetId: building.kind, ...(building.roofColor ? { roofColor: building.roofColor } : {}) },
           visible: true,
         };
         this.builtIns.set(keyString(record), record);

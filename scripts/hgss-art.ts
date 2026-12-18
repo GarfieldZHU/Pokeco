@@ -329,6 +329,65 @@ const seafoamReefs = [
   [559.8, 425.9, .94, 1],
 ] as const;
 
+// Identify the summit clearing through its authored landmark and surrounding layers.
+// Distances to the plateau and the outer massif blend the same ridged material at both edges.
+function insideRing(x: number, y: number, ring: readonly Point[]): boolean {
+  let inside = false;
+  let previous = ring.at(-1)!;
+  for (const point of ring) {
+    if ((previous[1] > y) !== (point[1] > y) &&
+        x < previous[0] + (point[0] - previous[0]) * (y - previous[1]) / (point[1] - previous[1])) {
+      inside = !inside;
+    }
+    previous = point;
+  }
+  return inside;
+}
+
+function ringDistance(x: number, y: number, ring: readonly Point[]): number {
+  let nearest = Infinity;
+  let previous = ring.at(-1)!;
+  for (const point of ring) {
+    const dx = point[0] - previous[0], dy = point[1] - previous[1];
+    const t = clamp(((x - previous[0]) * dx + (y - previous[1]) * dy) / (dx * dx + dy * dy));
+    nearest = Math.min(nearest, Math.hypot(x - previous[0] - t * dx, y - previous[1] - t * dy));
+    previous = point;
+  }
+  return nearest;
+}
+
+function mtMoonRelief(scene: RegionalSheet) {
+  const square = scene.places.find(place => place.id === 'kanto/mt-moon-square');
+  if (!square) return undefined;
+  const center = [square.cell[0] + .5, square.cell[1] + .5] as const;
+  const mountain = scene.layers.find(layer => layer.terrain === 'mountain' && insideRing(...center, layer.polygon));
+  const plateau = scene.layers.findLast(layer => layer.terrain === 'land' && insideRing(...center, layer.polygon));
+  if (!mountain || !plateau) return undefined;
+  const box = (ring: readonly Point[]) => [
+    Math.min(...ring.map(point => point[0])), Math.min(...ring.map(point => point[1])),
+    Math.max(...ring.map(point => point[0])), Math.max(...ring.map(point => point[1])),
+  ];
+  const [left, top, right, bottom] = box(mountain.polygon);
+  const [west, north, east, south] = box(plateau.polygon);
+  return {
+    covers: (x: number, y: number) => x >= left * unit && x < right * unit && y >= top * unit && y < bottom * unit,
+    clearing: (x: number, y: number) => x >= west * unit && x < east * unit && y >= north * unit && y < south * unit
+      && insideRing(x / unit, y / unit, plateau.polygon),
+    elevation(x: number, y: number, reliefDistance: number, ridge: (size: number) => number) {
+      const u = x / unit, v = y / unit;
+      const outer = smooth(clamp(ringDistance(u, v, mountain.polygon) / 6));
+      // Measure the inner slope after composing cliffs and mountain. Their
+      // shared edge is solid rock, not another descent to the clearing.
+      const rim = mix(1, smooth(clamp(reliefDistance / (3 * unit))), outer);
+      const westernPeak = 19 * Math.exp(-(((u - 510) / 14) ** 2 + ((v - 154) / 17) ** 2));
+      const rock = 13 + westernPeak + 19 * ridge(92) + 11 * ridge(38) + 5 * ridge(13) + 2.6 * ridge(5);
+      return outer * (56 + rock * rim);
+    },
+  };
+}
+
+const pondInk = palette('b8d9ba 73bcb8 48a3b3 3788a2 2e698d');
+
 export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterior[], patch?: ArtPatch) {
   const [w, h] = scene.size.map((n) => n * unit);
   const density = patch?.density ?? unit;
@@ -349,6 +408,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
   const peak = distance(mask, w, h, (k) => k === 7 || k === 8);
   const shoal = distance(mask, w, h, (k) => k === 1);
   const frost = distance(mask, w, h, (k) => k === 8);
+  const moon = mtMoonRelief(scene);
   const height = new Float32Array(w * h);
   const picture = ctx.createImageData(outW, outH),
     rgba = picture.data;
@@ -357,10 +417,19 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
     for (let x = 0; x < w; x++) {
       const i = y * w + x,
         k = mask[i];
-      if (k < 5 || k > 8) continue;
+      if (k < 5 || k > 8) {
+        if (k >= 2 && k <= 4 && moon?.clearing(x, y)) {
+          height[i] = (k === 2 ? 54 : 56) + noise(x / 60, y / 48);
+        }
+        continue;
+      }
       const a = x + 28 * noise(x / 87, y / 107) + 5 * noise(x / 17, y / 34),
         b = y + 21 * noise(x / 92 + 5, y / 75);
       const ridge = (size: number) => 1 - Math.abs(noise((a + 0.42 * b) / size, (b - 0.24 * a) / (size * 1.35)));
+      if (k >= 6 && k <= 7 && moon?.covers(x, y)) {
+        height[i] = moon.elevation(x, y, relief[i], ridge);
+        continue;
+      }
       const weight =
         0.26 +
         (k >= 6 ? 0.65 * smooth(clamp(relief[i] / 45)) : 0) +
@@ -407,7 +476,12 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
         noise(x / 140, y / 110) * 0.6 + noise(x / 48, y / 38) * 0.28 + noise(x / 16, y / 13) * 0.12;
       const fine = noise(x / 4, y / 3);
       const grain = (patch ? noise(x * 3.1, y * 3.1) * 4 : (rand() - 0.5) * 8) + fine * 3;
-      if (k < 3) {
+      const moonClearing = moon?.clearing(x, y);
+      if (k === 2 && moonClearing) {
+        const ripple = 0.05 * noise(x / 18, y / 3) + 0.025 * noise(x / 4, y / 2);
+        const depth = .18 + .54 * smooth(clamp(d / 20)) + wash * .07 + ripple;
+        ramp(pondInk, depth, rgba, p, grain * .55);
+      } else if (k < 3) {
         const tide = noise(x / 65, y / 34) * 4 + noise(x / 15, y / 7) * 1.8;
         const t = d + tide * clamp(d / 15);
         let depth = 0.18 + 0.32 * (1 - Math.exp(-d / 45)) + 0.36 * (1 - Math.exp(-d / 225)) + 0.053 * wash;
@@ -442,7 +516,8 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
           rgba[p + 1] -= 8;
         } else {
           const smallBluff = x >= 538 * unit && x < 561 * unit && y >= 409 * unit && y < 426 * unit;
-          if (smallBluff) {
+          const lunarMassif = k >= 6 && k <= 7 && moon?.covers(x, y);
+          if (smallBluff || lunarMassif) {
             // Weathered seams and small angular outcrops at the native output density.
             const u = x + .56 * y + 4 * noise(x / 11, y / 14);
             const v = y - .25 * x + 3 * noise(x / 9, y / 7);
@@ -451,7 +526,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
             const facets = fracture(u - .8, v - .5) - fracture(u + .8, v + .5);
             value += .43 * facets + .06 * noise(u / 1.6, v / 2.4);
           }
-          const outcrop = smallBluff ? clamp(.52 + sample(relief) / 38 + wash * .48 + fine * .15)
+          const outcrop = smallBluff || lunarMassif ? clamp(.52 + sample(relief) / 38 + wash * .48 + fine * .15)
             : clamp((sample(relief) + wash * 24 + fine * 7) / 50);
           if (snow) {
             ramp(iceInk, value + 0.09 + clamp(snowLimit / 95) * 0.12, rgba, p, grain);
@@ -476,6 +551,12 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
         if (patches > 0.44) level += 0.068;
         if (patches < -0.38) level -= 0.05;
         ramp(grassInk, level, rgba, p, grain);
+        if (moonClearing && k === 3) {
+          const rimShade = .10 * (1 - smooth(clamp(sample(upland) / 28)));
+          ramp(grassInk, .51 + wash * .18 + patches * .10 - rimShade, rgba, p, grain);
+          const sand = smooth(clamp((y / unit - 163.8 + .65 * patches) / 2.2));
+          for (let c = 0; c < 3; c++) rgba[p + c] = mix(rgba[p + c], [220, 197, 137][c] + 19 * wash + grain, .85 * sand);
+        }
         if (x > 538 * unit && x < 561 * unit && y > 410 * unit && y < 428 * unit) {
           const u = x / unit, v = y / unit;
           const saddle = 417.5 + .28 * patches;
@@ -581,6 +662,24 @@ function decorate(ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h
       oval(x + u * r, y + (v - 0.11) * s, s * (0.04 + rand() * 0.12), s * 0.052, ink[b], rand() * 2 - 1);
     }
   }
+  function flower(a: number, b: number, petal: string) {
+    oval(a, b + 2, 2.6, 1.4, '#4679429c');
+    oval(a, b, 2, 1.7, petal);
+    oval(a - .5, b - .66, .9, .8, '#fff9ce');
+  }
+  // Local seed keeps the flower beds identical across tile gutters and zooms.
+  function flowerBed(x: number, y: number, color: string, seed: number) {
+    const jitter = rng(seed);
+    for (let i = 0; i < 5; i++) {
+      const a = x * unit + (i % 3 - 1 + .45 * jitter()) * 4.4;
+      const b = y * unit + (Math.floor(i / 3) - .5 + .55 * jitter()) * 3.3;
+      const index = Math.floor(b) * w + Math.floor(a);
+      if (mask[index] !== 3 || coast[index] < 5) continue;
+      oval(a - 1.6, b + 1, 1.9, .8, '#568144', .45);
+      oval(a + 1.6, b + .8, 1.8, .85, '#739c43', -.5);
+      flower(a, b, i === 3 ? '#fff2c1' : color);
+    }
+  }
   function boulder(x: number, y: number, s: number) {
     oval(x + s * 0.2, y + s * 0.29, s * 1.14, s * 0.54, '#263f453b');
     oval(x, y, s, s * 0.72, '#676656');
@@ -618,9 +717,7 @@ function decorate(ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h
         for (let j = 0; j < 6; j++) {
           const a = x + rand() * 24 - 12,
             b = y + rand() * 14 - 7;
-          oval(a, b + 2, 2.6, 1.4, '#4679429c');
-          oval(a, b, 2, 1.7, petal);
-          oval(a - 0.5, b - 0.66, 0.9, 0.8, '#fff9ce');
+          flower(a, b, petal);
         }
       }
     }
@@ -629,6 +726,13 @@ function decorate(ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h
       stroke(x, y, x + s, y - s * 0.55, pick(['#f9e4b490', '#524f5957']), 0.5 + rand() * 1.3);
     }
   }
+  // Mt. Moon pond. Leave the eastern approach and southern gate clear.
+  const blossom = ['#ee827d', '#fff6cb', '#ffc456'];
+  for (const [i, [x, y, tone]] of [
+    [525.4,154.1,0], [527.4,154,1], [530,154.2,0], [531.6,155.2,2],
+    [524.4,156.6,1], [524.4,159.6,0], [525.6,161.3,2], [526.9,162,0],
+    [530.1,161.7,1], [531.6,160.6,0], [531.8,156.5,1],
+  ].entries()) flowerBed(x, y, blossom[tone], 7301 + i);
   const trees: [number, number, number, number][] = [];
   for (let y = 2; y < h + 16; y += 14) {
     for (let x = 0; x < w + 12; x += 18) {
@@ -654,11 +758,17 @@ function decorate(ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h
       ctx.drawImage(reefStamp(variant), x * unit - 1.5 * r, y * unit - 1.125 * r, 3 * r, 2.25 * r);
     }
   }
-  // Place the coastal trees in the same pass as existing woodland canopies.
+  // Sort planted groves with the wild canopy so nearer crowns overlap distant ones.
   for (const [x, y, size, tone] of [
     [549.9,410.9,9,2], [552.5,411.2,11,1], [555,412,10,0], [557.4,413.3,9,3],
     [540.8,419.9,8,3], [543.6,421.4,7,2], [546.7,423.4,9,0], [548.1,425,7,1],
-    [528,422.5,8,2], [533,422.4,7,0], [519,426.4,6,2], [529,431.3,6,3], [535,431.7,6,2],
+    [527,424.5,8,2], [532,424.4,7,0], [518,428.4,6,2], [528,433.3,6,3], [534,433.7,6,2],
+    // Mt. Moon: a sheltered shop frontage between the pond and the cave.
+    [533.7,151.5,8,1], [535.6,151,9,2], [537.4,151.3,9,0], [538.8,152,8,1],
+    [534.3,153.1,9,0], [536.2,152.9,9,1], [538.1,153.4,9,2], [538.9,154.9,7,0],
+    // Two staggered banks leave a narrow glade east of the rock face.
+    [547.1,150.5,8,0], [549,150.7,9,2], [547.2,152.1,8,1], [549.6,152.5,8,0],
+    [547.3,153.7,7,2], [549.7,154.1,9,1], [549.3,155.9,8,0],
   ]) trees.push([x * unit, y * unit, size, tone]);
   for (const tree of trees.sort((a, b) => a[1] - b[1])) canopy(...tree);
 }

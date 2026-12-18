@@ -1,4 +1,4 @@
-import { paintTownExterior, townBuildingOpacity, type TownExterior } from './town-buildings.js';
+import { paintTownExterior, townBuildingOpacity, type CaveResolver, type TownExterior } from './town-buildings.js';
 import { projectSurfacePatch, surfacePatchOpacity, type SurfacePatch } from './surface-detail.js';
 import { SurfacePatchImages } from './surface-detail-painter.js';
 import { isSupportedPyramid, SheetTexture } from './sheet-texture.js';
@@ -8,7 +8,7 @@ import { RegionalTerrain } from './regional-terrain.js';
 import { createRegionalPainter, regionalRoutes, regionalRouteWidth, sheetPoint, type RegionalSheet } from './regional.js';
 import { fieldViewScale, interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type GestureCamera as Camera, type Point } from './map-gestures.js';
 import { prepareWorldSheet, type WorldSheetData } from './world-sheets.js';
-import { traceContour } from './map-lines.js';
+import { caveFace, type CaveFace, traceContour } from './map-lines.js';
 import { encodeRouteLines, jsRenderGeometry, type LabelAnchor, type RenderGeometry, type RouteLines, type ScreenBox as Bounds } from './render-geometry.js';
 import { worldRegionOutlineOpacity, worldTownMarkerOpacity } from './map-display.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
@@ -79,7 +79,7 @@ interface PlottedLocation {
   layers?: readonly string[];
 }
 
-type PlottedTown = { town: TownExterior; origin: Point; unit: number; locations: PlottedLocation[] };
+type PlottedTown = { resolveCave: CaveResolver; town: TownExterior; origin: Point; unit: number; locations: PlottedLocation[] };
 
 type PlottedPatch = { patch: SurfacePatch; scene: TileScene; places: PlottedLocation[] };
 
@@ -376,7 +376,19 @@ export class AtlasMap {
     this.hooks = hooks;
     this.patchImages = new SurfacePatchImages(layer => this.shows(layer), hooks.terrainStyle);
     for (const town of hooks.townBuildings ?? []) {
-      const plot = (origin: Point, unit: number): PlottedTown => ({ town, origin, unit, locations: town.buildings.map(building => ({
+      const sheet = worldSheets.find(item => item.id === town.sheetId)?.sheet;
+      const radius = terrainProfile(hooks.terrainStyle, 'sheet:' + town.sheetId).contour;
+      const faces = new Map<string, CaveFace | undefined>();
+      const resolveCave: CaveResolver = ([x, y], [w, h]) => {
+        if (!sheet) return;
+        const key = [x, y, w, h].join(',');
+        if (!faces.has(key)) {
+          if (faces.size >= 64) faces.clear();
+          faces.set(key, caveFace(sheet.layers, radius, [town.center[0] + x, town.center[1] + y + h / 2], w));
+        }
+        return faces.get(key);
+      };
+      const plot = (origin: Point, unit: number): PlottedTown => ({ resolveCave, town, origin, unit, locations: town.buildings.map(building => ({
         key: building.id,
         record: { name: building.names.zh, en: building.names.en, kind: 'building' },
         point: [origin[0] + building.center[0] * unit, origin[1] + building.center[1] * unit],
@@ -510,7 +522,8 @@ export class AtlasMap {
   featurePoint(id: string): Point | undefined {
     if (this.buildingIds.has(id) && this.shows('buildings')) {
       for (const town of this.currentTowns()) {
-        const place = town.locations.find(item => item.key === id);
+        if (!town.locations.some(item => item.key === id)) continue;
+        const place = this.visibleTownLocations(town).find(item => item.key === id);
         if (place) return place.point;
       }
     }
@@ -703,37 +716,45 @@ export class AtlasMap {
       && Math.abs(x - width / 2) < cell * 7 && Math.abs(y - height / 2) < cell * 7)?.plot.town.townId;
   }
 
-  private effectiveTownBuildings(town: TownExterior): readonly Exterior[] | undefined {
+  private effectiveTownBuildings({ town, resolveCave }: PlottedTown): readonly Exterior[] | undefined {
     const all = this.hooks.visibleBuildings?.(town.sheetId);
     if (!all) return undefined;
     const ids = new Set(town.buildings.map(b => b.id));
-    return all.filter(item =>
-      (item.ref.namespace === 'pokeco' && ids.has(item.ref.id))
-      || (item.ref.namespace !== 'pokeco'
-        && Math.hypot(item.center[0] - town.center[0], item.center[1] - town.center[1]) <= 24));
+    return all.filter(item => {
+      const [x, y] = [item.center[0] - town.center[0], item.center[1] - town.center[1]];
+      const belongs = item.ref.namespace === 'pokeco' ? ids.has(item.ref.id) : Math.hypot(x, y) <= 24;
+      return belongs && (item.style?.assetId !== 'cave-entrance' || resolveCave([x, y], item.size));
+    });
+  }
+
+  private exteriorLocation(plot: PlottedTown, item: Exterior): PlottedLocation {
+    const point: Point = [
+      plot.origin[0] + (item.center[0] - plot.town.center[0]) * plot.unit,
+      plot.origin[1] + (item.center[1] - plot.town.center[1]) * plot.unit,
+    ];
+    return {
+      key: item.ref.id,
+      record: { name: item.names.zh, en: item.names.en, kind: 'building' },
+      point,
+      labelPoint: [point[0], point[1] + (item.size[1] / 2 + .22) * plot.unit],
+    };
+  }
+
+  private visibleTownLocations(plot: PlottedTown): readonly PlottedLocation[] {
+    const exteriors = this.effectiveTownBuildings(plot);
+    return exteriors ? exteriors.map(item => this.exteriorLocation(plot, item)) : plot.locations;
   }
 
   private buildingAt(point: Point): PlottedLocation | undefined {
     for (const { plot, screen, cell, opacity } of this.visibleTowns()) {
       if (opacity < .45) continue;
       const [x, y] = [(point[0] - screen[0]) / cell, (point[1] - screen[1]) / cell];
-      const exteriors = this.effectiveTownBuildings(plot.town);
+      const exteriors = this.effectiveTownBuildings(plot);
       if (exteriors) {
         const hit = exteriors.find(({ center, size }) =>
           Math.abs(x - (center[0] - plot.town.center[0])) <= size[0] / 2
           && Math.abs(y - (center[1] - plot.town.center[1])) <= size[1] / 2);
-        if (hit) {
-          const existing = plot.locations.find(item => item.key === hit.ref.id);
-          if (existing) return existing;
-          return {
-            key: hit.ref.id,
-            record: { name: hit.names.zh, en: hit.names.en, kind: 'building' },
-            point: [
-              plot.origin[0] + (hit.center[0] - plot.town.center[0]) * plot.unit,
-              plot.origin[1] + (hit.center[1] - plot.town.center[1]) * plot.unit,
-            ],
-          };
-        }
+        if (hit) return this.exteriorLocation(plot, hit);
         continue;
       }
       const index = plot.town.buildings.findIndex(({ center, size }) =>
@@ -1235,14 +1256,19 @@ export class AtlasMap {
     ctx.fillStyle = WATER;
     ctx.fillRect(0, 0, width, height);
     this.placeLabels.clear();
-    const towns = this.visibleTowns();
+    const towns = this.visibleTowns().map(town => {
+      const { plot } = town;
+      const exteriors = this.effectiveTownBuildings(plot);
+      const locations = exteriors ? exteriors.map(item => this.exteriorLocation(plot, item)) : plot.locations;
+      return { ...town, exteriors, locations };
+    });
     const roofMarkers = towns.length ? new Set(towns.filter(town => town.opacity >= .45)
-      .flatMap(({ plot }) => plot.locations.map(item => item.key))) : undefined;
-    const townLabels = () => towns.filter(town => town.opacity >= .72).flatMap(({ plot }) => plot.locations);
+      .flatMap(({ locations }) => locations.map(item => item.key))) : undefined;
+    const townLabels = () => towns.filter(town => town.opacity >= .72).flatMap(({ locations }) => locations);
     const hud = { x: width - 62, y: height - 136, width: 62, height: 136 };
     const paintTowns = () => {
-      for (const { plot, screen, cell, opacity } of towns) {
-        paintTownExterior(ctx, plot.town, screen, cell, opacity, this.selectedPlace, this.effectiveTownBuildings(plot.town));
+      for (const { plot, screen, cell, opacity, exteriors } of towns) {
+        paintTownExterior(ctx, plot.town, screen, cell, opacity, this.selectedPlace, exteriors, plot.resolveCave);
       }
     };
 
