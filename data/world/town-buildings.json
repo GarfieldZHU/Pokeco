@@ -53,10 +53,10 @@
     {
       "sheetId": "hgss",
       "townId": "kanto/mt-moon-square",
-      "paths": [[[5.5, -3.8], [8, -3.8]]],
+      "paths": [[[-4.5, -1.8], [-4.5, 0], [0, 0]]],
       "buildings": [
-        { "id": "kanto/mt-moon-square-shop", "kind": "shop", "center": [5.5, -5], "size": [2.5, 1.8], "roofColor": "#537B70", "source": "hgss-mt-moon-square", "names": { "zh": "月见山小商店", "en": "Mt. Moon Square Shop", "ja": "おつきみやまひろばの売店" } },
-        { "id": "kanto/mt-moon-northeast-cave-entrance", "kind": "cave-entrance", "center": [8, -7.9], "size": [2.5, 1.8], "source": "hgss-mt-moon-square", "names": { "zh": "东北洞口", "en": "Northeast cave entrance", "ja": "北東の洞窟入口" } },
+        { "id": "kanto/mt-moon-square-shop", "kind": "shop", "center": [-4.5, -3], "size": [2.5, 1.8], "roofColor": "#537B70", "source": "hgss-mt-moon-square", "names": { "zh": "月见山小商店", "en": "Mt. Moon Square Shop", "ja": "おつきみやまひろばの売店" } },
+        { "id": "kanto/mt-moon-northeast-cave-entrance", "kind": "cave-entrance", "center": [3, -3.9], "size": [2.5, 1.8], "source": "hgss-mt-moon-square", "names": { "zh": "东北洞口", "en": "Northeast cave entrance", "ja": "北東の洞窟入口" } },
         { "id": "kanto/mt-moon-southeast-cave-entrance", "kind": "cave-entrance", "center": [8, 7.1], "size": [2.5, 1.8], "source": "hgss-mt-moon-square", "names": { "zh": "东南洞口", "en": "Southeast cave entrance", "ja": "南東の洞窟入口" } }
       ]
     }

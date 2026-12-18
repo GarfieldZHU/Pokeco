@@ -326,10 +326,10 @@ try {
   }
   const moonCaves = hgss.segments.filter(segment => segment.feature === 'kanto/mt-moon' && segment.mode === 'cave');
   const moonTrails = hgss.segments.filter(segment => segment.feature === 'kanto/mt-moon-square' && segment.mode === 'trail');
-  assert.ok(moonCaves.some(segment => sameCell(segment.points[0], [511, 183]) && sameCell(segment.points.at(-1)!, [548, 151])));
+  assert.ok(moonCaves.some(segment => sameCell(segment.points[0], [511, 183]) && sameCell(segment.points.at(-1)!, [543, 155])));
   assert.ok(moonCaves.some(segment => sameCell(segment.points[0], [548, 166]) && sameCell(segment.points.at(-1)!, [555, 173])));
   assert.deepEqual(moonTrails.map(segment => segment.points), [
-    [[548, 151], [548, 158], [540, 158]], [[540, 158], [540, 166], [548, 166]],
+    [[543, 155], [543, 158], [540, 158]], [[540, 158], [540, 166], [548, 166]],
   ]);
   for (const segment of moonTrails) {
     checkCells(segment.points, cell => terrainAt(hgss, cell) === 'land', 'Mt. Moon Square trail');
@@ -339,7 +339,7 @@ try {
     checkCells(walk.points, cell => terrainAt(hgss, cell) === 'land', feature + ' surface approach');
   }
   assert.equal(terrainAt(hgss, [527.5, 158.5]), 'lake');
-  assert.equal(terrainAt(hgss, [546, 153.5]), 'land');
+  assert.equal(terrainAt(hgss, [536, 155.5]), 'land');
   // The spur behind the southeast mouth must meet the outer mountain.
   for (let x = 548.5; x <= 556.5; x++) {
     assert.ok(['cliff', 'mountain'].includes(terrainAt(hgss, [x, 162.5])), 'Gap east of the summit cave at ' + x);

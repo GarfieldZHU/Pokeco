@@ -67,7 +67,7 @@ For the standard 2.5 × 1.8 cell footprint, centre the exterior 0.9 cells above 
 
 ## Mt. Moon summit clearing
 
-Mt. Moon uses the shared ridged material. Distance to the outer mountain and the clearing shapes a raised, irregular platform framed by rock. The western pond uses a blue-green freshwater palette with a gradual shallow edge. The shop sits 2.5 cells west and 2 cells south of the northeast entrance node. Terrain tiles reserve open ground. The shop, its shadow and its short access path are drawn together on the building layer. The northeast and southeast cave mouths face south. The shop and both square entrances belong to the independent exterior catalogue, with category visibility and override support.
+Mt. Moon uses the shared ridged material. Distance to the outer mountain and the clearing shapes a raised, irregular platform framed by rock. The western pond uses a blue-green freshwater palette with a gradual shallow edge. The shop stands between the fenced pond and the northeast entrance, 7.5 cells west of its trail node. A staggered grove backs the shop. A second grove frames a narrow clearing east of the cave. Terrain tiles reserve open ground. The shop, its shadow and its short access path are drawn together on the building layer. The northeast and southeast cave mouths face south. The shop and both square entrances belong to the independent exterior catalogue, with category visibility and override support.
 
 ![Mt. Moon Square](assets/terrain-texture-demo/mt-moon-square.jpg)
 

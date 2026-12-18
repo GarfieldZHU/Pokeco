@@ -758,13 +758,17 @@ function decorate(ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h
       ctx.drawImage(reefStamp(variant), x * unit - 1.5 * r, y * unit - 1.125 * r, 3 * r, 2.25 * r);
     }
   }
-  // Place the coastal trees in the same pass as existing woodland canopies.
+  // Sort planted groves with the wild canopy so nearer crowns overlap distant ones.
   for (const [x, y, size, tone] of [
     [549.9,410.9,9,2], [552.5,411.2,11,1], [555,412,10,0], [557.4,413.3,9,3],
     [540.8,419.9,8,3], [543.6,421.4,7,2], [546.7,423.4,9,0], [548.1,425,7,1],
     [527,424.5,8,2], [532,424.4,7,0], [518,428.4,6,2], [528,433.3,6,3], [534,433.7,6,2],
-    [531.8,152.4,7,1], [534.2,152,9,2], [537.6,152.4,8,1],
-    [542.5,151.5,8,3], [543.7,153,7,0], [550,154.4,7,2],
+    // Mt. Moon: a sheltered shop frontage between the pond and the cave.
+    [533.7,151.5,8,1], [535.6,151,9,2], [537.4,151.3,9,0], [538.8,152,8,1],
+    [534.3,153.1,9,0], [536.2,152.9,9,1], [538.1,153.4,9,2], [538.9,154.9,7,0],
+    // Two staggered banks leave a narrow glade east of the rock face.
+    [547.1,150.5,8,0], [549,150.7,9,2], [547.2,152.1,8,1], [549.6,152.5,8,0],
+    [547.3,153.7,7,2], [549.7,154.1,9,1], [549.3,155.9,8,0],
   ]) trees.push([x * unit, y * unit, size, tone]);
   for (const tree of trees.sort((a, b) => a[1] - b[1])) canopy(...tree);
 }
