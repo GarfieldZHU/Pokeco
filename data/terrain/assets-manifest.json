@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseTag": "terrain-assets-v12",
+  "releaseTag": "terrain-assets-v13",
   "repository": "GarfieldZHU/Pokeco",
   "packages": [
     {
@@ -9,7 +9,7 @@
       "exclude": [
         "closeup"
       ],
-      "inputHash": "4012087843ac6dc4e70dbeb78bd61582ec77e971529fc1b586f204a779f0891b",
+      "inputHash": "b1fcde9cfa9c661e5bf4f369aad55c51a9066ed423dd67262a844614b48422ed",
       "bakeConfig": {
         "generator": "scripts/bake-hgss.ts",
         "format": "webp",
@@ -24,10 +24,10 @@
         ]
       },
       "archive": {
-        "filename": "hgss-base-c2d5f5bb.tar.gz",
-        "url": "https://github.com/GarfieldZHU/Pokeco/releases/download/terrain-assets-v12/hgss-base-c2d5f5bb.tar.gz",
-        "bytes": 5381156,
-        "sha256": "c2d5f5bbb389aba9f28e8610cd9e40465b9dac3b4ea4a9b46c5e36fc229fe0cd"
+        "filename": "hgss-base-7b8d0964.tar.gz",
+        "url": "https://github.com/GarfieldZHU/Pokeco/releases/download/terrain-assets-v13/hgss-base-7b8d0964.tar.gz",
+        "bytes": 5381078,
+        "sha256": "7b8d0964b2eb75722c5ddbf8b43f8999eec284d7563feb60d59fd7213f1eafb6"
       },
       "files": {
         "1/0-0.webp": {
@@ -540,7 +540,7 @@
         },
         "manifest.json": {
           "bytes": 171,
-          "sha256": "4e1b805b1c17fcb6a2aaaca32c266e846ab709b8546285cd9b31d64a7601866e"
+          "sha256": "33cd4dc3a39d67a2775256c5516de685b9ab7e019c0824cebbe34c47f88c260d"
         },
         "preview.webp": {
           "bytes": 8592,
@@ -551,7 +551,7 @@
     {
       "id": "hgss-closeup",
       "target": "hgss/closeup",
-      "inputHash": "7d5168ed67fe957a68d62d4aee58c8c423c9bd2e928eb74a01e054028db46744",
+      "inputHash": "6789dc691a2fba31573c761085c77fc3e3089bcbdc4386be47f92cb48c78758a",
       "bakeConfig": {
         "generator": "scripts/bake-hgss-closeup.ts",
         "format": "webp",
@@ -564,10 +564,10 @@
         ]
       },
       "archive": {
-        "filename": "hgss-closeup-d048f73c.tar.gz",
-        "url": "https://github.com/GarfieldZHU/Pokeco/releases/download/terrain-assets-v12/hgss-closeup-d048f73c.tar.gz",
-        "bytes": 3399390,
-        "sha256": "d048f73c69d2923ffbe56d4abe734f73555bb7627d8fb66029d50b9fc19e555e"
+        "filename": "hgss-closeup-51690564.tar.gz",
+        "url": "https://github.com/GarfieldZHU/Pokeco/releases/download/terrain-assets-v13/hgss-closeup-51690564.tar.gz",
+        "bytes": 3399359,
+        "sha256": "5169056457b5456e03f2dee6cd2ab9f38ac9606ad4ec5fd4276f9ce87e4a51e7"
       },
       "files": {
         "16/3584-5120.webp": {
@@ -1072,7 +1072,7 @@
         },
         "manifest.json": {
           "bytes": 488,
-          "sha256": "14a0fba67ba5e41a138cbd8809a06351b2a5d7ba469bd48e1f2c587ed63f58da"
+          "sha256": "29cd70a79ca460323f2991485aadc67f3f13399b5cc7ba6625f88f4898b6df3b"
         }
       }
     },

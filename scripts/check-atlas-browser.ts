@@ -341,14 +341,27 @@ async function checkDemo(browser: Browser, base: string) {
         await frame();
         const caveHidden = caves.every(item => !anchor(item.ref.id));
         const shopVisible = hit(shop.ref.id);
+        const canvas = document.querySelector<HTMLCanvasElement>('#atlas-canvas')!;
+        const spurPixel = () => {
+          const [x, y] = map.project([town.world[0] + 6.7 * town.cell, town.world[1] - 3.8 * town.cell]);
+          return canvas.getContext('2d')!.getImageData(Math.round(x * canvas.width / canvas.clientWidth),
+            Math.round(y * canvas.height / canvas.clientHeight), 1, 1).data.join(',');
+        };
+        const withPath = spurPixel();
         map.setBuildingCategoryVisibility('shop', false);
         await frame();
         const shopHidden = !anchor(shop.ref.id);
+        const withoutShop = spurPixel();
+        map.setLayerVisibility('buildings', false);
+        await frame();
+        const pathHidden = withoutShop !== withPath && withoutShop === spurPixel();
+        map.setLayerVisibility('buildings', true);
         map.setBuildingCategoryVisibility('shop', true);
         map.setBuildingCategoryVisibility('cave-entrance', true);
-        return { count: buildings.length, caves: caves.length, doors, shown, caveHidden, shopVisible, shopHidden };
+        return { count: buildings.length, caves: caves.length, doors, shown, caveHidden, shopVisible, shopHidden, shopCenter: shop.center, pathHidden };
       });
-      assert.deepEqual(moon, { count: 3, caves: 2, doors: [[548.5, 151.5], [548.5, 166.5]], shown: true, caveHidden: true, shopVisible: true, shopHidden: true });
+      assert.deepEqual(moon, { count: 3, caves: 2, doors: [[548.5, 151.5], [548.5, 166.5]], shown: true, caveHidden: true, shopVisible: true, shopHidden: true,
+        shopCenter: [546, 153.5], pathHidden: true });
       const route = await page.evaluate(() => {
         const map = window.pokecoTestMap!()!;
         const sheet = (map.renderer as unknown as { worldSheets: { id: string; project(point: Point): Point;

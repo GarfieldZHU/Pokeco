@@ -339,7 +339,7 @@ try {
     checkCells(walk.points, cell => terrainAt(hgss, cell) === 'land', feature + ' surface approach');
   }
   assert.equal(terrainAt(hgss, [527.5, 158.5]), 'lake');
-  assert.equal(terrainAt(hgss, [535.5, 154.5]), 'land');
+  assert.equal(terrainAt(hgss, [546, 153.5]), 'land');
   // The spur behind the southeast mouth must meet the outer mountain.
   for (let x = 548.5; x <= 556.5; x++) {
     assert.ok(['cliff', 'mountain'].includes(terrainAt(hgss, [x, 162.5])), 'Gap east of the summit cave at ' + x);

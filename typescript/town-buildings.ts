@@ -262,23 +262,28 @@ export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExter
   if (town.townId === 'kanto/mt-moon-square') {
     for (const run of moonGarden) paintFence(ctx, run);
   }
-  let streets = streetPaths.get(town);
-  if (!streets) {
-    streets = new Path2D();
-    for (const path of town.paths) {
-      streets.moveTo(...path[0]);
-      for (const point of path.slice(1)) streets.lineTo(...point);
+  // The summit has a private shop spur, unlike shared town streets.
+  const showStreets = town.townId !== 'kanto/mt-moon-square' || !exteriors
+    || exteriors.some(item => item.ref.id === 'kanto/mt-moon-square-shop');
+  if (showStreets) {
+    let streets = streetPaths.get(town);
+    if (!streets) {
+      streets = new Path2D();
+      for (const path of town.paths) {
+        streets.moveTo(...path[0]);
+        for (const point of path.slice(1)) streets.lineTo(...point);
+      }
+      streetPaths.set(town, streets);
     }
-    streetPaths.set(town, streets);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#5b694967';
+    ctx.lineWidth = townStreetWidth;
+    ctx.stroke(streets);
+    ctx.strokeStyle = '#e6d2a7';
+    ctx.lineWidth = .59;
+    ctx.stroke(streets);
   }
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#5b694967';
-  ctx.lineWidth = townStreetWidth;
-  ctx.stroke(streets);
-  ctx.strokeStyle = '#e6d2a7';
-  ctx.lineWidth = .59;
-  ctx.stroke(streets);
   if (exteriors) {
     for (const item of exteriors) {
       const kind = (item.style?.assetId as RoofKind | undefined) ?? 'house';
