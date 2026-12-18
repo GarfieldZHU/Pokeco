@@ -49,7 +49,7 @@ Route 21 lands at `[466,436]`. From the Pokémon Center `[470,431]`, the mountai
 
 ## Seafoam Islands and shallow-water reefs
 
-Two rocky hills on the northeastern island frame a sandy saddle. Their south-facing cave mouths follow the endpoints of the cave segment and respect the building layer and cave category. A water channel separates the forked southwestern islet.
+Two rocky hills on the northeastern island frame a sandy saddle. Their south-facing cave mouths follow the endpoints of the cave segment and respect the building layer and cave category. Reefs follow the western and southern shallows. Route 20 enters the southeast cave, emerges at the northwest mouth, and follows the sandy saddle to the only surf connection on the east coast.
 
 ![Seafoam Islands](assets/terrain-texture-demo/seafoam.jpg)
 

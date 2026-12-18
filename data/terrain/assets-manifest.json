@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseTag": "terrain-assets-v8",
+  "releaseTag": "terrain-assets-v9",
   "repository": "GarfieldZHU/Pokeco",
   "packages": [
     {
@@ -9,7 +9,7 @@
       "exclude": [
         "closeup"
       ],
-      "inputHash": "dea77c96e2f019fd69fe3c726200b299e50d499be967ce8a31ac6c6054fe716c",
+      "inputHash": "ef3dc3798d402c559b00f1d37e2068c51099600b1d53baa8af7233bc1fcf3f3d",
       "bakeConfig": {
         "generator": "scripts/bake-hgss.ts",
         "format": "webp",
@@ -24,15 +24,15 @@
         ]
       },
       "archive": {
-        "filename": "hgss-base-a7e23573.tar.gz",
-        "url": "https://github.com/GarfieldZHU/Pokeco/releases/download/terrain-assets-v8/hgss-base-a7e23573.tar.gz",
-        "bytes": 5344967,
-        "sha256": "a7e2357331975f9b5c84118d71b267d36dd724abd6f5f786cb3e0572d4aaa78d"
+        "filename": "hgss-base-fadcef67.tar.gz",
+        "url": "https://github.com/GarfieldZHU/Pokeco/releases/download/terrain-assets-v9/hgss-base-fadcef67.tar.gz",
+        "bytes": 5345175,
+        "sha256": "fadcef67f4dca0fe960d52077a92d35255d78a98227d58026c99cfc0c6f6f529"
       },
       "files": {
         "1/0-0.webp": {
-          "bytes": 64492,
-          "sha256": "912226658ada9f27442ac8fe80191ad60ae82e9195aeb284c9d791705a42897c"
+          "bytes": 64498,
+          "sha256": "d9f519d186d11740f27a7afcfbd7d4d9a89122557e78324eddc8da32fd5f32ab"
         },
         "2/0-0.webp": {
           "bytes": 61738,
@@ -47,8 +47,8 @@
           "sha256": "14b4713ecbd846b0bc9bd9ecac247be1a1f99fd8d0fae238a40f3c07ed7e7b34"
         },
         "2/1024-512.webp": {
-          "bytes": 55524,
-          "sha256": "acb8147182f9041a077046cc051839ea942b2a9dff896066e9ee5f14c5450943"
+          "bytes": 55510,
+          "sha256": "57e025e7bda19975112d4b88f1390695c44a96bb98ceb679915d03009bbefb87"
         },
         "2/512-0.webp": {
           "bytes": 53526,
@@ -115,8 +115,8 @@
           "sha256": "0e9e1b748529407d86c61ede4839053d505f2daf8eb0ec9c79041cd6f2834be2"
         },
         "4/2048-1536.webp": {
-          "bytes": 41830,
-          "sha256": "48ecd89ec756cea3ac5bf5fe3a6dd4ac68e7c9c686677858334693c5b1ffffc3"
+          "bytes": 41850,
+          "sha256": "48448b7534e2a71d5698f75453ee05805d89aaff4f2e9a54b65370294e865b1a"
         },
         "4/2048-512.webp": {
           "bytes": 63850,
@@ -399,8 +399,8 @@
           "sha256": "d593961aadd9a8e72a496b6d6b0f5f81887a5817dff8970b95d5f5db13796c79"
         },
         "8/4096-3072.webp": {
-          "bytes": 62778,
-          "sha256": "a270b98181dccf99859d67a9122907f2ca28fb3b5d3fe4c501f46c9db4680c3a"
+          "bytes": 62984,
+          "sha256": "73d4a387a9b29ad1ed1d99749761ebbb49a49addbde63111fcf9495a7b6206c8"
         },
         "8/4096-3584.webp": {
           "bytes": 25962,
@@ -540,18 +540,18 @@
         },
         "manifest.json": {
           "bytes": 171,
-          "sha256": "d1063e538c81503f7d4d6e306c9e9971531d007a06a2894d53053388f2ddf703"
+          "sha256": "6e6f4e703343259efb2f920e7d3e4db7244fc76d65eeffbda22acb94af4749da"
         },
         "preview.webp": {
-          "bytes": 8580,
-          "sha256": "e30bb903163747a4a3f91dc786ab5845a429fa35f56b5729caf5fd382adf7077"
+          "bytes": 8578,
+          "sha256": "69805e166ab22ff0fa2146a67fe7a804c6d2f7875738efa2415003900afa0d3b"
         }
       }
     },
     {
       "id": "hgss-closeup",
       "target": "hgss/closeup",
-      "inputHash": "d7790359142f79d540feb1e8963e428c324dd81bda8f60f30f761dda0537c218",
+      "inputHash": "521c8f3877e4766c6db68a0f7d81441b51faf5348036238bcb1f005a8f15a21f",
       "bakeConfig": {
         "generator": "scripts/bake-hgss-closeup.ts",
         "format": "webp",
@@ -564,10 +564,10 @@
         ]
       },
       "archive": {
-        "filename": "hgss-closeup-38c81fdf.tar.gz",
-        "url": "https://github.com/GarfieldZHU/Pokeco/releases/download/terrain-assets-v8/hgss-closeup-38c81fdf.tar.gz",
-        "bytes": 2115857,
-        "sha256": "38c81fdf8ac49e9c43055591994fea9a20e395a74942abb6bead2a7d3e5c8364"
+        "filename": "hgss-closeup-020543ce.tar.gz",
+        "url": "https://github.com/GarfieldZHU/Pokeco/releases/download/terrain-assets-v9/hgss-closeup-020543ce.tar.gz",
+        "bytes": 2117481,
+        "sha256": "020543cea8b3aac7f7243abbb05023498112bcb9de7f47c43b7c93306e382e38"
       },
       "files": {
         "16/3584-5120.webp": {
@@ -619,20 +619,20 @@
           "sha256": "13cf6260fb62a4ea6b8ba4f945839558ce33611e9adbb3f356f64317186e6a39"
         },
         "16/8192-6144.webp": {
-          "bytes": 42750,
-          "sha256": "0a3ccc6174afbb4631a864ef48998c61405b175ccafbff5a819014b0003396a7"
+          "bytes": 42854,
+          "sha256": "fd2706747aa7549553d332e39280ca96f96485997e2073fe552452f704ba2499"
         },
         "16/8192-6656.webp": {
-          "bytes": 44436,
-          "sha256": "29ea2a0927462751c8c441a3d226d374df04bad06633d18c930b1fba49177d16"
+          "bytes": 44380,
+          "sha256": "12a60219d2e92bdb9191a6e976a318afb8e6626e3a8724bd7473da43da8870e1"
         },
         "16/8704-6144.webp": {
           "bytes": 33382,
           "sha256": "58a99e0997eab72eb226e72a168244c76132d3111f85d52d3b1fb73c203a9c12"
         },
         "16/8704-6656.webp": {
-          "bytes": 42056,
-          "sha256": "8c56c8c59f98375ba232862756d8706c3f469f963259fd816fa80cef25ca1831"
+          "bytes": 43360,
+          "sha256": "b89805d3eeb2e22d5b3f7f4966723893547164cecdeee1135f9e57471f82b14b"
         },
         "32/10240-10240.webp": {
           "bytes": 22448,
@@ -735,8 +735,8 @@
           "sha256": "b6e8963e147a7e8c00b2b1dc439b9970b5bfb362e2c9bfae79987d5fdbe26a35"
         },
         "32/16384-12800.webp": {
-          "bytes": 27334,
-          "sha256": "df4378c43d807fb1e993fd99e9cf1805fe99b5168a0785df4e03bfb9108db578"
+          "bytes": 26852,
+          "sha256": "dfedcdeb6e2ff798a9916edd4344b351630d0e19befb0071b85b821fc44cf2fd"
         },
         "32/16384-13312.webp": {
           "bytes": 29604,
@@ -751,12 +751,12 @@
           "sha256": "b3c80018f83ad7e3610b5cbeeb6395b1058c00895b70d71ef2256742f82a4677"
         },
         "32/16896-12800.webp": {
-          "bytes": 24016,
-          "sha256": "bbf39b9bc8a4953ade89db2a58e5fb93e3e18b310bbdc2f3cae153ba9ff40eec"
+          "bytes": 24440,
+          "sha256": "fd3432fe24f239fe043422bf7938b76b1eb04e7c4ef15147dbf90a892b7826f7"
         },
         "32/16896-13312.webp": {
-          "bytes": 37622,
-          "sha256": "7cea4448e8212b873840f59a088a1b6f47800a9ea8e95c6ea1232c34f730eeab"
+          "bytes": 36992,
+          "sha256": "72577b89f75b1146624495d67aa728d709013e0781bdcfa5740334c5e0bcdd35"
         },
         "32/16896-13824.webp": {
           "bytes": 20116,
@@ -771,8 +771,8 @@
           "sha256": "1f9cfc97d69a96977f7474ab573f31258fd015ae83eb6e463b9d79db360a8fc4"
         },
         "32/17408-13312.webp": {
-          "bytes": 29352,
-          "sha256": "dc6947ac60948d7b6b1252f675065c682651ccd512192de2cea4240e45807ce6"
+          "bytes": 30572,
+          "sha256": "f18ef94c8007f578e285c806682ec6c47e494dbaef663980a7c3f1651886aac7"
         },
         "32/17408-13824.webp": {
           "bytes": 20858,
@@ -787,8 +787,8 @@
           "sha256": "e9f45fd98ba79c328a207218c41b0c20a1dc3fcb5a62199ec56004dc3cf15aff"
         },
         "32/17920-13312.webp": {
-          "bytes": 25522,
-          "sha256": "1dbcf6eb5b49c35692067b47d12b62b0881101b31f4a0b5693c520e8392f97e7"
+          "bytes": 25274,
+          "sha256": "a766bbc2fef4dc0bee08d99881a2c16e86c42e6b98f0284b1e5ef7e4003efef5"
         },
         "32/17920-13824.webp": {
           "bytes": 30598,
@@ -892,7 +892,7 @@
         },
         "manifest.json": {
           "bytes": 426,
-          "sha256": "ede0d71220dd8e4c478582780fa744d2e5ba6ceb5bbb665503feb4fc0435fe0f"
+          "sha256": "12eb7077a54e724df5d30feb5db768d222db1402405ce3fb16e7bc9e4e536ec4"
         }
       }
     },

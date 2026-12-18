@@ -133,7 +133,7 @@
 | 17号道路 · `route-17` | 骑行 `route-16-17-junction` ↔ `route-17-18-junction` (bicycle)。跨海桥下的海湾直接画在版本底图中。 | [hgss-22](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_22) |
 | 18号道路 · `route-18` | 骑行 `route-17-18-junction` ↔ `cycling-road-south-gate` (bicycle)<br>步行 `cycling-road-south-gate` ↔ `fuchsia-city` | [hgss-22](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_22) |
 | 19号道路 · `route-19` | 从浅红市步行到 `route-19/fuchsia-shore`，再冲浪至 `route-19-20-junction`。 | [《心金／魂银》关都南岸攻略](https://bulbapedia.bulbagarden.net/wiki/Appendix%3AHeartGold_and_SoulSilver_walkthrough/Section_27) |
-| 20号道路 · `route-20` | 从 19 号水路交汇点冲浪至双子岛东岸。图集自定义的西段从红莲岛火山口地下向东通往双子岛西入口，城镇经登山步道连接火山口。 | [20 号水路第四世代资料](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20#Generation_IV) |
+| 20号道路 · `route-20` | 由红莲岛火山口经图集地下段抵达双子岛东南洞口，从西北洞口出洞，沿两丘之间的砂道向东步行至东岸，再冲浪通往 19 号水路。 | [20 号水路第四世代资料](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20#Generation_IV) |
 | 双子岛穿行 · `seafoam-passage` | 洞内 `seafoam-islands/east` ~ `seafoam-islands/west` | [route-20](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20) |
 | 21号道路 · `route-21` | 在 `route-21/cinnabar-shore` 与 `route-21/pallet-shore` 之间冲浪，绕红莲岛西岸至西南湾登陆。两端步行连接城镇。 | [21 号水路第四世代资料](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_21#Generation_IV) |
 | 22号道路 · `route-22` | 步行 `viridian-city` ~ `league-reception-gate` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |

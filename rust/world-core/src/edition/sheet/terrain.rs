@@ -211,8 +211,8 @@ mod tests {
             })
             .unwrap();
         assert_eq!(
-            tunnel.points,
-            [crater, layout.nodes["kanto/seafoam-islands/west"]]
+            tunnel.points.last(),
+            Some(&layout.nodes["kanto/seafoam-islands/east"])
         );
     }
 

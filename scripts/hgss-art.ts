@@ -323,9 +323,10 @@ export function reefStamp(variant: number) {
 
 // Sheet coordinates, radius in cells, variant. Preserve open water at the eastern landing.
 const seafoamReefs = [
-  [529.2,411.6,.94,0], [531.6,414.4,1.2,1], [531,417.1,1.22,2],
-  [532.4,419.8,1.06,0], [535.6,422.6,1.26,1], [539,423.8,1.02,2],
-  [541.7,425,.78,0], [558.7,425.5,.94,2], [556.6,428.2,.77,1],
+  [535.6, 410.2, .83, 0], [533.2, 412.5, 1.12, 1], [532.5, 415.2, 1.03, 2],
+  [533, 418, 1.1, 0], [534.9, 420.8, .94, 1], [537.3, 422.5, 1.15, 2],
+  [540.4, 424.1, 1, 0], [543.2, 426.4, 1.04, 1], [546.1, 428.5, .95, 2],
+  [553, 428.1, 1.06, 0], [555.8, 425.9, .94, 1],
 ] as const;
 
 export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterior[], patch?: ArtPatch) {

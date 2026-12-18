@@ -25,7 +25,7 @@
 
 《金／银／水晶版》共享大体布局，通道和设施的版本差异需要单独核对。初代、《火红／叶绿》和《Let's Go!》的关都可达范围各异。计步器路线及神都遗迹等事件场景独立登记。[重制版差异](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_HeartGold_and_SoulSilver_Versions) · [版本与插图参考](region-coverage.md)
 
-关都南岸采用同一版本格网。21 号水路从真新镇南岸通往红莲岛，20 号道路在本图集使用红莲岛火山口至双子岛的自定义地下连接、双子岛洞内通路以及东侧原有冲浪段，19 号水路在浅红市南边入海。步行接驳与冲浪以绘制的岸边格为界。红莲岛的火山地貌、水深带及水流号的外海走向属于本图集的示意表达，版本路网保留两个港口节点及船票条件。[《心金／魂银》关都南岸攻略](https://bulbapedia.bulbagarden.net/wiki/Appendix%3AHeartGold_and_SoulSilver_walkthrough/Section_27) · [水流号](https://bulbapedia.bulbagarden.net/wiki/S.S._Aqua)
+关都南岸采用同一版本格网。21 号水路从真新镇南岸通往红莲岛，20 号道路在本图集使用红莲岛火山口至双子岛的自定义地下连接、双子岛东南至西北的洞内通路、出洞后通往东岸的砂道以及东侧冲浪段，19 号水路在浅红市南边入海。步行接驳与冲浪以绘制的岸边格为界。红莲岛的火山地貌、水深带及水流号的外海走向属于本图集的示意表达，版本路网保留两个港口节点及船票条件。[《心金／魂银》关都南岸攻略](https://bulbapedia.bulbagarden.net/wiki/Appendix%3AHeartGold_and_SoulSilver_walkthrough/Section_27) · [水流号](https://bulbapedia.bulbagarden.net/wiki/S.S._Aqua)
 
 ## 数据契约
 

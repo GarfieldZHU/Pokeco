@@ -287,7 +287,19 @@ try {
   assert.equal(terrainAt(hgss, [crater[0] + .5, crater[1] + .5]), 'volcanic');
   const tunnel = hgss.segments.find(segment => segment.feature === 'kanto/route-20' && segment.mode === 'cave');
   assert.ok(tunnel);
-  assert.deepEqual(tunnel.points, [crater, [539, 417]]);
+  const seafoamPassage = hgss.segments.find(segment => segment.feature === 'kanto/seafoam-passage')!;
+  const road = hgss.segments.find(segment => segment.feature === 'kanto/route-20' && segment.mode === 'walk')!;
+  const surf = hgss.segments.find(segment => segment.feature === 'kanto/route-20' && segment.mode === 'surf')!;
+  assert.deepEqual(tunnel.points[0], crater);
+  assert.deepEqual(tunnel.points.at(-1), [549, 425]);
+  assert.deepEqual(seafoamPassage.points[0], tunnel.points.at(-1));
+  assert.deepEqual(seafoamPassage.points.at(-1), [539, 417]);
+  assert.deepEqual(road.points[0], seafoamPassage.points.at(-1));
+  assert.deepEqual(road.points.at(-1), [556, 416]);
+  assert.deepEqual(surf.points[0], road.points.at(-1));
+  assert.ok(surf.points.every(([x]) => x >= surf.points[0][0]));
+  checkCells(road.points, cell => sameCell(cell, [556.5, 416.5]) || terrainAt(hgss, cell) === 'land',
+    'Seafoam saddle path');
   assert.equal(hgss.segments.filter(segment => segment.feature === 'kanto/route-20' && segment.mode === 'surf').length, 1);
   for (const segment of hgss.segments.filter(item => item.offshore_only ||
     item.mode === 'surf' && ['johto/route-47', 'kanto/route-19', 'kanto/route-20', 'kanto/route-21'].includes(item.feature))) {

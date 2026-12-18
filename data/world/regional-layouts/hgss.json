@@ -87,7 +87,7 @@
     "kanto/route-17-18-junction": [525, 363],
     "kanto/route-19-20-junction": [596, 417],
     "kanto/route-19/fuchsia-shore": [596, 390],
-    "kanto/route-20/seafoam-east-shore": [549, 428],
+    "kanto/route-20/seafoam-east-shore": [556, 416],
     "kanto/route-21/cinnabar-shore": [466, 436],
     "kanto/route-21/pallet-shore": [478, 364],
     "kanto/route-24-cave-junction": [601, 136],
@@ -209,8 +209,10 @@
     {"terrain":"cliff","polygon":[[543,421],[545,418],[550,416],[554,417],[556,420],[554,424],[551,425],[546,425],[544,423]]}
   ],
   "overrides": [
-    {"feature":"kanto/route-20","from":"kanto/route-19-20-junction","to":"kanto/route-20/seafoam-east-shore","via":[[565,417],[565,432],[549,432]]},
-    {"feature":"kanto/seafoam-passage","from":"kanto/seafoam-islands/east","to":"kanto/seafoam-islands/west","via":[[545,425],[545,417]]},
+    {"feature":"kanto/route-20","from":"kanto/cinnabar-island/crater","to":"kanto/seafoam-islands/east","via":[[507,417],[507,435],[549,435]]},
+    {"feature":"kanto/route-20","from":"kanto/seafoam-islands/west","to":"kanto/route-20/seafoam-east-shore","via":[[545,417],[545,415],[554,415],[554,416]]},
+    {"feature":"kanto/route-20","from":"kanto/route-20/seafoam-east-shore","to":"kanto/route-19-20-junction","via":[[565,416],[565,417]]},
+    {"feature":"kanto/seafoam-passage","from":"kanto/seafoam-islands/east","to":"kanto/seafoam-islands/west","via":[[544,425],[544,420],[539,420]]},
     {"feature":"kanto/cinnabar-island","from":"kanto/cinnabar-island","to":"kanto/cinnabar-island/crater","via":[[470,423],[482,423]]},
     {"feature":"kanto/route-21","from":"kanto/cinnabar-island","to":"kanto/route-21/cinnabar-shore","via":[[470,433],[466,433]]},
     {"feature":"kanto/route-21","from":"kanto/route-21/cinnabar-shore","to":"kanto/route-21/pallet-shore","via":[[466,441],[447,441],[447,390],[478,390]]},
