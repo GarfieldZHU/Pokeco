@@ -3,6 +3,9 @@
 //! Compiled into its own `pokeco_editor.wasm` module and loaded ONLY by the editor UI,
 //! keeping the online world map's `world.wasm` completely isolated and zero-dependency.
 
+#[cfg(not(target_arch = "wasm32"))]
+pub mod merge;
+
 use std::cell::RefCell;
 
 use pokeco_core::geometry::Point;
