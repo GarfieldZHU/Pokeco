@@ -26,6 +26,7 @@ const output = pathToFileURL(resolve(publish ? 'data/terrain/hgss/closeup' :
 const pilots = [
   { name: 'New Bark Town', x: 288, y: 288, size: 64, crops: [[300, 296], [320, 330]] },
   { name: 'Cinnabar Island', x: 448, y: 384, size: 64, crops: [[478, 411], [468, 425]] },
+  { name: 'Seafoam Islands', x: 512, y: 384, size: 64, crops: [[533, 410], [522, 421]] },
   { name: 'Cherrygrove City', x: 224, y: 320, size: 64, crops: [[250, 327], [244, 344]] },
 ];
 const tile = 512;

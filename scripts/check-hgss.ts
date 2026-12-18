@@ -139,13 +139,13 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
     await camera(page, 384, 214, mobile ? 26 : 17);
     await save(page, prefix + 'silver');
     // Compare at the existing Kanto coast regression anchors with the texture layer enabled.
-    await camera(page, 541, 423, mobile ? 30 : 23);
+    await camera(page, 534, 424, mobile ? 30 : 23);
     await save(page, prefix + 'seafoam');
     if (!parent) {
       const samples = await page.evaluate(() => {
         const canvas = document.querySelector<HTMLCanvasElement>('#atlas-canvas')!;
         const ctx = canvas.getContext('2d')!;
-        return [[528.5, 424.5], [541.5, 423.5], [551.5, 420.5]].map(([x, y]) => {
+        return [[524.5, 424.5], [533.5, 425.5], [542.5, 418.5]].map(([x, y]) => {
           const screen = window.pokecoTestMap!()!.project(window.sheet.project([x, y]));
           return [...ctx.getImageData(Math.round(screen[0] * canvas.width / canvas.clientWidth),
             Math.round(screen[1] * canvas.height / canvas.clientHeight), 1, 1).data];

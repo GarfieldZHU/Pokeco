@@ -258,7 +258,7 @@ try {
   assert.equal(checkedAnchors, 71);
   const hgss = worldSheets.find(item => item.id === 'hgss')!.sheet;
   const onLand = (point: Point) => hgss.layers.some(layer => layer.terrain === 'land' && insidePolygon(point, layer.polygon));
-  assert.ok(!onLand([541.5, 423.5]), 'Seafoam Islands must have a water gap');
+  assert.ok(!onLand([533.5, 425.5]), 'Seafoam Islands must have a water gap');
   for (const y of [272.5, 308.5, 345.5, 373.5]) assert.ok(!onLand([518.5, y]), 'Cycling Road must span an open inlet');
   assert.ok(onLand([518.5, 250.5]) && onLand([548.5, 363.5]), 'The Cycling Road gates stay on land');
   assert.ok(onLand([316.5, 334.5]) && onLand([320.5, 334.5]), 'New Bark and the walking approach stay on land');
@@ -268,26 +268,31 @@ try {
   for (const x of [476.5, 484.5]) {
     assert.equal(terrainAt(unova, [x, 337.5]), 'water', 'Skyarrow Bridge needs a water channel between its approaches');
   }
-  // Cinnabar's shore nodes are shared landfalls for a surf leg and an authored walk.
-  // Check the walk and allow only that shared terminal cell to be on land.
+  // Route 21 is the only surface landing on Cinnabar. Route 20 starts
+  // underground at the crater, reached by the inland trail from the town.
   const cinnabar = hgss.places.find(place => place.id === 'kanto/cinnabar-island')!.cell;
-  const cinnabarLandfalls = new Map<string, Point>();
   const sameCell = (a: Point, b: Point) => a[0] === b[0] && a[1] === b[1];
-  for (const feature of ['kanto/route-20', 'kanto/route-21']) {
-    const walk = hgss.segments.find(segment => segment.feature === feature && segment.mode === 'walk' &&
-      (sameCell(segment.points[0], cinnabar) || sameCell(segment.points.at(-1)!, cinnabar)))!;
-    assert.ok(walk, feature);
-    checkCells(walk.points, onLand, feature + ' Cinnabar walk');
-    const shore = sameCell(walk.points[0], cinnabar) ? walk.points.at(-1)! : walk.points[0];
-    assert.equal(hgss.segments.filter(segment => segment.feature === feature && segment.mode === 'surf' &&
-      (sameCell(segment.points[0], shore) || sameCell(segment.points.at(-1)!, shore))).length, 1, feature);
-    cinnabarLandfalls.set(feature, shore);
-  }
+  const walk = hgss.segments.find(segment => segment.feature === 'kanto/route-21' && segment.mode === 'walk' &&
+    sameCell(segment.points[0], cinnabar))!;
+  assert.ok(walk);
+  checkCells(walk.points, onLand, 'Route 21 Cinnabar walk');
+  const shore = walk.points.at(-1)!;
+  assert.equal(hgss.segments.filter(segment => segment.feature === 'kanto/route-21' && segment.mode === 'surf' &&
+    sameCell(segment.points[0], shore)).length, 1);
+  const trail = hgss.segments.find(segment => segment.feature === 'kanto/cinnabar-island' && segment.mode === 'trail');
+  assert.ok(trail);
+  assert.deepEqual(trail.points, [cinnabar, [470, 423], [482, 423], [482, 417]]);
+  checkCells(trail.points, onLand, 'Cinnabar crater trail');
+  const crater = trail.points.at(-1)!;
+  assert.equal(terrainAt(hgss, [crater[0] + .5, crater[1] + .5]), 'volcanic');
+  const tunnel = hgss.segments.find(segment => segment.feature === 'kanto/route-20' && segment.mode === 'cave');
+  assert.ok(tunnel);
+  assert.deepEqual(tunnel.points, [crater, [539, 417]]);
+  assert.equal(hgss.segments.filter(segment => segment.feature === 'kanto/route-20' && segment.mode === 'surf').length, 1);
   for (const segment of hgss.segments.filter(item => item.offshore_only ||
     item.mode === 'surf' && ['johto/route-47', 'kanto/route-19', 'kanto/route-20', 'kanto/route-21'].includes(item.feature))) {
     const points = segment.offshore_only ? segment.points.slice(1, -1) : segment.points;
-    const shore = cinnabarLandfalls.get(segment.feature);
-    const landfall = segment.mode === 'surf' && shore &&
+    const landfall = segment.mode === 'surf' && segment.feature === 'kanto/route-21' &&
       (sameCell(points[0], shore) || sameCell(points.at(-1)!, shore)) ? [shore[0] + .5, shore[1] + .5] as Point : undefined;
     checkCells(points, cell => !onLand(cell) || Boolean(landfall && sameCell(cell, landfall)), segment.feature);
   }

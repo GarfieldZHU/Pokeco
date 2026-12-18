@@ -142,7 +142,7 @@ mod tests {
     }
 
     #[test]
-    fn hgss_cinnabar_lands_only_in_the_southwest() {
+    fn hgss_cinnabar_shore_crater_trail_and_tunnel_are_connected() {
         let layout: RegionalLayout = serde_json::from_str(include_str!(
             "../../../../../data/world/regional-layouts/hgss.json"
         ))
@@ -157,43 +157,63 @@ mod tests {
             tile(chunk, x % CHUNK_SIZE, y % CHUNK_SIZE)
         };
         let town = layout.nodes["kanto/cinnabar-island"];
-        for shore in [
-            "kanto/route-20/cinnabar-shore",
-            "kanto/route-21/cinnabar-shore",
-        ] {
-            let [x, y] = layout.nodes[shore];
-            assert!(x <= town[0] && town[0] - x <= 4 && (town[1] + 3..=town[1] + 5).contains(&y));
-            assert_eq!(sample([x, y]), Surface::Land as u16, "{shore}");
-            assert!([
-                Surface::Ocean as u16,
-                Surface::Shallows as u16,
-                Surface::Water as u16
-            ]
-            .contains(&sample([x, y + 1])));
-        }
+        let shore = layout.nodes["kanto/route-21/cinnabar-shore"];
+        let [x, y] = shore;
+        assert!(x <= town[0] && town[0] - x <= 4 && (town[1] + 3..=town[1] + 5).contains(&y));
+        assert_eq!(sample(shore), Surface::Land as u16);
+        assert!([
+            Surface::Ocean as u16,
+            Surface::Shallows as u16,
+            Surface::Water as u16
+        ]
+        .contains(&sample([x, y + 1])));
         assert_eq!(sample(town), Surface::Land as u16);
 
         let sheet = layout.compile(&edition).unwrap();
-        for feature in ["kanto/route-20", "kanto/route-21"] {
-            let segment = sheet
-                .segments
-                .iter()
-                .find(|segment| {
-                    segment.feature == feature
-                        && (segment.points.first() == Some(&town)
-                            || segment.points.last() == Some(&town))
-                })
-                .unwrap();
+        let crater = layout.nodes["kanto/cinnabar-island/crater"];
+        assert_eq!(sample(crater), Surface::Volcanic as u16);
+        let walk = sheet
+            .segments
+            .iter()
+            .find(|segment| {
+                segment.feature == "kanto/route-21" && segment.points.first() == Some(&town)
+            })
+            .unwrap();
+        assert_eq!(walk.points.last(), Some(&shore));
+        let trail = sheet
+            .segments
+            .iter()
+            .find(|segment| segment.feature == "kanto/cinnabar-island")
+            .unwrap();
+        assert_eq!(trail.points, [town, [470, 423], [482, 423], crater]);
+
+        for (segment, volcanic_allowed) in [(walk, false), (trail, true)] {
             for pair in segment.points.windows(2) {
                 let [[x0, y0], [x1, y1]] = [pair[0], pair[1]];
                 for y in y0.min(y1)..=y0.max(y1) {
                     for x in x0.min(x1)..=x0.max(x1) {
                         let surface = sample([x, y]);
-                        assert!(surface == Surface::Land as u16, "{feature} at [{x}, {y}]");
+                        assert!(
+                            surface == Surface::Land as u16
+                                || (volcanic_allowed && surface == Surface::Volcanic as u16),
+                            "{} at [{x}, {y}]",
+                            segment.feature
+                        );
                     }
                 }
             }
         }
+        let tunnel = sheet
+            .segments
+            .iter()
+            .find(|segment| {
+                segment.feature == "kanto/route-20" && segment.points.first() == Some(&crater)
+            })
+            .unwrap();
+        assert_eq!(
+            tunnel.points,
+            [crater, layout.nodes["kanto/seafoam-islands/west"]]
+        );
     }
 
     #[test]
