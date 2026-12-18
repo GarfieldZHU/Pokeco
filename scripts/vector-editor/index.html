@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pokéco · 矢量地图增量编辑器</title>
+  <link rel="stylesheet" href="/editor.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <strong>Pokéco 矢量编辑器</strong>
+      <span class="badge">Rust Wasm 引擎 · 原始数据只读</span>
+    </div>
+    <div class="toolbar">
+      <label class="field">
+        <span>地区</span>
+        <select id="sheet-select"></select>
+      </label>
+      <div class="mode-group" role="group" aria-label="编辑模式">
+        <button type="button" data-tool="select" aria-pressed="true">选择 / 拖拽</button>
+        <button type="button" data-tool="place" aria-pressed="false">+ 地点</button>
+        <button type="button" data-tool="route" aria-pressed="false">+ 线路</button>
+        <button type="button" data-tool="building" aria-pressed="false">+ 建筑</button>
+      </div>
+      <label class="toggle" title="开启后类似红色警戒：水域、山脉与已有建筑格将显示红色并禁止放置">
+        <input type="checkbox" id="collision-toggle" checked>
+        <span>碰撞检测</span>
+      </label>
+    </div>
+    <div class="actions">
+      <button type="button" id="btn-undo" disabled>撤回</button>
+      <button type="button" id="btn-redo" disabled>重做</button>
+      <button type="button" id="btn-import">导入 JSON</button>
+      <input type="file" id="file-import" accept="application/json" hidden>
+      <button type="button" id="btn-export">导出 JSON</button>
+      <button type="button" id="btn-save" class="primary">保存到 overrides</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="canvas-stage">
+      <canvas id="editor-canvas"></canvas>
+      <div class="hud-bottom">
+        <span id="cursor-info">格坐标: —</span>
+        <span id="collision-info"></span>
+        <span id="status-info">滚轮缩放 · 拖动空白或右键平移 · 按 Esc 取消绘制</span>
+      </div>
+    </section>
+
+    <aside class="inspector">
+      <section class="panel" id="panel-building-palette">
+        <h2>建筑类型库（可扩展）</h2>
+        <div class="row">
+          <select id="building-type-select"></select>
+          <button type="button" id="btn-new-type">+ 新类型</button>
+        </div>
+        <form id="new-type-form" class="subform" hidden>
+          <input id="nt-id" placeholder="类型 ID，如 gym-water" required>
+          <input id="nt-zh" placeholder="中文名，如 水系道馆" required>
+          <input id="nt-en" placeholder="English name" required>
+          <div class="row">
+            <input id="nt-w" type="number" min="1" max="16" value="4" title="宽(格)">
+            <input id="nt-h" type="number" min="1" max="16" value="3" title="高(格)">
+            <input id="nt-color" type="color" value="#3d7ea6" title="默认屋顶色">
+          </div>
+          <div class="row">
+            <button type="submit" class="primary">添加类型</button>
+            <button type="button" id="btn-cancel-type">取消</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel" id="panel-selection">
+        <h2>当前选中属性</h2>
+        <div id="selection-body" class="empty">点击画布中的地点、线路或建筑以编辑属性。</div>
+      </section>
+
+      <section class="panel" id="panel-override">
+        <h2>增量覆盖摘要</h2>
+        <p id="override-summary" class="muted">尚无未保存增量改动。</p>
+        <div class="row">
+          <button type="button" id="btn-reset" class="danger">清空当前地区增量</button>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module" src="/editor.js"></script>
+</body>
+</html>

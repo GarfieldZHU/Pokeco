@@ -2,6 +2,8 @@
 
 use std::cell::RefCell;
 
+use pokeco_core::geometry::{overlaps, point_in_polygon};
+
 thread_local! {
     static SCRATCH: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
     static LABEL_ROWS: RefCell<Vec<Vec<usize>>> = const { RefCell::new(Vec::new()) };
@@ -17,10 +19,6 @@ extern "C" fn atlas_render_scratch(len: usize) -> *mut f64 {
         }
         scratch.as_mut_ptr()
     })
-}
-
-fn overlaps([x, y, w, h]: [f64; 4], [left, top, width, height]: [f64; 4]) -> bool {
-    x < left + width && x + w > left && y < top + height && y + h > top
 }
 
 fn label_row_range(area: [f64; 4], count: usize) -> std::ops::RangeInclusive<usize> {
@@ -209,23 +207,6 @@ extern "C" fn atlas_nearest_point(count: usize, x: f64, y: f64, max_dist_sq: f64
         }
         nearest_point(&points[..count], x, y, max_dist_sq)
     })
-}
-
-fn point_in_polygon(polygon: &[[f64; 2]], x: f64, y: f64) -> bool {
-    if polygon.len() < 3 || !x.is_finite() || !y.is_finite() {
-        return false;
-    }
-    let mut inside = false;
-    let mut prev = polygon[polygon.len() - 1];
-    for &curr in polygon {
-        if (prev[1] > y) != (curr[1] > y)
-            && x < prev[0] + (curr[0] - prev[0]) * (y - prev[1]) / (curr[1] - prev[1])
-        {
-            inside = !inside;
-        }
-        prev = curr;
-    }
-    inside
 }
 
 #[no_mangle]

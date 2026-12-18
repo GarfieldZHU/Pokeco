@@ -89,7 +89,7 @@ The Chromium run checks the built Demo at three viewport widths. Pass a second b
 - [Atlas design and delivery plan](docs/design.md) · [Data handbook and offline SQL](docs/map-data.md)
 - [Region and game coverage](docs/region-coverage.md)
 - [World overview geography and sources](docs/world-geography.md)
-- [Detailed atlas expansion plan](docs/atlas-expansion-plan.md) · [Terrain asset management](docs/terrain-assets.md)
+- [Detailed atlas expansion plan](docs/atlas-expansion-plan.md) · [Terrain asset management](docs/terrain-assets.md) · [Vector map editor](docs/vector-editor-guide.md)
 - [Contributing](CONTRIBUTING.md)
 
 ## Data updates

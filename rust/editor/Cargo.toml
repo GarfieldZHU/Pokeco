@@ -1,0 +1,18 @@
+[package]
+name = "pokeco-editor"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "apply-override"
+path = "src/bin/apply-override.rs"
+
+[dependencies]
+pokeco-core = { path = "../core", features = ["serde"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
