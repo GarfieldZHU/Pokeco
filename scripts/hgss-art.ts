@@ -373,10 +373,12 @@ function mtMoonRelief(scene: RegionalSheet) {
     covers: (x: number, y: number) => x >= left * unit && x < right * unit && y >= top * unit && y < bottom * unit,
     clearing: (x: number, y: number) => x >= west * unit && x < east * unit && y >= north * unit && y < south * unit
       && insideRing(x / unit, y / unit, plateau.polygon),
-    elevation(x: number, y: number, ridge: (size: number) => number) {
+    elevation(x: number, y: number, reliefDistance: number, ridge: (size: number) => number) {
       const u = x / unit, v = y / unit;
       const outer = smooth(clamp(ringDistance(u, v, mountain.polygon) / 6));
-      const rim = smooth(clamp(ringDistance(u, v, plateau.polygon) / 3));
+      // Measure the inner slope after composing cliffs and mountain. Their
+      // shared edge is solid rock, not another descent to the clearing.
+      const rim = mix(1, smooth(clamp(reliefDistance / (3 * unit))), outer);
       const westernPeak = 19 * Math.exp(-(((u - 510) / 14) ** 2 + ((v - 154) / 17) ** 2));
       const rock = 13 + westernPeak + 19 * ridge(92) + 11 * ridge(38) + 5 * ridge(13) + 2.6 * ridge(5);
       return outer * (56 + rock * rim);
@@ -425,8 +427,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
         b = y + 21 * noise(x / 92 + 5, y / 75);
       const ridge = (size: number) => 1 - Math.abs(noise((a + 0.42 * b) / size, (b - 0.24 * a) / (size * 1.35)));
       if (k >= 6 && k <= 7 && moon?.covers(x, y)) {
-        height[i] = k === 7 ? moon.elevation(x, y, ridge)
-          : 56 + smooth(clamp(relief[i] / 13)) * (10 + 11 * ridge(22) + 6 * ridge(9));
+        height[i] = moon.elevation(x, y, relief[i], ridge);
         continue;
       }
       const weight =
@@ -661,6 +662,24 @@ function decorate(ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h
       oval(x + u * r, y + (v - 0.11) * s, s * (0.04 + rand() * 0.12), s * 0.052, ink[b], rand() * 2 - 1);
     }
   }
+  function flower(a: number, b: number, petal: string) {
+    oval(a, b + 2, 2.6, 1.4, '#4679429c');
+    oval(a, b, 2, 1.7, petal);
+    oval(a - .5, b - .66, .9, .8, '#fff9ce');
+  }
+  // Local seed keeps the flower beds identical across tile gutters and zooms.
+  function flowerBed(x: number, y: number, color: string, seed: number) {
+    const jitter = rng(seed);
+    for (let i = 0; i < 5; i++) {
+      const a = x * unit + (i % 3 - 1 + .45 * jitter()) * 4.4;
+      const b = y * unit + (Math.floor(i / 3) - .5 + .55 * jitter()) * 3.3;
+      const index = Math.floor(b) * w + Math.floor(a);
+      if (mask[index] !== 3 || coast[index] < 5) continue;
+      oval(a - 1.6, b + 1, 1.9, .8, '#568144', .45);
+      oval(a + 1.6, b + .8, 1.8, .85, '#739c43', -.5);
+      flower(a, b, i === 3 ? '#fff2c1' : color);
+    }
+  }
   function boulder(x: number, y: number, s: number) {
     oval(x + s * 0.2, y + s * 0.29, s * 1.14, s * 0.54, '#263f453b');
     oval(x, y, s, s * 0.72, '#676656');
@@ -698,9 +717,7 @@ function decorate(ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h
         for (let j = 0; j < 6; j++) {
           const a = x + rand() * 24 - 12,
             b = y + rand() * 14 - 7;
-          oval(a, b + 2, 2.6, 1.4, '#4679429c');
-          oval(a, b, 2, 1.7, petal);
-          oval(a - 0.5, b - 0.66, 0.9, 0.8, '#fff9ce');
+          flower(a, b, petal);
         }
       }
     }
@@ -709,6 +726,13 @@ function decorate(ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h
       stroke(x, y, x + s, y - s * 0.55, pick(['#f9e4b490', '#524f5957']), 0.5 + rand() * 1.3);
     }
   }
+  // Mt. Moon pond. Leave the eastern approach and southern gate clear.
+  const blossom = ['#ee827d', '#fff6cb', '#ffc456'];
+  for (const [i, [x, y, tone]] of [
+    [525.4,154.1,0], [527.4,154,1], [530,154.2,0], [531.6,155.2,2],
+    [524.4,156.6,1], [524.4,159.6,0], [525.6,161.3,2], [526.9,162,0],
+    [530.1,161.7,1], [531.6,160.6,0], [531.8,156.5,1],
+  ].entries()) flowerBed(x, y, blossom[tone], 7301 + i);
   const trees: [number, number, number, number][] = [];
   for (let y = 2; y < h + 16; y += 14) {
     for (let x = 0; x < w + 12; x += 18) {
@@ -739,8 +763,8 @@ function decorate(ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h
     [549.9,410.9,9,2], [552.5,411.2,11,1], [555,412,10,0], [557.4,413.3,9,3],
     [540.8,419.9,8,3], [543.6,421.4,7,2], [546.7,423.4,9,0], [548.1,425,7,1],
     [527,424.5,8,2], [532,424.4,7,0], [518,428.4,6,2], [528,433.3,6,3], [534,433.7,6,2],
-    [532.4,151.1,7,1], [535,150.3,9,2], [538,151.3,8,1],
-    [542.5,150.5,8,3], [543.7,152,7,0], [550.4,154.4,7,2],
+    [531.8,152.4,7,1], [534.2,152,9,2], [537.6,152.4,8,1],
+    [542.5,151.5,8,3], [543.7,153,7,0], [550,154.4,7,2],
   ]) trees.push([x * unit, y * unit, size, tone]);
   for (const tree of trees.sort((a, b) => a[1] - b[1])) canopy(...tree);
 }
