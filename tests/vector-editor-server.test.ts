@@ -1,17 +1,30 @@
 import assert from 'node:assert/strict';
-import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { applyOverrideToWorldSource } from '../scripts/apply-map-override.ts';
 import { vectorEditorServer } from '../scripts/vector-editor.ts';
 import type { MapOverrideV1 } from '../typescript/map-override.ts';
+import { GOLDEN_SHEET, GOLDEN_TOWNS } from './editor-consistency.test.ts';
 
-test('vectorEditorServer serves UI, saves incremental override without touching data/world, and reloads it', async t => {
-  const tempOverrides = await mkdtemp(join(tmpdir(), 'pokeco-overrides-'));
-  t.after(() => rm(tempOverrides, { recursive: true, force: true }));
+test('vectorEditorServer serves UI, Rust editor.wasm, saves incremental override without touching data/world, and reloads it', async t => {
+  const tempRoot = await mkdtemp(join(tmpdir(), 'pokeco-editor-srv-'));
+  t.after(() => rm(tempRoot, { recursive: true, force: true }));
+  const tempDist = join(tempRoot, 'dist');
+  const tempAssets = join(tempDist, 'assets');
+  const tempOverrides = join(tempRoot, 'overrides');
+  await mkdir(tempAssets, { recursive: true });
+  await writeFile(join(tempDist, 'release.json'), JSON.stringify({ assets: 'assets' }));
+  await writeFile(
+    join(tempAssets, 'renderer.json'),
+    JSON.stringify({
+      worldSheets: [{ id: 'hgss', sheet: GOLDEN_SHEET }],
+      townBuildings: GOLDEN_TOWNS.map(town => ({ ...town, sheetId: 'hgss' })),
+    }),
+  );
 
-  const server = await vectorEditorServer({ overridesDir: tempOverrides });
+  const server = await vectorEditorServer({ distDir: tempDist, overridesDir: tempOverrides });
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise<void>(resolve => server.close(() => resolve())));
   const address = server.address();
@@ -20,10 +33,12 @@ test('vectorEditorServer serves UI, saves incremental override without touching 
 
   const html = await fetch(`${base}/`).then(r => r.text());
   assert.ok(html.includes('Pokéco 矢量编辑器'));
-  const jsRes = await fetch(`${base}/editor.js`);
-  assert.equal(jsRes.status, 200);
-  const overrideJsRes = await fetch(`${base}/map-override.js`);
-  assert.equal(overrideJsRes.status, 200);
+  assert.equal((await fetch(`${base}/editor.js`)).status, 200);
+  assert.equal((await fetch(`${base}/editor-wasm.js`)).status, 200);
+  const wasmRes = await fetch(`${base}/editor.wasm`);
+  assert.equal(wasmRes.status, 200);
+  const wasmBytes = new Uint8Array(await wasmRes.arrayBuffer());
+  assert.deepEqual([...wasmBytes.slice(0, 4)], [0x00, 0x61, 0x73, 0x6d]);
 
   const { sheets } = await fetch(`${base}/api/sheets`).then(r => r.json()) as { sheets: Array<{ id: string }> };
   assert.ok(sheets.some(s => s.id === 'hgss'));

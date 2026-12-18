@@ -15,8 +15,9 @@ required-features = ["compiler"]
 
 [features]
 default = ["compiler"]
-compiler = ["dep:serde", "dep:serde_json"]
+compiler = ["dep:serde", "dep:serde_json", "pokeco-core/serde"]
 
 [dependencies]
+pokeco-core = { path = "../core", default-features = false }
 serde = { version = "1.0.229", features = ["derive"], optional = true }
 serde_json = { version = "1.0.154", optional = true }

@@ -1,9 +1,10 @@
+import { execFile } from 'node:child_process';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { parseArgs } from 'node:util';
+import { parseArgs, promisify } from 'node:util';
 import { hasErrorCode } from './node-error.ts';
 import type { RegionalSheet } from '../typescript/regional.ts';
 import type { TownExterior } from '../typescript/town-buildings.ts';
@@ -13,8 +14,23 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const UI_DIR = fileURLToPath(new URL('./vector-editor/', import.meta.url));
 const DEFAULT_DIST = join(ROOT, 'dist');
 const DEFAULT_OVERRIDES = join(ROOT, 'data', 'overrides');
+const DEFAULT_EDITOR_WASM = join(ROOT, 'target', 'wasm32-unknown-unknown', 'atlas', 'pokeco_editor.wasm');
 
 const SHEET_ID = /^[a-z0-9-]+$/;
+const runFile = promisify(execFile);
+
+export async function ensureEditorWasm(wasmPath = DEFAULT_EDITOR_WASM): Promise<string> {
+  try {
+    await access(wasmPath);
+    return wasmPath;
+  } catch {
+    await runFile('cargo', [
+      'build', '--locked', '--package', 'pokeco-editor', '--lib',
+      '--target', 'wasm32-unknown-unknown', '--profile', 'atlas',
+    ], { cwd: ROOT });
+    return wasmPath;
+  }
+}
 
 async function readJsonBody(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
@@ -33,9 +49,10 @@ function sendJson(response: ServerResponse, status: number, body: unknown): void
   response.end(JSON.stringify(body));
 }
 
-export async function vectorEditorServer(options: { distDir?: string; overridesDir?: string } = {}) {
+export async function vectorEditorServer(options: { distDir?: string; overridesDir?: string; wasmPath?: string } = {}) {
   const distDir = resolve(options.distDir ?? DEFAULT_DIST);
   const overridesDir = resolve(options.overridesDir ?? DEFAULT_OVERRIDES);
+  const wasmPath = await ensureEditorWasm(options.wasmPath ? resolve(options.wasmPath) : DEFAULT_EDITOR_WASM);
 
   const release = JSON.parse(await readFile(join(distDir, 'release.json'), 'utf8')) as { assets: string };
   const assetsDir = join(distDir, release.assets);
@@ -48,9 +65,12 @@ export async function vectorEditorServer(options: { distDir?: string; overridesD
 
   const html = await readFile(join(UI_DIR, 'index.html'));
   const css = await readFile(join(UI_DIR, 'editor.css'));
+  const editorWasm = await readFile(wasmPath);
   const editorJs = stripTypeScriptTypes(await readFile(join(UI_DIR, 'editor.ts'), 'utf8'), { mode: 'strip' })
-    .replaceAll('../../typescript/map-override.ts', '/map-override.js');
+    .replaceAll('../../typescript/map-override.ts', '/map-override.js')
+    .replaceAll('../../typescript/editor-wasm.ts', '/editor-wasm.js');
   const overrideJs = stripTypeScriptTypes(await readFile(join(ROOT, 'typescript', 'map-override.ts'), 'utf8'), { mode: 'strip' });
+  const wasmBridgeJs = stripTypeScriptTypes(await readFile(join(ROOT, 'typescript', 'editor-wasm.ts'), 'utf8'), { mode: 'strip' });
 
   return createServer(async (request, response) => {
     try {
@@ -75,6 +95,14 @@ export async function vectorEditorServer(options: { distDir?: string; overridesD
       }
       if (request.method === 'GET' && pathname === '/map-override.js') {
         response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(overrideJs);
+        return;
+      }
+      if (request.method === 'GET' && pathname === '/editor-wasm.js') {
+        response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(wasmBridgeJs);
+        return;
+      }
+      if (request.method === 'GET' && pathname === '/editor.wasm') {
+        response.writeHead(200, { 'Content-Type': 'application/wasm' }).end(editorWasm);
         return;
       }
       if (request.method === 'GET' && pathname === '/api/sheets') {
@@ -147,7 +175,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const server = await vectorEditorServer({ distDir: values.dist, overridesDir: values.overrides });
   const port = Number(values.port);
   server.listen(port, '127.0.0.1', () => {
-    console.log(`Pokéco vector map editor running at http://127.0.0.1:${port}/`);
+    console.log(`Pokéco vector map editor (Rust Wasm engine) running at http://127.0.0.1:${port}/`);
     console.log('Source data under data/world/ is read-only. Edits save to data/overrides/<sheet>.override.json.');
   });
 }

@@ -1,10 +1,7 @@
+import { EditorWasmEngine } from '../../typescript/editor-wasm.ts';
 import {
-  applyMapOverride,
   BUILTIN_BUILDING_TYPES,
-  checkBuildingPlacement,
   ROUTE_MODES,
-  terrainAtCell,
-  validateMapOverride,
   type BuildingOverride,
   type BuildingTypeDef,
   type EditorBuilding,
@@ -48,6 +45,7 @@ const overrideSummary = byId('override-summary');
 const btnUndo = byId<HTMLButtonElement>('btn-undo');
 const btnRedo = byId<HTMLButtonElement>('btn-redo');
 
+let engine!: EditorWasmEngine;
 let currentSheetId = '';
 let rawSheet!: RegionalSheet;
 let rawTowns: TownExterior[] = [];
@@ -81,7 +79,7 @@ function pushUndo(): void {
 }
 
 function recompute(): void {
-  const applied = applyMapOverride(currentSheetId, rawSheet, rawTowns, override);
+  const applied = engine.applyOverride(override);
   sheet = applied.sheet;
   buildings = applied.buildings;
   buildingTypes = applied.buildingTypes;
@@ -227,12 +225,14 @@ function draw(): void {
     const size: Point = active ? active.size : typeDef.defaultSize;
     const cx = Math.round(hoverCell[0] * 2) / 2;
     const cy = Math.round(hoverCell[1] * 2) / 2;
-    const check = checkBuildingPlacement(
-      sheet,
-      buildings,
-      { id: active?.id, center: [cx, cy], size, allowedTerrains: typeDef.allowedTerrains },
-      { enabled: collisionToggle.checked, ignoreId: active?.id },
-    );
+    const check = engine.checkPlacement({
+      id: active?.id,
+      center: [cx, cy],
+      size,
+      allowedTerrains: typeDef.allowedTerrains,
+      enabled: collisionToggle.checked,
+      ignoreId: active?.id,
+    });
     for (const cell of check.cells) {
       const blocked = cell.status !== 'ok';
       ctx.fillStyle = blocked ? 'rgba(235, 64, 64, 0.52)' : 'rgba(64, 224, 144, 0.45)';
@@ -332,7 +332,7 @@ function renderInspector(): void {
     const apply = () => {
       const nextSize: Point = [Number(bw.value), Number(bh.value)];
       const typeDef = buildingTypes.find(t => t.id === cat.value);
-      const check = checkBuildingPlacement(sheet, buildings, { id: b.id, center: b.center, size: nextSize, allowedTerrains: typeDef?.allowedTerrains }, { enabled: collisionToggle.checked, ignoreId: b.id });
+      const check = engine.checkPlacement({ id: b.id, center: b.center, size: nextSize, allowedTerrains: typeDef?.allowedTerrains, enabled: collisionToggle.checked, ignoreId: b.id });
       if (!check.valid) { statusInfo.textContent = '碰撞检测阻止修改：' + check.reasons.join(' / '); return; }
       pushUndo();
       upsertBuildingPatch({ op: b.builtIn ? 'update' : 'add', id: b.id, townId: b.townId, category: cat.value, names: { zh: zh.value, en: en.value }, center: b.center, size: nextSize, roofColor: color.value });
@@ -382,7 +382,7 @@ canvas.addEventListener('pointermove', event => {
   const [cx, cy] = screenToCell(sx, sy);
   hoverCell = [cx, cy];
   const col = Math.floor(cx), row = Math.floor(cy);
-  cursorInfo.textContent = `格坐标: [${col}, ${row}] · 地形: ${terrainAtCell(sheet, col, row)}`;
+  cursorInfo.textContent = `格坐标: [${col}, ${row}] · 地形: ${engine.terrainAt(col, row)}`;
 
   if (dragging?.kind === 'pan' && dragging.origCam) {
     camX = dragging.origCam[0] + (sx - dragging.startX);
@@ -404,7 +404,7 @@ canvas.addEventListener('pointermove', event => {
     if (b) {
       const nextCenter: Point = [Math.round(cx * 2) / 2, Math.round(cy * 2) / 2];
       const typeDef = buildingTypes.find(t => t.id === b.category);
-      const check = checkBuildingPlacement(sheet, buildings, { id: b.id, center: nextCenter, size: b.size, allowedTerrains: typeDef?.allowedTerrains }, { enabled: collisionToggle.checked, ignoreId: b.id });
+      const check = engine.checkPlacement({ id: b.id, center: nextCenter, size: b.size, allowedTerrains: typeDef?.allowedTerrains, enabled: collisionToggle.checked, ignoreId: b.id });
       if (check.valid) {
         upsertBuildingPatch({ op: b.builtIn ? 'move' : 'add', id: b.id, townId: b.townId, category: b.category, names: b.names, center: nextCenter, size: b.size, roofColor: b.roofColor });
         recompute();
@@ -450,7 +450,7 @@ canvas.addEventListener('pointerdown', event => {
   if (tool === 'building') {
     const typeDef = selectedBuildingType();
     const center: Point = [Math.round(cx * 2) / 2, Math.round(cy * 2) / 2];
-    const check = checkBuildingPlacement(sheet, buildings, { center, size: typeDef.defaultSize, allowedTerrains: typeDef.allowedTerrains }, { enabled: collisionToggle.checked });
+    const check = engine.checkPlacement({ center, size: typeDef.defaultSize, allowedTerrains: typeDef.allowedTerrains, enabled: collisionToggle.checked });
     if (!check.valid) {
       statusInfo.textContent = `无法放置：${check.reasons.join(' / ')}`;
       return;
@@ -567,7 +567,7 @@ fileImport.addEventListener('change', async () => {
   const file = fileImport.files?.[0];
   if (!file) return;
   const parsed = JSON.parse(await file.text());
-  if (!validateMapOverride(parsed) || parsed.sheetId !== currentSheetId) {
+  if (!engine.validateOverride(parsed) || parsed.sheetId !== currentSheetId) {
     statusInfo.textContent = `导入失败：文件不是有效的 ${currentSheetId} MapOverrideV1 增量文件。`;
     return;
   }
@@ -597,13 +597,21 @@ async function loadSheet(id: string): Promise<void> {
   zoom = Math.min(canvas.clientWidth / rawSheet.size[0], canvas.clientHeight / rawSheet.size[1]) * 0.92;
   camX = (canvas.clientWidth - rawSheet.size[0] * zoom) / 2;
   camY = (canvas.clientHeight - rawSheet.size[1] * zoom) / 2;
-  recompute();
-  statusInfo.textContent = `已载入 ${id}（${rawSheet.size[0]}×${rawSheet.size[1]} 格）`;
+  const applied = engine.loadSession(id, rawSheet, rawTowns, override);
+  sheet = applied.sheet;
+  buildings = applied.buildings;
+  buildingTypes = applied.buildingTypes;
+  syncBuildingTypes();
+  syncSummary();
+  renderInspector();
+  draw();
+  statusInfo.textContent = `已载入 ${id}（${rawSheet.size[0]}×${rawSheet.size[1]} 格 · Rust Wasm 引擎）`;
 }
 
 sheetSelect.addEventListener('change', () => void loadSheet(sheetSelect.value));
 window.addEventListener('resize', draw);
 
+engine = await EditorWasmEngine.fromUrl('/editor.wasm');
 const { sheets } = await fetch('/api/sheets').then(r => r.json()) as { sheets: Array<{ id: string; edition: string }> };
 sheetSelect.replaceChildren(...sheets.map(s => new Option(`${s.id} · ${s.edition}`, s.id)));
 if (sheets.length) await loadSheet(sheets[0].id);

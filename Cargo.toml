@@ -1,5 +1,5 @@
 [workspace]
-members = ["rust/world-core"]
+members = ["rust/core", "rust/world-core", "rust/editor"]
 resolver = "2"
 
 [workspace.package]

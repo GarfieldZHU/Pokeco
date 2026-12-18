@@ -4,7 +4,7 @@ English | [中文](../zh_CN/docs/vector-editor-guide.md) · [Architecture & Data
 
 ## 1. Launch the editor
 
-Build the static atlas once (if `dist/` is not yet present), then start the zero-dependency local editor:
+Build the static atlas once (if `dist/` is not yet present), then start the local editor (which automatically compiles and loads the dedicated `pokeco_editor.wasm` Rust engine on demand):
 
 ```bash
 pnpm run build
