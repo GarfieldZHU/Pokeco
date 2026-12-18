@@ -32,6 +32,8 @@ struct Building {
     size: Point,
     source: String,
     names: Names,
+    #[serde(rename = "roofColor", default)]
+    roof_color: Option<String>,
 }
 
 #[derive(Deserialize, PartialEq, Eq)]
@@ -42,6 +44,8 @@ enum BuildingKind {
     Center,
     Shop,
     Gym,
+    #[serde(rename = "cave-entrance")]
+    CaveEntrance,
 }
 
 #[derive(Deserialize)]
@@ -81,7 +85,7 @@ impl TownBuildings {
         let mut buildings = HashSet::new();
         for town in &self.towns {
             let edition = editions.iter().find(|edition| edition.id == town.sheet_id);
-            if !edition.is_some_and(|edition| edition.contains_settlement(&town.town_id))
+            if !edition.is_some_and(|edition| edition.contains_exterior_host(&town.town_id))
                 || !towns.insert((&town.sheet_id, &town.town_id))
                 || town.buildings.is_empty()
                 || town
@@ -103,6 +107,11 @@ impl TownBuildings {
                     || !buildings.insert((&town.sheet_id, &building.id))
                     || building.id == town.town_id
                     || !self.sources.contains_key(&building.source)
+                    || building.roof_color.as_ref().is_some_and(|color| {
+                        color.len() != 7
+                            || !color.starts_with('#')
+                            || !color.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit)
+                    })
                     || [&building.names.zh, &building.names.en, &building.names.ja]
                         .iter()
                         .any(|s| s.trim().is_empty())

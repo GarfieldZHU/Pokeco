@@ -1,13 +1,14 @@
 import type { AtlasNames, Exterior, Point } from './atlas-types.js';
 
-export type RoofKind = 'lab' | 'house' | 'center' | 'shop' | 'gym';
-export type Building = { id: string; kind: RoofKind; center: Point; size: Point; source: string; names: AtlasNames };
+type RoofKindWithRoof = 'lab' | 'house' | 'center' | 'shop' | 'gym';
+export type RoofKind = RoofKindWithRoof | 'cave-entrance';
+export type Building = { id: string; kind: RoofKind; center: Point; size: Point; source: string; names: AtlasNames; roofColor?: string };
 export type TownExterior = { sheetId: string; townId: string; center: Point; world: Point; cell: number;
   paths: readonly (readonly Point[])[]; buildings: readonly Building[] };
 
 export const townStreetWidth = .82;
 
-const ROOFS: Record<RoofKind, readonly [roof: string, shadow: string, light: string]> = {
+const ROOFS: Record<RoofKindWithRoof, readonly [roof: string, shadow: string, light: string]> = {
   lab: ['#327673', '#245856', '#7cb3a8'], house: ['#aa634c', '#784536', '#d28e6a'],
   center: ['#bd5e64', '#8f3e51', '#e38f90'], shop: ['#496d97', '#355374', '#7cabc1'],
   gym: ['#96775c', '#6e543c', '#cfab80'],
@@ -29,7 +30,7 @@ function polygon(ctx: CanvasRenderingContext2D, fill: string, points: readonly P
   ctx.fill();
 }
 
-function roofPalette(kind: RoofKind, roofColor?: string): readonly [roof: string, shadow: string, light: string] {
+function roofPalette(kind: RoofKindWithRoof, roofColor?: string): readonly [roof: string, shadow: string, light: string] {
   if (!roofColor || !/^#[0-9a-fA-F]{6}$/.test(roofColor)) return ROOFS[kind];
   const r = parseInt(roofColor.slice(1, 3), 16);
   const g = parseInt(roofColor.slice(3, 5), 16);
@@ -40,8 +41,44 @@ function roofPalette(kind: RoofKind, roofColor?: string): readonly [roof: string
   return [roofColor, shadow, light];
 }
 
+function paintCaveExterior(ctx: CanvasRenderingContext2D, center: Point, size: Point, selected: boolean): void {
+  ctx.save();
+  ctx.translate(...center);
+  ctx.scale(size[0] / 2.7, size[1] / 1.6);
+  ctx.translate(0, .65);
+  ctx.fillStyle = '#49392e62';
+  ctx.beginPath();
+  ctx.ellipse(0, .05, 1.35, .2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const arch = new Path2D('M-1.3 .08L-1.23 -.67L-.85 -1.22L-.35 -1.42L.38 -1.38L1 -1.03L1.26 -.48L1.3 .08Z');
+  const rock = ctx.createLinearGradient(-.7, -1.4, .7, .1);
+  rock.addColorStop(0, '#c5ad82');
+  rock.addColorStop(.4, '#846a51');
+  rock.addColorStop(1, '#443d39');
+  ctx.fillStyle = rock;
+  ctx.fill(arch);
+  ctx.fillStyle = '#241f23';
+  ctx.beginPath();
+  ctx.ellipse(0, .03, 1.04, 1.12, 0, Math.PI, 2 * Math.PI);
+  ctx.fill();
+  ctx.fillStyle = '#a48962';
+  ctx.beginPath();
+  ctx.ellipse(0, .06, 1.05, .11, 0, 0, Math.PI * 2);
+  ctx.fill();
+  if (selected) {
+    ctx.strokeStyle = '#ffe596';
+    ctx.lineWidth = .12;
+    ctx.stroke(arch);
+  }
+  ctx.restore();
+}
+
 export function paintRoof(ctx: CanvasRenderingContext2D, building: Pick<Building, 'kind' | 'center' | 'size'> & { roofColor?: string }, selected: boolean): void {
   const { kind, center, size: [width, height], roofColor } = building;
+  if (kind === 'cave-entrance') {
+    paintCaveExterior(ctx, center, [width, height], selected);
+    return;
+  }
   const [roof, shadow, light] = roofPalette(kind, roofColor);
   const x = -width / 2;
   const y = -height / 2;

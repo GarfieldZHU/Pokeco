@@ -49,7 +49,7 @@ Route 21 lands at `[466,436]`. From the Pokémon Center `[470,431]`, the mountai
 
 ## Seafoam Islands and shallow-water reefs
 
-Two rocky hills on the northeastern island frame a sandy saddle. Their south-facing cave mouths follow the endpoints of the cave segment and respect the building layer and cave category. Reefs follow the western and southern shallows. The forked southwestern islet is about 32 cells wide and the northeastern main island about 23 cells wide. A separate two-way branch from the southeast cave leads through the south shore, crosses the channel by Surf, and follows a straight beach path across the islet. The main route crosses the cave to the northwest mouth and follows the straight sandy saddle to the east coast.
+Two rocky hills on the northeastern island frame a sandy saddle. Their south-facing cave mouths follow the endpoints of the cave segment and respect the building layer and cave category. Reefs follow the western and southern shallows. The forked southwestern islet is about 32 cells wide and the northeastern main island about 23 cells wide, with a widened channel after shifting the islet one cell west and two south. A separate two-way branch from the southeast cave leads through the south shore, crosses the channel by Surf, and follows a straight beach path across the islet. The main route crosses the cave to the northwest mouth and follows the straight sandy saddle to the east coast.
 
 ![Seafoam Islands](assets/terrain-texture-demo/seafoam.jpg)
 
@@ -58,6 +58,16 @@ Two rocky hills on the northeastern island frame a sandy saddle. Their south-fac
 ![Reef samples](assets/terrain-texture-demo/reef-stamps.png)
 
 For Hoenn or other regional sheets, place reefs as `[x, y, radius, variant]` in sheet cells. Alternate profiles along shallow edges, keeping surf lanes and landfalls clear. Stamp the continuous sheet before slicing. Reefs provide visual guidance while route data defines traversal.
+
+## Mt. Moon summit clearing
+
+Mt. Moon uses the shared ridged material. Distance to the outer mountain and the clearing shapes a raised, irregular platform framed by rock. The western pond uses a blue-green freshwater palette with a gradual shallow edge. A small shop sits east of the pond. The northeast and southeast cave mouths face south. The shop and both square entrances belong to the independent exterior catalogue, with category visibility and override support.
+
+![Mt. Moon Square](assets/terrain-texture-demo/mt-moon-square.jpg)
+
+![Mt. Moon routes](assets/terrain-texture-demo/mt-moon-routes.jpg)
+
+The edition graph retains the underground connection between Routes 3 and 4. Route 3 also connects to the northeast square entrance, while the southeast entrance connects to Route 4. The square trail is two-way and Route 4 descends east toward Cerulean City. [Mt. Moon Square](https://bulbapedia.bulbagarden.net/wiki/Mt._Moon_Square) · [HGSS walkthrough](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_25)
 
 ## Generation and acceptance
 

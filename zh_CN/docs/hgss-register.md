@@ -116,8 +116,8 @@
 | 华蓝洞窟 · `cerulean-cave` | `cerulean-cave` (582, 157) | [cerulean-cave](https://bulbapedia.bulbagarden.net/wiki/Cerulean_Cave) |
 | 1号道路 · `route-1` | 步行 `pallet-town` ~ `viridian-city` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | 2号道路 · `route-2` | 步行 `viridian-city` ~ `route-2-south-junction`<br>步行 `route-2-south-junction` ~ `route-2-north-junction` (cut)<br>步行 `route-2-north-junction` ~ `pewter-city` | [route-2](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_2) |
-| 3号道路 · `route-3` | 步行 `pewter-city` ~ `route-3-east-junction` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
-| 4号道路 · `route-4` | 步行 `route-4-west-junction` ~ `cerulean-city` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
+| 3号道路 · `route-3` | 步行 `pewter-city` ↔ `route-3-east-junction` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
+| 4号道路 · `route-4` | 步行 `route-4-west-junction` → `cerulean-city` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | 5号道路 · `route-5` | 步行 `cerulean-city` ~ `route-5-underground-junction` ~ `saffron-city` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | 6号道路 · `route-6` | 步行 `saffron-city` ~ `route-6-underground-junction` ~ `vermilion-city` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | 7号道路 · `route-7` | 步行 `celadon-city` ~ `saffron-city` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
@@ -145,7 +145,7 @@
 | 都城瀑布穿行 · `tohjo-passage` | 洞内 `tohjo-falls/west` ~ `tohjo-falls/east` (surf, waterfall) | [tohjo-falls](https://bulbapedia.bulbagarden.net/wiki/Tohjo_Falls) |
 | 常青森林 · `viridian-forest` | 步行 `route-2-south-junction` ~ `route-2-north-junction` | [game-edition](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_HeartGold_and_SoulSilver_Versions) |
 | 地鼠洞穴 · `digletts-cave` | 洞内 `route-2-south-junction` ~ `route-11-cave-junction` (snorlax-awakened) | [hgss-24](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_24) |
-| 月见山 · `mt-moon` | 洞内 `route-3-east-junction` ~ `mt-moon/square-fork` ~ `route-4-west-junction` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
+| 月见山 · `mt-moon` | 洞内 3 号道路至 4 号道路的主通道，另有 3 号道路至广场东北洞口及广场东南洞口至 4 号道路的支段。 | [hgss-25](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_25) |
 | 5 至 6 号道路地下通道 · `underground-path-5-6` | 洞内 `route-5-underground-junction` ~ `route-6-underground-junction` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | 岩山隧道 · `rock-tunnel` | 洞内 `route-10-north-tunnel` ~ `route-10-south-tunnel` | [rock-tunnel](https://bulbapedia.bulbagarden.net/wiki/Rock_Tunnel) |
 | 冠军之路 · `victory-road` | 步行 `league-reception-gate` ↔ `victory-road/south` (johto-badges)<br>洞内 `victory-road/south` ↔ `victory-road/north` | [league-gate](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_League_Reception_Gate) |
@@ -159,7 +159,7 @@
 | 常青道馆 · `viridian-gym` | 步行 `viridian-city` ↔ `viridian-gym` | [hgss-28](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_28) |
 | 深灰科学博物馆 · `pewter-museum` | 步行 `pewter-city` ↔ `pewter-museum` | [pewter-museum](https://bulbapedia.bulbagarden.net/wiki/Pewter_Museum_of_Science) |
 | 深灰道馆 · `pewter-gym` | 步行 `pewter-city` ↔ `pewter-gym` | [hgss-24](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_24) |
-| 月见山广场 · `mt-moon-square` | 山路 `mt-moon/square-fork` ↔ `mt-moon-square` | [hgss-25](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_25) |
+| 月见山广场 · `mt-moon-square` | 山路 `mt-moon/square-northeast-mouth` ↔ `mt-moon-square` ↔ `mt-moon/square-southeast-mouth` | [hgss-25](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_25) |
 | 华蓝道馆 · `cerulean-gym` | 步行 `cerulean-city` ↔ `cerulean-gym` | [hgss-20](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_20) |
 | 枯叶道馆 · `vermilion-gym` | 步行 `vermilion-city` ↔ `vermilion-gym` | [hgss-17](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_17) |
 | 宝可梦发烧友俱乐部 · `pokemon-fan-club` | 步行 `vermilion-city` ↔ `pokemon-fan-club` | [hgss-20](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_20) |
@@ -208,7 +208,7 @@
 - **`johto/mt-silver-interiors`** 白银山洞窟内部楼层与落差. [hgss-29](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_29)
 - **`johto/sinjoh-ruins-event`** 神都遗迹活动插图. [game-edition](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_HeartGold_and_SoulSilver_Versions)
 - **`kanto/cerulean-cave-interiors`** 华蓝洞窟的梯子与楼层. [cerulean-cave](https://bulbapedia.bulbagarden.net/wiki/Cerulean_Cave)
-- **`kanto/mt-moon-interiors`** 月见山洞窟与广场入口. [hgss-25](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_25)
+- **`kanto/mt-moon-interiors`** 月见山洞窟内部岩室及遭遇细节. [hgss-25](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_25)
 - **`kanto/rock-tunnel-interiors`** 岩山隧道内部楼层. [rock-tunnel](https://bulbapedia.bulbagarden.net/wiki/Rock_Tunnel)
 - **`kanto/seafoam-islands-interiors`** 双子岛的洞窟楼层及解谜. [hgss-27](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_27)
 - **`kanto/victory-road-interiors`** 冠军之路内部楼层和落差路网. [hgss-15](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_15)

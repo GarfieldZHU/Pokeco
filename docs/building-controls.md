@@ -49,6 +49,8 @@ Classify each building by function independently of its artwork. Sprout Tower be
 
 Each building has one primary category. Category switches default to on per view and survive turning the whole layer off. Drawing requires the layer, category, individual preference and zoom threshold to allow it. Hide shadows, dedicated labels and hit targets together. Independent places, routes and cave transfers remain available. Clear selection when the last visible placement disappears.
 
+The registered `cave-entrance` asset supports the two Mt. Moon Square mouths. The shop and the entrances can be queried, edited and toggled by category, with the same exterior zoom threshold.
+
 ### Customize and restore
 
 `listBuildings(sheetId)` returns records with overrides applied, including hidden entries. The individual `visible` preference defaults to true. Identify buildings by sheet ID and feature reference. Built-ins use `pokeco`. Additions use a separate host namespace. Unregistered schematic roofs support only the layer switch.

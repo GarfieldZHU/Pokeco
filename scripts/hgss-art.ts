@@ -329,6 +329,63 @@ const seafoamReefs = [
   [559.8, 425.9, .94, 1],
 ] as const;
 
+// Identify the summit clearing through its authored landmark and surrounding layers.
+// Distances to the plateau and the outer massif blend the same ridged material at both edges.
+function insideRing(x: number, y: number, ring: readonly Point[]): boolean {
+  let inside = false;
+  let previous = ring.at(-1)!;
+  for (const point of ring) {
+    if ((previous[1] > y) !== (point[1] > y) &&
+        x < previous[0] + (point[0] - previous[0]) * (y - previous[1]) / (point[1] - previous[1])) {
+      inside = !inside;
+    }
+    previous = point;
+  }
+  return inside;
+}
+
+function ringDistance(x: number, y: number, ring: readonly Point[]): number {
+  let nearest = Infinity;
+  let previous = ring.at(-1)!;
+  for (const point of ring) {
+    const dx = point[0] - previous[0], dy = point[1] - previous[1];
+    const t = clamp(((x - previous[0]) * dx + (y - previous[1]) * dy) / (dx * dx + dy * dy));
+    nearest = Math.min(nearest, Math.hypot(x - previous[0] - t * dx, y - previous[1] - t * dy));
+    previous = point;
+  }
+  return nearest;
+}
+
+function mtMoonRelief(scene: RegionalSheet) {
+  const square = scene.places.find(place => place.id === 'kanto/mt-moon-square');
+  if (!square) return undefined;
+  const center = [square.cell[0] + .5, square.cell[1] + .5] as const;
+  const mountain = scene.layers.find(layer => layer.terrain === 'mountain' && insideRing(...center, layer.polygon));
+  const plateau = scene.layers.findLast(layer => layer.terrain === 'land' && insideRing(...center, layer.polygon));
+  if (!mountain || !plateau) return undefined;
+  const box = (ring: readonly Point[]) => [
+    Math.min(...ring.map(point => point[0])), Math.min(...ring.map(point => point[1])),
+    Math.max(...ring.map(point => point[0])), Math.max(...ring.map(point => point[1])),
+  ];
+  const [left, top, right, bottom] = box(mountain.polygon);
+  const [west, north, east, south] = box(plateau.polygon);
+  return {
+    covers: (x: number, y: number) => x >= left * unit && x < right * unit && y >= top * unit && y < bottom * unit,
+    clearing: (x: number, y: number) => x >= west * unit && x < east * unit && y >= north * unit && y < south * unit
+      && insideRing(x / unit, y / unit, plateau.polygon),
+    elevation(x: number, y: number, ridge: (size: number) => number) {
+      const u = x / unit, v = y / unit;
+      const outer = smooth(clamp(ringDistance(u, v, mountain.polygon) / 6));
+      const rim = smooth(clamp(ringDistance(u, v, plateau.polygon) / 3));
+      const westernPeak = 19 * Math.exp(-(((u - 510) / 14) ** 2 + ((v - 154) / 17) ** 2));
+      const rock = 13 + westernPeak + 19 * ridge(92) + 11 * ridge(38) + 5 * ridge(13) + 2.6 * ridge(5);
+      return outer * (56 + rock * rim);
+    },
+  };
+}
+
+const pondInk = palette('b8d9ba 73bcb8 48a3b3 3788a2 2e698d');
+
 export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterior[], patch?: ArtPatch) {
   const [w, h] = scene.size.map((n) => n * unit);
   const density = patch?.density ?? unit;
@@ -349,6 +406,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
   const peak = distance(mask, w, h, (k) => k === 7 || k === 8);
   const shoal = distance(mask, w, h, (k) => k === 1);
   const frost = distance(mask, w, h, (k) => k === 8);
+  const moon = mtMoonRelief(scene);
   const height = new Float32Array(w * h);
   const picture = ctx.createImageData(outW, outH),
     rgba = picture.data;
@@ -357,10 +415,20 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
     for (let x = 0; x < w; x++) {
       const i = y * w + x,
         k = mask[i];
-      if (k < 5 || k > 8) continue;
+      if (k < 5 || k > 8) {
+        if (k >= 2 && k <= 4 && moon?.clearing(x, y)) {
+          height[i] = (k === 2 ? 54 : 56) + noise(x / 60, y / 48);
+        }
+        continue;
+      }
       const a = x + 28 * noise(x / 87, y / 107) + 5 * noise(x / 17, y / 34),
         b = y + 21 * noise(x / 92 + 5, y / 75);
       const ridge = (size: number) => 1 - Math.abs(noise((a + 0.42 * b) / size, (b - 0.24 * a) / (size * 1.35)));
+      if (k >= 6 && k <= 7 && moon?.covers(x, y)) {
+        height[i] = k === 7 ? moon.elevation(x, y, ridge)
+          : 56 + smooth(clamp(relief[i] / 13)) * (10 + 11 * ridge(22) + 6 * ridge(9));
+        continue;
+      }
       const weight =
         0.26 +
         (k >= 6 ? 0.65 * smooth(clamp(relief[i] / 45)) : 0) +
@@ -407,7 +475,12 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
         noise(x / 140, y / 110) * 0.6 + noise(x / 48, y / 38) * 0.28 + noise(x / 16, y / 13) * 0.12;
       const fine = noise(x / 4, y / 3);
       const grain = (patch ? noise(x * 3.1, y * 3.1) * 4 : (rand() - 0.5) * 8) + fine * 3;
-      if (k < 3) {
+      const moonClearing = moon?.clearing(x, y);
+      if (k === 2 && moonClearing) {
+        const ripple = 0.05 * noise(x / 18, y / 3) + 0.025 * noise(x / 4, y / 2);
+        const depth = .18 + .54 * smooth(clamp(d / 20)) + wash * .07 + ripple;
+        ramp(pondInk, depth, rgba, p, grain * .55);
+      } else if (k < 3) {
         const tide = noise(x / 65, y / 34) * 4 + noise(x / 15, y / 7) * 1.8;
         const t = d + tide * clamp(d / 15);
         let depth = 0.18 + 0.32 * (1 - Math.exp(-d / 45)) + 0.36 * (1 - Math.exp(-d / 225)) + 0.053 * wash;
@@ -442,7 +515,8 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
           rgba[p + 1] -= 8;
         } else {
           const smallBluff = x >= 538 * unit && x < 561 * unit && y >= 409 * unit && y < 426 * unit;
-          if (smallBluff) {
+          const lunarMassif = k >= 6 && k <= 7 && moon?.covers(x, y);
+          if (smallBluff || lunarMassif) {
             // Weathered seams and small angular outcrops at the native output density.
             const u = x + .56 * y + 4 * noise(x / 11, y / 14);
             const v = y - .25 * x + 3 * noise(x / 9, y / 7);
@@ -451,7 +525,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
             const facets = fracture(u - .8, v - .5) - fracture(u + .8, v + .5);
             value += .43 * facets + .06 * noise(u / 1.6, v / 2.4);
           }
-          const outcrop = smallBluff ? clamp(.52 + sample(relief) / 38 + wash * .48 + fine * .15)
+          const outcrop = smallBluff || lunarMassif ? clamp(.52 + sample(relief) / 38 + wash * .48 + fine * .15)
             : clamp((sample(relief) + wash * 24 + fine * 7) / 50);
           if (snow) {
             ramp(iceInk, value + 0.09 + clamp(snowLimit / 95) * 0.12, rgba, p, grain);
@@ -476,6 +550,12 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
         if (patches > 0.44) level += 0.068;
         if (patches < -0.38) level -= 0.05;
         ramp(grassInk, level, rgba, p, grain);
+        if (moonClearing && k === 3) {
+          const rimShade = .10 * (1 - smooth(clamp(sample(upland) / 28)));
+          ramp(grassInk, .51 + wash * .18 + patches * .10 - rimShade, rgba, p, grain);
+          const sand = smooth(clamp((y / unit - 163.8 + .65 * patches) / 2.2));
+          for (let c = 0; c < 3; c++) rgba[p + c] = mix(rgba[p + c], [220, 197, 137][c] + 19 * wash + grain, .85 * sand);
+        }
         if (x > 538 * unit && x < 561 * unit && y > 410 * unit && y < 428 * unit) {
           const u = x / unit, v = y / unit;
           const saddle = 417.5 + .28 * patches;
@@ -658,7 +738,9 @@ function decorate(ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h
   for (const [x, y, size, tone] of [
     [549.9,410.9,9,2], [552.5,411.2,11,1], [555,412,10,0], [557.4,413.3,9,3],
     [540.8,419.9,8,3], [543.6,421.4,7,2], [546.7,423.4,9,0], [548.1,425,7,1],
-    [528,422.5,8,2], [533,422.4,7,0], [519,426.4,6,2], [529,431.3,6,3], [535,431.7,6,2],
+    [527,424.5,8,2], [532,424.4,7,0], [518,428.4,6,2], [528,433.3,6,3], [534,433.7,6,2],
+    [532.4,151.1,7,1], [535,150.3,9,2], [538,151.3,8,1],
+    [542.5,150.5,8,3], [543.7,152,7,0], [550.4,154.4,7,2],
   ]) trees.push([x * unit, y * unit, size, tone]);
   for (const tree of trees.sort((a, b) => a[1] - b[1])) canopy(...tree);
 }

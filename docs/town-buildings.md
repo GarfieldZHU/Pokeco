@@ -16,11 +16,13 @@ The terrain palette uses eleven original vector motifs for grass, trees, relief,
 
 At the pilot zoom, a 70-frame local Chrome sample after warmup measured 1.4 ms P95 Canvas submission at 1366 px and 1.9 ms at 360 px with DPR 2. P95 frame intervals were 16.7 and 16.8 ms. The latter uses a desktop mobile viewport.
 
+The current inventory includes 13 exteriors in New Bark, Cherrygrove, Violet and Azalea. Mt. Moon Square adds three independent landmark exteriors, including its shop and two cave mouths. The settlement coverage denominator remains 116.
+
 ## Rollout plan
 
 | Batch | Edition sheets | Settlements | Acceptance |
 | --- | --- | ---: | --- |
-| 1 | HeartGold / SoulSilver | 20 | Validate the two-town pilot, then survey the other 18. Confirm version, verified facilities, roof polygons and regional entry alignment. |
+| 1 | HeartGold / SoulSilver | 20 | Four towns and the Mt. Moon Square landmark are mapped. Survey the remaining 16 towns and all wild exteriors. Confirm edition, verified facilities, footprints and regional entry alignment. |
 | 2 | Emerald and Platinum | 33 | Verify facilities in the selected editions, including coastal settlements, caves and unique institutions. Check intersections with terrain and approaches. |
 | 3 | Black / White and X / Y | 31 | Record multi-block cities and their neighbourhoods, and prioritize verifiable service buildings, gyms, stations and landmarks. |
 | 4 | Sun / Moon, Sword / Shield and Scarlet / Violet | 32 | Verify open-area elevations and edge cases in combined facilities. Keep distinct game layouts and surveyed subareas under stable IDs. |

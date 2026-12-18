@@ -116,8 +116,8 @@ This register lists the features and connections in the [edition graph](../data/
 | Cerulean Cave · `cerulean-cave` | `cerulean-cave` (582, 157) | [cerulean-cave](https://bulbapedia.bulbagarden.net/wiki/Cerulean_Cave) |
 | Route 1 · `route-1` | walk `pallet-town` ~ `viridian-city` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | Route 2 · `route-2` | walk `viridian-city` ~ `route-2-south-junction`<br>walk `route-2-south-junction` ~ `route-2-north-junction` (cut)<br>walk `route-2-north-junction` ~ `pewter-city` | [route-2](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_2) |
-| Route 3 · `route-3` | walk `pewter-city` ~ `route-3-east-junction` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
-| Route 4 · `route-4` | walk `route-4-west-junction` ~ `cerulean-city` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
+| Route 3 · `route-3` | walk `pewter-city` ↔ `route-3-east-junction` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
+| Route 4 · `route-4` | walk `route-4-west-junction` → `cerulean-city` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | Route 5 · `route-5` | walk `cerulean-city` ~ `route-5-underground-junction` ~ `saffron-city` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | Route 6 · `route-6` | walk `saffron-city` ~ `route-6-underground-junction` ~ `vermilion-city` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | Route 7 · `route-7` | walk `celadon-city` ~ `saffron-city` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
@@ -145,7 +145,7 @@ This register lists the features and connections in the [edition graph](../data/
 | Tohjo Falls crossing · `tohjo-passage` | cave `tohjo-falls/west` ~ `tohjo-falls/east` (surf, waterfall) | [tohjo-falls](https://bulbapedia.bulbagarden.net/wiki/Tohjo_Falls) |
 | Viridian Forest · `viridian-forest` | walk `route-2-south-junction` ~ `route-2-north-junction` | [game-edition](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_HeartGold_and_SoulSilver_Versions) |
 | Diglett’s Cave · `digletts-cave` | cave `route-2-south-junction` ~ `route-11-cave-junction` (snorlax-awakened) | [hgss-24](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_24) |
-| Mt. Moon · `mt-moon` | cave `route-3-east-junction` ~ `mt-moon/square-fork` ~ `route-4-west-junction` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
+| Mt. Moon · `mt-moon` | Underground chamber connects Routes 3 and 4. Branches connect Route 3 to the northeast square mouth and the southeast mouth to Route 4. | [hgss-25](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_25) |
 | Underground Path (Routes 5–6) · `underground-path-5-6` | cave `route-5-underground-junction` ~ `route-6-underground-junction` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |
 | Rock Tunnel · `rock-tunnel` | cave `route-10-north-tunnel` ~ `route-10-south-tunnel` | [rock-tunnel](https://bulbapedia.bulbagarden.net/wiki/Rock_Tunnel) |
 | Victory Road · `victory-road` | walk `league-reception-gate` ↔ `victory-road/south` (johto-badges)<br>cave `victory-road/south` ↔ `victory-road/north` | [league-gate](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_League_Reception_Gate) |
@@ -159,7 +159,7 @@ This register lists the features and connections in the [edition graph](../data/
 | Viridian Gym · `viridian-gym` | walk `viridian-city` ↔ `viridian-gym` | [hgss-28](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_28) |
 | Pewter Museum of Science · `pewter-museum` | walk `pewter-city` ↔ `pewter-museum` | [pewter-museum](https://bulbapedia.bulbagarden.net/wiki/Pewter_Museum_of_Science) |
 | Pewter Gym · `pewter-gym` | walk `pewter-city` ↔ `pewter-gym` | [hgss-24](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_24) |
-| Mt. Moon Square · `mt-moon-square` | trail `mt-moon/square-fork` ↔ `mt-moon-square` | [hgss-25](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_25) |
+| Mt. Moon Square · `mt-moon-square` | trail `mt-moon/square-northeast-mouth` ↔ `mt-moon-square` ↔ `mt-moon/square-southeast-mouth` | [hgss-25](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_25) |
 | Cerulean Gym · `cerulean-gym` | walk `cerulean-city` ↔ `cerulean-gym` | [hgss-20](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_20) |
 | Vermilion Gym · `vermilion-gym` | walk `vermilion-city` ↔ `vermilion-gym` | [hgss-17](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_17) |
 | Pokémon Fan Club · `pokemon-fan-club` | walk `vermilion-city` ↔ `pokemon-fan-club` | [hgss-20](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_20) |
@@ -208,7 +208,7 @@ This register lists the features and connections in the [edition graph](../data/
 - **`johto/mt-silver-interiors`** Mt. Silver Cave interior floors and ledges. [hgss-29](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_29)
 - **`johto/sinjoh-ruins-event`** Sinjoh Ruins event inset. [game-edition](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_HeartGold_and_SoulSilver_Versions)
 - **`kanto/cerulean-cave-interiors`** Cerulean Cave ladders and floors. [cerulean-cave](https://bulbapedia.bulbagarden.net/wiki/Cerulean_Cave)
-- **`kanto/mt-moon-interiors`** Mt. Moon cave and square entrances. [hgss-25](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_25)
+- **`kanto/mt-moon-interiors`** Mt. Moon interior chamber and encounter details. [hgss-25](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_25)
 - **`kanto/rock-tunnel-interiors`** Rock Tunnel interior floors. [rock-tunnel](https://bulbapedia.bulbagarden.net/wiki/Rock_Tunnel)
 - **`kanto/seafoam-islands-interiors`** Seafoam Islands cave floors and puzzles. [hgss-27](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_27)
 - **`kanto/victory-road-interiors`** Victory Road internal floor and ledge network. [hgss-15](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_15)

@@ -56,7 +56,7 @@ async function checkSouthKantoCoast(page: Page) {
         ['Pallet-facing bank', [493.5, 333.5], 'land'],
         ['Cycling Road south gate', [548.5, 363.5], 'land'],
         ['Cinnabar volcanic terrain', [474.5, 425.5], 'land'],
-        ['west Seafoam', [524.5, 428.5], 'land'],
+        ['west Seafoam', [523.5, 430.5], 'land'],
         ['Seafoam channel', [538.5, 424.5], 'water'],
         ['east Seafoam', [550.5, 417.5], 'land'],
         ['offshore west of detail bounds', [434.5, 397.5], 'water'],
@@ -318,6 +318,37 @@ async function checkDemo(browser: Browser, base: string) {
         }, townId);
         assert.deepEqual(edge.shown, edge.hidden, `${width}px building layer changed terrain at ${townId}`);
       }
+      const moon = await page.evaluate(async () => {
+        const map = window.pokecoTestMap!()!;
+        const town = map.data.townBuildings!.find(item => item.townId === 'kanto/mt-moon-square')!;
+        map.setCamera({ center: town.world, scale: 12 / (map.renderer.fitScale * town.cell) }, { animate: false });
+        const frame = () => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+        await frame();
+        const buildings = map.listBuildings('hgss').filter(item => item.ref.id.startsWith('kanto/mt-moon-'));
+        const shop = buildings.find(item => item.category === 'shop')!;
+        const caves = buildings.filter(item => item.category === 'cave-entrance');
+        const doors = caves.map(item => [
+          Math.round((item.center[0] + item.entrances[0][0]) * 10) / 10,
+          Math.round((item.center[1] + item.entrances[0][1]) * 10) / 10,
+        ]);
+        const anchor = (id: string) => map.renderer.featurePoint(id);
+        const hit = (id: string) => {
+          const point = anchor(id);
+          return Boolean(point && map.queryRenderedFeatures(map.project(point)).some(item => item.id === id));
+        };
+        const shown = buildings.every(item => hit(item.ref.id));
+        map.setBuildingCategoryVisibility('cave-entrance', false);
+        await frame();
+        const caveHidden = caves.every(item => !anchor(item.ref.id));
+        const shopVisible = hit(shop.ref.id);
+        map.setBuildingCategoryVisibility('shop', false);
+        await frame();
+        const shopHidden = !anchor(shop.ref.id);
+        map.setBuildingCategoryVisibility('shop', true);
+        map.setBuildingCategoryVisibility('cave-entrance', true);
+        return { count: buildings.length, caves: caves.length, doors, shown, caveHidden, shopVisible, shopHidden };
+      });
+      assert.deepEqual(moon, { count: 3, caves: 2, doors: [[548.5, 151.5], [548.5, 166.5]], shown: true, caveHidden: true, shopVisible: true, shopHidden: true });
       const route = await page.evaluate(() => {
         const map = window.pokecoTestMap!()!;
         const sheet = (map.renderer as unknown as { worldSheets: { id: string; project(point: Point): Point;

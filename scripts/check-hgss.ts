@@ -145,7 +145,7 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
       const samples = await page.evaluate(() => {
         const canvas = document.querySelector<HTMLCanvasElement>('#atlas-canvas')!;
         const ctx = canvas.getContext('2d')!;
-        return [[524.5, 428.5], [538.5, 424.5], [550.5, 417.5]].map(([x, y]) => {
+        return [[523.5, 430.5], [538.5, 424.5], [550.5, 417.5]].map(([x, y]) => {
           const screen = window.pokecoTestMap!()!.project(window.sheet.project([x, y]));
           return [...ctx.getImageData(Math.round(screen[0] * canvas.width / canvas.clientWidth),
             Math.round(screen[1] * canvas.height / canvas.clientHeight), 1, 1).data];

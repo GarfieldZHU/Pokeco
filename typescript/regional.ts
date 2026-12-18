@@ -110,6 +110,13 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
   });
   const passage = sheet.segments.find(segment => segment.feature === 'kanto/seafoam-passage');
   const mouths = passage ? [passage.points[0], passage.points.at(-1)!] : [];
+  // The two square mouths are catalogued building exteriors. Draw the
+  // exterior approaches at the foot of Mt. Moon with the same cave symbol.
+  if (sheet.segments.some(segment => segment.feature === 'kanto/mt-moon')) {
+    const route3 = sheet.segments.find(segment => segment.feature === 'kanto/route-3');
+    const route4 = sheet.segments.find(segment => segment.feature === 'kanto/route-4');
+    if (route3 && route4) mouths.push(route3.points.at(-1)!, route4.points[0]);
+  }
   let routes: Map<Mode, Path2D> | undefined;
   const divePoints = (sheet.dive_points ?? []).map(sheetPoint);
 
