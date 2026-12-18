@@ -318,10 +318,15 @@ async function checkDemo(browser: Browser, base: string) {
         }, townId);
         assert.deepEqual(edge.shown, edge.hidden, `${width}px building layer changed terrain at ${townId}`);
       }
-      const moon = await page.evaluate(async () => {
+      await page.evaluate(() => {
         const map = window.pokecoTestMap!()!;
         const town = map.data.townBuildings!.find(item => item.townId === 'kanto/mt-moon-square')!;
         map.setCamera({ center: town.world, scale: 12 / (map.renderer.fitScale * town.cell) }, { animate: false });
+      });
+      await terrainFrame(page);
+      const moon = await page.evaluate(async () => {
+        const map = window.pokecoTestMap!()!;
+        const town = map.data.townBuildings!.find(item => item.townId === 'kanto/mt-moon-square')!;
         const frame = () => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
         await frame();
         const buildings = map.listBuildings('hgss').filter(item => item.ref.id.startsWith('kanto/mt-moon-'));
