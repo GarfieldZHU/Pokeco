@@ -89,7 +89,7 @@ Chromium 在三种视口宽度下检验构建后的 Demo。给脚本传入另一
 - [图集设计与交付计划](docs/design.md) · [地图数据与离线分析手册](docs/map-data.md)
 - [地区与作品覆盖矩阵](docs/region-coverage.md)
 - [世界地图布局与地理证据](docs/world-geography.md)
-- [高细节地图扩建计划](docs/atlas-expansion-plan.md) · [地形资产管理与分发方案](docs/terrain-assets.md)
+- [高细节地图扩建计划](docs/atlas-expansion-plan.md) · [地形资产管理与分发方案](docs/terrain-assets.md) · [矢量地图编辑器手册](docs/vector-editor-guide.md)
 - [参与贡献](CONTRIBUTING.md)
 
 ## 数据更新

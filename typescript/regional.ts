@@ -5,7 +5,7 @@ import type { Point } from './map-gestures.js';
 import { CELL_PIXELS } from './scene.js';
 import { surfaceColor, type RegionalTerrain, type Surface } from './regional-terrain.js';
 
-type Mode = 'walk' | 'trail' | 'bike' | 'surf' | 'cave' | 'rail' | 'cable_car' | 'ferry' | 'portal';
+export type Mode = 'walk' | 'trail' | 'bike' | 'surf' | 'cave' | 'rail' | 'cable_car' | 'ferry' | 'portal';
 
 export interface RegionalPlace {
   id: string;

@@ -1,5 +1,6 @@
 import { buildTownBuildings } from './build-town-buildings.ts';
 import type { TownExterior } from '../typescript/town-buildings.ts';
+import { applyMapOverride, validateMapOverride } from '../typescript/map-override.ts';
 import { buildSurfaceDetails } from './build-surface-details.ts';
 import { projectSurfacePatch } from '../typescript/surface-detail.ts';
 import { mapLocaleSource } from './build-map-locales.ts';
@@ -240,7 +241,21 @@ export async function buildAtlasCatalog(assets: string, atlas: Atlas, scenes: re
     }
   }
   const style = JSON.parse(await readFile(new URL('terrain-style.json', worldDirectory), 'utf8')) as TerrainStyle;
-  const { towns: townBuildings, coverage: townCoverage } = await buildTownBuildings(worldDirectory, atlas, worldSheets, style);
+  let { towns: townBuildings, coverage: townCoverage } = await buildTownBuildings(worldDirectory, atlas, worldSheets, style);
+  const overridesDir = new URL('../overrides/', worldDirectory);
+  for (const worldSheet of worldSheets) {
+    const rawOverride = await readFile(new URL(`${worldSheet.id}.override.json`, overridesDir), 'utf8')
+      .catch(error => { if (!hasErrorCode(error, 'ENOENT')) throw error; });
+    if (!rawOverride) continue;
+    const parsed = JSON.parse(rawOverride);
+    if (!validateMapOverride(parsed) || parsed.sheetId !== worldSheet.id) {
+      throw new Error(`Invalid override file data/overrides/${worldSheet.id}.override.json`);
+    }
+    const merged = applyMapOverride(worldSheet.id, worldSheet.sheet, townBuildings, parsed);
+    worldSheet.sheet = merged.sheet;
+    townBuildings = merged.towns;
+    await writeFile(join(assets, 'regions', `${worldSheet.id}.json`), JSON.stringify(merged.sheet));
+  }
   if (pyramid) await publishSheetPyramid(assets, pyramid, worldSheets, style, townBuildings);
   const buildingLayer = { id: 'buildings', names: { en: 'Town buildings', zh: '城镇建筑', ja: '町の建物' } };
   for (const town of townBuildings) {
