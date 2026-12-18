@@ -14,7 +14,11 @@
     "build": "node scripts/build-web.ts",
     "dev": "pnpm run build && pnpm run preview",
     "preview": "node scripts/preview.ts",
-    "editor": "node scripts/vector-editor.ts"
+    "editor": "node scripts/editor-cli.ts start",
+    "editor:preview": "node scripts/editor-cli.ts preview",
+    "editor:check": "node scripts/editor-cli.ts check",
+    "editor:export": "node scripts/editor-cli.ts export",
+    "editor:merge": "node scripts/editor-cli.ts merge"
   },
   "devDependencies": {
     "@duckdb/node-api": "2.0.1-r.1",
