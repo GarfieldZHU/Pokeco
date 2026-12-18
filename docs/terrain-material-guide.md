@@ -45,11 +45,11 @@ These heights describe the relative artistic relief in local art units. They are
 
 ![Cinnabar volcanic relief and southwest landing in the atlas](assets/terrain-texture-demo/cinnabar-volcanic-coastal-access.jpg)
 
-Route 21 lands at `[466,436]`. From the Pokémon Center `[470,431]`, the mountain trail climbs north to `[470,423]`, east to `[482,423]`, then enters the crater from the south at `[482,417]`. The atlas-specific western leg of Route 20 is a cave connection east to Seafoam Islands. The approved volcanic relief and coastline remain unchanged. Rust and API regressions cover the water-to-land transition, the inland path and the tunnel connection.
+Route 21 lands at `[466,436]`. From the Pokémon Center `[470,431]`, the mountain trail climbs north to `[470,423]`, east to `[482,423]`, then enters the crater from the south at `[482,417]`. The atlas-specific western leg of Route 20 connects the crater underground to Seafoam’s southeast cave mouth. The approved volcanic relief and coastline remain unchanged. Rust and API regressions cover the water-to-land transition, the inland path and the tunnel connection.
 
 ## Seafoam Islands and shallow-water reefs
 
-Two rocky hills on the northeastern island frame a sandy saddle. Their south-facing cave mouths follow the endpoints of the cave segment and respect the building layer and cave category. Reefs follow the western and southern shallows. Route 20 enters the southeast cave, emerges at the northwest mouth, and follows the sandy saddle to the only surf connection on the east coast.
+Two rocky hills on the northeastern island frame a sandy saddle. Their south-facing cave mouths follow the endpoints of the cave segment and respect the building layer and cave category. Reefs follow the western and southern shallows. The forked southwestern islet is about 32 cells wide and the northeastern main island about 23 cells wide. A separate two-way branch from the southeast cave leads through the south shore, crosses the channel by Surf, and follows a straight beach path across the islet. The main route crosses the cave to the northwest mouth and follows the straight sandy saddle to the east coast.
 
 ![Seafoam Islands](assets/terrain-texture-demo/seafoam.jpg)
 

@@ -109,7 +109,7 @@
 | 红莲岛 · `cinnabar-island` | `cinnabar-island` (470, 431) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
 | 石英高原 · `indigo-plateau` | `indigo-plateau` (418, 203) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
 | 海角小屋 · `sea-cottage` | `sea-cottage` (677, 113) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
-| 双子岛 · `seafoam-islands` | `seafoam-islands/east` (549, 425)<br>`seafoam-islands/west` (539, 417) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
+| 双子岛 · `seafoam-islands` | `seafoam-islands/east` (553, 425)<br>`seafoam-islands/west` (543, 417) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
 | 发电厂 · `power-plant` | `power-plant` (719, 180) | [power-plant](https://bulbapedia.bulbagarden.net/wiki/Kanto_Power_Plant) |
 | 宝可梦联盟接待大门 · `league-reception-gate` | `league-reception-gate` (418, 239) | [league-gate](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_League_Reception_Gate) |
 | 都城瀑布 · `tohjo-falls` | `tohjo-falls/west` (365, 333)<br>`tohjo-falls/east` (377, 333) | [tohjo-falls](https://bulbapedia.bulbagarden.net/wiki/Tohjo_Falls) |
@@ -133,7 +133,7 @@
 | 17号道路 · `route-17` | 骑行 `route-16-17-junction` ↔ `route-17-18-junction` (bicycle)。跨海桥下的海湾直接画在版本底图中。 | [hgss-22](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_22) |
 | 18号道路 · `route-18` | 骑行 `route-17-18-junction` ↔ `cycling-road-south-gate` (bicycle)<br>步行 `cycling-road-south-gate` ↔ `fuchsia-city` | [hgss-22](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_22) |
 | 19号道路 · `route-19` | 从浅红市步行到 `route-19/fuchsia-shore`，再冲浪至 `route-19-20-junction`。 | [《心金／魂银》关都南岸攻略](https://bulbapedia.bulbagarden.net/wiki/Appendix%3AHeartGold_and_SoulSilver_walkthrough/Section_27) |
-| 20号道路 · `route-20` | 由红莲岛火山口经图集地下段抵达双子岛东南洞口，从西北洞口出洞，沿两丘之间的砂道向东步行至东岸，再冲浪通往 19 号水路。 | [20 号水路第四世代资料](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20#Generation_IV) |
+| 20号道路 · `route-20` | 红莲岛火山口经地下段直接进入双子岛东南洞口，从西北洞口出洞，沿直线砂道步行至东岸，再向东冲浪通往 19 号水路。东南洞口另有可往返支线，经南岸冲浪抵达人字岛并步行穿岛。 | [20 号水路第四世代资料](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20#Generation_IV) |
 | 双子岛穿行 · `seafoam-passage` | 洞内 `seafoam-islands/east` ~ `seafoam-islands/west` | [route-20](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20) |
 | 21号道路 · `route-21` | 在 `route-21/cinnabar-shore` 与 `route-21/pallet-shore` 之间冲浪，绕红莲岛西岸至西南湾登陆。两端步行连接城镇。 | [21 号水路第四世代资料](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_21#Generation_IV) |
 | 22号道路 · `route-22` | 步行 `viridian-city` ~ `league-reception-gate` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |

@@ -258,7 +258,7 @@ try {
   assert.equal(checkedAnchors, 71);
   const hgss = worldSheets.find(item => item.id === 'hgss')!.sheet;
   const onLand = (point: Point) => hgss.layers.some(layer => layer.terrain === 'land' && insidePolygon(point, layer.polygon));
-  assert.ok(!onLand([533.5, 425.5]), 'Seafoam Islands must have a water gap');
+  assert.ok(!onLand([538.5, 424.5]), 'Seafoam Islands must have a water gap');
   for (const y of [272.5, 308.5, 345.5, 373.5]) assert.ok(!onLand([518.5, y]), 'Cycling Road must span an open inlet');
   assert.ok(onLand([518.5, 250.5]) && onLand([548.5, 363.5]), 'The Cycling Road gates stay on land');
   assert.ok(onLand([316.5, 334.5]) && onLand([320.5, 334.5]), 'New Bark and the walking approach stay on land');
@@ -288,25 +288,35 @@ try {
   const tunnel = hgss.segments.find(segment => segment.feature === 'kanto/route-20' && segment.mode === 'cave');
   assert.ok(tunnel);
   const seafoamPassage = hgss.segments.find(segment => segment.feature === 'kanto/seafoam-passage')!;
-  const road = hgss.segments.find(segment => segment.feature === 'kanto/route-20' && segment.mode === 'walk')!;
-  const surf = hgss.segments.find(segment => segment.feature === 'kanto/route-20' && segment.mode === 'surf')!;
-  assert.deepEqual(tunnel.points[0], crater);
-  assert.deepEqual(tunnel.points.at(-1), [549, 425]);
-  assert.deepEqual(seafoamPassage.points[0], tunnel.points.at(-1));
-  assert.deepEqual(seafoamPassage.points.at(-1), [539, 417]);
-  assert.deepEqual(road.points[0], seafoamPassage.points.at(-1));
-  assert.deepEqual(road.points.at(-1), [556, 416]);
-  assert.deepEqual(surf.points[0], road.points.at(-1));
-  assert.ok(surf.points.every(([x]) => x >= surf.points[0][0]));
-  checkCells(road.points, cell => sameCell(cell, [556.5, 416.5]) || terrainAt(hgss, cell) === 'land',
-    'Seafoam saddle path');
-  assert.equal(hgss.segments.filter(segment => segment.feature === 'kanto/route-20' && segment.mode === 'surf').length, 1);
+  const westernWalk = hgss.segments.find(segment => segment.feature === 'kanto/route-20' &&
+    segment.mode === 'walk' && sameCell(segment.points[0], [538, 429]))!;
+  const islandSurf = hgss.segments.find(segment => segment.feature === 'kanto/route-20' &&
+    segment.mode === 'surf' && sameCell(segment.points[0], [553, 427]))!;
+  const approach = hgss.segments.find(segment => segment.feature === 'kanto/route-20' &&
+    segment.mode === 'walk' && sameCell(segment.points[0], [553, 425]))!;
+  const road = hgss.segments.find(segment => segment.feature === 'kanto/route-20' &&
+    segment.mode === 'walk' && sameCell(segment.points[0], [543, 417]))!;
+  const surf = hgss.segments.find(segment => segment.feature === 'kanto/route-20' &&
+    segment.mode === 'surf' && sameCell(segment.points[0], [560, 417]))!;
+  assert.deepEqual(tunnel.points, [crater, [537, 417], [537, 425], [553, 425]]);
+  assert.deepEqual(westernWalk.points, [[538, 429], [508, 429]]);
+  assert.deepEqual(islandSurf.points, [[553, 427], [553, 429], [538, 429]]);
+  assert.deepEqual(approach.points, [[553, 425], [553, 427]]);
+  assert.deepEqual(seafoamPassage.points, [[553, 425], [553, 420], [543, 420], [543, 417]]);
+  assert.deepEqual(road.points, [[543, 417], [560, 417]]);
+  assert.deepEqual(surf.points, [[560, 417], [596, 417]]);
+  for (const leg of [westernWalk, approach, road]) {
+    checkCells(leg.points, cell => terrainAt(hgss, cell) === 'land', 'Seafoam surface walk');
+  }
+  assert.equal(hgss.segments.filter(segment => segment.feature === 'kanto/route-20' && segment.mode === 'surf').length, 2);
   for (const segment of hgss.segments.filter(item => item.offshore_only ||
     item.mode === 'surf' && ['johto/route-47', 'kanto/route-19', 'kanto/route-20', 'kanto/route-21'].includes(item.feature))) {
     const points = segment.offshore_only ? segment.points.slice(1, -1) : segment.points;
-    const landfall = segment.mode === 'surf' && segment.feature === 'kanto/route-21' &&
-      (sameCell(points[0], shore) || sameCell(points.at(-1)!, shore)) ? [shore[0] + .5, shore[1] + .5] as Point : undefined;
-    checkCells(points, cell => !onLand(cell) || Boolean(landfall && sameCell(cell, landfall)), segment.feature);
+    const permitted = segment.feature === 'kanto/route-21' ? [shore] :
+      segment.feature === 'kanto/route-20' ? [[538, 429], [553, 427], [560, 417]] as Point[] : [];
+    const landfalls: Point[] = permitted.filter(cell => sameCell(points[0], cell) || sameCell(points.at(-1)!, cell))
+      .map(([x, y]) => [x + .5, y + .5]);
+    checkCells(points, cell => !onLand(cell) || landfalls.some(landing => sameCell(cell, landing)), segment.feature);
   }
   for (const [sheetId, feature] of [['platinum', 'sinnoh/lake-verity'], ['x-y', 'kalos/azure-bay']]) {
     const { sheet } = worldSheets.find(item => item.id === sheetId)!;
@@ -718,6 +728,18 @@ try {
   assert.ok(passage.legs.some(leg => leg.featureId === 'kanto/tohjo-passage' && leg.mode === 'cave'));
   assert.ok(passage.legs.every(leg => leg.source.startsWith('https://')));
   await assert.rejects(client.planRoute({ ...johto, to: 'kanto/tohjo-falls' }), { code: 'INVALID_ARGUMENT' });
+  const seafoamRoute = { edition: 'hgss', from: 'kanto/cinnabar-island/crater', to: 'kanto/route-20/seafoam-east-shore' };
+  const completeSeafoam = await client.planRoute({ ...seafoamRoute, prerequisites: ['surf'] });
+  assert.equal(completeSeafoam.status, 'verified');
+  assert.deepEqual(completeSeafoam.legs.map(leg => leg.mode), ['cave', 'cave', 'walk']);
+  const isletRoute = { edition: 'hgss', from: 'kanto/seafoam-islands/east', to: 'kanto/route-20/islet-west' };
+  assert.equal((await client.planRoute(isletRoute)).status, 'blocked');
+  const visitIslet = await client.planRoute({ ...isletRoute, prerequisites: ['surf'] });
+  assert.equal(visitIslet.status, 'verified');
+  assert.deepEqual(visitIslet.legs.map(leg => leg.mode), ['walk', 'surf', 'walk']);
+  const fromIslet = await client.planRoute({ ...isletRoute, from: isletRoute.to, to: isletRoute.from, prerequisites: ['surf'] });
+  assert.equal(fromIslet.status, 'verified');
+  assert.deepEqual(fromIslet.legs.map(leg => leg.mode), ['walk', 'surf', 'walk']);
   const diveRoute = await client.planRoute({ edition: 'emerald', from: 'hoenn/route-126/dive-entry', to: 'hoenn/sootopolis-city',
     prerequisites: ['surf', 'dive'] });
   assert.deepEqual(diveRoute.legs.map(leg => [leg.mode, leg.fromLayer, leg.toLayer, leg.transferId]), [

@@ -323,10 +323,10 @@ export function reefStamp(variant: number) {
 
 // Sheet coordinates, radius in cells, variant. Preserve open water at the eastern landing.
 const seafoamReefs = [
-  [535.6, 410.2, .83, 0], [533.2, 412.5, 1.12, 1], [532.5, 415.2, 1.03, 2],
-  [533, 418, 1.1, 0], [534.9, 420.8, .94, 1], [537.3, 422.5, 1.15, 2],
-  [540.4, 424.1, 1, 0], [543.2, 426.4, 1.04, 1], [546.1, 428.5, .95, 2],
-  [553, 428.1, 1.06, 0], [555.8, 425.9, .94, 1],
+  [539.1, 410.2, .83, 0], [537.2, 413, 1.12, 1], [536.7, 416, 1.03, 2],
+  [537.5, 419.2, 1.1, 0], [539.8, 422.7, .94, 1], [543.3, 424.5, 1.04, 2],
+  [546.6, 427.5, .95, 0], [549.6, 428.1, .82, 1], [557.5, 428.1, 1.06, 0],
+  [559.8, 425.9, .94, 1],
 ] as const;
 
 export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterior[], patch?: ArtPatch) {
@@ -365,7 +365,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
         0.26 +
         (k >= 6 ? 0.65 * smooth(clamp(relief[i] / 45)) : 0) +
         (k >= 7 ? 0.33 * smooth(clamp(peak[i] / 55)) : 0);
-      const seafoam = x >= 534 * unit && x < 557 * unit && y >= 409 * unit && y < 426 * unit;
+      const seafoam = x >= 538 * unit && x < 561 * unit && y >= 409 * unit && y < 426 * unit;
       if (seafoam) {
         // Scale the shared ridges down to the short, deeply incised island bluffs.
         const t = smooth(clamp(relief[i] / 17));
@@ -441,7 +441,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
           rgba[p] += 8;
           rgba[p + 1] -= 8;
         } else {
-          const smallBluff = x >= 534 * unit && x < 557 * unit && y >= 409 * unit && y < 426 * unit;
+          const smallBluff = x >= 538 * unit && x < 561 * unit && y >= 409 * unit && y < 426 * unit;
           if (smallBluff) {
             // Weathered seams and small angular outcrops at the native output density.
             const u = x + .56 * y + 4 * noise(x / 11, y / 14);
@@ -476,10 +476,10 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
         if (patches > 0.44) level += 0.068;
         if (patches < -0.38) level -= 0.05;
         ramp(grassInk, level, rgba, p, grain);
-        if (x > 534 * unit && x < 557 * unit && y > 410 * unit && y < 428 * unit) {
+        if (x > 538 * unit && x < 561 * unit && y > 410 * unit && y < 428 * unit) {
           const u = x / unit, v = y / unit;
-          const saddle = 417.3 - 1.55 * Math.tanh((u - 545) / 3) + .28 * patches;
-          const sand = Math.min(Math.abs(v - saddle) / 1.55, Math.hypot((u - 549) / 4, (v - 426) / 2));
+          const saddle = 417.5 + .28 * patches;
+          const sand = Math.min(Math.abs(v - saddle) / 1.55, Math.hypot((u - 553) / 4, (v - 426) / 2));
           if (sand < 1.35) {
             const fade = smooth(clamp((1.35 - sand) * 2));
             for (let c = 0; c < 3; c++) rgba[p + c] = mix(rgba[p + c], [239, 218, 160][c] + 16 * wash + grain, fade);
@@ -656,9 +656,9 @@ function decorate(ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h
   }
   // Place the coastal trees in the same pass as existing woodland canopies.
   for (const [x, y, size, tone] of [
-    [545.9,410.9,9,2], [548.5,411.2,11,1], [551,412,10,0], [553.4,413.3,9,3],
-    [536.8,419.9,8,3], [539.6,421.4,7,2], [542.7,423.4,9,0], [544.1,425,7,1],
-    [525,422.6,8,2], [528.9,422.2,7,0], [520.5,425.5,7,2], [526.8,428.5,7,3], [534,430.2,7,2],
+    [549.9,410.9,9,2], [552.5,411.2,11,1], [555,412,10,0], [557.4,413.3,9,3],
+    [540.8,419.9,8,3], [543.6,421.4,7,2], [546.7,423.4,9,0], [548.1,425,7,1],
+    [528,422.5,8,2], [533,422.4,7,0], [519,426.4,6,2], [529,431.3,6,3], [535,431.7,6,2],
   ]) trees.push([x * unit, y * unit, size, tone]);
   for (const tree of trees.sort((a, b) => a[1] - b[1])) canopy(...tree);
 }
