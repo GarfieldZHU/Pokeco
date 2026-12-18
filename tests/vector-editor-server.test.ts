@@ -4,7 +4,9 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
+import { loadSheetOverrides } from '../scripts/build-atlas-api.ts';
 import { vectorEditorServer } from '../scripts/vector-editor.ts';
 import type { MapOverrideV1 } from '../typescript/map-override.ts';
 import { GOLDEN_SHEET, GOLDEN_TOWNS } from './editor-consistency.test.ts';
@@ -113,4 +115,38 @@ test('Rust pokeco-editor apply-override CLI dry-run previews and --write merges 
     nodes: Record<string, [number, number]>;
   };
   assert.deepEqual(after.nodes[firstPlaceId], movedPos);
+});
+
+test('loadSheetOverrides ignores overrides by default, fails fast in CI, and loads via Rust Wasm when --overrides is enabled', async t => {
+  const tempRoot = await mkdtemp(join(tmpdir(), 'pokeco-build-overrides-'));
+  t.after(() => rm(tempRoot, { recursive: true, force: true }));
+  const worldDir = join(tempRoot, 'world');
+  const overridesDir = join(tempRoot, 'overrides');
+  await mkdir(worldDir, { recursive: true });
+  await mkdir(overridesDir, { recursive: true });
+  const worldUrl = pathToFileURL(worldDir + '/');
+
+  const override: MapOverrideV1 = {
+    schemaVersion: 1,
+    sheetId: 'hgss',
+    places: [{ op: 'add', id: 'hgss/pier', cell: [50, 50], kind: 'landmark', names: { zh: '码头', en: 'Pier' } }],
+  };
+  await writeFile(join(overridesDir, 'hgss.override.json'), JSON.stringify(override));
+
+  // Default build ignores local overrides
+  const ignored = await loadSheetOverrides(worldUrl, { applyOverrides: false, isCI: false });
+  assert.equal(ignored.overrides.size, 0);
+  assert.equal(ignored.engine, null);
+
+  // CI fails fast if any override file exists
+  await assert.rejects(
+    () => loadSheetOverrides(worldUrl, { applyOverrides: false, isCI: true }),
+    /Unexpected local map overrides in CI/,
+  );
+
+  // Explicit --overrides loads and validates via Rust pokeco_editor.wasm
+  const loaded = await loadSheetOverrides(worldUrl, { applyOverrides: true, isCI: false });
+  assert.equal(loaded.overrides.size, 1);
+  assert.equal(loaded.overrides.get('hgss')?.places?.length, 1);
+  assert.ok(loaded.engine);
 });

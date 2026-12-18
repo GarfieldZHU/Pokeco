@@ -462,6 +462,38 @@ pub fn extract_editor_buildings(sheet_id: &str, towns: &[TownExterior]) -> Vec<E
     result
 }
 
+fn validate_route_points(size: Point, id: &str, points: &[Point]) -> Result<(), String> {
+    if points.len() < 2 {
+        return Err(format!("route requires at least 2 points: {id}"));
+    }
+    for &[x, y] in points {
+        if !x.is_finite()
+            || !y.is_finite()
+            || x.fract() != 0.0
+            || y.fract() != 0.0
+            || x < 0.0
+            || y < 0.0
+            || x >= size[0]
+            || y >= size[1]
+        {
+            return Err(format!(
+                "route `{id}` point [{x}, {y}] must be an integer cell inside [0, {}) x [0, {})",
+                size[0], size[1]
+            ));
+        }
+    }
+    for pair in points.windows(2) {
+        let [ax, ay] = pair[0];
+        let [bx, by] = pair[1];
+        if (ax == bx) == (ay == by) {
+            return Err(format!(
+                "route `{id}` segment [{ax}, {ay}] -> [{bx}, {by}] must be strictly horizontal or vertical"
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub fn apply_map_override(
     sheet_id: &str,
     sheet: &RegionalSheet,
@@ -592,12 +624,7 @@ pub fn apply_map_override(
                             seg.mode = mode.clone();
                         }
                         if let Some(points) = &patch.points {
-                            if points.len() < 2 {
-                                return Err(format!(
-                                    "route update requires at least 2 points: {}",
-                                    patch.id
-                                ));
-                            }
+                            validate_route_points(sheet.size, &patch.id, points)?;
                             seg.points = points.clone();
                         }
                     }
@@ -609,12 +636,7 @@ pub fn apply_map_override(
                             patch.id
                         ));
                     };
-                    if points.len() < 2 {
-                        return Err(format!(
-                            "route add requires at least 2 points: {}",
-                            patch.id
-                        ));
-                    }
+                    validate_route_points(sheet.size, &patch.id, points)?;
                     segments.push(RegionalSegment {
                         feature: patch.id.clone(),
                         mode: mode.clone(),
@@ -681,6 +703,20 @@ pub fn apply_map_override(
                             patch.id
                         ));
                     };
+                    let custom_town_id = format!("{sheet_id}/custom");
+                    let town_id = patch
+                        .town_id
+                        .clone()
+                        .unwrap_or_else(|| custom_town_id.clone());
+                    if town_id != custom_town_id
+                        && !towns
+                            .iter()
+                            .any(|t| t.sheet_id == sheet_id && t.town_id == town_id)
+                    {
+                        return Err(format!(
+                            "building add target townId not found on sheet `{sheet_id}`: {town_id}"
+                        ));
+                    }
                     let category = patch
                         .category
                         .clone()
@@ -693,10 +729,7 @@ pub fn apply_map_override(
                     buildings.push(EditorBuilding {
                         id: patch.id.clone(),
                         sheet_id: sheet_id.to_string(),
-                        town_id: patch
-                            .town_id
-                            .clone()
-                            .unwrap_or_else(|| format!("{sheet_id}/custom")),
+                        town_id,
                         category,
                         kind: roof_kind,
                         names: names.clone(),
@@ -717,8 +750,9 @@ pub fn apply_map_override(
         }
     }
 
-    // Rebuild updated TownExterior array without mutating input
-    let updated_towns: Vec<TownExterior> = towns
+    // Rebuild updated TownExterior array without mutating input, synthesizing a container
+    // for `<sheet_id>/custom` when custom buildings are placed outside existing towns.
+    let mut updated_towns: Vec<TownExterior> = towns
         .iter()
         .map(|town| {
             if town.sheet_id != sheet_id {
@@ -742,6 +776,39 @@ pub fn apply_map_override(
             }
         })
         .collect();
+
+    let custom_town_id = format!("{sheet_id}/custom");
+    let has_custom_container = updated_towns
+        .iter()
+        .any(|t| t.sheet_id == sheet_id && t.town_id == custom_town_id);
+    if !has_custom_container {
+        let custom_buildings: Vec<&EditorBuilding> = buildings
+            .iter()
+            .filter(|b| b.town_id == custom_town_id)
+            .collect();
+        if !custom_buildings.is_empty() {
+            let anchor = custom_buildings[0].center;
+            updated_towns.push(TownExterior {
+                sheet_id: sheet_id.to_string(),
+                town_id: custom_town_id,
+                center: anchor,
+                world: [0.0, 0.0],
+                cell: 1.0,
+                paths: Vec::new(),
+                buildings: custom_buildings
+                    .into_iter()
+                    .map(|b| TownBuildingEntry {
+                        id: b.id.clone(),
+                        kind: b.kind.clone(),
+                        center: [b.center[0] - anchor[0], b.center[1] - anchor[1]],
+                        size: b.size,
+                        source: b.source.clone(),
+                        names: b.names.clone(),
+                    })
+                    .collect(),
+            });
+        }
+    }
 
     let next_sheet = RegionalSheet {
         places,

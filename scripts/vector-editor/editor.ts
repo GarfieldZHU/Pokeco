@@ -442,6 +442,11 @@ canvas.addEventListener('pointerdown', event => {
     return;
   }
   if (tool === 'route') {
+    const prev = draftRoute.at(-1);
+    if (prev && prev[0] === col && prev[1] === row) return;
+    if (prev && prev[0] !== col && prev[1] !== row) {
+      draftRoute.push([col, prev[1]]);
+    }
     draftRoute.push([col, row]);
     statusInfo.textContent = `绘制线路中（已选 ${draftRoute.length} 点，右键或双击结束）`;
     draw();

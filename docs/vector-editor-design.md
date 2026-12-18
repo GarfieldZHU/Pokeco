@@ -47,11 +47,11 @@ flowchart LR
   A --> D[Build / Runtime Merger]
   C --> D
   D --> E[Published dist/ with overrides applied]
-  C -->|Maintainer CLI: apply-map-override.ts --write| A
+  C -->|Maintainer CLI: cargo run -p pokeco-editor --bin apply-override -- --write| A
 ```
 
 1. **Read-only source guarantee**: `scripts/vector-editor.ts` reads compiled vector layers from `dist/` and **only writes** to `data/overrides/<sheetId>.override.json`. Source files under `data/world/` are never touched by the UI.
-2. **Explicit build-time override (`--overrides`)**: Plain `pnpm run build` never reads local `data/overrides/*.override.json`, keeping local and CI outputs reproducible (and CI fails fast if any override file is present). Passing `node scripts/build-web.ts --overrides` (or `POKECO_OVERRIDES=1`) applies overrides via `pokeco_editor.wasm` **before** catalog, views, and coverage generation.
+2. **Explicit build-time override (`--overrides`)**: Plain `pnpm run build` never reads local `data/overrides/*.override.json`, keeping local and CI outputs reproducible (and CI fails fast if any override file is present). Passing `node scripts/build-web.ts --overrides` (or `POKECO_OVERRIDES=1`) applies overrides via `pokeco_editor.wasm` **before** catalog, views, and coverage generation. Note: route overrides validate orthogonal integer cell geometry and update rendered `regions/<id>.json` segments, while pathfinding (`routing/*.json`) remains generated from `data/world/editions/`.
 3. **Maintainer merge-back (single Rust CLI)**: Once verified, `cargo run --locked -p pokeco-editor --bin apply-override -- <file> [--write]` previews (dry-run by default) or merges place node moves and building records back into `data/world/regional-layouts/<sheetId>.json` and `data/world/town-buildings.json`, ready for `cargo test --locked --workspace`. **Current limitation**: route edits are emitted as manual review notes and are not yet auto-merged into `data/world/editions/` or `data/world/regional-layouts/`.
 
 ## 4. Override data contract (`MapOverrideV1`)

@@ -135,6 +135,38 @@ async function publishSheetPyramid(
   sheet.pyramid.closeup = coverage;
 }
 
+export async function loadSheetOverrides(
+  worldDirectory: URL,
+  options: { applyOverrides?: boolean; isCI?: boolean } = {},
+): Promise<{ overrides: Map<string, MapOverrideV1>; engine: EditorWasmEngine | null }> {
+  const overridesDir = new URL('../overrides/', worldDirectory);
+  const overrideFiles = (await readdir(overridesDir).catch(error => {
+    if (hasErrorCode(error, 'ENOENT')) return [] as string[];
+    throw error;
+  })).filter(file => file.endsWith('.override.json')).sort();
+  if ((options.isCI ?? Boolean(process.env.CI)) && overrideFiles.length > 0) {
+    throw new Error(`Unexpected local map overrides in CI: ${overrideFiles.join(', ')}`);
+  }
+  const overrides = new Map<string, MapOverrideV1>();
+  if (!options.applyOverrides || overrideFiles.length === 0) {
+    return { overrides, engine: null };
+  }
+  const wasmPath = await ensureEditorWasm();
+  const buf = await readFile(wasmPath);
+  const engine = await EditorWasmEngine.fromBytes(
+    new Uint8Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)),
+  );
+  for (const file of overrideFiles) {
+    const sheetId = file.slice(0, -'.override.json'.length);
+    const parsed = JSON.parse(await readFile(new URL(file, overridesDir), 'utf8'));
+    if (!engine.validateOverride(parsed) || parsed.sheetId !== sheetId) {
+      throw new Error(`Invalid override file data/overrides/${file}`);
+    }
+    overrides.set(sheetId, parsed);
+  }
+  return { overrides, engine };
+}
+
 export async function buildAtlasCatalog(
   assets: string,
   atlas: Atlas,
@@ -143,31 +175,7 @@ export async function buildAtlasCatalog(
   pyramid?: URL,
   options: { applyOverrides?: boolean } = {},
 ): Promise<void> {
-  const overridesDir = new URL('../overrides/', worldDirectory);
-  const overrideFiles = (await readdir(overridesDir).catch(error => {
-    if (hasErrorCode(error, 'ENOENT')) return [] as string[];
-    throw error;
-  })).filter(file => file.endsWith('.override.json')).sort();
-  if (process.env.CI && overrideFiles.length > 0) {
-    throw new Error(`Unexpected local map overrides in CI: ${overrideFiles.join(', ')}`);
-  }
-  const overrideBySheet = new Map<string, MapOverrideV1>();
-  let editorEngine: EditorWasmEngine | null = null;
-  if (options.applyOverrides && overrideFiles.length > 0) {
-    const wasmPath = await ensureEditorWasm();
-    const buf = await readFile(wasmPath);
-    editorEngine = await EditorWasmEngine.fromBytes(
-      new Uint8Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)),
-    );
-    for (const file of overrideFiles) {
-      const sheetId = file.slice(0, -'.override.json'.length);
-      const parsed = JSON.parse(await readFile(new URL(file, overridesDir), 'utf8'));
-      if (!editorEngine.validateOverride(parsed) || parsed.sheetId !== sheetId) {
-        throw new Error(`Invalid override file data/overrides/${file}`);
-      }
-      overrideBySheet.set(sheetId, parsed);
-    }
-  }
+  const { overrides: overrideBySheet, engine: editorEngine } = await loadSheetOverrides(worldDirectory, options);
   const locales = await mapLocaleSource(worldDirectory, atlas);
   const world: ViewRef = { kind: 'world' };
   const views: PublishedView[] = [{

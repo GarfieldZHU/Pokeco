@@ -47,11 +47,11 @@ flowchart LR
   A --> D[构建与运行时合并器]
   C --> D
   D --> E[应用覆盖后的 dist/ 发布产物]
-  C -->|作者合入 CLI：apply-map-override.ts --write| A
+  C -->|作者合入 CLI：cargo run -p pokeco-editor --bin apply-override -- --write| A
 ```
 
 1. **原始数据只读**：编辑器本地服务（`scripts/vector-editor.ts`）仅从 `dist/` 读取矢量底图，**仅向 `data/overrides/<sheetId>.override.json` 写入增量补丁**。
-2. **显式开关构建覆盖（`--overrides`）**：默认 `pnpm run build` 不读取本地 `data/overrides/*.override.json`，确保本地构建与 CI 产物一致（且 CI 环境一旦检测到残留覆盖文件会立即报错）。需要预览覆盖效果时显式运行 `node scripts/build-web.ts --overrides`（或 `POKECO_OVERRIDES=1`），构建管线会在生成 `catalog`、`views` 与 `coverage` **之前**通过 `pokeco_editor.wasm` 完成叠加。
+2. **显式开关构建覆盖（`--overrides`）**：默认 `pnpm run build` 不读取本地 `data/overrides/*.override.json`，确保本地构建与 CI 产物一致（且 CI 环境一旦检测到残留覆盖文件会立即报错）。需要预览覆盖效果时显式运行 `node scripts/build-web.ts --overrides`（或 `POKECO_OVERRIDES=1`），构建管线会在生成 `catalog`、`views` 与 `coverage` **之前**通过 `pokeco_editor.wasm` 完成叠加。说明：线路覆盖会校验整数正交网格几何并更新 `regions/<id>.json` 渲染线段，但寻路数据（`routing/*.json`）仍由 `data/world/editions/` 生成。
 3. **作者合入源码（唯一 Rust CLI）**：维护者校对完成后，执行 `cargo run --locked -p pokeco-editor --bin apply-override -- <override.json> [--write]` 先做 dry-run 预览，确认无误后再安全合入 `data/world/regional-layouts/<sheetId>.json` 与 `data/world/town-buildings.json`，并运行 `cargo test --locked --workspace` 验收。**当前限制**：线路几何改动会输出人工复核提示，暂不支持自动合入 `data/world/editions/` 或 `data/world/regional-layouts/`。
 
 ## 4. 增量覆盖数据契约（`MapOverrideV1`）

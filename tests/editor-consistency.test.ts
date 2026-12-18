@@ -81,7 +81,7 @@ export const GOLDEN_OVERRIDE: MapOverrideV1 = {
   ],
   routes: [
     { op: 'update', id: 'johto/route-29', segmentIndex: 0, mode: 'bike', points: [[7, 6], [12, 6], [18, 6]] },
-    { op: 'add', id: 'johto/ferry-1', mode: 'ferry', points: [[11, 9], [14, 14]] },
+    { op: 'add', id: 'johto/ferry-1', mode: 'ferry', points: [[11, 9], [14, 9], [14, 14]] },
   ],
   buildings: [
     { op: 'move', id: 'johto/elm-lab', center: [8, 6] },
@@ -94,6 +94,15 @@ export const GOLDEN_OVERRIDE: MapOverrideV1 = {
       center: [13, 13],
       size: [3, 2],
       roofColor: '#3f8ea8',
+    },
+    {
+      op: 'add',
+      id: 'golden/standalone-lighthouse',
+      category: 'marina',
+      names: { zh: '海岸灯塔', en: 'Coast Lighthouse' },
+      center: [19, 10],
+      size: [3, 2],
+      roofColor: '#e0c068',
     },
   ],
 };
@@ -155,11 +164,20 @@ test('Rust pokeco_editor.wasm enforces MapOverrideV1 contract, collision rules, 
   assert.equal(merged.sheet.places.some(p => p.id === 'johto/cherrygrove-city'), false);
   assert.equal(merged.sheet.segments.length, 2);
   assert.equal(merged.sheet.segments[0].mode, 'bike');
-  assert.equal(merged.buildings.length, 2);
+  assert.equal(merged.buildings.length, 3);
   assert.deepEqual(merged.buildings.find(b => b.id === 'johto/elm-lab')?.center, [8, 6]);
   assert.ok(merged.buildingTypes.some(t => t.id === 'marina'));
 
-  // 5. Strict error reporting on invalid ops, missing targets, and mismatched segmentIndex
+  // Verify BOTH existing-town and `<sheet>/custom` added buildings appear in `merged.towns`
+  const newBarkTown = merged.towns.find(t => t.townId === 'johto/new-bark-town');
+  assert.ok(newBarkTown?.buildings.some(b => b.id === 'johto/east-marina'));
+  const customTown = merged.towns.find(t => t.townId === 'golden/custom');
+  assert.ok(customTown, 'Custom buildings must synthesize a `<sheet>/custom` TownExterior container');
+  const lighthouse = customTown.buildings.find(b => b.id === 'golden/standalone-lighthouse');
+  assert.ok(lighthouse);
+  assert.deepEqual([customTown.center[0] + lighthouse.center[0], customTown.center[1] + lighthouse.center[1]], [19, 10]);
+
+  // 5. Strict error reporting on invalid ops, missing targets, mismatched segmentIndex, diagonal routes, and unknown townId
   assert.throws(() => engine.applyOverride({
     schemaVersion: 1, sheetId: 'golden',
     places: [{ op: 'move', id: 'johto/does-not-exist', cell: [5, 5] }],
@@ -177,6 +195,19 @@ test('Rust pokeco_editor.wasm enforces MapOverrideV1 contract, collision rules, 
 
   assert.throws(() => engine.applyOverride({
     schemaVersion: 1, sheetId: 'golden',
+    routes: [{ op: 'add', id: 'johto/diag', mode: 'walk', points: [[4, 4], [7, 7]] }],
+  }), /strictly horizontal or vertical/);
+
+  assert.throws(() => engine.applyOverride({
+    schemaVersion: 1, sheetId: 'golden',
     buildings: [{ op: 'remove', id: 'johto/missing-building' }],
   }), /not found/);
+
+  assert.throws(() => engine.applyOverride({
+    schemaVersion: 1, sheetId: 'golden',
+    buildings: [{
+      op: 'add', id: 'johto/bad-town-b', townId: 'johto/nonexistent-town',
+      center: [5, 5], size: [2, 2], names: { zh: '误配', en: 'Bad' },
+    }],
+  }), /target townId not found/);
 });
