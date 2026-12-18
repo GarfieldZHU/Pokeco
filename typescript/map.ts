@@ -278,8 +278,11 @@ function drawWorldImage(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement,
   if (visibleWidth > 0 && visibleHeight > 0) {
     const sx = image.width / width;
     const sy = image.height / height;
-    ctx.drawImage(image, (left - x) * sx, (top - y) * sy, visibleWidth * sx, visibleHeight * sy,
-      left, top, visibleWidth, visibleHeight);
+    const s0x = Math.max(0, (left - x) * sx);
+    const s0y = Math.max(0, (top - y) * sy);
+    const sw = Math.min(image.width - s0x, visibleWidth * sx);
+    const sh = Math.min(image.height - s0y, visibleHeight * sy);
+    if (sw > 0 && sh > 0) ctx.drawImage(image, s0x, s0y, sw, sh, left, top, visibleWidth, visibleHeight);
   }
 }
 
