@@ -322,6 +322,7 @@
     {"id":"kanto/saffron-city","kind":"entry","place":"kanto/saffron-city"},
     {"id":"kanto/fuchsia-city","kind":"entry","place":"kanto/fuchsia-city"},
     {"id":"kanto/cinnabar-island","kind":"entry","place":"kanto/cinnabar-island"},
+    {"id":"kanto/cinnabar-island/crater","kind":"junction"},
     {"id":"kanto/indigo-plateau","kind":"entry","place":"kanto/indigo-plateau"},
     {"id":"kanto/sea-cottage","kind":"entry","place":"kanto/sea-cottage"},
     {"id":"kanto/power-plant","kind":"entry","place":"kanto/power-plant"},
@@ -346,9 +347,10 @@
     {"id":"kanto/route-17-18-junction","kind":"junction"},
     {"id":"kanto/route-19-20-junction","kind":"junction"},
     {"id":"kanto/route-19/fuchsia-shore","kind":"junction"},
-    {"id":"kanto/route-20/cinnabar-shore","kind":"junction"},
     {"id":"kanto/route-20/seafoam-east-shore","kind":"junction"},
-    {"id":"kanto/route-20/seafoam-west-shore","kind":"junction"},
+    {"id":"kanto/route-20/islet-west","kind":"junction"},
+    {"id":"kanto/route-20/islet-east-shore","kind":"junction"},
+    {"id":"kanto/route-20/seafoam-south-shore","kind":"junction"},
     {"id":"kanto/route-21/cinnabar-shore","kind":"junction"},
     {"id":"kanto/route-21/pallet-shore","kind":"junction"},
     {"id":"kanto/route-24-cave-junction","kind":"junction"},
@@ -502,14 +504,16 @@
       {"nodes":["kanto/fuchsia-city","kanto/route-19/fuchsia-shore"],"mode":"walk","direction":"unreviewed"},
       {"nodes":["kanto/route-19/fuchsia-shore","kanto/route-19-20-junction"],"mode":"surf","direction":"unreviewed","requires":["surf"]}
     ]},
+    {"feature":"kanto/cinnabar-island","paths":[{"nodes":["kanto/cinnabar-island","kanto/cinnabar-island/crater"],"mode":"trail","direction":"both"}]},
     {"feature":"kanto/route-20","paths":[
-      {"nodes":["kanto/route-19-20-junction","kanto/route-20/seafoam-east-shore"],"mode":"surf","direction":"unreviewed","requires":["surf"]},
-      {"nodes":["kanto/route-20/seafoam-east-shore","kanto/seafoam-islands/east"],"mode":"walk","direction":"unreviewed"},
-      {"nodes":["kanto/seafoam-islands/west","kanto/route-20/seafoam-west-shore"],"mode":"walk","direction":"unreviewed"},
-      {"nodes":["kanto/route-20/seafoam-west-shore","kanto/route-20/cinnabar-shore"],"mode":"surf","direction":"unreviewed","requires":["surf"]},
-      {"nodes":["kanto/route-20/cinnabar-shore","kanto/cinnabar-island"],"mode":"walk","direction":"unreviewed"}
+      {"nodes":["kanto/cinnabar-island/crater","kanto/seafoam-islands/east"],"mode":"cave","direction":"both"},
+      {"nodes":["kanto/seafoam-islands/east","kanto/route-20/seafoam-south-shore"],"mode":"walk","direction":"both"},
+      {"nodes":["kanto/route-20/seafoam-south-shore","kanto/route-20/islet-east-shore"],"mode":"surf","direction":"both","requires":["surf"]},
+      {"nodes":["kanto/route-20/islet-east-shore","kanto/route-20/islet-west"],"mode":"walk","direction":"both"},
+      {"nodes":["kanto/seafoam-islands/west","kanto/route-20/seafoam-east-shore"],"mode":"walk","direction":"both"},
+      {"nodes":["kanto/route-20/seafoam-east-shore","kanto/route-19-20-junction"],"mode":"surf","direction":"both","requires":["surf"]}
     ]},
-    {"feature":"kanto/seafoam-passage","paths":[{"nodes":["kanto/seafoam-islands/east","kanto/seafoam-islands/west"],"mode":"cave","direction":"unreviewed"}]},
+    {"feature":"kanto/seafoam-passage","paths":[{"nodes":["kanto/seafoam-islands/east","kanto/seafoam-islands/west"],"mode":"cave","direction":"both"}]},
     {"feature":"kanto/route-21","paths":[
       {"nodes":["kanto/cinnabar-island","kanto/route-21/cinnabar-shore"],"mode":"walk","direction":"unreviewed"},
       {"nodes":["kanto/route-21/cinnabar-shore","kanto/route-21/pallet-shore"],"mode":"surf","direction":"unreviewed","requires":["surf"]},

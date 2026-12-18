@@ -119,7 +119,9 @@ export class MapController implements AtlasController {
         hit: point => this.overlayAt(point),
         frame: (moving, source) => this.cameraFrame(moving, source),
         error: (error, source) => this.backgroundError(error, source),
-        show: layer => this.shows(layer),
+        show: layer => layer === 'building:cave-entrance'
+          ? this.shows('buildings') && this.buildings.isCategoryVisible(viewKey(this.view), 'cave-entrance')
+          : this.shows(layer),
         label: (id, label, layer) => this.name(id, label, layer),
         language: layer => this.language(layer),
       });

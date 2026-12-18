@@ -39,13 +39,25 @@ The key controls are:
 - **Radial drainage:** rotate and warp the direction from the summit and sample noise around a circle. Modulate a few frequencies by normalized radial distance so channels branch and fade before they reach the shore. Cartesian ridges add irregular variation across the shoulders.
 - **Shallow crater lip:** use an exponential outer cone, a smooth depression inside normalized crater radius 1, and a narrow, noise-modulated Gaussian lip. The near and far slopes receive the same northwest lighting as the rest of the island.
 - **Scree and sand:** reduce relief toward the coast and lowland fan using smoothstep. Mix mineral and sand palettes by that continuous weight, with seeded grain and sparse position-stable stone chips within the transition.
-- **Southwest landing.** Use a noise-warped ellipse for the low bay below the Pokémon Center. Both routes approach from the south, with Route 21 wrapping around the west coast. The original shoulders, crater and broad sandy bay retain the prototype profile.
+- **Southwest landing.** Use a noise-warped ellipse for the low bay below the Pokémon Center. Route 21 wraps around the west coast and approaches the southwest bay from the south. The original shoulders, crater and broad sandy bay retain the prototype profile.
 
 These heights describe the relative artistic relief in local art units. They are useful for checking the gradient from shore to foothill, ridge, crater lip and crater floor.
 
 ![Cinnabar volcanic relief and southwest landing in the atlas](assets/terrain-texture-demo/cinnabar-volcanic-coastal-access.jpg)
 
-Routes 20 and 21 land at `[470,434]` and `[466,436]` in the same southwest bay. The original demo profile puts both landfalls at approximately zero relative height, rising to 156 art units on the crater lip and 75 on the crater floor. Rust and API regressions check the shared landfalls and walking connections. The water route may enter the island only at its designated terminal cell.
+Route 21 lands at `[466,436]`. From the Pokémon Center `[470,431]`, the mountain trail climbs north to `[470,423]`, east to `[482,423]`, then enters the crater from the south at `[482,417]`. The atlas-specific western leg of Route 20 connects the crater underground to Seafoam’s southeast cave mouth. The approved volcanic relief and coastline remain unchanged. Rust and API regressions cover the water-to-land transition, the inland path and the tunnel connection.
+
+## Seafoam Islands and shallow-water reefs
+
+Two rocky hills on the northeastern island frame a sandy saddle. Their south-facing cave mouths follow the endpoints of the cave segment and respect the building layer and cave category. Reefs follow the western and southern shallows. The forked southwestern islet is about 32 cells wide and the northeastern main island about 23 cells wide. A separate two-way branch from the southeast cave leads through the south shore, crosses the channel by Surf, and follows a straight beach path across the islet. The main route crosses the cave to the northwest mouth and follows the straight sandy saddle to the east coast.
+
+![Seafoam Islands](assets/terrain-texture-demo/seafoam.jpg)
+
+`reefStamp(variant)` in `scripts/hgss-art.ts` returns a transparent canvas. Choose 0 for a solitary rock, 1 for a cluster or 2 for a long reef. Sloping facets, noise, northwest lighting and foam are computed once per variant during baking. Each sample below occupies 192 × 144 pixels.
+
+![Reef samples](assets/terrain-texture-demo/reef-stamps.png)
+
+For Hoenn or other regional sheets, place reefs as `[x, y, radius, variant]` in sheet cells. Alternate profiles along shallow edges, keeping surf lanes and landfalls clear. Stamp the continuous sheet before slicing. Reefs provide visual guidance while route data defines traversal.
 
 ## Generation and acceptance
 

@@ -109,7 +109,7 @@ This register lists the features and connections in the [edition graph](../data/
 | Cinnabar Island · `cinnabar-island` | `cinnabar-island` (470, 431) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
 | Indigo Plateau · `indigo-plateau` | `indigo-plateau` (418, 203) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
 | Sea Cottage · `sea-cottage` | `sea-cottage` (677, 113) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
-| Seafoam Islands · `seafoam-islands` | `seafoam-islands/east` (548, 417)<br>`seafoam-islands/west` (529, 417) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
+| Seafoam Islands · `seafoam-islands` | `seafoam-islands/east` (553, 425)<br>`seafoam-islands/west` (543, 417) | [kanto-index](https://bulbapedia.bulbagarden.net/wiki/Kanto#Locations) |
 | Power Plant · `power-plant` | `power-plant` (719, 180) | [power-plant](https://bulbapedia.bulbagarden.net/wiki/Kanto_Power_Plant) |
 | Pokémon League Reception Gate · `league-reception-gate` | `league-reception-gate` (418, 239) | [league-gate](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_League_Reception_Gate) |
 | Tohjo Falls · `tohjo-falls` | `tohjo-falls/west` (365, 333)<br>`tohjo-falls/east` (377, 333) | [tohjo-falls](https://bulbapedia.bulbagarden.net/wiki/Tohjo_Falls) |
@@ -133,7 +133,7 @@ This register lists the features and connections in the [edition graph](../data/
 | Route 17 · `route-17` | bike `route-16-17-junction` ↔ `route-17-18-junction` (bicycle). The bridge spans an inlet drawn on the edition sheet. | [hgss-22](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_22) |
 | Route 18 · `route-18` | bike `route-17-18-junction` ↔ `cycling-road-south-gate` (bicycle)<br>walk `cycling-road-south-gate` ↔ `fuchsia-city` | [hgss-22](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_22) |
 | Route 19 · `route-19` | Walk from Fuchsia to `route-19/fuchsia-shore`, then Surf to `route-19-20-junction`. | [HGSS southern Kanto walkthrough](https://bulbapedia.bulbagarden.net/wiki/Appendix%3AHeartGold_and_SoulSilver_walkthrough/Section_27) |
-| Route 20 · `route-20` | Surf from the Route 19 junction to Seafoam's east shore and from Seafoam's west shore to Cinnabar's southwest bay. Walking approaches link each shore to its island's mapped entry. | [route-20](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20#Generation_IV) |
+| Route 20 · `route-20` | The atlas tunnel from Cinnabar enters the southeast cave. Emerge at the northwest mouth, walk straight east across the saddle, then surf toward Route 19. A two-way branch from the southeast mouth leads through the south shore to the forked islet, with a walk across its beach. | [route-20](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20#Generation_IV) |
 | Seafoam Islands crossing · `seafoam-passage` | cave `seafoam-islands/east` ~ `seafoam-islands/west` | [route-20](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20) |
 | Route 21 · `route-21` | Surf between `route-21/cinnabar-shore` and `route-21/pallet-shore`. Round Cinnabar’s west coast to the southwest bay. Walking approaches connect the shores to their settlements. | [Route 21](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_21#Generation_IV) |
 | Route 22 · `route-22` | walk `viridian-city` ~ `league-reception-gate` | [regional-routes](https://bulbapedia.bulbagarden.net/wiki/List_of_routes) |

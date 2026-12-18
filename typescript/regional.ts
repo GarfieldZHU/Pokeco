@@ -64,6 +64,32 @@ export function isShore(terrain: Surface): boolean {
   return terrain === 'land' || terrain === 'shallows';
 }
 
+function paintCaveMouth(ctx: CanvasRenderingContext2D, cell: Point) {
+  ctx.save();
+  ctx.translate(...sheetPoint(cell));
+  ctx.scale(CELL_PIXELS, CELL_PIXELS);
+  ctx.fillStyle = '#49392e62';
+  ctx.beginPath();
+  ctx.ellipse(0, .1, 1.46, .44, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const arch = new Path2D('M-1.32 .08L-1.25 -.67L-.87 -1.23L-.35 -1.48L.38 -1.43L1 -1.05L1.28 -.48L1.34 .08Z');
+  const rock = ctx.createLinearGradient(-.7, -1.4, .7, .1);
+  rock.addColorStop(0, '#c5ad82');
+  rock.addColorStop(.4, '#846a51');
+  rock.addColorStop(1, '#443d39');
+  ctx.fillStyle = rock;
+  ctx.fill(arch);
+  ctx.fillStyle = '#241f23';
+  ctx.beginPath();
+  ctx.ellipse(0, .03, 1.04, 1.18, 0, Math.PI, 2 * Math.PI);
+  ctx.fill();
+  ctx.fillStyle = '#a48962';
+  ctx.beginPath();
+  ctx.ellipse(0, .06, 1.05, .14, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => RegionalSheet['segments'], tiles: RegionalTerrain | undefined,
   show: (layer: string) => boolean, style: TerrainStyle | undefined, id: string,
   pyramid?: SheetTexture, canvas?: HTMLCanvasElement):
@@ -82,6 +108,8 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     return { path, surface: terrain, minX: Math.min(...xs), minY: Math.min(...ys),
       maxX: Math.max(...xs), maxY: Math.max(...ys) };
   });
+  const passage = sheet.segments.find(segment => segment.feature === 'kanto/seafoam-passage');
+  const mouths = passage ? [passage.points[0], passage.points.at(-1)!] : [];
   let routes: Map<Mode, Path2D> | undefined;
   const divePoints = (sheet.dive_points ?? []).map(sheetPoint);
 
@@ -89,7 +117,8 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     const showTerrain = showBlocks && show('terrain');
     const showRoutes = opacity > 0 && show('routes');
     if (!showTerrain) tiles?.close();
-    if (!showTerrain && !showRoutes) return;
+    const showMouths = mouths.length && opacity > 0 && zoom * CELL_PIXELS >= 6 && show('building:cave-entrance');
+    if (!showTerrain && !showRoutes && !showMouths) return;
     ctx.save();
     ctx.translate(...origin);
     ctx.scale(zoom, zoom);
@@ -116,6 +145,7 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
 
     if (showTerrain) tiles?.paint(ctx, origin, viewport, zoom, CELL_PIXELS);
     if (!showRoutes) {
+      if (showMouths) for (const point of mouths) paintCaveMouth(ctx, point);
       ctx.restore();
       return;
     }
@@ -143,6 +173,7 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
       ctx.stroke(path);
     }
     ctx.setLineDash([]);
+    if (showMouths) for (const point of mouths) paintCaveMouth(ctx, point);
     ctx.fillStyle = '#234169';
     ctx.strokeStyle = '#d3ecff';
     ctx.lineWidth = 1.7 / zoom;
