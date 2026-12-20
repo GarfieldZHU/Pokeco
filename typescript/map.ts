@@ -1,4 +1,6 @@
-import { paintTownExterior, townBuildingOpacity, type CaveResolver, type TownExterior } from './town-buildings.js';
+import { lightStrength, paintAtmosphere, paintBeacon, paintMoonlight } from './map-lighting.js';
+import type { TimePeriod } from './time-of-day.js';
+import { paintTownLights, paintTownExterior, townBuildingOpacity, type CaveResolver, type TownExterior } from './town-buildings.js';
 import { projectSurfacePatch, surfacePatchOpacity, type SurfacePatch } from './surface-detail.js';
 import { SurfacePatchImages } from './surface-detail-painter.js';
 import { isSupportedPyramid, SheetTexture } from './sheet-texture.js';
@@ -107,6 +109,8 @@ export interface AtlasSelection {
 
 export type MapTarget = AtlasSelection | FeatureRef;
 type RenderHooks = {
+  lighting?: () => TimePeriod | undefined;
+  portalLights?: () => ReadonlySet<string> | undefined;
   draw?(ctx: CanvasRenderingContext2D): void;
   hit?(point: Point): FeatureRef | undefined;
   frame?(moving: boolean, source: EventSource): void;
@@ -292,6 +296,7 @@ export class AtlasMap {
   private readonly background: HTMLCanvasElement;
   private readonly worldSize: Point;
   private readonly oceanCoast = new Path2D();
+  private moonlightWater?: Path2D;
   private readonly ridges: readonly Ridge[];
   private backgroundOcean: boolean | undefined;
   private overviewImage: { canvas: HTMLCanvasElement; ocean: boolean; textures: boolean; liveSheets: boolean } | undefined;
@@ -513,6 +518,8 @@ export class AtlasMap {
     this.interrupt();
     this.moveTo(camera, animate);
   }
+
+  refreshLighting(): void { this.requestDraw(); }
 
   redraw(): void {
     this.minimapBase = undefined;
@@ -1228,6 +1235,8 @@ export class AtlasMap {
       this.minimapBase = { canvas: image, detail: this.detail, area };
     }
     ctx.drawImage(this.minimapBase.canvas, 0, 0);
+    const period = this.hooks.lighting?.();
+    if (period && this.shows('terrain')) paintAtmosphere(ctx, period, viewport);
     const [left, top] = this.toWorld([0, 0]);
     const [right, bottom] = this.toWorld(this.viewport);
     const x0 = Math.max(2, origin[0] + left * zoom);
@@ -1274,6 +1283,30 @@ export class AtlasMap {
 
     const origin = this.toScreen([0, 0]);
     const zoom = this.pixelsPerUnit;
+    const period = this.hooks.lighting?.();
+    const grade = () => {
+      if (!period) return;
+      if (this.shows('terrain')) paintAtmosphere(ctx, period, this.viewport);
+      const strength = lightStrength(period);
+      if (strength) for (const { plot, screen, cell, opacity, exteriors } of towns) {
+        paintTownLights(ctx, plot.town, screen, cell, strength * opacity, paintBeacon, exteriors);
+      }
+    };
+    const beacons = (locations: readonly PlottedLocation[]) => {
+      if (!period || !this.shows('places')) return;
+      const strength = lightStrength(period) * Math.min(1, Math.max(0, (this.scale - 1) / 1.5));
+      if (!strength) return;
+      const portals = this.hooks.portalLights?.();
+      for (const place of locations) {
+        if (roofMarkers?.has(place.key) || !this.placeVisible(place)) continue;
+        const key = place.key;
+        const kind = portals?.has(key) ? 'portal' : key.endsWith('lighthouse') ? 'lighthouse' : 'warm';
+        if (kind === 'warm' && place.record.kind !== 'city' && !key.endsWith('-city') && !key.endsWith('-station')) continue;
+        const point = this.toScreen(place.point);
+        const radius = Math.min(19, 7 + this.scale * .7);
+        if (this.visible(point, radius * 2)) paintBeacon(ctx, point, radius, strength * .65, kind);
+      }
+    };
     if (this.detail) {
       for (const sheet of this.worldSheets) {
         if (!this.detail.regional || this.cachedSheet?.id !== sheet.id || !this.shows('terrain:textures')
@@ -1294,8 +1327,10 @@ export class AtlasMap {
         } else this.drawCellGrid(ctx);
       }
       paintTowns();
+      grade();
       const shown = locations.filter(place => !roofMarkers?.has(place.key) && this.placeVisible(place)
         && (!regional || this.scale >= 1.75 || place.record.kind === 'town' || place.key === this.selectedPlace));
+      if (period) beacons(shown);
       if (this.shows('places')) {
         for (const place of shown) this.drawPlace(ctx, place, 3);
         this.drawLocationLabels(ctx, towns.length ? [...townLabels(), ...shown] : shown, towns.length ? [hud] : []);
@@ -1348,7 +1383,8 @@ export class AtlasMap {
     ctx.scale(zoom, zoom);
     if (this.shows('routes')) this.drawLinks(ctx, this.links.filter(link => this.shows('route:' + link.kind)));
     const outlineOpacity = worldRegionOutlineOpacity(this.scale);
-    if (terrain && outlineOpacity > 0) {
+    const paintOutline = () => {
+      if (!terrain || outlineOpacity <= 0) return;
       ctx.globalAlpha = outlineOpacity;
       if (this.hover && this.hover !== this.selected) {
         this.drawRegionOutline(ctx, this.hover, zoom, '#d4cfab', 2);
@@ -1357,10 +1393,30 @@ export class AtlasMap {
         this.drawRegionOutline(ctx, this.selected, zoom, '#23494a', 5);
         this.drawRegionOutline(ctx, this.selected, zoom, '#f4cd81', 2.5);
       }
-    }
+    };
+    if (!period) paintOutline();
     ctx.restore();
 
     paintTowns();
+    grade();
+    if (period) {
+      if (period === 'night' && terrain && this.shows('terrain:ocean') && this.scale < 2.1) {
+        if (!this.moonlightWater) {
+          this.moonlightWater = new Path2D();
+          this.moonlightWater.rect(0, 0, ...this.worldSize);
+          this.moonlightWater.addPath(this.oceanCoast);
+        }
+        paintMoonlight(ctx, this.moonlightWater, this.worldSize, origin, zoom, Math.min(1, (2.1 - this.scale) / .5));
+      }
+      ctx.save();
+      ctx.translate(...origin);
+      ctx.scale(zoom, zoom);
+      paintOutline();
+      ctx.restore();
+      for (const region of this.regions) if (!this.detailedRegions.has(region.record.id)) beacons(region.locations);
+      for (const sheet of visible) beacons(this.visibleWorldPlaces(sheet));
+      for (const { entry, opacity } of patches) if (opacity >= .55) beacons(entry.places);
+    }
     if (this.shows('places')) {
       const townOpacity = worldTownMarkerOpacity(this.scale);
       for (const region of this.regions) {

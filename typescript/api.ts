@@ -2,6 +2,7 @@ import { localeTags, localizedName } from './map-locale.js';
 import { attachAtlas, type MountOptions } from './atlas-controller.js';
 import { AtlasError, type AtlasController, type AtlasLocale } from './atlas-types.js';
 export { attachAtlasFrame } from './atlas-frame.js';
+export type { TimeMode, TimePeriod, TimeState } from './time-of-day.js';
 export type { AtlasFrame } from './atlas-frame.js';
 export { createAtlasClient, loadGeometry } from './atlas-client.js';
 export type { AtlasClient } from './atlas-client.js';

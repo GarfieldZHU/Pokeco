@@ -56,7 +56,7 @@ class ElementStub extends EventTarget {
     if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1);
   }
 }
-const documentStub = { createElement: () => new ElementStub() };
+const documentStub = Object.assign(new EventTarget(), { createElement: () => new ElementStub() });
 const windowStub = Object.assign(new EventTarget(), { matchMedia: () => ({ matches: true }), devicePixelRatio: 2 });
 Object.assign(globalThis, {
   document: documentStub, window: windowStub,
@@ -100,6 +100,18 @@ assert.throws(() => map.setLocale('fr' as 'ja'), { code: 'INVALID_ARGUMENT' });
 map.setLocale('en');
 stopLocale();
 const second = await mountAtlas(otherContainer as unknown as HTMLElement, { client });
+assert.deepEqual(map.getTimeOfDay(), { mode: 'day', resolved: 'day', enabled: false });
+const timeEvents: string[] = [];
+const stopTime = map.on('timechange', ({ payload }) => timeEvents.push(`${payload.previousResolved}:${payload.resolved}:${payload.enabled}`));
+const beforeLighting = map.getState();
+map.setTimeOfDay('night');
+map.setLightingEnabled(true);
+assert.deepEqual(map.getState(), beforeLighting);
+assert.deepEqual(second.getTimeOfDay(), { mode: 'day', resolved: 'day', enabled: false });
+assert.deepEqual(timeEvents, ['day:night:false', 'night:night:true']);
+map.setLightingEnabled(false);
+map.setTimeOfDay('day');
+stopTime();
 const surface: ViewRef = { kind: 'region', sheetId: 'emerald' };
 const worldCanvas = new ElementStub();
 const worldMap = await attachAtlas(worldCanvas as unknown as HTMLCanvasElement, { client });
@@ -457,6 +469,15 @@ try {
     assert.deepEqual((await frame.request('getState')).view, surface);
     await frame.request('setLocale', 'ja');
     assert.equal((await frame.request('getLocale')).locale, 'ja');
+    const events: string[] = [];
+    const unsub = frame.on('timechange', event => events.push(event.payload.resolved));
+    await frame.request('setTimeOfDay', 'dusk');
+    await frame.request('setLightingEnabled', true);
+    assert.deepEqual(await frame.request('getTimeOfDay'), { mode: 'dusk', resolved: 'dusk', enabled: true });
+    assert.deepEqual(events, ['dusk', 'dusk']);
+    assert.equal(second.getTimeOfDay().enabled, false);
+    await frame.request('setLightingEnabled', false);
+    unsub();
     const categories = await frame.request('listBuildingCategories');
     assert.equal(categories.length, 12);
     await frame.request('setBuildingCategoryVisibility', 'house', false);

@@ -1,3 +1,5 @@
+import { TimeClock, isTimeMode, type TimeMode, type TimeState } from './time-of-day.js';
+import { createTimeControls } from './time-controls.js';
 import { canonicalLocale, localeTags, localizedName, normalizeMapSearch } from './map-locale.js';
 import { mapCopy } from './map-copy.js';
 import type { Atlas, AtlasSelection, Region } from './map.js';
@@ -157,6 +159,47 @@ if (!languageParam) {
 }
 
 const t = (key: string, layer = 'ui') => mapCopy(key, map?.language(layer) ?? language);
+
+function initialTime(): { mode: TimeMode; enabled: boolean } {
+  let mode: TimeMode = 'day';
+  let enabled = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem('pokeco-map-time') ?? 'null');
+    if (isTimeMode(saved?.mode)) mode = saved.mode;
+    if (typeof saved?.enabled === 'boolean') enabled = saved.enabled;
+  } catch { /* Storage is optional. */ }
+  const params = new URLSearchParams(location.search);
+  const time = params.get('time');
+  if (isTimeMode(time)) { mode = time; enabled = true; }
+  if (params.get('lighting') === '0' || params.get('lighting') === '1') enabled = params.get('lighting') === '1';
+  const link = encounterLink(location.hash) ?? dexResearchLink(location.hash).link;
+  if (link.time) { mode = link.time; enabled = link.lighting ?? true; }
+  else if (link.lighting !== undefined) enabled = link.lighting;
+  return { mode, enabled };
+}
+
+const timePreference = initialTime();
+let syncingTime = false;
+let syncingRouteTime = false;
+const demoClock = new TimeClock(timePreference.mode, timePreference.enabled, applyTime);
+const lightingControls = createTimeControls(byId('map-lighting-controls'), (mode, enabled) => demoClock.set(mode, enabled));
+function applyTime(time: TimeState): void {
+  try { localStorage.setItem('pokeco-map-time', JSON.stringify({ mode: time.mode, enabled: time.enabled })); } catch { /* Storage is optional. */ }
+  lightingControls.refresh(time, t);
+  if (map) {
+    syncingTime = true;
+    try {
+      map.setTimeOfDay(time.mode);
+      if (map.getTimeOfDay().enabled !== time.enabled) map.setLightingEnabled(time.enabled);
+    } finally { syncingTime = false; }
+  }
+  if (!syncingRouteTime) {
+    ecologyPanel?.setTimeState(time);
+    dexDistribution?.setTimeState(time);
+  }
+}
+lightingControls.refresh(demoClock.get(), t);
+
 const mapName = (id: string, names: AtlasNames | { name: string; en: string }, layer = 'places') =>
   map?.name(id, names, layer) ?? localizedName(names, language);
 const regionName = (region: Region) => mapName(region.id, region, 'regions');
@@ -166,6 +209,7 @@ function applyMapLanguage(): void {
   languageInput.value = language;
   document.documentElement.lang = localeTags[locale];
   document.title = t('Pokéco · 宝可梦世界地图');
+  lightingControls.refresh(demoClock.get(), t);
   for (const item of document.querySelectorAll<HTMLElement>('[data-map-text], [data-map-title], [data-map-aria]')) {
     const { mapText, mapTitle, mapAria } = item.dataset;
     const route = item.closest<HTMLElement>('[data-regional-route], [data-scene-route]');
@@ -992,7 +1036,10 @@ async function loadMap(): Promise<void> {
   try {
     const initialLanguage = language;
     map = await attachAtlas(canvas, { client: atlasClient, target: selectMapTarget, back: returnFromMap, minimap, locale: language,
-      terrainCloseup: new URLSearchParams(location.search).get('closeup') === '1' });
+      terrainCloseup: new URLSearchParams(location.search).get('closeup') === '1',
+      timeOfDay: demoClock.get().mode, lightingEnabled: demoClock.get().enabled });
+    map.setTimeOfDay(demoClock.get().mode);
+    map.setLightingEnabled(demoClock.get().enabled);
     atlas = map.data.atlas;
     scenes = map.data.scenes;
     const worldSheetIds = new Set(map.data.worldSheets.map(sheet => sheet.id));
@@ -1013,6 +1060,7 @@ async function loadMap(): Promise<void> {
       + sheets.reduce((total, { sheet }) => total + sheet.places.length, 0);
     byId('location-count').textContent = String(count);
     map.on('viewchange', () => { applyMapLanguage(); renderMapView(); });
+    map.on('timechange', ({ payload }) => { if (!syncingTime) demoClock.set(payload.mode, payload.enabled); });
     map.on('localechange', ({ payload }) => {
       language = canonicalLocale(payload.locale.locale) ?? 'zh';
       refreshMapLanguage();
@@ -1089,7 +1137,11 @@ async function showMapEcology(next: EncounterLink = {}): Promise<void> {
   try {
     const { EncounterPanel } = await import('./encounters.js');
     if (revision !== ecologyRevision || !map) return;
-    ecologyPanel ??= new EncounterPanel(mapEcology, atlasClient, 'map', map, canvas.parentElement ?? undefined, undefined, showEncounterLocation);
+    ecologyPanel ??= new EncounterPanel(mapEcology, atlasClient, 'map', map, canvas.parentElement ?? undefined, undefined, showEncounterLocation, state => {
+      if (view === 'map' && ecologyOpen && (state.time !== undefined || state.lighting !== undefined || state.matchTime)) {
+        history.replaceState(history.state, '', encounterHref('map', state));
+      }
+    }, demoClock);
     await ecologyPanel.show(next);
     if (revision === ecologyRevision) updateEcologyVisibility();
     if (revision === ecologyRevision && !next.location && selectedRegion && selectedPlaceId) {
@@ -1291,7 +1343,7 @@ function renderDexDetail(): void {
       if (revision !== distributionRevision || !distribution.isConnected || distribution.hidden || dexView.hidden) return;
       dexDistribution ??= new EncounterPanel(distribution, atlasClient, 'dex', undefined, undefined, language, undefined, next => {
         if (selectedTab === 'distribution') saveResearch(next);
-      });
+      }, demoClock);
       await dexDistribution.show({ ...next, species: currentSpecies.id });
     } catch {
       if (revision === distributionRevision && distribution.isConnected) {
@@ -1519,6 +1571,12 @@ async function loadPokedex(): Promise<void> {
 }
 
 function updateView(): void {
+  const link = encounterLink(location.hash) ?? dexResearchLink(location.hash).link;
+  if (link.time || link.lighting !== undefined) {
+    syncingRouteTime = true;
+    try { demoClock.set(link.time ?? demoClock.get().mode, link.lighting ?? true); }
+    finally { syncingRouteTime = false; }
+  }
   const speciesId = speciesIdFromHash(location.hash);
   const ecologicalMap = location.hash.startsWith('#map/ecology');
   const changingToDex = view !== 'dex';

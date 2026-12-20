@@ -1,3 +1,4 @@
+import type { TimeMode } from './time-of-day.js';
 import type { AtlasNames, Bounds, Camera, Point, ViewRef } from './atlas-types.js';
 
 export type EncounterOption = { id: number; slug?: string; name: string; names?: AtlasNames };
@@ -14,6 +15,7 @@ export type EncounterLocation = {
   areas: Record<number, string>;
   areaNames?: Record<number, AtlasNames>;
   versions: readonly number[];
+  timeByVersion?: Record<number, number>;
 };
 export function encounterPlacementMatches(spot: EncounterPlacement, version?: number): boolean {
   return !version || !spot.versionIds || spot.versionIds.includes(version);
@@ -33,6 +35,7 @@ export type EncounterIndex = {
   speciesAvailable: number[];
   varieties: Record<number, string>;
   recordCount: number;
+  duskVersions?: number[];
 };
 export type EncounterCoverage = {
   schemaVersion: 1;
@@ -55,7 +58,7 @@ export type Encounter = [
   method: number, minLevel: number, maxLevel: number, ...conditions: number[],
 ];
 export type EncounterFilters = { version?: number; method?: number; condition?: number; variety?: number };
-export type EncounterLink = EncounterFilters & { location?: number; species?: number; area?: number };
+export type EncounterLink = EncounterFilters & { location?: number; species?: number; area?: number; time?: TimeMode; lighting?: boolean; matchTime?: boolean };
 
 export function encounterCamera(spot: EncounterPlacement, viewport: Point, unitScale: number,
   context: number, current: number, overviewLimit = 1): Camera {
@@ -79,7 +82,13 @@ function numberParam(value: string | null): number | undefined {
 
 function readEncounterLink(path: string, values: URLSearchParams): EncounterLink {
   const variety = numberParam(values.get('variety'));
+  const time = values.get('time');
+  const lighting = values.get('lighting');
+  const matchTime = values.get('matchTime');
   return {
+    ...(time === 'auto' || time === 'morning' || time === 'day' || time === 'dusk' || time === 'night' ? { time } : {}),
+    ...(lighting === '1' || lighting === '0' ? { lighting: lighting === '1' } : {}),
+    ...(matchTime === '1' ? { matchTime: true } : {}),
     location: numberParam(values.get('location')),
     species: numberParam(path === '#map/ecology' ? values.get('species') : path.split('/')[1]),
     version: numberParam(values.get('version')),
@@ -108,7 +117,9 @@ export function encounterHref(kind: 'map' | 'dex', link: EncounterLink, tab: Ret
   const query = new URLSearchParams();
   if (kind === 'dex' && tab !== 'profile') query.set('tab', tab);
   for (const [key, value] of Object.entries(link)) {
-    if (value && (kind === 'map' || key !== 'species')) query.set(key, String(value));
+    if (key === 'lighting' && typeof value === 'boolean') query.set(key, value ? '1' : '0');
+    else if (key === 'matchTime' && value === true) query.set(key, '1');
+    else if (value && (kind === 'map' || key !== 'species')) query.set(key, String(value));
   }
   const path = kind === 'map' ? '#map/ecology' : `#pokedex/${link.species}`;
   return query.size ? path + '?' + query : path;
