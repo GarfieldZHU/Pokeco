@@ -35,7 +35,7 @@ export type CadenceResult = {
   weekStart: string;
   localDay: string;
   weeklyCount: number;
-  dailyCount: number;
+  earlyWeekCount: number;
   reason?: string;
 };
 
@@ -47,9 +47,6 @@ export function checkTerrainReleaseCadence(releases: readonly TerrainReleaseReco
   if (!Number.isFinite(baselineTime)) throw new Error('Invalid publication date for ' + BASELINE_RELEASE);
 
   const { weekday } = localParts(candidate);
-  const day = dayFormatter.format(candidate);
-  const date = day.match(/\d{2}\/\d{2}\/\d{4}/)?.[0];
-  if (!date) throw new Error('Could not determine the Asia/Shanghai calendar date');
   const candidateWeek = weekStart(candidate);
   const eligible = releases.filter(release => {
     if (release.draft || !release.published_at || !/^terrain-assets-v\d+$/.test(release.tag_name)
@@ -58,18 +55,17 @@ export function checkTerrainReleaseCadence(releases: readonly TerrainReleaseReco
     return Number.isFinite(timestamp) && timestamp > baselineTime;
   });
   const inWeek = eligible.filter(release => weekStart(new Date(release.published_at!)) === candidateWeek);
-  const onDay = eligible.filter(release => dayFormatter.format(new Date(release.published_at!)) === day);
-  const dailyLimit = weekday < 4 ? 1 : Infinity;
+  const earlyWeek = inWeek.filter(release => localParts(new Date(release.published_at!)).weekday < 4);
   const localDay = WEEKDAYS[weekday];
   if (inWeek.length >= 2) return {
-    ok: false, weekStart: candidateWeek, localDay, weeklyCount: inWeek.length, dailyCount: onDay.length,
+    ok: false, weekStart: candidateWeek, localDay, weeklyCount: inWeek.length, earlyWeekCount: earlyWeek.length,
     reason: 'The weekly limit of 2 terrain releases has been reached for the week starting ' + candidateWeek + ' (' + TIME_ZONE + ').',
   };
-  if (onDay.length >= dailyLimit) return {
-    ok: false, weekStart: candidateWeek, localDay, weeklyCount: inWeek.length, dailyCount: onDay.length,
-    reason: localDay + ' already has a terrain release. Monday through Thursday allow at most one release per day.',
+  if (weekday < 4 && earlyWeek.length >= 1) return {
+    ok: false, weekStart: candidateWeek, localDay, weeklyCount: inWeek.length, earlyWeekCount: earlyWeek.length,
+    reason: 'Monday through Thursday share one terrain release. The next slot opens on Friday.',
   };
-  return { ok: true, weekStart: candidateWeek, localDay, weeklyCount: inWeek.length, dailyCount: onDay.length };
+  return { ok: true, weekStart: candidateWeek, localDay, weeklyCount: inWeek.length, earlyWeekCount: earlyWeek.length };
 }
 
 async function publishedReleases(): Promise<TerrainReleaseRecord[]> {
@@ -95,7 +91,7 @@ async function main(): Promise<void> {
     const result = checkTerrainReleaseCadence(await publishedReleases(), new Date());
     if (!result.ok) throw new Error(result.reason);
     console.log('Terrain release allowed for week starting ' + result.weekStart + ' (' + TIME_ZONE + ').');
-    console.log(result.weeklyCount + '/2 releases this week and ' + result.dailyCount + '/1 on ' + result.localDay + '.');
+    console.log(result.weeklyCount + '/2 releases this week and ' + result.earlyWeekCount + '/1 Monday through Thursday.');
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;

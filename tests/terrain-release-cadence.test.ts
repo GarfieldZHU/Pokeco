@@ -18,20 +18,22 @@ test('starts cadence after the v14 cleanup baseline and permits the first releas
   assert.equal(checkTerrainReleaseCadence(releases, at('2026-12-21T02:00:00Z')).ok, true);
 });
 
-test('Monday through Thursday allow at most one release on each day', () => {
+test('Monday through Thursday allow at most one release combined', () => {
   const releases = [baseline, release('terrain-assets-v15', '2026-12-21T02:00:00Z')];
   const result = checkTerrainReleaseCadence(releases, at('2026-12-21T10:30:00Z'));
   assert.equal(result.ok, false);
-  assert.match(result.reason!, /Monday already has/);
+  assert.match(result.reason!, /Monday through Thursday/);
+  assert.equal(checkTerrainReleaseCadence(releases, at('2026-12-24T15:59:59Z')).ok, false);
+  assert.equal(checkTerrainReleaseCadence(releases, at('2026-12-24T16:00:00Z')).ok, true);
 });
 
-test('allows a second release on another weekday and blocks a third in the same week', () => {
+test('blocks a third release even on the weekend', () => {
   const releases = [
     baseline,
     release('terrain-assets-v15', '2026-12-21T02:00:00Z'),
-    release('terrain-assets-v16', '2026-12-22T02:00:00Z'),
+    release('terrain-assets-v16', '2026-12-25T02:00:00Z'),
   ];
-  const result = checkTerrainReleaseCadence(releases, at('2026-12-24T02:00:00Z'));
+  const result = checkTerrainReleaseCadence(releases, at('2026-12-26T02:00:00Z'));
   assert.equal(result.ok, false);
   assert.match(result.reason!, /weekly limit of 2/);
 });

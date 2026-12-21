@@ -49,7 +49,7 @@ Publish one immutable asset version at a time and keep the current manifest alig
 
 The cadence starts with the first published terrain release after the retained `terrain-assets-v14` baseline. It uses the Asia/Shanghai calendar:
 - Publish at most **two terrain asset Releases per Monday–Sunday week**.
-- Monday through Thursday allow at most **one** published terrain Release per day.
+- Monday through Thursday share **one** publication slot in total.
 - Friday, Saturday, and Sunday have no additional per-day limit. The two-per-week limit still applies.
 - A published `terrain-assets-vN` release carrying one or more assets counts once. Drafts do not count. Publishing a replacement under a new version tag counts again.
 - Keep `terrain-assets-v12`, `v13`, and `v14` as the rollback set. Releases before `v12` have been retired. Before retiring any later version, confirm that the current manifest and supported deployments no longer reference it.
