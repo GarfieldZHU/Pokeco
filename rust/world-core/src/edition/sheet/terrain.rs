@@ -249,7 +249,7 @@ mod tests {
         let pyre = layout.nodes["hoenn/mt-pyre"];
         assert_eq!(sample(pyre), Surface::Mountain as u16);
         for point in [[548, 223], [548, 264], [527, 244], [576, 244]] {
-            assert_eq!(sample(point), Surface::Water as u16, "{point:?}");
+            assert_eq!(sample(point), Surface::Shallows as u16, "{point:?}");
         }
         let institute = layout.nodes["hoenn/weather-institute"];
         assert!(institute[0] < 436);

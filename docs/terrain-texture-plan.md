@@ -53,7 +53,7 @@ The 896 × 576 cell [Emerald layout](hoenn-surface-plan.md) now uses a continuou
 
 The preview and L1, L2, L4 and L8 cover the surface. Routes, buildings and Dive interactions remain separate. Check the five Dive patches, lagoon, shallows and shore transfers. Next verify Pages, paint the registered seabed scenes separately and check descent and return positions before Sinnoh. Hoenn has no L16/L32 patches yet.
 
-**ORAS geographic review (#138, local batch).** The [Hoenn calibration](hoenn-surface-plan.md#oras-geography-calibration--138) corrects Mt. Pyre, the Weather Institute bridges, Route 126 Dive and Ever Grande. It also adds the shared Desert Ruins, New Mauville and Southern Island anchors, improves Pacifidlog coral and removes the fixed ocean grid. The next asset publication will include these changes. The v15 screenshots above record the published baseline.
+**ORAS geographic review (#138, local batch).** The [Hoenn calibration](hoenn-surface-plan.md#oras-geography-calibration--138) corrects Mt. Pyre, the Weather Institute bridges, Route 126 Dive and Ever Grande. It also adds the shared Desert Ruins, New Mauville and Southern Island anchors, improves Pacifidlog coral and removes the fixed ocean grid. The follow-up extends the Mt. Pyre summit trail and coastal shelf/reef layout, including dry shore anchors and distinct through routes. The next asset publication will include these changes. The v15 screenshots above record the published baseline.
 
 ### Stage 1 and 2 checks
 

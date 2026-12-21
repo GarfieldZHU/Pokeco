@@ -97,3 +97,7 @@ The edition graph retains the underground connection between Routes 3 and 4. Rou
 ### Small islands, waterfalls and coral shoals
 
 Use shorter ridge scales and compact relief fields on small islands. Sample the waterfall curtain inside its authored water channel, align shading to the southern cliff, and retain the dry landing at the upper edge. Tint submerged coral shelves with continuous spatial falloff, then scatter seeded coral clusters around the clear Surf corridor. Wooden rafts and houses belong to the building layer. The global ocean background no longer paints a fixed decorative grid.
+
+### Shallow-water route guidance
+
+Reuse the three original fractured-reef stamps in small groups. Author shelves, sandy islets and rock margins against the regional layout. Choose the closest safe position to each authored reef guide within its bounded search area. Validate its entire footprint in eroded shallow water, separation from other reefs and both authored and rounded routes. Render from the same sheet coordinates before slicing and retain the minimum accepted cluster count. The painter keeps the deep Dive patches free of surface reef stamps. The summit terrace uses a plateau height constraint, small-scale ridges and a softly worn trail, with the interactive trail rendered separately.

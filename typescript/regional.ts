@@ -99,6 +99,11 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     const route4 = sheet.segments.find(segment => segment.feature === 'kanto/route-4');
     if (route3 && route4) endpoints.push(route3.points.at(-1)!, route4.points[0]);
   }
+  // Surface cave markers on Hoenn's island approaches use the same face
+  // projection and independent cave-entrance building visibility as HGSS.
+  for (const place of sheet.places) {
+    if (['hoenn/island-cave', 'hoenn/shoal-cave', 'hoenn/granite-cave'].includes(place.id)) endpoints.push(place.cell);
+  }
   const mouths = endpoints.flatMap(cell => {
     const face = caveFace(sheet.layers, profile.contour, [cell[0] + .5, cell[1] + .5], 2.5);
     return face ? [{ cell, face }] : [];

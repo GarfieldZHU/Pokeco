@@ -798,6 +798,25 @@ try {
   assert.equal((await client.planRoute({
     edition: 'hgss', from: 'kanto/mt-moon/square-southeast-mouth', to: 'kanto/route-4-west-junction',
   })).status, 'verified');
+  const pyreRoute = { edition: 'emerald', from: 'hoenn/r121-122', to: 'hoenn/mt-pyre' };
+  assert.equal((await client.planRoute(pyreRoute)).status, 'blocked');
+  const summit = await client.planRoute({ ...pyreRoute, prerequisites: ['surf'] });
+  assert.equal(summit.status, 'verified');
+  assert.deepEqual(summit.legs.map(leg => leg.mode), ['surf', 'surf', 'trail']);
+  assert.equal(summit.legs.at(-1)?.from, 'hoenn/r122-pyre');
+  const throughPyre = await client.planRoute({ ...pyreRoute, to: 'hoenn/r122-123', prerequisites: ['surf'] });
+  assert.equal(throughPyre.status, 'verified');
+  assert.ok(throughPyre.legs.every(leg => leg.mode === 'surf' && leg.to !== 'hoenn/r122-pyre'));
+  const through108 = await client.planRoute({
+    edition: 'emerald', from: 'hoenn/r107-108', to: 'hoenn/r108-109', prerequisites: ['surf'],
+  });
+  assert.equal(through108.status, 'verified');
+  assert.ok(through108.legs.every(leg => leg.mode === 'surf' && leg.to !== 'hoenn/r108-ship'));
+  const islandCave = await client.planRoute({
+    edition: 'emerald', from: 'hoenn/r104-105', to: 'hoenn/island-cave', prerequisites: ['surf'],
+  });
+  assert.equal(islandCave.status, 'verified');
+  assert.ok(islandCave.legs.some(leg => leg.mode === 'walk' && leg.from === 'hoenn/r105-sand-east'));
   const diveRoute = await client.planRoute({ edition: 'emerald', from: 'hoenn/route-126/dive-entry', to: 'hoenn/sootopolis-city',
     prerequisites: ['surf', 'dive'] });
   assert.deepEqual(diveRoute.legs.map(leg => [leg.mode, leg.fromLayer, leg.toLayer, leg.transferId]), [

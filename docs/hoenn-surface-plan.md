@@ -30,7 +30,7 @@ Review by opening Hoenn from the world map or using Enter on its index row. Sear
 
 | Geography | Calibrated placement and traversal | Reference |
 | --- | --- | --- |
-| Mt. Pyre | Island inside the Route 122 channel between Routes 121 and 123. Surf to the eastern landing before walking to the summit. | [ORAS walkthrough](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pokémon_Omega_Ruby_and_Alpha_Sapphire/Part_12) |
+| Mt. Pyre | Island inside the Route 122 channel between Routes 121 and 123. Surf around the west side to the southern landing before taking the switchback trail to the summit. The south water junction also continues to Route 123. | [ORAS walkthrough](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pokémon_Omega_Ruby_and_Alpha_Sapphire/Part_12) |
 | Weather Institute | West bank of Route 119 at [431, 157]. Route 119 crosses two bridges, including the northern bridge beside the institute toward Fortree. | [Route 119](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_119) |
 | Desert Ruins and New Mauville | Wider sand field south of Route 113, with a southern ruins anchor [394, 175]. New Mauville has a small entrance island east of the cycling road, reached via Surf. | [Route 111](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_111) · [New Mauville](https://bulbapedia.bulbagarden.net/wiki/New_Mauville) |
 | Pacifidlog | Submerged coral shoals around the raft town. The building layer can later place the rafts and houses above the water. | [Pacifidlog Town](https://bulbapedia.bulbagarden.net/wiki/Pacifidlog_Town) |
@@ -46,3 +46,12 @@ Version counterparts for the existing surface and future ORAS edition.
 | Battle Frontier | [Battle Resort](https://bulbapedia.bulbagarden.net/wiki/Battle_Resort) | [819, 478], offshore south of Hoenn |
 
 The location aliases describe the geographic counterparts. ORAS-specific interiors, encounter placements, events and routing remain tracked separately. The new terrain archive is accumulated locally for the next scheduled release.
+
+### ORAS coastal route refinement (local batch)
+
+- Mt. Pyre now fills nearly the whole island. Its southern shore, western Surf approach, east-side reef closure, ascending exterior trail and compact summit stone terrace with two decorative orb settings follow the geographic relations in [Route 122](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_122) and [Mt. Pyre](https://bulbapedia.bulbagarden.net/wiki/Mt._Pyre). The south channel splits through-travel and the island landing. The orb art does not represent story state.
+- Around Routes [105](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_105)–[109](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_109), author the west-side six-islet group and Island Cave access across the wooded sandbar, plus optional boarding from the Route 108 through-channel. Move shore anchors to the dry edge and retain the existing scene transfers.
+- Routes [124](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_124)–[128](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_128) add the northeast island pair, separated shoals and island channels surrounding the mapped Dive patches. Route 124 connects east–west directly with a separate Route 126 branch. The route to Shoal Cave approaches from Mossdeep's north shore.
+- Routes [129](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_129)–[134](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_134) use intermittent sandbars and small reef clusters beside the sea routes. The branch to Sky Pillar follows a winding channel. Preserve the westbound currents on Routes 132–134 and the registered Dive anchors.
+
+Reef guides are original atlas coordinates with local placement tolerance, stored in [hoenn-terrain.ts](../scripts/hoenn-terrain.ts). The bake checks the complete footprint in actual shallow water and both authored and rounded route clearances. The new package remains local for the next scheduled publication.
