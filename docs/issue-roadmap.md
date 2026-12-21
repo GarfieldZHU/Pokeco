@@ -47,4 +47,4 @@ The live release `56a680a` passed 83-view, 189-transfer verification. The option
 | P2 | [#59](https://github.com/GarfieldZHU/Pokeco/issues/59) | Dynamic alternate entrances |
 
 | P2 | [#62](https://github.com/GarfieldZHU/Pokeco/issues/62) | Remaining deep terrain variants and rooms |
-| P3 | [#64](https://github.com/GarfieldZHU/Pokeco/issues/64) | Optional entry narration |
+| P2 | [#108](https://github.com/GarfieldZHU/Pokeco/issues/108) | [Modular application and build architecture](design.md#web-architecture) |

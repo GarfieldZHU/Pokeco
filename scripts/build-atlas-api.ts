@@ -387,6 +387,66 @@ export async function buildAtlasCatalog(
       for (const source of scene.sources) if (!feature.sources.includes(source)) feature.sources.push(source);
     }
   }
+  const transfers = await registerAtlasTransfers(worldDirectory, editions, views, features, world);
+  if (worldSheets.length !== Object.keys(worldSheetConfig).length) {
+    throw new Error('Continuous world sheet configuration refers to an unknown compiled sheet');
+  }
+  views[0].transfers = views.flatMap(record => (record.view.kind === 'region' && worldSheets.some(sheet => sheet.id === viewId(record.view)))
+    || record.surfaceDetail?.kind === 'inset'
+    ? (record.transfers ?? []).map(transfer => ({ ...transfer, from: { ...transfer.from, view: world } })) : []);
+  const worldLayers = mapLayers([
+    ...atlas.links.map(link => link.kind),
+    ...worldSheets.flatMap(({ sheet }) => [
+      ...sheet.segments.map(segment => segment.mode), ...(sheet.dive_points.length ? ['dive'] : []),
+    ]),
+    ...views[0].transfers.map(transfer => transfer.mode),
+    ...scenes.filter(scene => !scene.layer).flatMap(scene => scene.routes.map(({ kind }) => kind === 'land' ? 'walk' : kind)),
+  ]);
+  for (const view of views.slice(1)) {
+    for (const transfer of view.transfers ?? []) {
+      if (!view.layers?.some(layer => layer.id === 'route:' + transfer.mode)) {
+        view.layers = [...view.layers ?? [], ...mapLayers([transfer.mode]).slice(CORE_LAYERS.length)];
+      }
+    }
+  }
+  worldLayers.splice(2, 0, {
+    id: 'terrain:ocean', parent: 'terrain', names: { en: 'Ocean texture', zh: '海洋纹理' },
+  });
+  views[0].layers = townBuildings.length ? [...worldLayers, buildingLayer] : worldLayers;
+  validateTerrainStyle(style, [
+    'world',
+    ...atlas.regions.filter(region => region.placement).map(region => 'region:' + region.id),
+    ...views.flatMap(({ view }) => view.kind === 'region' ? ['sheet:' + view.sheetId]
+      : view.kind === 'scene' ? ['scene:' + view.sceneId] : []),
+  ], TERRAIN_MOTIFS);
+  const { japanese, nameSources, unresolvedViews, unresolved } = localizeAtlasCatalog(locales, views, features);
+  const labeledScenes = scenes.map(scene => {
+    const featureLabels = Object.fromEntries(scene.places.map(({ location }) => {
+      const { names, kind } = features.get(location)!;
+      return [location, { name: names.zh, en: names.en, kind }];
+    }));
+    return { ...scene, featureLabels };
+  });
+  await writeRouteGraphs(assets, editions, transfers);
+  const patchedScenes = new Set(surfacePatches.map(patch => patch.sceneId));
+  const rendererScenes = labeledScenes.map(scene => patchedScenes.has(scene.id)
+    ? scene : { ...scene, layers: [], routes: [], sources: [] });
+  await Promise.all([
+    writeFile(join(assets, 'terrain-style.json'), JSON.stringify(style)),
+    writeFile(join(assets, 'world-sheets.json'), JSON.stringify(worldSheets)),
+    writeFile(join(assets, 'views.json'), JSON.stringify(views)),
+    writeFile(join(assets, 'scenes.json'), JSON.stringify(labeledScenes)),
+    writeFile(join(assets, 'japanese.json'), JSON.stringify(japanese)),
+    writeFile(join(assets, 'renderer.json'),
+      JSON.stringify({ atlas, terrain, scenes: rendererScenes, worldSheets, surfacePatches, townBuildings, terrainStyle: style, views })),
+    writeFile(join(assets, 'map-language-coverage.json'), JSON.stringify({ nameSources, unresolvedViews, unresolved })),
+    writeFile(join(assets, 'town-building-coverage.json'), JSON.stringify(townCoverage)),
+    writeFile(join(assets, 'catalog.json'), JSON.stringify([...features.values()])),
+  ]);
+}
+
+async function registerAtlasTransfers(worldDirectory: URL, editions: readonly Edition[], views: PublishedView[],
+  features: ReadonlyMap<string, Feature>, world: ViewRef): Promise<Transfer[]> {
   const transfers = JSON.parse(await readFile(new URL('view-transfers.json', worldDirectory), 'utf8')) as Transfer[];
   const ids = new Set<string>();
   for (const transfer of transfers) {
@@ -466,37 +526,11 @@ export async function buildAtlasCatalog(
       (start.transfers ??= []).push({ id, reverseId, names, from: encodeEndpoint(from), to: encodeEndpoint(to), mode, requires, source });
     }
   }
-  if (worldSheets.length !== Object.keys(worldSheetConfig).length) {
-    throw new Error('Continuous world sheet configuration refers to an unknown compiled sheet');
-  }
-  views[0].transfers = views.flatMap(record => (record.view.kind === 'region' && worldSheets.some(sheet => sheet.id === viewId(record.view)))
-    || record.surfaceDetail?.kind === 'inset'
-    ? (record.transfers ?? []).map(transfer => ({ ...transfer, from: { ...transfer.from, view: world } })) : []);
-  const worldLayers = mapLayers([
-    ...atlas.links.map(link => link.kind),
-    ...worldSheets.flatMap(({ sheet }) => [
-      ...sheet.segments.map(segment => segment.mode), ...(sheet.dive_points.length ? ['dive'] : []),
-    ]),
-    ...views[0].transfers.map(transfer => transfer.mode),
-    ...scenes.filter(scene => !scene.layer).flatMap(scene => scene.routes.map(({ kind }) => kind === 'land' ? 'walk' : kind)),
-  ]);
-  for (const view of views.slice(1)) {
-    for (const transfer of view.transfers ?? []) {
-      if (!view.layers?.some(layer => layer.id === 'route:' + transfer.mode)) {
-        view.layers = [...view.layers ?? [], ...mapLayers([transfer.mode]).slice(CORE_LAYERS.length)];
-      }
-    }
-  }
-  worldLayers.splice(2, 0, {
-    id: 'terrain:ocean', parent: 'terrain', names: { en: 'Ocean texture', zh: '海洋纹理' },
-  });
-  views[0].layers = townBuildings.length ? [...worldLayers, buildingLayer] : worldLayers;
-  validateTerrainStyle(style, [
-    'world',
-    ...atlas.regions.filter(region => region.placement).map(region => 'region:' + region.id),
-    ...views.flatMap(({ view }) => view.kind === 'region' ? ['sheet:' + view.sheetId]
-      : view.kind === 'scene' ? ['scene:' + view.sceneId] : []),
-  ], TERRAIN_MOTIFS);
+  return transfers;
+}
+
+function localizeAtlasCatalog(locales: Awaited<ReturnType<typeof mapLocaleSource>>, views: PublishedView[],
+  features: ReadonlyMap<string, Feature>) {
   const japanese: Record<string, string> = Object.create(null);
   for (const [id, name] of Object.entries(locales.terrain)) japanese['terrain:' + id] = name;
   const nameSources = { pokeapi: 0, reviewed: 0, composed: 0 };
@@ -551,13 +585,10 @@ export async function buildAtlasCatalog(
       return { ...transfer, names: { ...transfer.names, ja: from + destination + role } };
     });
   }
-  const labeledScenes = scenes.map(scene => {
-    const featureLabels = Object.fromEntries(scene.places.map(({ location }) => {
-      const { names, kind } = features.get(location)!;
-      return [location, { name: names.zh, en: names.en, kind }];
-    }));
-    return { ...scene, featureLabels };
-  });
+  return { japanese, nameSources, unresolvedViews, unresolved };
+}
+
+async function writeRouteGraphs(assets: string, editions: readonly Edition[], transfers: readonly Transfer[]): Promise<void> {
   await mkdir(join(assets, 'routing'), { recursive: true });
   await Promise.all([
     writeFile(join(assets, 'routing/index.json'), JSON.stringify(editions.map(({ id, edition: name, regions }) => ({ id, name, regions })))),
@@ -567,21 +598,6 @@ export async function buildAtlasCatalog(
           .map(transfer => ({ id: transfer.id, from: transfer.from.node, to: transfer.to.node, edge: transfer.edge })) };
       return writeFile(join(assets, 'routing', id + '.json'), JSON.stringify(graph));
     }),
-  ]);
-  const patchedScenes = new Set(surfacePatches.map(patch => patch.sceneId));
-  const rendererScenes = labeledScenes.map(scene => patchedScenes.has(scene.id)
-    ? scene : { ...scene, layers: [], routes: [], sources: [] });
-  await Promise.all([
-    writeFile(join(assets, 'terrain-style.json'), JSON.stringify(style)),
-    writeFile(join(assets, 'world-sheets.json'), JSON.stringify(worldSheets)),
-    writeFile(join(assets, 'views.json'), JSON.stringify(views)),
-    writeFile(join(assets, 'scenes.json'), JSON.stringify(labeledScenes)),
-    writeFile(join(assets, 'japanese.json'), JSON.stringify(japanese)),
-    writeFile(join(assets, 'renderer.json'),
-      JSON.stringify({ atlas, terrain, scenes: rendererScenes, worldSheets, surfacePatches, townBuildings, terrainStyle: style, views })),
-    writeFile(join(assets, 'map-language-coverage.json'), JSON.stringify({ nameSources, unresolvedViews, unresolved })),
-    writeFile(join(assets, 'town-building-coverage.json'), JSON.stringify(townCoverage)),
-    writeFile(join(assets, 'catalog.json'), JSON.stringify([...features.values()])),
   ]);
 }
 

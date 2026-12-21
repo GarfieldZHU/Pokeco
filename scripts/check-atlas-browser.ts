@@ -38,8 +38,7 @@ const nextDraw = (page: Page) => page.evaluate(() => new Promise<void>(done => r
 async function checkSouthKantoCoast(page: Page) {
   const result = await page.evaluate(async () => {
     const map = window.pokecoTestMap!()!;
-    const world = (map.renderer as unknown as { worldSheets: { id: string; project(point: Point): Point }[] })
-      .worldSheets.find(sheet => sheet.id === 'hgss')!;
+    const world = map.renderer.diagnostics().worldSheets.find(sheet => sheet.id === 'hgss')!;
     const canvas = document.querySelector<HTMLCanvasElement>('#atlas-canvas')!;
     const ink = canvas.getContext('2d')!;
     const layers = ['terrain:ocean', 'terrain:textures', 'places', 'routes'];
@@ -182,28 +181,7 @@ async function checkDemo(browser: Browser, base: string) {
       }
       const surfaceIds = await page.evaluate(() => {
         const map = window.pokecoTestMap!()!;
-        const renderer = map.renderer as unknown as { patchImages: {
-          image(...args: unknown[]): HTMLCanvasElement | undefined;
-          draw(...args: unknown[]): boolean;
-        } };
-        const images = renderer.patchImages;
-        const render = images.image.bind(images);
-        const draw = images.draw.bind(images);
-        document.querySelector('#atlas-canvas')!.setAttribute('data-tested-detail', '');
-        const record = ({ sceneId }: { sceneId: string }) => {
-          const canvas = document.querySelector('#atlas-canvas')!;
-          canvas.setAttribute('data-tested-detail', (canvas.getAttribute('data-tested-detail') ?? '') + ',' + sceneId);
-        };
-        images.image = (...args) => {
-          const image = render(...args);
-          if (image) record(args[0] as { sceneId: string });
-          return image;
-        };
-        images.draw = (...args) => {
-          const drawn = draw(...args);
-          if (drawn) record(args[1] as { sceneId: string });
-          return drawn;
-        };
+        map.renderer.diagnostics();
         return map.views.flatMap(item => item.surfaceDetail && item.view.kind === 'scene' ? [item.view.sceneId] : []);
       });
       assert.equal(surfaceIds.length, 17);
@@ -216,7 +194,7 @@ async function checkDemo(browser: Browser, base: string) {
           const record = map.views.find(item => item.view.kind === 'scene' && item.view.sceneId === id)!.surfaceDetail!;
           const [left, top, right, bottom] = record.bounds;
           return { view, centered: Math.hypot(camera.center[0] - (left + right) / 2, camera.center[1] - (top + bottom) / 2) < 0.01,
-            painted: document.querySelector('#atlas-canvas')!.getAttribute('data-tested-detail')!.split(',').includes(id),
+            painted: map.renderer.diagnostics().paintedPatches().includes(id),
             usesSheet: Boolean(map.data.surfacePatches?.find(patch => patch.sceneId === id)?.sheetAnchors) };
         }, sceneId);
         assert.deepEqual(view, { kind: 'world' });
@@ -239,12 +217,12 @@ async function checkDemo(browser: Browser, base: string) {
               const point = map.renderer.featurePoint(id);
               return point?.[0] !== x || point?.[1] !== y;
             }).map(([id]) => id);
-            const paint = document.querySelector('#atlas-canvas')!.getAttribute('data-tested-detail')!.split(',');
+            const paint = map.renderer.diagnostics().paintedPatches();
             return { anchors, painted: paint.includes(id) };
           }, sceneId);
           assert.deepEqual(review, { anchors: [], painted: false }, `${width}px shared geography drift at ${sceneId}`);
         }
-        await page.locator('#atlas-canvas').evaluate(canvas => canvas.setAttribute('data-tested-detail', ''));
+        await page.evaluate(() => window.pokecoTestMap!()!.renderer.diagnostics().clearPaintedPatches());
       }
       await page.evaluate(() => {
         const map = window.pokecoTestMap!()!;
@@ -253,7 +231,7 @@ async function checkDemo(browser: Browser, base: string) {
         map.setCamera({ center, scale: 1.4 }, { animate: false });
       });
       await nextDraw(page);
-      assert.equal(await page.locator('#atlas-canvas').getAttribute('data-tested-detail'), '');
+      assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.renderer.diagnostics().paintedPatches()), []);
       for (let i = 0; i < 11; i++) {
         await page.locator('#atlas-canvas').evaluate(canvas => {
           const map = window.pokecoTestMap!()!;
@@ -267,7 +245,7 @@ async function checkDemo(browser: Browser, base: string) {
         await nextDraw(page);
       }
       assert.equal(await page.evaluate(() => window.pokecoTestMap!()!.renderer.focusedSurfaceDetail()?.id), 'hgss-seafoam-crossing');
-      assert.doesNotMatch((await page.locator('#atlas-canvas').getAttribute('data-tested-detail')) ?? '', /hgss-seafoam-crossing/);
+      assert.ok(!(await page.evaluate(() => window.pokecoTestMap!()!.renderer.diagnostics().paintedPatches())).includes('hgss-seafoam-crossing'));
       await checkSouthKantoCoast(page);
       assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.getState().view), { kind: 'world' });
       const pilot = [
@@ -369,8 +347,7 @@ async function checkDemo(browser: Browser, base: string) {
         shopCenter: [536, 155.5], pathHidden: true });
       const route = await page.evaluate(() => {
         const map = window.pokecoTestMap!()!;
-        const sheet = (map.renderer as unknown as { worldSheets: { id: string; project(point: Point): Point;
-          sheet: MapController['data']['worldSheets'][number]['sheet'] }[] }).worldSheets.find(item => item.id === 'hgss')!;
+        const sheet = map.renderer.diagnostics().worldSheets.find(item => item.id === 'hgss')!;
         const feature = 'kanto/route-27';
         const segment = sheet.sheet.segments.find(item => item.feature === feature && item.mode === 'surf')!;
         const [[ax, ay], [bx, by]] = segment.points;
@@ -730,10 +707,9 @@ async function sample(browser: Browser, base: string, width: number) {
     await page.waitForFunction(() => window.pokecoTestMap?.());
     return await page.evaluate(async () => {
       const map = window.pokecoTestMap!()!;
-      const renderer = map.renderer as unknown as { draw(): void; viewport: Point };
-      const draw = renderer.draw.bind(renderer);
+      const renderer = map.renderer;
       const paint: number[] = [];
-      renderer.draw = () => { const start = performance.now(); draw(); paint.push(performance.now() - start); };
+      const stop = renderer.diagnostics().observeDraw(milliseconds => paint.push(milliseconds));
       const frame = () => new Promise<number>(resolve => requestAnimationFrame(resolve));
       const quantile = (values: number[], p: number) => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) * p)];
       const kanto = map.renderer.featurePoint('kanto/viridian-city')!;
@@ -752,7 +728,7 @@ async function sample(browser: Browser, base: string, width: number) {
           const now = await frame();
           if (i >= 20) frames.push(now - previous);
           previous = now;
-          const [w, h] = renderer.viewport;
+          const [w, h] = renderer.viewportSize;
           const start = performance.now();
           for (let j = 0; j < 40; j++) {
             const x = w * (0.15 + 0.7 * (j % 8) / 7);
@@ -774,6 +750,7 @@ async function sample(browser: Browser, base: string, width: number) {
           meanQueriesMs: +(queries.reduce((sum, item) => sum + item, 0) / queries.length).toFixed(3),
           p95QueriesMs: +quantile(queries, .95).toFixed(3) });
       }
+      stop();
       return measurements;
     });
   } finally {

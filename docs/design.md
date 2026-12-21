@@ -73,6 +73,10 @@ The build publishes a versioned data index and validates source, placement and t
 
 The Wasm projection exports use a numeric ABI. The frontend uses relative asset URLs so static deployments and iframe embeds work under subpaths. The initial compressed budget is 250 KiB for the app, Wasm, and map combined, with 180 KiB for the on-demand Pokédex. Check pointer and keyboard navigation, 360 px layouts, and parity between searchable species and the pinned snapshot before release.
 
+The demo shell (`main.ts`) coordinates navigation and locale. `atlas-app.ts` owns the map UI and ecology panel. `pokedex-app.ts` owns the Pokédex and is imported on first navigation to it. `map-camera.ts`, `map-hit-testing.ts` and `map-minimap.ts` own the camera math, place hit policy and minimap cache, respectively. Browser automation uses the explicit webdriver-only demo entry and typed renderer diagnostics. Tests inspect cache snapshots and observe paint timing without altering renderer internals or rewriting shipped modules.
+
+The build uses a process-scoped promise cache for each pinned CSV, a compiler-only Rust feature for native validation, and bounded batches of 64 profile writes and release file hashes. Pokédex generation and Wasm compilation run concurrently. Catalog registration, transfer validation, localization and routing publication have separate functions. In a same-machine warm build against `d916819`, the baseline took 15.1 seconds and the refactor took 13.4 seconds (single samples). The gzip-compressed initial JavaScript modules decreased from 102,062 to 100,310 bytes with the Pokédex shell deferred. Generated catalog, encounter, Pokédex and Wasm assets matched the baseline. [Issue #108](https://github.com/GarfieldZHU/Pokeco/issues/108)
+
 ## Delivery plan
 
 | Phase | Deliverables | Acceptance |

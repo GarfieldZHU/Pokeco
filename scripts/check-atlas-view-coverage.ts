@@ -3,11 +3,6 @@ import { once } from 'node:events';
 import { chromium } from 'playwright';
 import { previewServer } from './preview.ts';
 import type { AtlasLayer, AtlasTransfer, ViewMetadata, ViewRef } from '../typescript/atlas-types.ts';
-import type { MapController } from '../typescript/atlas-controller.ts';
-
-declare global {
-  interface Window { auditMap?: () => MapController; }
-}
 
 // This audit also accepts a live base URL and a specific published commit.
 const published = process.argv[2];
@@ -29,15 +24,10 @@ try {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     try {
-      // Expose only the public controller of the served build. Do not substitute its renderer or data.
-      await page.route('**/main.js', async route => {
-        const result = await route.fetch({ maxRetries: 2 });
-        await route.fulfill({ response: result, body: (await result.text()) + '\nwindow.auditMap=()=>map;' });
-      });
       await page.goto(new URL('?lang=en#map', base).href);
-      await page.waitForFunction('window.auditMap?.()');
+      await page.waitForFunction(() => window.pokecoTestMap?.());
       const result = await page.evaluate(async () => {
-        const map = window.auditMap!();
+        const map = window.pokecoTestMap!()!;
         const { commit } = await (await fetch(new URL('release.json', window.location.href))).json() as { commit: string | null };
         const failures: string[] = [];
         const key = (view: ViewRef) => view.kind === 'world' ? 'world' : view.kind === 'region' ? view.sheetId : view.sceneId;
