@@ -145,6 +145,20 @@ export class SheetTexture {
   private closeupReady = false;
   private closeupLevel = 8;
 
+  get pendingCount(): number { return this.pending.size; }
+
+  diagnostics() {
+    const texture = this;
+    return {
+      get cache(): ReadonlyMap<string, ImageBitmap> { return new Map(texture.cache); },
+      get used(): number { return texture.used; },
+      get failed(): ReadonlySet<string> { return new Set(texture.failed); },
+      get pending(): ReadonlyMap<string, AbortSignal> {
+        return new Map([...texture.pending].map(([key, request]) => [key, request.signal]));
+      },
+    };
+  }
+
   constructor(base: URL, size: Point, spec: Pyramid, redraw: (overview: boolean) => void, enableCloseup = false) {
     this.base = base;
     this.size = size;

@@ -47,4 +47,4 @@
 | P2 | [#59](https://github.com/GarfieldZHU/Pokeco/issues/59) | 动态异空间入口 |
 
 | P2 | [#62](https://github.com/GarfieldZHU/Pokeco/issues/62) | 剩余水下变体和深层房间 |
-| P3 | [#64](https://github.com/GarfieldZHU/Pokeco/issues/64) | 可选图鉴条目朗读 |
+| P2 | [#108](https://github.com/GarfieldZHU/Pokeco/issues/108) | [模块化应用和构建架构](design.md#web-方案) |
