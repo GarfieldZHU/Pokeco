@@ -13,7 +13,7 @@ flowchart LR
   E --> F[用户浏览器按需加载瓦片]
 ```
 
-- **构建期资产存储**：预烘焙的 WebP 地形瓦片移出 Git 主仓，作为不可变 `.tar.gz` 归档发布到 GitHub Releases（如 `terrain-assets-v1` 及后续按地区版本化 Tag）。Git 主仓仅保留烘焙脚本、`data/terrain/assets-manifest.json` 和 `data/terrain/manifest.json`。
+- **构建期资产存储**：预烘焙的 WebP 地形瓦片移出 Git 主仓，作为不可变 `.tar.gz` 归档发布到 GitHub Releases（使用版本化 `terrain-assets-vN` Tag）。Git 主仓仅保留烘焙脚本、`data/terrain/assets-manifest.json` 和 `data/terrain/manifest.json`。
 - **运行时分发**：静态构建将恢复的瓦片打包进 `dist/assets/<hash>/terrain/` 并由 GitHub Pages 提供服务，现阶段前端渲染器无需任何改造。
 - **已知边界**：GitHub Pages 仍存在 **1 GB 站点总容量上限**，待多地区规模化逼近该上限时，再向独立对象存储与 PMTiles 演进（见第 4 节）。
 
@@ -35,14 +35,27 @@ flowchart LR
 
 ### 不可变 Release 发布流程
 
-更新资产包时严格按以下顺序操作，保障历史提交始终可复现：
+更新资产包时按以下顺序操作，并保持正式 Release 与资产清单一致：
 1. 本地重烘更新的瓦片（如 `node scripts/bake-hgss.ts`）。
 2. 打包归档并生成 `data/terrain/assets-manifest.json`：
    ```bash
    node scripts/sync-terrain.ts --pack target/terrain-release --tag <release-tag>
    ```
-3. 创建 **草稿（Draft）** GitHub Release → 上传 `.tar.gz` 归档 → 核对归档 SHA-256 与 manifest 一致 → 正式发布（`--draft=false`）。
-4. 通过 PR 提交更新后的 `data/terrain/assets-manifest.json`，确认 CI 能从正式 Release 自动恢复并通过三层校验。
+3. 创建 **草稿（Draft）** GitHub Release 并上传 `.tar.gz` 归档。
+4. 发布前立即运行 `node scripts/check-terrain-release-cadence.ts`。脚本读取公开 Release 清单，超出节奏时会拒绝发布。
+5. 核对每个归档的 SHA-256 和字节数与 manifest 一致，再正式发布（`--draft=false`）。
+6. 通过 PR 提交更新后的 `data/terrain/assets-manifest.json`，确认 CI 能从正式 Release 自动恢复并通过三层校验。
+
+### 发布频率与保留策略
+
+频率规则从保留的 `terrain-assets-v14` 之后首次发布的地形资产 Release 开始生效，按上海时区的自然周计算：
+- 每周一至周日最多发布 **2 个地形资产 Release**。
+- 周一至周四合计最多发布 **1 个**。
+- 周五、周六、周日没有额外的每日上限，仍受每周 2 个总量限制。
+- 每个携带一个或多个资产的已发布 `terrain-assets-vN` Release 计 1 次。草稿不计入。使用新版本 Tag 发布替代包仍计 1 次。
+- 保留 `terrain-assets-v12`、`v13`、`v14` 作为回滚版本。已清理所有早于 `v12` 的 Release。清理后续版本前，应确认当前 manifest 和受支持的部署均不再引用该版本。
+
+频率检查只读 GitHub Release 清单。上传草稿后、正式发布前立即运行一次。
 
 ## 3. 三层校验体系与统一过期策略
 
