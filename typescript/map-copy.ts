@@ -1,6 +1,9 @@
 import type { AtlasLocale } from './atlas-types.js';
 
 const copy: Record<string, readonly [string, string]> = {
+  '共用版本证据只表示该游戏组合的合法遭遇，不能确认单独版本或精确生成点。': ['Shared edition evidence describes legal encounters within the game family. Individual versions and exact spawn positions are unverified.', '共通資料はゲームの組み合わせで成立する遭遇を示します。個別バージョンや正確な出現地点は未確認です。'],
+  '活动记录注明主机版本，刷新地点待绘。': ['Event records specify the host edition. Spawn positions are unmapped.', 'イベント資料はホスト版を示します。出現地点は未描画です。'],
+  '资料已收录进化关系，可在资料页查看。': ['Evolution information is available in the profile.', '進化情報はプロフィールで確認できます。'],
   '跳至内容': ['Skip to content', '本文へ移動'],
   'Pokéco 世界地图': ['Pokéco World Atlas', 'Pokéco 世界地図'],
   'Pokéco · 宝可梦世界地图': ['Pokéco · Pokémon World Atlas', 'Pokéco · ポケモン世界地図'],

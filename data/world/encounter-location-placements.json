@@ -4,6 +4,17 @@
     "source": "https://bulbapedia.bulbagarden.net/wiki/Victory_Road_(Kanto)",
     "views": { "region/hgss": ["heartgold", "soulsilver"], "world": ["heartgold", "soulsilver"] }
   },
+  "kanto-victory-road-2": {
+    "feature": "kanto/victory-road",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Victory_Road_(Kanto)",
+    "views": { "world": ["red", "blue", "yellow", "firered", "leafgreen", "red-japan", "green-japan"] }
+  },
+  "trainers-school": {
+    "feature": "alola/trainer-school",
+    "region": "alola",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Trainers%27_School_%28Alola%29",
+    "views": { "world": ["ultra-sun", "ultra-moon"] }
+  },
   "maniac-tunnel": {
     "feature": "sinnoh/ruin-maniac-cave",
     "source": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Platinum/Part_9",

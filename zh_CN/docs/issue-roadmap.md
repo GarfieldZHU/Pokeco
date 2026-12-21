@@ -23,6 +23,8 @@
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | 核心地区及 DLC 的逐版本覆盖 |
 | P2 | [#6](https://github.com/GarfieldZHU/Pokeco/issues/6) | 版本化遭遇索引 |
 | P2 | [#46](https://github.com/GarfieldZHU/Pokeco/issues/46) | 核对版本覆盖、补遭遇来源与地图坐标 |
+| P2 | [#145](https://github.com/GarfieldZHU/Pokeco/issues/145) | 继续补齐真实版本遭遇来源及物种缺口 |
+| P2 | [#146](https://github.com/GarfieldZHU/Pokeco/issues/146) | 逐版本审核并补绘遭遇地点 |
 | P3 | [#4](https://github.com/GarfieldZHU/Pokeco/issues/4) | 外传、动画和卡牌舞台索引 |
 | P3 | [#55](https://github.com/GarfieldZHU/Pokeco/issues/55) | 地图平面编辑器原型 |
 | P3 | [#56](https://github.com/GarfieldZHU/Pokeco/issues/56) | 版本化地图数据对比与来源质量报告 |

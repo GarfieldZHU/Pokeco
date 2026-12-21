@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { readTable } from './pokeapi-csv.ts';
+import { readSupplementalEncounters } from './build-pkhex-encounters.ts';
+import { readReviewedEncounters } from './build-reviewed-encounters.ts';
 import type { AtlasFeature } from '../typescript/atlas-types.ts';
 import { encounterPlacementMatches, type Encounter, type EncounterCoverage, type EncounterIndex } from '../typescript/encounter-data.ts';
 
@@ -24,6 +26,16 @@ const records = new Map(encounters.map(row => [+row.id, [
   varietySpecies.get(+row.pokemon_id), +row.pokemon_id, slotMethod.get(+row.encounter_slot_id),
   +row.min_level, +row.max_level, ...[...new Set((flags.get(+row.id) ?? []).map(flag => +flag.encounter_condition_value_id))].sort((a, b) => a - b),
 ]]));
+const upstreamCount = records.size;
+const supplemental = await readSupplementalEncounters(varieties, await readTable(snapshot, 'locations'));
+const events = await readReviewedEncounters(varieties, await readTable(snapshot, 'versions'));
+assert.deepEqual(index.supplementalSources, [supplemental.source, events.source]);
+assert.ok(supplemental.rows.length > 10_000);
+for (const row of [...supplemental.rows, ...events.rows]) {
+  assert.equal(records.has(row[0]), false);
+  assert.equal(varietySpecies.get(row[5]), row[4]);
+  records.set(row[0], row);
+}
 const manifest = JSON.parse(await readFile(new URL('manifest.json', snapshot), 'utf8')) as { source_commit: string };
 assert.equal(index.source.commit, manifest.source_commit);
 assert.equal(index.recordCount, records.size);
@@ -54,10 +66,15 @@ for (const location of index.locations) {
 }
 const coverage = await json<EncounterCoverage>('encounters/coverage.json');
 assert.deepEqual(coverage.source, index.source);
+assert.deepEqual(coverage.supplementalSources, index.supplementalSources);
 assert.equal(coverage.versions.length, index.versions.length);
 assert.equal(coverage.versions.reduce((total, version) => total + version.rows, 0), records.size);
 assert.ok(coverage.speciesWithoutRecords.length);
 const reportedMissing = new Set(coverage.speciesWithoutRecords);
+assert.deepEqual(coverage.missingSpeciesEvidence, index.missingSpeciesEvidence);
+assert.deepEqual(new Set(coverage.missingSpeciesEvidence?.map(item => item.id)), reportedMissing);
+assert.ok(!reportedMissing.has(1009) && !reportedMissing.has(1010));
+assert.equal(coverage.missingSpeciesEvidence?.find(item => item.id === 908)?.predecessor, 907);
 const available = new Set(index.speciesAvailable);
 for (const row of await readTable(snapshot, 'pokemon_species')) assert.equal(reportedMissing.has(+row.id), !available.has(+row.id));
 const byVersion = Map.groupBy([...records.values()], row => row[3]);
@@ -81,15 +98,22 @@ for (const version of coverage.versions) {
   assert.equal(version.locations, locations.size);
   assert.equal(version.mappedLocations, [...locations].filter(id => byLocation.get(Number(id))?.placements.some(spot => encounterPlacementMatches(spot, version.id))).length);
   assert.equal(version.methods.reduce((count, method) => count + method.rows, 0), rows.length);
+  assert.equal(Object.values(version.sourceRows ?? {}).reduce((total, count) => total + count, 0), rows.length);
   assert.equal(version.status, rows.length ? 'source_records' : 'no_source_data');
 }
 for (const slug of ['scarlet', 'violet', 'the-teal-mask-scarlet', 'the-teal-mask-violet', 'the-indigo-disk-scarlet', 'the-indigo-disk-violet']) {
-  assert.equal(coverage.versions.find(version => version.slug === slug)?.status, 'no_source_data');
+  assert.equal(coverage.versions.find(version => version.slug === slug)?.status, 'source_records');
+}
+for (const group of supplemental.versions) {
+  const coverageGroup = coverage.versions.find(version => version.id === group.id)!;
+  assert.equal(coverageGroup.scope, 'edition-family');
+  assert.deepEqual(coverageGroup.versionIds, group.versionIds);
+  assert.ok(coverageGroup.rows > 500);
 }
 type LocaleCount = Record<'en' | 'zh' | 'ja', Record<'dataset' | 'reviewed' | 'fallback', number>>;
 const locales = await json<{ methods: LocaleCount; conditions: LocaleCount; areas: LocaleCount; versions: LocaleCount }>('encounters/locale-coverage.json');
-for (const [category, length] of [[locales.methods, index.methods.length], [locales.conditions, index.conditions.length],
-  [locales.areas, areas.length], [locales.versions, index.versions.length]] as const) {
+for (const [category, length] of [[locales.methods, index.methods.length - supplemental.methods.length - 1], [locales.conditions, index.conditions.length - supplemental.conditions.length - 1],
+  [locales.areas, areas.length], [locales.versions, index.versions.length - supplemental.versions.length]] as const) {
   for (const counts of Object.values(category)) {
     assert.equal(counts.dataset + counts.reviewed + counts.fallback, length);
   }
@@ -160,5 +184,23 @@ for (const [location, area, scene] of [[472, 417, 'hoenn-route-124-seabed'], [47
   assert.ok(rows.some(row => row[2] === area && row[3] === 9));
 }
 assert.ok(index.locations.some(item => item.versions.length > 0 && item.placements.length === 0));
+for (const gap of coverage.missingPlacements ?? []) {
+  const location = byLocation.get(gap.location)!;
+  assert.deepEqual(gap.versions, location.versions.filter(version => !location.placements.some(spot => encounterPlacementMatches(spot, version))));
+}
 assert.ok(index.locations.some(item => item.region === 'paldea' && item.versions.length === 0 && item.placements.length > 0));
-console.log(`Verified ${records.size} encounters in both indices, stable mapped anchors, variety IDs, conditions and missing coverage.`);
+assert.ok((await json<Encounter[]>('encounters/species/906.json')).some(row => row[3] === 40 && row[1] === 815 && row[6] === 18));
+const koraidon = await json<Encounter[]>('encounters/species/1007.json');
+assert.ok(koraidon.some(row => row[3] === 40 && row[1] === 866 && row[7] === 72));
+assert.ok(!koraidon.some(row => row[3] === 41));
+assert.ok((await json<Encounter[]>('encounters/species/1024.json')).some(row => row[3] === 53 && row[1] === 900198));
+assert.equal(byLocation.get(1069)?.featureId, 'kitakami/mossui-town');
+assert.equal(byLocation.get(1085)?.featureId, 'terarium/savanna');
+assert.equal(byLocation.get(196)?.region, 'alola');
+assert.equal(byLocation.get(196)?.featureId, 'alola/trainer-school');
+assert.deepEqual(byLocation.get(159)?.placements.map(spot => spot.view), [{ kind: 'world' }]);
+assert.ok(byLocation.get(900198)?.placements.some(spot => spot.view.kind === 'scene' && spot.view.sceneId === 'sv-area-zero-underdepths'));
+assert.deepEqual(byLocation.get(900300)?.placements, []);
+assert.ok((await json<Encounter[]>('encounters/species/1009.json')).some(row => row[3] === 40 && row[1] === 900300 && row[7] === 75));
+assert.ok((await json<Encounter[]>('encounters/species/1010.json')).some(row => row[3] === 41 && row[1] === 900300 && row[7] === 75));
+console.log(`Verified ${upstreamCount} unchanged PokéAPI, ${supplemental.rows.length} PKHeX and ${events.rows.length} reviewed event encounters in both indices, source scope, stable anchors, variety IDs, conditions and missing coverage.`);

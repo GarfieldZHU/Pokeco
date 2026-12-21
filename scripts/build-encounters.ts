@@ -1,10 +1,12 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Atlas } from '../typescript/map.ts';
 import { viewKey, type AtlasFeature, type AtlasNames } from '../typescript/atlas-types.ts';
 import { encounterPlacementMatches, type EncounterCoverage, type Encounter, type EncounterIndex, type EncounterLocation, type EncounterOption } from '../typescript/encounter-data.ts';
 import { readTable, type CsvRow } from './pokeapi-csv.ts';
 import { floorNames, itemCondition, numericalCondition, resolveEncounterNames, speciesCondition, type ReviewedNames } from './encounter-terminology.ts';
+import { PKHEX_SOURCE, readSupplementalEncounters } from './build-pkhex-encounters.ts';
+import { EVENTS_SOURCE, readReviewedEncounters } from './build-reviewed-encounters.ts';
 
 export async function writeEncounters(snapshot: URL, output: string, atlas: Atlas): Promise<void> {
   const [encounters, areas, areaProse, locations, locationNames, regions, regionNames, pokemon, speciesNames, versions,
@@ -110,16 +112,28 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
   }
   if (flags.some(flag => !encounterIds.has(flag.encounter_id))) throw new Error('Unknown encounter condition owner');
 
+  const [pkhex, events] = await Promise.all([readSupplementalEncounters(pokemon, locations), readReviewedEncounters(pokemon, versions)]);
+  const supplemental = { ...pkhex, rows: [...pkhex.rows, ...events.rows], methods: [...pkhex.methods, events.method],
+    conditions: [...pkhex.conditions, events.condition], areas: new Map([...pkhex.areas, [events.area.location, [events.area]]]) };
+  const sources = [pkhex.source, events.source];
+  if (supplemental.rows.some(row => encounterIds.has(String(row[0])))) throw new Error('Supplemental encounter ID collides with PokéAPI');
+  for (const [options, upstream] of [[supplemental.versions, versionIds], [supplemental.methods, methodIds], [supplemental.conditions, conditionIds]] as const) {
+    if (options.some(option => upstream.has(String(option.id)))) throw new Error('Supplemental option ID collides with PokéAPI');
+  }
+  if (supplemental.rows.some(row => areasById.has(String(row[2])))) throw new Error('Supplemental area ID collides with PokéAPI');
+  serialized.push(...supplemental.rows);
+
   const byLocation = Map.groupBy(serialized, row => row[1]);
   const bySpecies = Map.groupBy(serialized, row => row[4]);
   const scoped = JSON.parse(await readFile(new URL('../data/world/encounter-location-placements.json', import.meta.url), 'utf8')) as
-    Record<string, { feature: string; source: string; views: Record<string, string[]> }>;
+    Record<string, { feature: string; source: string; region?: string; views: Record<string, string[]> }>;
   const gameIds = new Map(versions.map(version => [version.identifier, +version.id]));
-  const scopedLocations = new Map<number, { featureId: string; placements: EncounterLocation['placements']; placementSource: string }>();
-  for (const [slug, { feature, source, views }] of Object.entries(scoped)) {
+  const scopedLocations = new Map<number, { featureId: string; placements: EncounterLocation['placements']; placementSource: string; region?: string }>();
+  for (const [slug, { feature, source, region, views }] of Object.entries(scoped)) {
     const location = locationsBySlug.get(slug);
     const target = byFeature.get(feature);
-    if (!location || !target || aliases[slug] || explicitFeatures.has(location.id) || !source.startsWith('https:') || !Object.keys(views).length) {
+    if (!location || !target || aliases[slug] || explicitFeatures.has(location.id) || !source.startsWith('https:') || !Object.keys(views).length
+      || (region && (!atlas.regions.some(item => item.id === region) || !feature.startsWith(region + '/')))) {
       throw new Error('Invalid edition-scoped encounter location ' + slug);
     }
     const games = new Set(byLocation.get(+location.id)?.map(row => row[3]));
@@ -133,7 +147,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
       const { view, anchor, bounds } = placement;
       return { view, anchor, bounds, versionIds };
     });
-    scopedLocations.set(+location.id, { placements, featureId: feature, placementSource: source });
+    scopedLocations.set(+location.id, { placements, featureId: feature, placementSource: source, ...(region ? { region } : {}) });
   }
   const mapped: EncounterLocation[] = locations.map(location => {
     const region = regionSlug.get(location.region_id) ?? null;
@@ -161,40 +175,94 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
       versions: [...new Set((byLocation.get(+location.id) ?? []).map(row => row[3]))].sort((a, b) => a - b),
     };
   });
+  const mappedById = new Map(mapped.map(location => [location.id, location]));
+  const sourceAreas = new Set(supplemental.rows.map(row => row[2]));
+  const regionOverrides: Record<string, AtlasNames> = {};
+  for (const [locationId, areas] of supplemental.areas) {
+    const active = areas.filter(area => sourceAreas.has(area.area));
+    if (!active.length) continue;
+    const first = active[0];
+    const rows = byLocation.get(locationId) ?? [];
+    let place = mappedById.get(locationId);
+    const target = first.feature ? byFeature.get(first.feature) : undefined;
+    if (first.feature && !target) throw new Error('Supplemental placement feature missing: ' + first.feature);
+    if (!place) {
+      if (!first.names) throw new Error('Supplemental location is missing localized names: ' + locationId);
+      place = { id: locationId, name: first.names.zh, names: first.names, region: first.region ?? 'paldea', placements: [], areas: {}, areaNames: {}, versions: [] };
+      mapped.push(place);
+      mappedById.set(locationId, place);
+    }
+    if (first.region) {
+      place.region = first.region;
+      const region = catalog.find(feature => feature.ref.id === first.region);
+      if (!region) throw new Error('Unknown supplemental region ' + first.region);
+      regionOverrides[first.region] = region.names;
+    }
+    if (target) {
+      place.featureId = target.ref.id;
+      place.names = target.names;
+      place.name = target.names.zh;
+      place.placements = target.placements.map(({ view, anchor, bounds }) => ({ view, anchor, bounds }));
+      place.placementSource = supplemental.source.url;
+    }
+    for (const area of active) {
+      const names = area.names ?? (locationIds.has(String(locationId)) ? labelLocation(String(locationId), area.sourceName) : place.names)
+        ?? { en: area.sourceName, zh: area.sourceName };
+      place.areaNames ??= {};
+      place.areaNames[area.area] = names;
+      place.areas[area.area] = names.zh;
+    }
+    place.versions = [...new Set(rows.map(row => row[3]))].sort((a, b) => a - b);
+  }
   const options = (rows: CsvRow[], label: (id: string, fallback: string) => AtlasNames): EncounterOption[] =>
     rows.map(row => {
       const names = label(row.id, row.identifier.replaceAll('-', ' '));
       return { id: +row.id, slug: row.identifier, name: names.zh, names };
     });
-  const translatedRegions = Object.fromEntries(regions.map(row => [row.identifier, labelRegion(row.id, row.identifier)]));
+  const translatedRegions = { ...Object.fromEntries(regions.map(row => [row.identifier, labelRegion(row.id, row.identifier)])), ...regionOverrides };
   const translatedSpecies = Object.fromEntries([...new Set(speciesByVariety.values())].map(id => [id, labelSpecies(id, id)]));
   const varieties = [...new Set(serialized.map(row => row[5]))];
+  const missingSpeciesEvidence = nationalSpecies.filter(row => !bySpecies.has(+row.id)).map(row => ({
+    id: +row.id, slug: row.identifier, predecessor: row.evolves_from_species_id ? +row.evolves_from_species_id : undefined,
+    mythical: row.is_mythical === '1', legendary: row.is_legendary === '1',
+  }));
   const index: EncounterIndex = {
     schemaVersion: 1, source: { repository: manifest.source_repository, commit: manifest.source_commit },
     locations: mapped,
     regions: Object.fromEntries(Object.entries(translatedRegions).map(([id, names]) => [id, names.zh])), regionNames: translatedRegions,
-    versions: options(versions, id => versionLabels.labels.get(id)!), methods: options(methods, id => methodLabels.labels.get(id)!),
-    conditions: options(conditions, id => conditionLabels.labels.get(id)!),
+    versions: [...options(versions, id => versionLabels.labels.get(id)!), ...supplemental.versions],
+    methods: [...options(methods, id => methodLabels.labels.get(id)!), ...supplemental.methods],
+    conditions: [...options(conditions, id => conditionLabels.labels.get(id)!), ...supplemental.conditions],
     species: Object.fromEntries(Object.entries(translatedSpecies).map(([id, names]) => [id, names.zh])), speciesNames: translatedSpecies,
     speciesAvailable: [...bySpecies.keys()].sort((a, b) => a - b),
     varieties: Object.fromEntries(varieties.map(id => [id, varietySlug.get(String(id))!])),
     recordCount: serialized.length,
+    supplementalSources: sources,
+    missingSpeciesEvidence,
   };
   const locationById = new Map(mapped.map(location => [location.id, location]));
   const byVersion = Map.groupBy(serialized, row => row[3]);
   const coverage: EncounterCoverage = {
     schemaVersion: 1,
     source: index.source,
+    supplementalSources: index.supplementalSources,
     speciesWithoutRecords: nationalSpecies.map(row => +row.id).filter(id => !bySpecies.has(id)),
-    versions: versions.map(version => {
-      const id = +version.id;
+    missingSpeciesEvidence,
+    missingPlacements: mapped.flatMap(location => {
+      const versions = location.versions.filter(version => !location.placements.some(spot => encounterPlacementMatches(spot, version)));
+      return versions.length ? [{ location: location.id, region: location.region, versions }] : [];
+    }),
+    versions: index.versions.map(version => {
+      const id = version.id;
       const rows = byVersion.get(id) ?? [];
       const locations = new Set(rows.map(row => row[1]));
       return {
-        id, slug: version.identifier, name: versionLabels.labels.get(version.id)!.zh,
+        id, slug: version.slug!, name: version.name, scope: version.scope, versionIds: version.versionIds,
         status: rows.length ? 'source_records' : 'no_source_data',
         rows: rows.length, species: new Set(rows.map(row => row[4])).size,
         locations: locations.size, mappedLocations: [...locations].filter(location => locationById.get(location)?.placements.some(spot => encounterPlacementMatches(spot, id))).length,
+        sourceRows: { pokeapi: rows.filter(row => row[0] < pkhex.source.recordIdStart).length,
+          ...Object.fromEntries(sources.map(source => [source.id, rows.filter(row => row[0] >= source.recordIdStart && row[0] < source.recordIdEnd).length])) },
         methods: [...Map.groupBy(rows, row => row[6])].sort(([a], [b]) => a - b)
           .map(([id, records]) => ({ id, rows: records.length })),
       };
@@ -202,8 +270,16 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
   };
   const root = join(output, 'encounters');
   await Promise.all(['places', 'species'].map(dir => mkdir(join(root, dir), { recursive: true })));
+  const sourceRoot = join(root, 'sources', supplemental.source.id);
+  await mkdir(sourceRoot, { recursive: true });
+  await Promise.all(['manifest.json', 'LICENSE', 'crosswalk.json'].map(file => copyFile(new URL(file, PKHEX_SOURCE), join(sourceRoot, file))));
+  const eventsRoot = join(root, 'sources', events.source.id);
+  await mkdir(eventsRoot, { recursive: true });
+  await Promise.all([copyFile(new URL('manifest.json', EVENTS_SOURCE), join(eventsRoot, 'manifest.json')),
+    copyFile(new URL('../LICENSE', import.meta.url), join(eventsRoot, 'LICENSE'))]);
   await Promise.all([writeFile(join(root, 'index.json'), JSON.stringify(index)),
     writeFile(join(root, 'coverage.json'), JSON.stringify(coverage)),
+    writeFile(join(sourceRoot, 'audit.json'), JSON.stringify(supplemental.audit)),
     writeFile(join(root, 'locale-coverage.json'), JSON.stringify({
       schemaVersion: 1, source: index.source, references: terms.references,
       methods: methodLabels.counts, conditions: conditionLabels.counts, areas: areaLabels.counts, versions: versionLabels.counts,

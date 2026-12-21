@@ -22,6 +22,8 @@ Pokémon、Nintendo 官方资料，游戏文本、攻略，以及 Bulbapedia、S
 
 随版本变化的遭遇地点使用 `encounter-location-placements.json`。每行关联上游地点键、地图地物和资料链接，并为每个已有视图列出经过核对的游戏键。发布的遭遇索引将版本 ID 存入落点的 `versionIds`，地点保留 `placementSource`。选定版本时，地图与覆盖统计只使用该版本的落点。地区图上的点代表有据可查的地点，如洞口。刷新格坐标仍未核实。
 
+补充遭遇资料保存在 [`data/encounter-sources/`](../../data/encounter-sources/)。`encounters/index.json` 的 `supplementalSources` 包含来源标识、记录 ID 区间、固定修订版本、许可及清单路径。查询时按记录元组首字段匹配来源区间。原 PokéAPI 版本 ID 保持一致。朱／紫三个保留版本组 ID（`90001`–`90003`）带有 `scope: 'edition-family'` 及关联的真实版本 `versionIds`，保留单独版本野外遭遇尚未确认的状态。`coverage.json` 提供按来源和版本统计、`missingSpeciesEvidence` 物种事实关系，以及 `missingPlacements` 待审核落点的地点／版本组合。[来源和映射指南](pokedex-ecology.md#数据与交互)
+
 遭遇构建优先采用固定快照的显示文字。缺失时使用 [双语术语表](../../data/world/encounter-terminology.json)，或结合已有的宝可梦译名、数字条件和楼层格式生成。遭遇索引旁的 `encounters/locale-coverage.json` 按语种统计遭遇方式、条件、分区与版本，并区分数据集标签、校对过的描述或格式以及仍回退的条目。没有核实译名的命名分区继续显示英文。
 
 ### 覆盖状态

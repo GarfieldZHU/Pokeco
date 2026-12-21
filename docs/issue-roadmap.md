@@ -23,6 +23,8 @@ English | [中文](../zh_CN/docs/issue-roadmap.md)
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | Core region and DLC coverage by game edition |
 | P2 | [#6](https://github.com/GarfieldZHU/Pokeco/issues/6) | Encounter index by game edition |
 | P2 | [#46](https://github.com/GarfieldZHU/Pokeco/issues/46) | Audited version coverage, new encounter sources and coordinates |
+| P2 | [#145](https://github.com/GarfieldZHU/Pokeco/issues/145) | Additional exact-edition and missing encounter sources |
+| P2 | [#146](https://github.com/GarfieldZHU/Pokeco/issues/146) | Edition-scoped remaining encounter placements |
 | P3 | [#4](https://github.com/GarfieldZHU/Pokeco/issues/4) | Index of spin-off, animation, and card-game settings |
 | P3 | [#55](https://github.com/GarfieldZHU/Pokeco/issues/55) | Optional planar atlas editor |
 | P3 | [#56](https://github.com/GarfieldZHU/Pokeco/issues/56) | Versioned map data comparisons and evidence reports |
