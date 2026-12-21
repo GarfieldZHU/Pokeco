@@ -244,6 +244,25 @@ mod tests {
             sample(layout.nodes["hoenn/pacifidlog-town"]),
             Surface::Shallows as u16
         );
+        // ORAS geography calibration. Mt. Pyre must be a disconnected landmass
+        // surrounded by the Route 122 channel, and both bridges span real water.
+        let pyre = layout.nodes["hoenn/mt-pyre"];
+        assert_eq!(sample(pyre), Surface::Mountain as u16);
+        for point in [[548, 223], [548, 264], [527, 244], [576, 244]] {
+            assert_eq!(sample(point), Surface::Water as u16, "{point:?}");
+        }
+        let institute = layout.nodes["hoenn/weather-institute"];
+        assert!(institute[0] < 436);
+        assert_ne!(sample(institute), Surface::Water as u16);
+        assert_eq!(sample([440, 157]), Surface::Water as u16);
+        let dive = layout.nodes["hoenn/route-126/dive-entry"];
+        let city = layout.nodes["hoenn/sootopolis-city"];
+        assert!(dive[0] < city[0] && dive[1] > city[1]);
+        assert_eq!(sample([835, 386]), Surface::Water as u16);
+        assert_eq!(
+            sample(layout.nodes["hoenn/new-mauville"]),
+            Surface::Land as u16
+        );
         assert_eq!(sample([20, 20]), Surface::Ocean as u16);
         assert_eq!(
             sample(layout.nodes["hoenn/mt-chimney"]),

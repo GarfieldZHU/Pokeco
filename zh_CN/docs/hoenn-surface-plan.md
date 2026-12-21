@@ -23,3 +23,26 @@
 [版本清单](../../data/world/editions/emerald.json)存放名称、来源、通行条件和边。[水面布局](../../data/world/regional-layouts/emerald.json)仅保存水面节点坐标、依序覆盖的地形块和已单独检查的路线转折点。Rust 编译水面图和 126 个地形分块。浏览器的概览轮廓与分块使用同一套配色。水面只绘制两端都在水面层的线段。颜色区分地形，具体可通行转换由路网定义。
 
 复核时从世界总览打开丰缘，或在地区索引按 Enter。搜索 `110`、`凹凸山道` 和 `126号道路潜水入口`，确认结果能够聚焦位置。检查 110 号道路闸口以及 126 号道路水域在分块加载前后的显示，返回世界总览后再打开城都—关都地图。线上验收还需覆盖窄屏，并在 #28 和 #15 记录发布版本及剩余问题。
+
+## ORAS 地理校准 · #138
+
+[#138](https://github.com/GarfieldZHU/Pokeco/issues/138) 以《欧米伽红宝石／阿尔法蓝宝石》作为丰缘共用地表的地理参考。版图仍为原创示意尺度，沿用已注册的 `emerald` 地区标识及历史版本清单，保留现有场景转接语义。
+
+| 地点 | 校准位置与通行方式 | 依据 |
+| --- | --- | --- |
+| 送神山 | 121 与 123 号道路之间的 122 号水道孤岛。从东侧冲浪登陆后步行上山。 | [ORAS 攻略](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pokémon_Omega_Ruby_and_Alpha_Sapphire/Part_12) |
+| 天气研究所 | 移至 119 号道路河西岸 [431, 157]。路线经过两处桥梁，从研究所附近的北桥向东前往茵郁市。 | [119 号道路](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_119) |
+| 沙漠遗迹、新紫堇 | 加宽 111 号道路沙漠，南端遗迹坐标 [394, 175]。新紫堇位于自行车道以东的小型离岸岛，从 110 号道路冲浪抵达。 | [111 号道路](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_111) · [新紫堇](https://bulbapedia.bulbagarden.net/wiki/New_Mauville) |
+| 暮水镇 | 水下珊瑚礁群保留东西冲浪通道，木筏与房屋后续由建筑图层表达。 | [暮水镇](https://bulbapedia.bulbagarden.net/wiki/Pacifidlog_Town) |
+| 琉璃市、126 号水路 | 收敛环形陨石坑山体。下潜点 [638, 361] 与注册海底入口位于潟湖西南侧，冲浪绕过环形山。 | [126 号水路](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_126) |
+| 彩悠市 | 南北向花海高地，南端设置瀑布，攀瀑后经冠军之路通往北端联盟锚点。 | [ORAS 攻略](https://bulbapedia.bulbagarden.net/wiki/Appendix:Omega_Ruby_and_Alpha_Sapphire_walkthrough/Section_21) |
+| 南方孤岛 | 大陆南侧示意岛屿，接入绿宝石无限船票渡轮。ORAS 的剧情飞行和凯那市乘船需由独立版本路线图表达。 | [南方孤岛](https://bulbapedia.bulbagarden.net/wiki/Southern_Island) |
+
+现有版本与后续 ORAS 版本的地理对应关系。
+
+| 绿宝石 | ORAS | 共用地表锚点 |
+| --- | --- | --- |
+| 废弃船 | [海紫堇](https://bulbapedia.bulbagarden.net/wiki/Sea_Mauville) | [292, 447]，108 号水路北侧 |
+| 对战开拓区 | [对战度假地](https://bulbapedia.bulbagarden.net/wiki/Battle_Resort) | [819, 478]，丰缘南部外海 |
+
+版本对应关系用于地理定位。ORAS 特有的室内、遭遇点、事件及路线仍需单独核对。本次地形包在本地累计，等待下一批统一发布。

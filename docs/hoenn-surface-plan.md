@@ -23,3 +23,26 @@ The world map previously exposed three Hoenn markers. The Emerald inventory alre
 The [edition inventory](../data/world/editions/emerald.json) stores names, source links, conditions, and graph edges. The [surface layout](../data/world/regional-layouts/emerald.json) stores only surface node coordinates, ordered terrain patches, and reviewed geometry overrides. Rust emits the surface sheet and 126 terrain chunks. The browser uses the same palette for the vector preview and the decoded tiles. Only surface-to-surface segments are drawn. Water depth colors describe terrain and the graph gives the actual permitted transitions.
 
 Review by opening Hoenn from the world map or using Enter on its index row. Search for `110`, `凹凸山道`, and `126号道路潜水入口` and check that each result focuses its position. Inspect the Route 110 gate layout and the Route 126 basin before and after the terrain chunks load. Return to the world map and open the Johto–Kanto sheet to check that the prior edition remains available. Review the same flow in a narrow viewport before calling the public Demo accepted. Record release and any remaining issues in #28 and #15.
+
+## ORAS geography calibration · #138
+
+[Issue #138](https://github.com/GarfieldZHU/Pokeco/issues/138) adopts Omega Ruby / Alpha Sapphire as the geographic reference for the shared Hoenn surface. The coordinates remain original atlas-scale approximations. The registered sheet ID `emerald`, its historical version inventory and existing scene transfers retain their original meaning.
+
+| Geography | Calibrated placement and traversal | Reference |
+| --- | --- | --- |
+| Mt. Pyre | Island inside the Route 122 channel between Routes 121 and 123. Surf to the eastern landing before walking to the summit. | [ORAS walkthrough](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pokémon_Omega_Ruby_and_Alpha_Sapphire/Part_12) |
+| Weather Institute | West bank of Route 119 at [431, 157]. Route 119 crosses two bridges, including the northern bridge beside the institute toward Fortree. | [Route 119](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_119) |
+| Desert Ruins and New Mauville | Wider sand field south of Route 113, with a southern ruins anchor [394, 175]. New Mauville has a small entrance island east of the cycling road, reached via Surf. | [Route 111](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_111) · [New Mauville](https://bulbapedia.bulbagarden.net/wiki/New_Mauville) |
+| Pacifidlog | Submerged coral shoals around the raft town. The building layer can later place the rafts and houses above the water. | [Pacifidlog Town](https://bulbapedia.bulbagarden.net/wiki/Pacifidlog_Town) |
+| Sootopolis and Route 126 | Compact impact-crater relief for the ORAS reference. The descent marker [638, 361] and registered seabed entry are southwest of the lagoon, and Surf goes around the rim. | [Route 126](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_126) |
+| Ever Grande | North–south flower terraces with the southern waterfall. The upper approach requires Waterfall and leads through Victory Road to the northern league anchor. | [ORAS walkthrough](https://bulbapedia.bulbagarden.net/wiki/Appendix:Omega_Ruby_and_Alpha_Sapphire_walkthrough/Section_21) |
+| Southern Island | Schematic island south of the mainland, with an Emerald Eon Ticket ferry. ORAS story travel and Eon Ticket boarding from Slateport require their own edition graph. | [Southern Island](https://bulbapedia.bulbagarden.net/wiki/Southern_Island) |
+
+Version counterparts for the existing surface and future ORAS edition.
+
+| Emerald | ORAS | Shared surface anchor |
+| --- | --- | --- |
+| Abandoned Ship | [Sea Mauville](https://bulbapedia.bulbagarden.net/wiki/Sea_Mauville) | [292, 447], north of Route 108 |
+| Battle Frontier | [Battle Resort](https://bulbapedia.bulbagarden.net/wiki/Battle_Resort) | [819, 478], offshore south of Hoenn |
+
+The location aliases describe the geographic counterparts. ORAS-specific interiors, encounter placements, events and routing remain tracked separately. The new terrain archive is accumulated locally for the next scheduled release.

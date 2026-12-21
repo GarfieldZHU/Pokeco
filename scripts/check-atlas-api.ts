@@ -262,6 +262,27 @@ try {
     }
   }
   assert.equal(checkedAnchors, 71);
+  const hoenn = worldSheets.find(item => item.id === 'emerald')!.sheet;
+  const water = (cell: Point) => ['ocean', 'shallows', 'water', 'deep_sea', 'lake', 'lagoon'].includes(terrainAt(hoenn, cell));
+  for (const segment of hoenn.segments.filter(item => item.mode === 'surf' || item.mode === 'ferry')) {
+    const points = segment.offshore_only ? segment.points.slice(1, -1) : segment.points;
+    const cells: boolean[] = [];
+    let previous = '';
+    checkCells(points, cell => {
+      const key = cell.join(',');
+      if (key !== previous) cells.push(water(cell));
+      previous = key;
+      return true;
+    }, segment.feature);
+    const first = cells.indexOf(true), last = cells.lastIndexOf(true);
+    // A shoreline marker may sit a few cells inland on a schematic sheet.
+    // Require uninterrupted water between the two shore approaches.
+    assert.ok(first >= 0 && cells.slice(first, last + 1).every(Boolean), segment.feature + ' crosses land');
+    assert.ok(first <= 5 && cells.length - 1 - last <= 5, segment.feature + ' landing exceeds five cells');
+    if (segment.mode === 'ferry' || segment.feature === 'hoenn/route-126') {
+      assert.ok(cells.every(Boolean), segment.feature + ' must stay offshore');
+    }
+  }
   const hgss = worldSheets.find(item => item.id === 'hgss')!.sheet;
   const onLand = (point: Point) => hgss.layers.some(layer => layer.terrain === 'land' && insidePolygon(point, layer.polygon));
   assert.ok(!onLand([538.5, 424.5]), 'Seafoam Islands must have a water gap');

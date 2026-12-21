@@ -103,6 +103,8 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     const face = caveFace(sheet.layers, profile.contour, [cell[0] + .5, cell[1] + .5], 2.5);
     return face ? [{ cell, face }] : [];
   });
+  const bridgeDecks = sheet.segments.filter(segment => segment.feature === 'hoenn/route-119-bridge')
+    .map(segment => segment.points.map(sheetPoint));
   let routes: Map<Mode, Path2D> | undefined;
   const divePoints = (sheet.dive_points ?? []).map(sheetPoint);
 
@@ -167,6 +169,17 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
       ctx.stroke(path);
     }
     ctx.setLineDash([]);
+    if (show('route:walk')) for (const points of bridgeDecks) {
+      const deck = new Path2D();
+      traceLine(deck, points);
+      ctx.lineCap = 'butt';
+      ctx.strokeStyle = '#5d5042';
+      ctx.lineWidth = Math.max(3 / zoom, CELL_PIXELS * .95);
+      ctx.stroke(deck);
+      ctx.strokeStyle = '#caa276';
+      ctx.lineWidth *= .69;
+      ctx.stroke(deck);
+    }
     if (showMouths) for (const { cell, face } of mouths) paintCaveMouth(ctx, cell, mouthOpacity, face);
     ctx.fillStyle = '#234169';
     ctx.strokeStyle = '#d3ecff';

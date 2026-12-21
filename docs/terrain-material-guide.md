@@ -93,3 +93,7 @@ The edition graph retains the underground connection between Routes 3 and 4. Rou
 - Mt. Chimney shares an elliptical rim between height and shading. Use eroded radial gullies, basalt and static lava. Blend ash across Route 113 and wind-shaped dunes on Route 111. Reuse the canopy brush with humid greens around Fortree.
 - Count deep sea and the lagoon as water for coast distance. Preserve depth in a separate mask so Dive patches never acquire beaches. Use pale rock and short ridges around Sootopolis. The existing graph controls Dive entry and the separate underwater scenes.
 - After a local build run `node scripts/bake-hgss.ts --sheet emerald`, then use `--package hoenn-base` with the [asset workflow](terrain-assets.md).
+
+### Small islands, waterfalls and coral shoals
+
+Use shorter ridge scales and compact relief fields on small islands. Sample the waterfall curtain inside its authored water channel, align shading to the southern cliff, and retain the dry landing at the upper edge. Tint submerged coral shelves with continuous spatial falloff, then scatter seeded coral clusters around the clear Surf corridor. Wooden rafts and houses belong to the building layer. The global ocean background no longer paints a fixed decorative grid.

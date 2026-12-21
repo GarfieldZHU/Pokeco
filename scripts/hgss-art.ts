@@ -455,6 +455,9 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
         const n = Math.max(1, Math.abs(x - u), Math.abs(y - v));
         for (let step = 0; step <= n; step++) {
           const px = Math.round(mix(u, x, step / n)), py = Math.round(mix(v, y, step / n));
+          // The two Route 119 bridge decks span the river. Only their endpoints
+          // must be on dry ground; the underlying water remains continuous.
+          if (feature === 'hoenn/route-119-bridge' && step > 0 && step < n) continue;
           if (mask[(py * unit + 4) * w + px * unit + 4] < 3) {
             throw new Error(feature + ' crosses water at ' + px + ',' + py);
           }
@@ -503,7 +506,14 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
           + Math.min(36, relief[i]) * .34;
         continue;
       }
-      if (hoenn && x > 615 * unit && y > 290 * unit) {
+      if (hoenn && ((x > 533 * unit && x < 566 * unit && y > 229 * unit && y < 259 * unit)
+          || (x > 820 * unit && y > 330 * unit && y < 395 * unit))) {
+        // Short steep ridges with smaller erosion features on compact islands.
+        const t = smooth(clamp(relief[i] / 24));
+        height[i] = t * (13 + 22 * ridge(48) + 13 * ridge(20) + 6 * ridge(8)) + relief[i] * .36;
+        continue;
+      }
+      if (hoenn && x > 615 * unit && x < 710 * unit && y > 290 * unit && y < 375 * unit) {
         const t = smooth(clamp(relief[i] / 42));
         height[i] = t * (6 + 19 * ridge(34) + 10 * ridge(14) + 4 * ridge(6)) + relief[i] * .13;
         continue;
@@ -576,7 +586,16 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
             ramp(seaInk, depth, rgba, p, shimmer);
             for (let c = 0; c < 3; c++) rgba[p + c] = mix(rgba[p + c], tint[c], edge);
           }
-        } else ramp(seaInk, depth, rgba, p, shimmer);
+        } else {
+          ramp(seaInk, depth, rgba, p, shimmer);
+          if (hoenn && k === 1 && Math.abs(x / unit - 540) < 30 && Math.abs(y / unit - 444) < 20) {
+            const colony = smooth(clamp((noise(x / 41, y / 32) + .15) * 1.8));
+            const edge = smooth(clamp(sample(shoal) / 45));
+            const extent = smooth(clamp((1 - Math.hypot((x / unit - 540) / 30, (y / unit - 444) / 20)) * 3));
+            const bed = colony * edge * extent * .47;
+            for (let c = 0; c < 3; c++) rgba[p + c] = mix(rgba[p + c], [106, 197, 177][c] + 12 * fine, bed);
+          }
+        }
       } else if (volcano && x > islandX && x < islandEndX && y > islandY && y < islandEndY) {
         volcano((x - islandX) * cinnabar.units / unit, (y - islandY) * cinnabar.units / unit, rgba, p, grain);
       } else if (k === 4) {
@@ -597,7 +616,9 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
           rgba[p] += 8;
           rgba[p + 1] -= 8;
         } else {
-          const smallBluff = !hoenn && x >= 538 * unit && x < 561 * unit && y >= 409 * unit && y < 426 * unit;
+          const smallBluff = (!hoenn && x >= 538 * unit && x < 561 * unit && y >= 409 * unit && y < 426 * unit)
+            || (hoenn && ((x > 533 * unit && x < 566 * unit && y > 229 * unit && y < 259 * unit)
+              || (x > 820 * unit && y > 330 * unit && y < 395 * unit)));
           const lunarMassif = k >= 6 && k <= 7 && moon?.covers(x, y);
           if (smallBluff || lunarMassif) {
             // Weathered seams and small angular outcrops at the native output density.
@@ -610,7 +631,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
           }
           const outcrop = smallBluff || lunarMassif ? clamp(.52 + sample(relief) / 38 + wash * .48 + fine * .15)
             : clamp((sample(relief) + wash * 24 + fine * 7) / 50);
-          if (hoenn && x > 615 * unit && y > 290 * unit) {
+          if (hoenn && x > 615 * unit && x < 710 * unit && y > 290 * unit && y < 375 * unit) {
             ramp(calderaInk, value + .112 + .06 * noise(x / 8, y / 4), rgba, p, grain);
           } else if (snow) {
             ramp(iceInk, value + 0.09 + clamp(snowLimit / 95) * 0.12, rgba, p, grain);
@@ -635,7 +656,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
                 rgba[p + 2] = 42 + heat ** 4 * 31 + grain;
               }
             }
-            if (smallBluff) {
+            if (smallBluff && !hoenn) {
               const blend = smooth(clamp((sample(relief) + 2 * fine + wash * 5) / 7));
               const edge = [188, 184, 109];
               for (let c = 0; c < 3; c++) rgba[p + c] = mix(edge[c] + grain + 25 * wash, rgba[p + c], blend);
@@ -666,16 +687,16 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
         }
         if (k === 9) ramp(lavaInk, 0.48 + wash * .32 + patches * .16, rgba, p, grain);
       }
-      if (hoenn && k === 7 && x < 610 * unit && d > 10 && sample(relief) < 35) {
+      if (hoenn && (k === 7 || k === 6) && (x < 610 * unit || x > 820 * unit) && d > 10 && sample(relief) < 35) {
         const fade = smooth(clamp((sample(relief) + wash * 14 + fine * 3) / 35));
         for (let c = 0; c < 3; c++) rgba[p + c] = mix([181, 204, 109][c] + wash * 23 + grain, rgba[p + c], fade);
       }
-      if (hoenn && (k === 3 || k === 7) && y < 206 * unit && x < 420 * unit) {
+      if (hoenn && (k === 3 || k === 7) && y < 206 * unit && x < 425 * unit) {
         const u = x / unit, v = y / unit;
         const patches = noise(x / 33, y / 24) + .22 * fine;
         const falloff = k === 7 ? 1 - smooth(clamp(sample(relief) / 49)) : 1;
         const drift = .14 * wash + .045 * patches;
-        const sand = falloff * smooth(clamp((1.1 - Math.hypot((u - 379) / 22, (v - 145) / 39) + drift) * 5));
+        const sand = falloff * smooth(clamp((1.1 - Math.hypot((u - 382) / 30, (v - 145) / 41) + drift) * 5));
         const ash = falloff * smooth(clamp((1.1 - Math.hypot((u - 295) / 89, (v - 109) / 17) + drift) * 4));
         const dune = Math.sin(y / 9 + x / 23 + 5 * noise(x / 96, y / 78) + .45 * patches);
         const sun = 9 * dune + 20 * wash + grain - (dune < -.8 ? 8 : 0);
@@ -685,6 +706,15 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
           rgba[p + c] = mix(fall, [230, 188, 111][c] + sun, sand);
         }
         if (k === 3 && Math.max(ash, sand) > .45) mask[i] = 9;
+      }
+      if (hoenn && k === 2 && x > 830 * unit && x < 839 * unit &&
+          y > 377 * unit && y < 395 * unit) {
+        const v = y / unit;
+        const flow = noise(x / 2.5, y / 25) * .5 + .5;
+        const curtain = smooth(clamp((v - 378) / 3)) * smooth(clamp((394 - v) / 3));
+        const foam = Math.exp(-((v - 393) ** 2) / 3) * .7;
+        const white = clamp((.32 + flow * .6) * curtain + foam);
+        for (let c = 0; c < 3; c++) rgba[p + c] = mix(rgba[p + c], [230, 249, 235][c], white);
       }
       if (k >= 3 && d < 8 + wash * 3 + fine) {
         const lip = d < 1 ? -0.14 : d < 3 ? 0.12 : d < 5 ? 0.78 : 0.97;
@@ -848,6 +878,30 @@ function decorate(hoenn: boolean, ctx: CanvasRenderingContext2D, clear: Uint8Arr
     if ((k === 6 || k === 7) && rand() < 0.13) {
       const s = rand() * 4;
       stroke(x, y, x + s, y - s * 0.55, pick(['#f9e4b490', '#524f5957']), 0.5 + rand() * 1.3);
+    }
+  }
+  if (hoenn) {
+    const coral = rng(138);
+    // A colony beneath the raft town, with a clear east-west surf channel.
+    for (let j = 0; j < 360; j++) {
+      const u = 540 + (coral() - .5) * 46;
+      const v = 444 + (coral() - .5) * 30;
+      const x = u * unit, y = v * unit;
+      if (Math.abs(v - 444) < 3 || mask[Math.floor(y) * w + Math.floor(x)] !== 1) continue;
+      const cluster = noise(u / 5, v / 3);
+      if (cluster < -.15) continue;
+      const radius = 3 + coral() * 5;
+      oval(x + 1, y + 1, radius * 1.2, radius * .65, '#157b8d73');
+      for (let k = 0; k < 5; k++) {
+        const angle = coral() * Math.PI * 2;
+        const reach = radius * coral();
+        oval(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach,
+          1 + coral() * 2.8, 1 + coral() * 2, k % 2 ? '#d5b68caa' : '#c899a4aa');
+      }
+    }
+    for (let j = 0; j < 180; j++) {
+      const u = 824 + coral() * 21, v = 314 + coral() * 55;
+      flowerBed(u, v, ['#ee827d', '#fff6cb', '#efb6d1'][j % 3], 13800 + j);
     }
   }
   // Mt. Moon pond. Leave the eastern approach and southern gate clear.
