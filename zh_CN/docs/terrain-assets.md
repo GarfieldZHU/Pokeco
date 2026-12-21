@@ -28,7 +28,8 @@ flowchart LR
 | `scene-johto-kanto-border` | `data/terrain/johto-kanto-border/` | 城都—关都边界独立场景试作 |
 | `scene-hgss-safari-coast` | `data/terrain/hgss-safari-coast/` | 湛蓝市断崖海岸独立场景试作 |
 | `scene-hgss-route-29-towns` | `data/terrain/hgss-route-29-towns/` | 29 号道路独立场景试作 |
-| `hoenn-base`、`sinnoh-base`、`scene-*` | `data/terrain/<id>/` | 后续丰缘、神奥等地区及独立场景资产包 |
+| `hoenn-base` | `data/terrain/emerald/` | 丰缘《绿宝石》L1–L8 连续底图与预览图 |
+| `sinnoh-base`、`scene-*` | `data/terrain/<id>/` | 后续神奥等地区及独立场景资产包 |
 
 每个归档文件名包含 8 位 SHA-256 哈希前缀（如 `hgss-base-7b931f88.tar.gz`），确保内容不可变与可追溯。
 
@@ -58,7 +59,7 @@ flowchart LR
 
 | 阶段 | 资产策略 | 演进触发条件 |
 | --- | --- | --- |
-| **当前（HGSS）** | GitHub Release（`.tar.gz`）构建恢复 + GitHub Pages 运行时分发 | #105 落地基线 |
+| **当前（HGSS、绿宝石）** | GitHub Release（`.tar.gz`）构建恢复 + GitHub Pages 运行时分发 | #105 落地基线 |
 | **丰缘、神奥扩展** | 按地区独立发布（`hoenn-base`、`sinnoh-base`）、增量 `--restore --package <id>` | 阶段 3 推广 |
 | **多世代规模化** | 单文件 **PMTiles** + 独立对象存储（如 Cloudflare R2 / 静态 CDN） | 接近 GitHub Pages 1 GB 容量限制或零散小文件部署过慢 |
 

@@ -70,9 +70,9 @@ try {
       console.warn(message + ' Using vectors locally.');
     }
   }
-  const pyramid = new URL('data/terrain/hgss/', root);
+  const terrainDirectory = new URL('data/terrain/', root);
   const applyOverrides = process.argv.includes('--overrides') || process.env.POKECO_OVERRIDES === '1';
-  await buildAtlasCatalog(assets, atlasData, scenes, new URL('data/world/', root), pyramid, { applyOverrides });
+  await buildAtlasCatalog(assets, atlasData, scenes, new URL('data/world/', root), terrainDirectory, { applyOverrides });
   await Promise.all([
     writeEncounters(snapshot, assets, atlasData),
     writeMapData(assets, new URL('data/world/', root), atlasData),

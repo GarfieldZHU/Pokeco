@@ -1,7 +1,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
+import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
-import { sheetInput } from './sheet-input.ts';
+import { bakedSheetIds, sheetInput } from './sheet-input.ts';
 import type { makeArt } from './hgss-art.ts';
 
 declare global {
@@ -11,12 +12,15 @@ declare global {
     level: HTMLCanvasElement;
   }
 }
+const { values } = parseArgs({ options: { sheet: { type: 'string', default: 'hgss' } } });
+const sheetId = bakedSheetIds.find(id => id === values.sheet);
+if (!sheetId) throw new Error('Expected --sheet ' + bakedSheetIds.join('|'));
 const root = new URL('../', import.meta.url);
 const read = (path: string) => readFile(new URL(path, root), 'utf8');
 const { assets } = JSON.parse(await read('dist/release.json'));
 const data = JSON.parse(await read('dist/' + assets + '/renderer.json'));
-const { sheet, profile, towns, hash } = sheetInput(data.worldSheets, data.terrainStyle, data.townBuildings);
-const output = new URL('data/terrain/hgss/', root);
+const { sheet, profile, towns, hash } = sheetInput(data.worldSheets, data.terrainStyle, data.townBuildings, sheetId);
+const output = new URL('data/terrain/' + sheetId + '/', root);
 const browser = await chromium.launch({ executablePath: process.env.POKECO_CHROMIUM });
 try {
   const page = await browser.newPage();
@@ -27,15 +31,15 @@ try {
   await page.evaluate(({ sheet, profile, towns }) => {
     window.art = window.makeArt(sheet, profile, towns);
   }, { sheet, profile, towns });
-  const overview = await page.evaluate(() => {
+  const overview = await page.evaluate(([w, h]) => {
     const canvas = document.createElement('canvas');
-    canvas.width = 240;
-    canvas.height = 160;
+    canvas.width = w * 5 / 16;
+    canvas.height = h * 5 / 16;
     const ctx = canvas.getContext('2d')!;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(window.art, 0, 0, 240, 160);
+    ctx.drawImage(window.art, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL('image/webp', .45).split(',')[1];
-  });
+  }, sheet.size);
   await mkdir(output, { recursive: true });
   await writeFile(new URL('preview.webp', output), Buffer.from(overview, 'base64'));
   const tile = 512, pad = 16;
@@ -62,7 +66,7 @@ try {
       }, { x, y, tile, pad, level });
       await writeFile(new URL(x + '-' + y + '.webp', folder), Buffer.from(image, 'base64'));
     }
-    console.log('HGSS', w, h);
+    console.log(sheetId.toUpperCase(), w, h);
   }
   await writeFile(new URL('manifest.json', output), JSON.stringify({ version: 1, hash, tile, pad, levels: [1, 2, 4, 8] }, null, 2) + '\n');
 } finally {

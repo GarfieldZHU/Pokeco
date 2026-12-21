@@ -6,7 +6,7 @@ import { ensureEditorWasm } from './vector-editor.ts';
 import { buildSurfaceDetails } from './build-surface-details.ts';
 import { projectSurfacePatch } from '../typescript/surface-detail.ts';
 import { mapLocaleSource } from './build-map-locales.ts';
-import { sheetInput } from './sheet-input.ts';
+import { bakedSheetIds, sheetInput } from './sheet-input.ts';
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { closeupCoverage } from '../typescript/sheet-texture.ts';
@@ -83,7 +83,7 @@ async function publishSheetPyramid(
   worldSheets: readonly WorldSheetData[],
   style: TerrainStyle,
   townBuildings: readonly TownExterior[],
-  sheetId = 'hgss',
+  sheetId: string,
 ): Promise<void> {
   const manifestText = await readFile(new URL('manifest.json', pyramid), 'utf8')
     .catch(error => { if (!hasErrorCode(error, 'ENOENT')) throw error; });
@@ -94,12 +94,12 @@ async function publishSheetPyramid(
     return;
   }
   const { version, tile, pad, hash, levels } = JSON.parse(manifestText);
-  const input = sheetInput(worldSheets, style, townBuildings);
+  const input = sheetInput(worldSheets, style, townBuildings, sheetId);
   if (version !== 1 || tile !== 512 || pad !== 16 || JSON.stringify(levels) !== '[1,2,4,8]') {
     throw new Error(`Unsupported ${sheetId} texture format`);
   }
   if (input.hash !== hash) {
-    const message = `Stale ${sheetId} imagery. Run node scripts/bake-${sheetId}.ts and rebuild.`;
+    const message = `Stale ${sheetId} imagery. Run node scripts/bake-hgss.ts --sheet ${sheetId} and rebuild.`;
     if (process.env.CI) throw new Error(message);
     console.warn(message + ' Using vectors locally.');
     return;
@@ -108,6 +108,7 @@ async function publishSheetPyramid(
   sheet.pyramid = { version, tile, pad, levels };
   const destination = join(assets, 'terrain', sheetId);
   await cp(pyramid, destination, { recursive: true, filter: source => basename(source) !== 'closeup' });
+  if (sheetId !== 'hgss') return;
   const closeup = await readFile(new URL('closeup/manifest.json', pyramid), 'utf8')
     .catch(error => { if (!hasErrorCode(error, 'ENOENT')) throw error; });
   if (!closeup) return;
@@ -172,7 +173,7 @@ export async function buildAtlasCatalog(
   atlas: Atlas,
   scenes: readonly TileScene[],
   worldDirectory: URL,
-  pyramid?: URL,
+  terrainDirectory?: URL,
   options: { applyOverrides?: boolean } = {},
 ): Promise<void> {
   const { overrides: overrideBySheet, engine: editorEngine } = await loadSheetOverrides(worldDirectory, options);
@@ -304,7 +305,11 @@ export async function buildAtlasCatalog(
       townBuildings = merged.towns;
     }
   }
-  if (pyramid) await publishSheetPyramid(assets, pyramid, worldSheets, style, townBuildings);
+  if (terrainDirectory) {
+    for (const id of bakedSheetIds) {
+      await publishSheetPyramid(assets, new URL(id + '/', terrainDirectory), worldSheets, style, townBuildings, id);
+    }
+  }
   const buildingLayer = { id: 'buildings', names: { en: 'Town buildings', zh: '城镇建筑', ja: '町の建物' } };
   for (const town of townBuildings) {
     const regional: ViewRef = { kind: 'region', sheetId: town.sheetId };
