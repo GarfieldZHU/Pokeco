@@ -169,9 +169,9 @@ A future `loadChunk({ releaseId, view, layerId, key, signal })` hook can extend 
 
 ## Town buildings
 
-[Building layer controls](building-controls.md) covers the available switch and proposed category and editing APIs.
+API 1.9 advertises `town-buildings.v1` and `building-controls.v1`. World and regional views with surveyed exteriors report the `buildings` layer. Use `map.focusTownExterior('johto/new-bark-town')` in the world view or its published HeartGold / SoulSilver regional view to focus a town while preserving the active view.
 
-API 1.9 advertises `town-buildings.v1`. World and regional views with surveyed exteriors report the `buildings` layer. Use `map.focusTownExterior('johto/new-bark-town')` in the world view or its published HeartGold / SoulSilver regional view. It changes the camera and preserves the active view. The controlled iframe accepts the same command. Building footprints and multilingual names are available through feature and spatial queries. `town-building-coverage.json` records exterior counts per settlement. [Pilot and rollout](town-buildings.md)
+When `manifest.capabilities.includes('building-controls.v1')`, hosts and controlled iframes can filter building categories (`listBuildingCategories()`, `setBuildingCategoryVisibility(id, visible)` — including `cave-entrance`), inspect footprints (`listBuildings(sheetId)`), apply instance-scoped runtime edits (`updateBuildings(changes)` with `patch`, `add`, `remove`, `reset`), and subscribe to `buildingchange` events. Building footprints and multilingual names are also available through feature and spatial queries. `town-building-coverage.json` records exterior counts per settlement. [Building layer controls](building-controls.md) · [Pilot and rollout](town-buildings.md)
 
 ## Continuous surface detail
 
