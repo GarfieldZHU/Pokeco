@@ -86,3 +86,10 @@ The edition graph retains the underground connection between Routes 3 and 4. Rou
 3. Check the overview, regional view and L1/L2/L4/L8 tiles, plus L16/L32 where a close-up patch exists. Enable the near-view experiment with `?closeup=1`. Inspect the material with place names and routes visible.
 4. Verify overlapping WebP gutters using the close-up bake report. The current gates are edge MAE below 6, corner MAE below 7 and pre-encoding cross-origin MAE at most 0.1, on the 0–255 scale. Run the existing browser tests for tile loading, fallback, memory and interaction.
 5. Pack the affected packages into a fresh, versioned GitHub Release and verify the restored assets against the updated manifest. Rebuild with `CI=true` to ensure the published assets and source geometry agree. See the [asset workflow](terrain-assets.md).
+
+## Hoenn · Emerald
+
+- Paint before slicing. Erode contours by less than one cell outside route and place clearances. Check each walk, trail and bike cell including shore transfers against the rounded raster mask. Correct shores in the layout and preserve the route anchors.
+- Mt. Chimney shares an elliptical rim between height and shading. Use eroded radial gullies, basalt and static lava. Blend ash across Route 113 and wind-shaped dunes on Route 111. Reuse the canopy brush with humid greens around Fortree.
+- Count deep sea and the lagoon as water for coast distance. Preserve depth in a separate mask so Dive patches never acquire beaches. Use pale rock and short ridges around Sootopolis. The existing graph controls Dive entry and the separate underwater scenes.
+- After a local build run `node scripts/bake-hgss.ts --sheet emerald`, then use `--package hoenn-base` with the [asset workflow](terrain-assets.md).

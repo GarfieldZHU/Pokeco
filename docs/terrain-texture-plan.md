@@ -43,9 +43,17 @@ The synthetic desktop link at 4 Mbit/s with 80 ms per-request delay showed the p
 | 3. Extend to Hoenn and Sinnoh | Start Hoenn at Emerald Route 126 and Sootopolis. Give surface sea, the crater basin and the registered underwater layer distinct materials. Then extend the lighting and palette to Platinum’s cold woodland, snow and lake shores. Keep baked L1–L8 (plus sparse close-up patches) as the stable baseline while piloting [chunked Field Pack + procedural synthesis](procedural-terrain-architecture.md) on New Bark Town first. | Verify surface and depth transitions, cave or water exits, coast seams, sheet-to-scene registration, shared 40 MiB multi-sheet cache compliance (no thrashing), and desktop/mobile performance for each region. Record the released commit and next location. |
 | 4. Roll out by generation | Continue through Unova, Kalos, Alola, Galar and Paldea. Adopt chunked Field Pack + procedural synthesis as the default close-up tier once the New Bark pilot proves quality, GPU/CPU memory, and frame-time parity. Publish a coverage and fallback report for each edition before enabling its texture by default. | Recheck the full view inventory and remaining gaps in #5 and #15. Pass the shared-memory, seam, performance and visual gates on the exact Pages release. |
 
-## Implementation status · 17 December 2026
+## Implementation status · 21 December 2026
 
-Stages 1 and 2 are implemented in [PR #98](https://github.com/GarfieldZHU/Pokeco/pull/98). Stages 3 and 4 remain queued in the order above.
+Stages 1 and 2 are implemented in [PR #98](https://github.com/GarfieldZHU/Pokeco/pull/98). Stage 3 is in progress, starting with Hoenn before Sinnoh. Stage 4 remains queued.
+
+### Stage 3 · Hoenn surface
+
+The 896 × 576 cell [Emerald layout](hoenn-surface-plan.md) now uses a continuous surface. See [routes and overview](../docs/assets/terrain-texture-demo/hoenn-whole.jpg), [Mt. Chimney](../docs/assets/terrain-texture-demo/hoenn-chimney.jpg), [rainforest](../docs/assets/terrain-texture-demo/hoenn-rainforest.jpg) and [Route 126 and Sootopolis](../docs/assets/terrain-texture-demo/hoenn-sootopolis.jpg) in the local atlas.
+
+The preview and L1, L2, L4 and L8 cover the surface. Routes, buildings and Dive interactions remain separate. Check the five Dive patches, lagoon, shallows and shore transfers. Next verify Pages, paint the registered seabed scenes separately and check descent and return positions before Sinnoh. Hoenn has no L16/L32 patches yet.
+
+### Stage 1 and 2 checks
 
 | Stage | Status | Delivered and checked |
 | --- | --- | --- |

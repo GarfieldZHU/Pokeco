@@ -12,11 +12,15 @@ const browser = await chromium.launch({ executablePath: process.env.POKECO_CHROM
 try {
   const page = await browser.newPage();
   await page.goto('http://127.0.0.1:' + address.port + '/release.json');
-  for (const level of [2, 4, 8, 16, 32]) {
-    const result = await page.evaluate(async level => {
+  const sheets = [
+    { id: 'hgss', width: 768, height: 512, levels: [2, 4, 8, 16, 32] },
+    { id: 'emerald', width: 896, height: 576, levels: [2, 4, 8] },
+  ];
+  for (const { id, width, height, levels } of sheets) for (const level of levels) {
+    const result = await page.evaluate(async ({ id, width, height, level }) => {
       const { assets } = await (await fetch('/release.json')).json();
-      const columns = 768 * level / 512, rows = 512 * level / 512;
-      const folder = '/' + assets + '/terrain/hgss/' + (level > 8 ? 'closeup/' : '');
+      const columns = Math.ceil(width * level / 512), rows = Math.ceil(height * level / 512);
+      const folder = '/' + assets + '/terrain/' + id + '/' + (level > 8 ? 'closeup/' : '');
       const patches: { x: number; y: number; size: number }[] = level > 8
         ? (await (await fetch(folder + 'manifest.json')).json()).patches : [];
       const covered = (x: number, y: number) => level <= 8 || patches.some(p =>
@@ -46,6 +50,7 @@ try {
         for (let x = 0; x < columns; x++) {
           if (!covered(x, y)) continue;
           const res = await fetch(folder + level + '/' + x * 512 + '-' + y * 512 + '.webp');
+          if (!res.ok) throw new Error('Missing tile ' + res.url);
           const image = await createImageBitmap(await res.blob());
           if (image.width !== 544 || image.height !== 544) throw new Error('Invalid gutter');
           ctx.clearRect(0, 0, 544, 544);
@@ -82,8 +87,8 @@ try {
         prev = row;
       }
       for (const tile of prev) tile?.image.close();
-      return { level, pairs, corners, worst, maxCorner };
-    }, level);
+      return { id, level, pairs, corners, worst, maxCorner };
+    }, { id, width, height, level });
     console.log(result);
     assert.ok(result.pairs > 0 && result.corners > 0 && result.worst < 6 && result.maxCorner < 7);
   }

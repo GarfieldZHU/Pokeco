@@ -324,8 +324,9 @@ export class SheetTexture {
     const bounds = (level: number) => {
       const step = tile * density / level;
       const left = Math.max(0, Math.floor(-e / step)), top = Math.max(0, Math.floor(-f / step));
-      const right = Math.min(w * level / tile, Math.ceil((ctx.canvas.width - e) / step));
-      const bottom = Math.min(h * level / tile, Math.ceil((ctx.canvas.height - f) / step));
+      // Partial edge tiles still decode into full padded bitmaps.
+      const right = Math.min(Math.ceil(w * level / tile), Math.ceil((ctx.canvas.width - e) / step));
+      const bottom = Math.min(Math.ceil(h * level / tile), Math.ceil((ctx.canvas.height - f) / step));
       return { left, top, right, bottom, count: (right - left) * (bottom - top) };
     };
     let level = this.levels.find(n => n >= density * .94 && n >= 2) ?? this.levels.at(-1)!;

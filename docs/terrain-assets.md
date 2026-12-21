@@ -28,7 +28,8 @@ Baked assets are split by region and purpose so rebaking one area only publishes
 | `scene-johto-kanto-border` | `data/terrain/johto-kanto-border/` | Independent border scene pilot |
 | `scene-hgss-safari-coast` | `data/terrain/hgss-safari-coast/` | Independent cliff coast scene pilot |
 | `scene-hgss-route-29-towns` | `data/terrain/hgss-route-29-towns/` | Independent Route 29 scene pilot |
-| `hoenn-base`, `sinnoh-base`, `scene-*` | `data/terrain/<id>/` | Future regional and scene packages |
+| `hoenn-base` | `data/terrain/emerald/` | Hoenn (Emerald) continuous L1–L8 pyramid and preview |
+| `sinnoh-base`, `scene-*` | `data/terrain/<id>/` | Future regional and scene packages |
 
 Each archive filename embeds an 8-character SHA-256 prefix (e.g., `hgss-base-7b931f88.tar.gz`) to guarantee immutable content addressing.
 
@@ -58,8 +59,12 @@ Publish updated packages in strict order so older commits remain reproducible:
 
 | Phase | Asset & distribution strategy | Trigger to advance |
 | --- | --- | --- |
-| **Current (HGSS)** | GitHub Releases (`.tar.gz`) for build restore + GitHub Pages runtime serving | Baseline established in #105 |
+| **Current (HGSS, Emerald)** | GitHub Releases (`.tar.gz`) for build restore + GitHub Pages runtime serving | Baseline established in #105 |
 | **Hoenn & Sinnoh expansion** | Independent per-region packages (`hoenn-base`, `sinnoh-base`), incremental `--restore --package <id>` | Stage 3 rollout |
 | **Multi-generation scale** | Per-region **PMTiles** + dedicated object storage (e.g., Cloudflare R2 / static CDN) | Approaching GitHub Pages 1 GB site limit or excessive small-file publish times |
 
 Before switching runtime delivery to PMTiles, validate HTTP `Range` support, CORS headers, Pokéco's custom cell-to-tile coordinate mapping, and storage/request quotas on the target host (e.g., Cloudflare R2 free-tier storage and Class B operation limits).
+
+### Emerald overlay changes
+
+Emerald hashes the layers, contour settings and clearances used by the painter. Surf lines and route labels can change without publishing new tiles. For the v15 migration only, the package records a `paintHash` derived from the original scene, tied to the exact archived manifest SHA-256. A local rebake after rerouting Route 126 reproduced all 175 WebP files byte for byte. The next normal bake and pack writes the new key directly and drops the migration field. Never edit the field to bypass a stale bake.

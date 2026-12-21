@@ -16,6 +16,7 @@ export type TerrainPackage = {
   target: string;
   exclude?: string[];
   inputHash: string;
+  paintHash?: string;
   bakeConfig: {
     generator: string;
     format: string;
@@ -92,6 +93,13 @@ const PACKAGE_SPECS = [
     target: 'hgss-route-29-towns',
     sceneId: 'hgss-route-29-towns',
     generator: 'scene-pilot-v1',
+    format: 'webp',
+    quality: 83,
+  },
+  {
+    id: 'hoenn-base',
+    target: 'emerald',
+    generator: 'scripts/bake-hgss.ts --sheet emerald',
     format: 'webp',
     quality: 83,
   },
@@ -258,6 +266,9 @@ async function installPackageDirectory(extractedDir: string, targetDir: string, 
 }
 
 async function packPackages(outDir: string, releaseTag: string, onlyId?: string): Promise<void> {
+  if (onlyId !== undefined && !PACKAGE_SPECS.some(spec => spec.id === onlyId)) {
+    throw new Error(`Unknown terrain package: ${onlyId}`);
+  }
   await mkdir(outDir, { recursive: true });
   const sceneManifest = JSON.parse(await readFile(join(TERRAIN_DIR, 'manifest.json'), 'utf8')) as {
     version: number; tile: number; pad: number; scenes: Record<string, string>;
@@ -329,7 +340,7 @@ async function packPackages(outDir: string, releaseTag: string, onlyId?: string)
     schemaVersion: 1,
     releaseTag,
     repository: REPO,
-    packages: PACKAGE_SPECS.map(spec => byId.get(spec.id)).filter((item): item is TerrainPackage => Boolean(item)),
+    packages: [...byId.values()],
   };
   await writeFile(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + '\n');
   console.log(`Updated ${relative(ROOT, MANIFEST_PATH)}`);
