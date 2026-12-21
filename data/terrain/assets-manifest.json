@@ -2016,7 +2016,8 @@
           "bytes": 12732,
           "sha256": "8bb7660c130117bc33a4dd03f633cd49f5a159eb3c9969c3f9be9a025183124c"
         }
-      }
+      },
+      "paintHash": "bca24c87e631c9900677952c26363c02f666b6c458febc152f3295602ffc031c"
     }
   ]
 }

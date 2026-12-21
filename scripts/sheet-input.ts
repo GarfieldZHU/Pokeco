@@ -13,8 +13,14 @@ export function sheetInput(
   const { sheet } = entry;
   const { coast, contour } = terrainProfile(style, 'sheet:' + sheetId);
   const towns = buildings.filter(town => town.sheetId === sheetId);
+  // Emerald keeps surf, ferry and underground overlays entirely out of the paint pass.
+  // Preserve the legacy HGSS key until its base and close-up packs migrate together.
+  const routes = sheetId === 'emerald'
+    ? sheet.segments.filter(({ mode }) => ['walk', 'trail', 'bike'].includes(mode))
+    : sheet.segments;
+  const places = sheetId === 'emerald' ? sheet.places.filter(place => place.kind !== 'route') : sheet.places;
   const source = [sheet.edition, sheet.size, sheet.layers, coast, contour,
-    sheet.segments.map(({ mode, points }) => [mode, points]), sheet.places.map(({ kind, cell }) => [kind, cell]),
+    routes.map(({ mode, points }) => [mode, points]), places.map(({ kind, cell }) => [kind, cell]),
     towns.map(({ center, buildings, paths }) => [center, paths, buildings.map(({ center, size }) => [center, size])])];
   return { sheet, profile: { coast, contour }, towns,
     hash: createHash('sha256').update(JSON.stringify(source)).digest('hex') };

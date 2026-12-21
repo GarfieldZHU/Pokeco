@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import type { TerrainAssetsManifest } from './sync-terrain.ts';
 import { buildTownBuildings } from './build-town-buildings.ts';
 import type { TownExterior } from '../typescript/town-buildings.ts';
 import { EditorWasmEngine } from '../typescript/editor-wasm.ts';
@@ -98,7 +100,18 @@ async function publishSheetPyramid(
   if (version !== 1 || tile !== 512 || pad !== 16 || JSON.stringify(levels) !== '[1,2,4,8]') {
     throw new Error(`Unsupported ${sheetId} texture format`);
   }
-  if (input.hash !== hash) {
+  // A legacy archive can be re-keyed only for its exact immutable metadata.
+  // The next pack writes the paint-only hash directly and drops this migration.
+  let expectedHash = hash;
+  if (sheetId === 'emerald' && input.hash !== hash) {
+    const text = await readFile(new URL('../assets-manifest.json', pyramid), 'utf8')
+      .catch(error => { if (!hasErrorCode(error, 'ENOENT')) throw error; });
+    const index: TerrainAssetsManifest | undefined = text ? JSON.parse(text) : undefined;
+    const digest = createHash('sha256').update(manifestText).digest('hex');
+    const pack = index?.packages.find(pkg => pkg.target === sheetId && pkg.files['manifest.json']?.sha256 === digest);
+    if (pack?.paintHash) expectedHash = pack.paintHash;
+  }
+  if (input.hash !== expectedHash) {
     const message = `Stale ${sheetId} imagery. Run node scripts/bake-hgss.ts --sheet ${sheetId} and rebuild.`;
     if (process.env.CI) throw new Error(message);
     console.warn(message + ' Using vectors locally.');

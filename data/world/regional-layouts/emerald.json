@@ -130,16 +130,19 @@
   ],
   "overrides": [
     {"feature":"hoenn/route-104","from":"hoenn/r104-south","to":"hoenn/briney-dock","via":[[118,362]]},
+    {"feature":"hoenn/route-105","from":"hoenn/r104-105","to":"hoenn/r105-106","via":[[102,468]]},
     {"feature":"hoenn/route-106","from":"hoenn/r105-106","to":"hoenn/r106-cave","via":[[120,467]]},
     {"feature":"hoenn/route-112","from":"hoenn/r112-east-cave","to":"hoenn/cable-car-base","via":[[338,177]]},
     {"feature":"hoenn/route-114","from":"hoenn/fallarbor-town","to":"hoenn/r114-falls","via":[[175,108],[175,137]]},
     {"feature":"hoenn/jagged-pass","from":"hoenn/mt-chimney","to":"hoenn/r112-pass","via":[[316,155],[292,155],[292,177],[301,177]]},
     {"feature":"hoenn/jagged-pass","from":"hoenn/r112-pass","to":"hoenn/mt-chimney","via":[[308,188],[308,172],[304,172],[304,143]]},
     {"feature":"hoenn/route-120","from":"hoenn/r120-lake-shore","to":"hoenn/r120-121","via":[[537,154],[537,193]]},
-    {"feature":"hoenn/route-120","from":"hoenn/r120-lake-shore","to":"hoenn/scorched-slab","via":[[552,154],[552,166]]},
-    {"feature":"hoenn/route-122","from":"hoenn/r121-122","to":"hoenn/r122-pyre","via":[[564,231],[546,231]]},
+    {"feature":"hoenn/route-120","from":"hoenn/r120-lake-shore","to":"hoenn/scorched-slab","via":[[548,166]]},
+    {"feature":"hoenn/route-122","from":"hoenn/r121-122","to":"hoenn/r122-pyre","via":[[564,243]]},
+    {"feature":"hoenn/route-122","from":"hoenn/r122-pyre","to":"hoenn/r122-123","via":[[551,243],[551,273]]},
     {"feature":"hoenn/route-126","from":"hoenn/r124-126","to":"hoenn/route-126/dive-entry","via":[[690,272],[617,272]]},
-    {"feature":"hoenn/route-126","from":"hoenn/route-126/dive-entry","to":"hoenn/r126-127","via":[[617,350],[716,350],[716,318]]},
+    {"feature":"hoenn/route-126","from":"hoenn/route-126/dive-entry","to":"hoenn/r126-127","via":[[617,377],[716,377],[716,318]]},
+    {"feature":"hoenn/route-127","from":"hoenn/r127-mossdeep-shore","to":"hoenn/r126-127","via":[[764,263],[735,263]]},
     {"feature":"hoenn/route-134","from":"hoenn/route-134/dive-entry","to":"hoenn/slateport-city","via":[[365,439]]},
     {"feature":"hoenn/route-109","from":"hoenn/r108-109","to":"hoenn/r109-slateport-shore","via":[[346,380],[365,380]]}
   ]

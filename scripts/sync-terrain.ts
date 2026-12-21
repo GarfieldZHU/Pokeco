@@ -16,6 +16,7 @@ export type TerrainPackage = {
   target: string;
   exclude?: string[];
   inputHash: string;
+  paintHash?: string;
   bakeConfig: {
     generator: string;
     format: string;

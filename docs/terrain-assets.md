@@ -64,3 +64,7 @@ Publish updated packages in strict order so older commits remain reproducible:
 | **Multi-generation scale** | Per-region **PMTiles** + dedicated object storage (e.g., Cloudflare R2 / static CDN) | Approaching GitHub Pages 1 GB site limit or excessive small-file publish times |
 
 Before switching runtime delivery to PMTiles, validate HTTP `Range` support, CORS headers, Pokéco's custom cell-to-tile coordinate mapping, and storage/request quotas on the target host (e.g., Cloudflare R2 free-tier storage and Class B operation limits).
+
+### Emerald overlay changes
+
+Emerald hashes the layers, contour settings and clearances used by the painter. Surf lines and route labels can change without publishing new tiles. For the v15 migration only, the package records a `paintHash` derived from the original scene, tied to the exact archived manifest SHA-256. A local rebake after rerouting Route 126 reproduced all 175 WebP files byte for byte. The next normal bake and pack writes the new key directly and drops the migration field. Never edit the field to bypass a stale bake.
