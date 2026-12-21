@@ -10,6 +10,7 @@
 | 标记、线与区域 | `setOverlay`、`removeOverlay`，API 1.1 支持 `updateOverlay` |
 | 宿主界面和激活行为 | `on`、`project`、`unproject` 和挂载选项 `activation` |
 | 内置图层与空间查询 | API 1.1 的 `listLayers`、`setLayerVisibility`、`queryRenderedFeatures`、`queryFeatures` |
+| 城镇建筑分类与运行时覆盖 | `focusTownExterior`、`listBuildingCategories`、`setBuildingCategoryVisibility`、`listBuildings`、`updateBuildings` 与 `buildingchange`（`building-controls.v1`） |
 
 ## 进入视图并聚焦要素
 
