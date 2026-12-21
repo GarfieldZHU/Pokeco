@@ -1,6 +1,17 @@
 import type { AtlasLocale } from './atlas-types.js';
 
 const copy: Record<string, readonly [string, string]> = {
+  '昼夜光照': ['Day/night lighting', '昼夜の光'], '地图时段': ['Map time', '地図の時間帯'],
+  '本地时间': ['Local clock', '端末の時刻'], '本地时段': ['Local period', '現在の時間帯'],
+  '朝': ['Morning', '朝'], '昼': ['Day', '昼'], '夕': ['Dusk', '夕方'], '夜': ['Night', '夜'],
+  '按地图时段筛选': ['Match map time', '地図の時間帯で絞り込む'],
+  '显示全部时段': ['Show all times', '全時間帯を表示'],
+  '黄昏沿用来源中的白天条件': ['Dusk uses the source daytime condition', '夕方は資料の昼の条件を使用'],
+  '来源未限定时段': ['No time restriction in source', '資料に時間帯の指定なし'],
+  '来源含精细时间条件': ['Detailed time condition in source', '資料に詳細な時刻条件あり'],
+  '指定时段': ['Time restricted', '時間帯の指定あり'],
+  '已按当前时段筛选': ['Filtered by map time', '地図の時間帯で絞り込み中'],
+
   '跳至内容': ['Skip to content', '本文へ移動'],
   'Pokéco 世界地图': ['Pokéco World Atlas', 'Pokéco 世界地図'],
   'Pokéco · 宝可梦世界地图': ['Pokéco · Pokémon World Atlas', 'Pokéco · ポケモン世界地図'],

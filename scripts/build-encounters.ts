@@ -1,3 +1,4 @@
+import { encounterTime } from '../typescript/encounter-time.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Atlas } from '../typescript/map.ts';
@@ -110,6 +111,16 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
   }
   if (flags.some(flag => !encounterIds.has(flag.encounter_id))) throw new Error('Unknown encounter condition owner');
 
+  const timeConditions = new Map(conditions.filter(row => row.identifier.startsWith('time-'))
+    .map(row => [+row.id, row.identifier]));
+  const duskCondition = conditions.find(row => row.identifier === 'time-dusk');
+  const duskVersions = new Set(duskCondition ? serialized.filter(row => row.includes(+duskCondition.id, 9)).map(row => row[3]) : []);
+  const timeByLocation = new Map<number, Record<number, number>>();
+  for (const row of serialized) {
+    const record = timeByLocation.get(row[1]) ?? {};
+    record[row[3]] = (record[row[3]] ?? 0) | encounterTime(row, timeConditions, duskVersions.has(row[3])).mask;
+    timeByLocation.set(row[1], record);
+  }
   const byLocation = Map.groupBy(serialized, row => row[1]);
   const bySpecies = Map.groupBy(serialized, row => row[4]);
   const scoped = JSON.parse(await readFile(new URL('../data/world/encounter-location-placements.json', import.meta.url), 'utf8')) as
@@ -159,6 +170,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
       areas: Object.fromEntries(Object.entries(areaNames).map(([area, names]) => [area, names.zh])),
       ...scopedLocation,
       versions: [...new Set((byLocation.get(+location.id) ?? []).map(row => row[3]))].sort((a, b) => a - b),
+      ...(timeByLocation.has(+location.id) ? { timeByVersion: timeByLocation.get(+location.id) } : {}),
     };
   });
   const options = (rows: CsvRow[], label: (id: string, fallback: string) => AtlasNames): EncounterOption[] =>
@@ -179,6 +191,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
     speciesAvailable: [...bySpecies.keys()].sort((a, b) => a - b),
     varieties: Object.fromEntries(varieties.map(id => [id, varietySlug.get(String(id))!])),
     recordCount: serialized.length,
+    duskVersions: [...duskVersions].sort((a, b) => a - b),
   };
   const locationById = new Map(mapped.map(location => [location.id, location]));
   const byVersion = Map.groupBy(serialized, row => row[3]);

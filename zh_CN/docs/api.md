@@ -44,6 +44,8 @@ API 1.5 提供 `registered-layers.v1`。用 `getView({ kind: 'world' }).transfer
 
 API 1.10 增加 `atlas-data.v1`。按发布根路径解析清单中的可选 `data`，得到 NDJSON 表、行数与地图资源索引，可用于离线关联、地理审核及自定义。只有宿主显式请求时才加载这些分析表。`queryFeatures` 按视图建立落点索引，保留地点目录顺序与返回格式。发现流程与早期 1.x 版本兼容。[数据手册与 SQL 示例](map-data.md)
 
+API 1.11 增加可选能力 `time-of-day.v1`。每个地图实例默认关闭光照、时钟为 `day`。挂载选项 `timeOfDay` 和 `lightingEnabled` 可独立设置。地面视图及小地图应用有效时段，独立深度及异世界场景保留各自的光照。[昼夜光照系统](day-night-lighting.md)
+
 独立地表插图之间可发布成对 `elevator` 转场。从连续世界图使用时，地图平移缩放到目标插图。从世界图进入的异空间可返回原插图或图层。共用异空间只呈现进入时对应版本的返程。宿主可读 `requires` 了解游戏条件，Demo 允许浏览所有已绘场景。
 
 ### 当前地图视图
@@ -97,6 +99,7 @@ type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds };
 | 控制器方法 | 契约 |
 | --- | --- |
 | `getState()` | 返回已提交的 `view`、`camera` 和 `selection` 快照。 |
+| `getTimeOfDay()`、`setTimeOfDay(mode)`、`setLightingEnabled(enabled)` | 读取或设置独立的 `{ mode, resolved, enabled }` 时钟及光照开关。模式包括 `auto`、`morning`、`day`、`dusk`、`night`。受控 iframe 同样支持。 |
 | `setView(view, { signal? })`、`goBack({ signal? })` | 打开视图，或恢复上一个视图及其相机。已在根视图时无操作。必要元数据就绪后才提交。被替换的请求以 `ABORTED` 结束。 |
 | `setCamera(camera, { animate? })`、`fitBounds(bounds, { padding?, animate? })` | 调整当前视图相机，动效遵循系统减少动效设置。留白用 CSS 像素。 |
 | `project(point)`、`unproject(screenPoint)` | 用当前相机在视图坐标和相对容器的 CSS 像素之间转换。结果允许超出内容边界。 |
@@ -115,6 +118,7 @@ type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds };
 | 事件 | 内容和触发时机 |
 | --- | --- |
 | `viewchange` | 视图切换提交后发送 `{ previousView }` |
+| `timechange` | 时钟或光照开关变更后发送 `{ mode, resolved, enabled, previousResolved }`，包括本地时段自动切换。 |
 | `camerachange`、`cameraidle` | `{ camera }`，移动中至多每帧通知一次，停止后通知空闲 |
 | `selectionchange` | 有效选择改变时发送 `{ selection, previousSelection }`，包括切换视图或移除覆盖层导致选择失效 |
 | `featureactivate` | 双击或按 Enter 等语义激活时发送 `{ feature, point? }`。宿主可观察激活，导航由控制器配置决定。 |

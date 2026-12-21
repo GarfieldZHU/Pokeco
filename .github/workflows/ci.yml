@@ -66,6 +66,7 @@ jobs:
       - name: Verify rendered atlas and map seams in Chromium
         run: |
           node scripts/check-atlas-browser.ts
+          node scripts/check-day-night-lighting.ts
           node scripts/check-atlas-view-coverage.ts
           node scripts/check-terrain-pilot.ts
           node scripts/check-terrain-seams.ts

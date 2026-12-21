@@ -299,3 +299,25 @@ export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExter
   }
   ctx.restore();
 }
+
+/** Windows use the same facade rectangles as paintRoof, including edited positions. */
+export function paintTownLights(ctx: CanvasRenderingContext2D, town: TownExterior, origin: Point,
+  cell: number, opacity: number, glow: (ctx: CanvasRenderingContext2D, point: Point, radius: number, opacity: number) => void,
+  exteriors?: readonly Exterior[]): void {
+  const buildings = exteriors ? exteriors.map(item => ({ kind: item.style?.assetId ?? 'house',
+    center: [item.center[0] - town.center[0], item.center[1] - town.center[1]] as Point, size: item.size })) : town.buildings;
+  ctx.save();
+  ctx.translate(...origin);
+  ctx.scale(cell, cell);
+  ctx.globalAlpha *= opacity;
+  for (const { kind, center: [cx, cy], size: [width, height] } of buildings) {
+    if (kind === 'cave-entrance') continue;
+    const y = cy - height / 2 + height * .76 + .13;
+    for (const x of [cx - width / 2 + .35, cx + width / 2 - .78]) {
+      glow(ctx, [x + .215, y + height * .055], .72, .7);
+      ctx.fillStyle = '#ffe0a3';
+      ctx.fillRect(x, y, .43, height * .11);
+    }
+  }
+  ctx.restore();
+}

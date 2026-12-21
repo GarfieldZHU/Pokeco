@@ -1,3 +1,6 @@
+import type { TimeMode, TimeState } from './time-of-day.js';
+export type { TimeMode, TimePeriod, TimeState } from './time-of-day.js';
+
 export type Point = readonly [x: number, y: number];
 export type Bounds = readonly [minX: number, minY: number, maxX: number, maxY: number];
 export type ViewRef =
@@ -129,6 +132,7 @@ export type BuildingChange =
 export type EventSource = 'pointer' | 'keyboard' | 'api';
 export type AtlasEventPayloads = {
   localechange: { locale: AtlasLocaleOptions };
+  timechange: TimeState & { previousResolved: TimeState['resolved'] };
   viewchange: { previousView: ViewRef };
   camerachange: { camera: Camera };
   cameraidle: { camera: Camera };
@@ -151,6 +155,9 @@ export type AtlasState = { view: ViewRef; camera: Camera; selection: FeatureRef 
 export interface AtlasController {
   getState(): AtlasState;
   getLocale(): AtlasLocaleOptions;
+  getTimeOfDay(): TimeState;
+  setTimeOfDay(mode: TimeMode): void;
+  setLightingEnabled(enabled: boolean): void;
   setLocale(locale: AtlasLocaleInput | AtlasLocaleOptions): void;
   setView(view: ViewRef, options?: RequestOptions): Promise<void>;
   goBack(options?: RequestOptions): Promise<void>;

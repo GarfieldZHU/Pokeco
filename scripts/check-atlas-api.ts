@@ -67,7 +67,8 @@ try {
   };
   const client = await createAtlasClient({ manifestUrl, manifest });
   const world: ViewRef = { kind: 'world' };
-  assert.equal(manifest.apiVersion, '1.10.0');
+  assert.equal(manifest.apiVersion, '1.11.0');
+  assert.ok(manifest.capabilities.includes('time-of-day.v1'));
   assert.equal(manifest.data, 'map-data/index.json');
   await assert.rejects(createAtlasClient({ manifestUrl, manifest: { ...manifest, data: undefined } }), { code: 'INVALID_ARGUMENT' });
   await assert.rejects(createAtlasClient({ manifestUrl, manifest: { ...manifest, data: '../map-data/index.json' } }), { code: 'INVALID_ARGUMENT' });

@@ -30,7 +30,25 @@ assert.equal(index.recordCount, records.size);
 const features = new Map(atlas.map(feature => [feature.ref.id, feature]));
 const defined = new Set(index.locations.map(place => place.id));
 assert.equal(index.locations.length, defined.size);
+const sourceConditions = new Map((await readTable(snapshot, 'encounter_condition_values')).map(row => [+row.id, row.identifier]));
+const duskEditions = new Set<number>();
+const masks = new Map<number, Record<number, number>>();
+for (const row of records.values()) {
+  if (row.slice(9).some(id => sourceConditions.get(id!) === 'time-dusk')) duskEditions.add(row[3]!);
+}
+for (const row of records.values()) {
+  const [location, edition] = [row[1]!, row[3]!];
+  const time = row.slice(9).map(id => sourceConditions.get(id!) ?? '').filter(slug => slug.startsWith('time-'));
+  const mask = !time.length || time.some(slug => !['time-morning', 'time-day', 'time-dusk', 'time-night'].includes(slug)) ? 15
+    : Number(time.includes('time-morning')) | (time.includes('time-day') ? (duskEditions.has(edition) ? 2 : 6) : 0)
+      | (time.includes('time-dusk') ? 4 : 0) | (time.includes('time-night') ? 8 : 0);
+  const locationMasks = masks.get(location) ?? {};
+  locationMasks[edition] = (locationMasks[edition] ?? 0) | mask;
+  masks.set(location, locationMasks);
+}
+assert.deepEqual(index.duskVersions, [...duskEditions].sort((a, b) => a - b));
 for (const location of index.locations) {
+  assert.deepEqual(location.timeByVersion, masks.get(location.id), `source time masks at location ${location.id}`);
   if (!location.featureId) assert.deepEqual(location.placements, []);
   else {
     const placements = features.get(location.featureId)?.placements;

@@ -1,10 +1,13 @@
+import { createTimeControls, timeLabel, type TimeControls } from './time-controls.js';
+import type { TimeClock, TimeState } from './time-of-day.js';
+import { encounterTime, encounterTimeConditions, periodMask } from './encounter-time.js';
 import { localizedName, normalizeMapSearch, localeTags } from './map-locale.js';
 import { mapCopy } from './map-copy.js';
 import type { AtlasClient } from './atlas-client.js';
 import { attachAtlas, type MapController } from './atlas-controller.js';
 import { viewKey, type AtlasLocale, type AtlasNames, type Bounds, type FeatureRef, type OverlayFeature, type Point, type ViewRef } from './atlas-types.js';
 import { element } from './dom.js';
-import { encounterCamera, encounterPlacementMatches, encounterHref, matchesEncounter, type Encounter, type EncounterIndex, type EncounterLink,
+import { encounterCamera, encounterPlacementMatches, encounterHref, encounterLink, matchesEncounter, type Encounter, type EncounterIndex, type EncounterLink,
   type EncounterLocation, type EncounterOption } from './encounter-data.js';
 import { drawEncounterPoint, encounterGrid, encounterRoute, wavePoints } from './encounter-map.js';
 
@@ -120,6 +123,10 @@ export class EncounterPanel {
   private readonly comparison = element('div', 'ecology-comparison');
   private readonly onLocationFocus?: (focus: EncounterFocus) => void;
   private readonly onLinkChange?: (link: EncounterLink) => void;
+  private readonly clock?: TimeClock;
+  private timeState?: TimeState;
+  private timeControls?: TimeControls;
+  private timeConditions: ReadonlyMap<number, string> = new Map();
   private displayedRecord?: { item: EncounterLocation; rows: Encounter[]; status: HTMLElement; empty?: string };
   private t(key: string): string { return mapCopy(key, this.language); }
   private name(names: AtlasNames | undefined, fallback = ''): string {
@@ -132,12 +139,14 @@ export class EncounterPanel {
   }
 
   constructor(root: HTMLElement, client: AtlasClient, kind: 'map' | 'dex', map?: MapController, viewport?: HTMLElement, language: AtlasLocale = map?.language() ?? 'zh',
-    onLocationFocus?: (focus: EncounterFocus) => void, onLinkChange?: (link: EncounterLink) => void) {
+    onLocationFocus?: (focus: EncounterFocus) => void, onLinkChange?: (link: EncounterLink) => void, clock?: TimeClock) {
     this.root = root;
     this.client = client;
     this.kind = kind;
     this.onLocationFocus = onLocationFocus;
     this.onLinkChange = onLinkChange;
+    this.clock = clock;
+    this.timeState = clock?.get();
     this.language = language;
     this.summary.setAttribute('role', 'status');
     this.records.setAttribute('aria-label', this.t('地点遭遇记录'));
@@ -179,6 +188,8 @@ export class EncounterPanel {
     ++this.placeRevision;
     this.placeRequest?.abort();
     this.link = { ...next };
+    this.timeState = this.clock?.get() ?? this.timeState;
+    this.updateTimeLink();
     this.region = undefined;
     this.lookup.value = '';
     this.displayedRecord = undefined;
@@ -195,6 +206,7 @@ export class EncounterPanel {
         ? await loadRows('species', next.species) : [];
       if (revision !== this.revision || this.lifetime.signal.aborted) return;
       this.index = index;
+      this.timeConditions = encounterTimeConditions(index.conditions);
       this.locations = new Map(index.locations.map(location => [location.id, location]));
       this.speciesRows = next.species ? rows : undefined;
       this.renderControls();
@@ -233,8 +245,13 @@ export class EncounterPanel {
   private async openPreview(): Promise<void> {
     if (this.map || !this.candidates().some(item => this.isMappable(item))) return;
     this.atlasHost.hidden = false;
-    const map = await attachAtlas(this.canvas, { client: this.client, activation: 'notify', locale: this.language, signal: this.lifetime.signal });
+    const map = await attachAtlas(this.canvas, { client: this.client, activation: 'notify', locale: this.language, signal: this.lifetime.signal,
+      timeOfDay: this.timeState?.mode, lightingEnabled: this.timeState?.enabled });
     if (this.lifetime.signal.aborted) { map.destroy(); return; }
+    if (this.timeState) {
+      map.setTimeOfDay(this.timeState.mode);
+      map.setLightingEnabled(this.timeState.enabled);
+    }
     this.ownedMap = true;
     this.useMap(map);
     this.renderMarkers();
@@ -313,6 +330,91 @@ export class EncounterPanel {
     }
   }
 
+  private updateTimeLink(): void {
+    const time = this.timeState;
+    if (!time) return;
+    if (time.enabled || time.mode !== 'day' || this.link.matchTime || this.link.time !== undefined) {
+      this.link.time = time.mode;
+      this.link.lighting = time.enabled;
+    }
+  }
+
+  setTimeState(next: TimeState): void {
+    const previous = this.timeState;
+    this.timeState = next;
+    this.updateTimeLink();
+    this.timeControls?.refresh(next, key => this.t(key));
+    this.updateTimeNotice();
+    if (this.ownedMap && this.map) {
+      this.map.setTimeOfDay(next.mode);
+      if (this.map.getTimeOfDay().enabled !== next.enabled) this.map.setLightingEnabled(next.enabled);
+    }
+    if (!this.index) return;
+    if (this.link.matchTime && previous?.resolved !== next.resolved) this.refreshTimeFilter();
+    else if (previous?.mode !== next.mode || previous?.enabled !== next.enabled) {
+      this.onLinkChange?.(this.link);
+      for (const anchor of this.root.querySelectorAll<HTMLAnchorElement>('a[href^="#map/ecology"], a[href^="#pokedex/"]')) {
+        const target = encounterLink(anchor.hash);
+        if (target) anchor.href = encounterHref(anchor.hash.startsWith('#map') ? 'map' : 'dex',
+          { ...target, time: this.link.time, lighting: this.link.lighting, matchTime: this.link.matchTime });
+      }
+    }
+  }
+
+  private refreshTimeFilter(): void {
+    this.updateTimeLink();
+    this.onLinkChange?.(this.link);
+    this.limit = PAGE;
+    this.refresh();
+    if (this.link.location) void this.openLocation(this.link.location, false, this.link.area);
+  }
+
+  private timeMatches(row: Encounter): boolean {
+    if (!this.link.matchTime || !this.timeState) return true;
+    const evidence = encounterTime(row, this.timeConditions, this.index?.duskVersions?.includes(row[3]));
+    return Boolean(evidence.mask & periodMask(this.timeState.resolved));
+  }
+
+  private locationTimeMatches(location: EncounterLocation): boolean {
+    if (!this.link.matchTime || !this.timeState || !location.timeByVersion) return true;
+    const values = this.link.version ? [location.timeByVersion[this.link.version] ?? 0] : Object.values(location.timeByVersion);
+    return values.some(value => value & periodMask(this.timeState!.resolved));
+  }
+
+  private timeSettings(open?: boolean): HTMLElement | undefined {
+    if (!this.clock || !this.timeState) return;
+    const host = element('div', 'ecology-time-settings');
+    const details = element('details', 'ecology-lighting');
+    details.append(element('summary', '', this.t('昼夜光照')));
+    details.open = open ?? this.timeState.enabled;
+    this.timeControls = createTimeControls(details, (mode, enabled) => this.clock!.set(mode, enabled));
+    this.timeControls.refresh(this.timeState, key => this.t(key));
+    const filter = element('label', 'ecology-time-filter');
+    const input = element('input');
+    input.type = 'checkbox';
+    input.dataset.matchTime = '';
+    input.checked = this.link.matchTime === true;
+    filter.append(input, element('span', '', this.t('按地图时段筛选')));
+    const notice = element('small', 'ecology-time-note');
+    notice.dataset.timeFilterNote = '';
+    input.addEventListener('change', () => {
+      this.link.matchTime = input.checked || undefined;
+      this.refreshTimeFilter();
+      this.updateTimeNotice();
+    });
+    host.append(filter, notice, details);
+    return host;
+  }
+
+  private updateTimeNotice(): void {
+    const notice = this.controls.querySelector<HTMLElement>('[data-time-filter-note]');
+    if (!notice || !this.timeState) return;
+    const period = this.timeState.resolved;
+    const duskFallback = period === 'dusk' && !(this.link.version && this.index?.duskVersions?.includes(this.link.version));
+    notice.textContent = this.link.matchTime ? timeLabel(period, key => this.t(key)) + ' · '
+      + this.t(duskFallback ? '黄昏沿用来源中的白天条件' : '已按当前时段筛选') : this.t('显示全部时段');
+  }
+
   private renderControls(): void {
     const index = this.index!;
     const labels = (options: EncounterOption[]) => options.map(option => ({ ...option, name: this.name(option.names, option.name) }));
@@ -320,6 +422,7 @@ export class EncounterPanel {
     const [method, methodInput] = selector(this.t('方式'), labels(index.methods), this.t('全部方式'));
     const [condition, conditionInput] = selector(this.t('条件'), labels(index.conditions), this.t('全部条件'));
     const previousAdvanced = this.controls.querySelector<HTMLDetailsElement>('.ecology-advanced')?.open;
+    const previousLighting = this.controls.querySelector<HTMLDetailsElement>('.ecology-lighting')?.open;
     const advanced = element('details', 'ecology-advanced');
     advanced.append(element('summary', '', this.t('方式与条件')), method, condition);
     const region = element('label', 'ecology-field');
@@ -355,6 +458,7 @@ export class EncounterPanel {
       this.onLinkChange?.(this.link);
       this.region = regionInput.value || undefined;
       this.limit = PAGE;
+      this.updateTimeNotice();
       this.refresh();
       if (this.link.location) {
         const selected = this.locations.get(this.link.location);
@@ -368,6 +472,9 @@ export class EncounterPanel {
       this.refresh();
     };
     this.controls.replaceChildren(version, region, search, advanced);
+    const time = this.timeSettings(previousLighting);
+    if (time) this.controls.append(time);
+    this.updateTimeNotice();
     if (this.kind === 'dex') {
       const [compare, pick] = selector(this.t('对比另一个版本'), labels(index.versions), this.t('选择对比版本'));
       pick.value = String(this.compareVersion ?? '');
@@ -392,11 +499,11 @@ export class EncounterPanel {
 
   private candidates(): EncounterLocation[] {
     if (!this.index) return [];
-    const known = this.speciesRows && new Set(this.speciesRows.filter(row => matchesEncounter(row, this.link)).map(row => row[1]));
+    const known = this.speciesRows && new Set(this.speciesRows.filter(row => matchesEncounter(row, this.link) && this.timeMatches(row)).map(row => row[1]));
     return this.index.locations.filter(location =>
       (!this.region || (location.region ?? 'unassigned') === this.region)
       && (known ? known.has(location.id) : location.versions.length
-        && (!this.link.version || location.versions.includes(this.link.version))));
+        && (!this.link.version || location.versions.includes(this.link.version)) && this.locationTimeMatches(location)));
   }
 
   private refresh(): void {
@@ -437,7 +544,7 @@ export class EncounterPanel {
     const special = new Set(['gift', 'gift-egg', 'npc-trade', 'colosseum-bonus-disc-us', 'colosseum-bonus-disc-jpn',
       'pokemon-channel-pal', 'pokemon-ranger', 'pokemon-battle-revolution', 'new-york-pokecenter-wish-eggs', 'snag', 'snag-rematch']);
     for (const version of [primary, secondary]) {
-      const rows = (this.speciesRows ?? []).filter(row => matchesEncounter(row, { version, variety: this.link.variety }));
+      const rows = (this.speciesRows ?? []).filter(row => matchesEncounter(row, { version, variety: this.link.variety }) && this.timeMatches(row));
       const section = element('section', 'ecology-edition-card');
       section.dataset.editionComparison = String(version);
       section.append(element('h4', '', names.get(version) ?? String(version)));
@@ -525,7 +632,7 @@ export class EncounterPanel {
     this.markerKey = key;
     this.clusters.clear();
     this.markerRefs.clear();
-    const matchingAreas = this.speciesRows && new Set(this.speciesRows.filter(row => matchesEncounter(row, this.link)).map(row => row[2]));
+    const matchingAreas = this.speciesRows && new Set(this.speciesRows.filter(row => matchesEncounter(row, this.link) && this.timeMatches(row)).map(row => row[2]));
     const points = this.searchResults.flatMap(location => {
       const spot = location.placements.find(item => viewKey(item.view) === currentView && encounterPlacementMatches(item, this.link.version));
       const areas = Object.entries(location.areaAnchors ?? {}).flatMap(([id, area]) => {
@@ -653,7 +760,7 @@ export class EncounterPanel {
       if (locate && this.map) await this.focusLocation(this.map, item, request.signal);
       const all = this.speciesRows ?? (item.versions.length ? await loadRows('places', id) : []);
       if (revision !== this.placeRevision || this.lifetime.signal.aborted) return;
-      const rows = all.filter(row => row[1] === id && (!this.link.area || row[2] === this.link.area) && matchesEncounter(row, this.link));
+      const rows = all.filter(row => row[1] === id && (!this.link.area || row[2] === this.link.area) && matchesEncounter(row, this.link) && this.timeMatches(row));
       const empty = rows.length ? undefined : all.some(row => row[1] === id)
         ? '当前筛选没有匹配的记录。' : '快照未收录此地点的遭遇资料。';
       this.displayedRecord = { item, rows, status, empty };
@@ -741,10 +848,17 @@ export class EncounterPanel {
         details.addEventListener('toggle', () => {
           if (!details.open || details.childElementCount > 1) return;
           const entries = element('ul', 'ecology-conditions');
-          for (const [, , area, version, , variety, method, low, high, ...flags] of signatures.values()) {
+          for (const row of signatures.values()) {
+            const [, , area, version, , variety, method, low, high, ...flags] = row;
             const level = low === high ? `Lv. ${low}` : `Lv. ${low}–${high}`;
-            entries.append(element('li', '', [versions.get(version), this.areaName(item, area), methods.get(method), level,
-              variety !== species ? data.varieties[variety] : '', ...flags.map(id => conditions.get(id))].filter(Boolean).join(' · ')));
+            const line = element('li', '', [versions.get(version), this.areaName(item, area), methods.get(method), level,
+              variety !== species ? data.varieties[variety] : '', ...flags.map(id => conditions.get(id))].filter(Boolean).join(' · '));
+            if (this.link.matchTime) {
+              const { evidence } = encounterTime(row, this.timeConditions, data.duskVersions?.includes(version));
+              line.append(element('small', 'ecology-time-evidence', this.t(evidence === 'restricted' ? '指定时段'
+                : evidence === 'detailed' ? '来源含精细时间条件' : '来源未限定时段')));
+            }
+            entries.append(line);
           }
           details.append(entries);
         });

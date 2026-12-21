@@ -1,3 +1,4 @@
+import { TimeClock, isTimeMode, type TimeMode, type TimeState } from './time-of-day.js';
 import { localizedName, localeTags, resolveLocale, validLocaleOptions } from './map-locale.js';
 import { AtlasMap, type AtlasSelection, type MapTarget } from './map.js';
 import { drawOverlay, hitOverlay, isPoint, orderedOverlays, overlayAnchor, sameFeature, validateOverlay } from './atlas-overlays.js';
@@ -14,9 +15,11 @@ export type MountOptions = RequestOptions & {
   viewLocales?: AtlasLocaleOptions['viewLocales'];
   layerLocales?: AtlasLocaleOptions['layerLocales'];
   activation?: 'navigate' | 'notify';
+  timeOfDay?: TimeMode;
+  lightingEnabled?: boolean;
 };
 
-type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation' | 'locale' | 'viewLocales' | 'layerLocales'> & {
+type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation' | 'locale' | 'viewLocales' | 'layerLocales' | 'timeOfDay' | 'lightingEnabled'> & {
   target?: (target: AtlasSelection, open: boolean) => void;
   back?: () => void;
   controls?: HTMLElement;
@@ -72,6 +75,9 @@ export class MapController implements AtlasController {
   private readonly listeners = new Map<EventName, Set<Listener>>();
   private readonly overlays = new Map<string, Overlay>();
   private readonly buildings: BuildingRegistry;
+  private readonly clock: TimeClock;
+  private readonly independentLighting = new Set<string>();
+  private readonly portalLights = new Map<string, ReadonlySet<string>>();
   private readonly pointPresentations = new Map<string, PointPresentation>();
   private readonly hidden = new Map<string, Set<string>>();
   private readonly history: AtlasState[] = [];
@@ -97,6 +103,20 @@ export class MapController implements AtlasController {
     const locale = { locale: options.locale, viewLocales: options.viewLocales, layerLocales: options.layerLocales };
     if (!validLocaleOptions(locale)) throw new AtlasError('INVALID_ARGUMENT', 'Invalid atlas locale');
     this.locale = structuredClone(locale);
+    if (options.timeOfDay !== undefined && !isTimeMode(options.timeOfDay)
+      || options.lightingEnabled !== undefined && typeof options.lightingEnabled !== 'boolean') {
+      throw new AtlasError('INVALID_ARGUMENT', 'Invalid lighting options');
+    }
+    this.clock = new TimeClock(options.timeOfDay ?? 'day', options.lightingEnabled ?? false, (next, previous) => {
+      if ((next.enabled ? next.resolved : 'day') !== (previous.enabled ? previous.resolved : 'day')) this.renderer.refreshLighting();
+      this.emit('timechange', { ...next, previousResolved: previous.resolved }, 'api');
+    });
+    for (const record of views) {
+      const key = viewKey(record.view);
+      if (record.layer) this.independentLighting.add(key);
+      this.portalLights.set(key, new Set((record.transfers ?? [])
+        .filter(transfer => transfer.mode === 'portal').map(transfer => transfer.from.feature.id)));
+    }
     this.buildings = new BuildingRegistry(
       data.worldSheets.map(({ id, sheet }) => ({ id, size: sheet.size })),
       data.townBuildings ?? [],
@@ -115,6 +135,11 @@ export class MapController implements AtlasController {
         terrainRoot: data.terrainRoot,
         terrainCloseup: options.terrainCloseup,
         minimap: options.minimap,
+        lighting: () => {
+          const period = this.clock.activePeriod();
+          if (period && !this.independentLighting.has(viewKey(this.view))) return period;
+        },
+        portalLights: () => this.shows('routes') && this.shows('route:portal') ? this.portalLights.get(viewKey(this.view)) : undefined,
         draw: ctx => this.drawOverlays(ctx),
         hit: point => this.overlayAt(point),
         frame: (moving, source) => this.cameraFrame(moving, source),
@@ -133,6 +158,23 @@ export class MapController implements AtlasController {
       }
     }, { signal: this.lifecycle.signal });
     this.syncControls();
+  }
+
+  getTimeOfDay(): TimeState {
+    this.assertLive();
+    return this.clock.get();
+  }
+
+  setTimeOfDay(mode: TimeMode): void {
+    this.assertLive();
+    if (!isTimeMode(mode)) throw new AtlasError('INVALID_ARGUMENT', 'Invalid time of day');
+    this.change(() => this.clock.set(mode));
+  }
+
+  setLightingEnabled(enabled: boolean): void {
+    this.assertLive();
+    if (typeof enabled !== 'boolean') throw new AtlasError('INVALID_ARGUMENT', 'Invalid lighting switch');
+    this.change(() => this.clock.set(this.clock.get().mode, enabled));
   }
 
   getLocale(): AtlasLocaleOptions {
@@ -804,6 +846,7 @@ export class MapController implements AtlasController {
     if (this.lifecycle.signal.aborted) return;
     if (this.dispatching) { this.queue.push(() => this.destroy()); return; }
     this.lifecycle.abort();
+    this.clock.destroy();
     this.cancelPending();
     this.renderer.destroy();
     this.overlays.clear();

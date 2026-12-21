@@ -44,6 +44,8 @@ A release with `directed-layer-transfers.v1` can publish a one-way `AtlasTransfe
 
 API 1.10 adds `atlas-data.v1`. Resolve the manifest’s optional `data` path against its versioned asset base. The index lists the NDJSON tables, row counts and map assets for offline joins, geographic audits and custom maps. The SDK loads no analysis files unless the host requests them. `queryFeatures` indexes placements per view and retains catalog order and its existing result shape. Discovery compatibility is unchanged for earlier 1.x releases. [Data handbook and SQL examples](map-data.md)
 
+API 1.11 adds the optional `time-of-day.v1` capability. Each map starts with lighting disabled and a `day` clock by default. Mount options `timeOfDay` and `lightingEnabled` override those defaults independently. Surface views and the minimap use the effective period; independent depth and otherworld scenes retain their own lighting. See [Day–night lighting](day-night-lighting.md).
+
 Two independent surface insets can publish paired `elevator` transfers. When followed within the continuous world view, they pan and zoom to the destination inset. A portal entered from the continuous map returns to its source inset or layer. An otherworld shared by multiple editions lists the return associated with the latest portal entry. Host routing code may read documented game requirements through `requires`; the map preview permits browsing any published scene.
 
 ### Current map views
@@ -97,6 +99,7 @@ Synchronous commands throw and promises reject with `AtlasError` containing a st
 | Controller method | Contract |
 | --- | --- |
 | `getState()` | Snapshot of the committed `view`, `camera`, and `selection`. |
+| `getTimeOfDay()`, `setTimeOfDay(mode)`, `setLightingEnabled(enabled)` | Read or change the independent `{ mode, resolved, enabled }` clock and lighting switch. Modes are `auto`, `morning`, `day`, `dusk`, and `night`. Also available via the controlled iframe. |
 | `setView(view, { signal? })`, `goBack({ signal? })` | Open a view or restore the previous view and camera. Back at the root is a no-op. Requests commit only after required view metadata is ready and superseded loads reject with `ABORTED`. |
 | `setCamera(camera, { animate? })`, `fitBounds(bounds, { padding?, animate? })` | Move the camera in the current view. Animation honors reduced motion. Padding is in CSS pixels. |
 | `project(point)`, `unproject(screenPoint)` | Convert between the current view and container-relative CSS pixels using the current camera. These calls can return coordinates outside the content bounds. |
@@ -115,6 +118,7 @@ Listeners receive a typed envelope with per-instance monotonic `sequence`, the c
 | Event | Payload and timing |
 | --- | --- |
 | `viewchange` | `{ previousView }` after a committed view switch |
+| `timechange` | `{ mode, resolved, enabled, previousResolved }` after a clock or lighting switch change, including local clock period transitions. |
 | `camerachange`, `cameraidle` | `{ camera }` with at most one change per frame during motion and an idle notification when motion settles |
 | `selectionchange` | `{ selection, previousSelection }` when the effective selection changes, including when a view or overlay removal invalidates it |
 | `featureactivate` | `{ feature, point? }` for semantic activation such as double-click or keyboard Enter. A host can observe activation. The configured controller behavior determines navigation. |
