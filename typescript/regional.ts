@@ -1,5 +1,5 @@
 import { paintCaveExterior, townBuildingOpacity } from './town-buildings.js';
-import type { SheetTexture } from './sheet-texture.js';
+import type { SheetTexture, TileSink } from './sheet-texture.js';
 import { caveFace, type CaveFace, riverBridges, roundRoute, traceContour, traceLine } from './map-lines.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { Point } from './map-gestures.js';
@@ -78,7 +78,7 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
   show: (layer: string) => boolean, style: TerrainStyle | undefined, id: string,
   pyramid?: SheetTexture, canvas?: HTMLCanvasElement):
   (ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point,
-    options?: { ocean: boolean; routes: number; terrain?: boolean; overview?: boolean }) => void {
+    options?: { ocean: boolean; routes: number; terrain?: boolean; overview?: boolean; sink?: TileSink }) => void {
   const profile = terrainProfile(style, 'sheet:' + id);
   const brush = new TerrainBrush(style, profile.grain);
   const oceanPath = new Path2D();
@@ -114,7 +114,7 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
   let routes: Map<Mode, Path2D> | undefined;
   const divePoints = (sheet.dive_points ?? []).map(sheetPoint);
 
-  return (ctx, origin, zoom, viewport, { ocean, routes: opacity, terrain: showBlocks = true, overview = false } = { ocean: true, routes: 1 }) => {
+  return (ctx, origin, zoom, viewport, { ocean, routes: opacity, terrain: showBlocks = true, overview = false, sink } = { ocean: true, routes: 1 }) => {
     const showTerrain = showBlocks && show('terrain');
     const showRoutes = opacity > 0 && show('routes');
     if (!showTerrain) tiles?.close();
@@ -128,7 +128,7 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     if (ocean && showTerrain) {
       brush.fill(ctx, oceanPath, 'ocean', surfaceColor('ocean'), { zoom, size: 2, edge: 0, texture });
     }
-    if (showTerrain && !(texture && pyramid?.paint(ctx, CELL_PIXELS, ctx.canvas === canvas, overview))) {
+    if (showTerrain && !(texture && pyramid?.paint(ctx, CELL_PIXELS, ctx.canvas === canvas || !!sink, overview, sink))) {
       const cell = CELL_PIXELS * zoom;
       const [x, y] = origin;
       const [width, height] = viewport;

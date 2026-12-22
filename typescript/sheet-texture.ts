@@ -108,11 +108,16 @@ function evictColdFor(size: number): boolean {
   return true;
 }
 
+export interface TileSink {
+  draw(image: ImageBitmap, sx: number, sy: number, sw: number, sh: number,
+    dx: number, dy: number, dw: number, dh: number): void;
+}
+
 function drawClamped(
   ctx: CanvasRenderingContext2D,
   img: ImageBitmap,
   sx: number, sy: number, sw: number, sh: number,
-  dx: number, dy: number, dw: number, dh: number,
+  dx: number, dy: number, dw: number, dh: number, sink?: TileSink,
 ): void {
   const iw = img.width, ih = img.height;
   let s0x = sx, s0y = sy, s1x = sx + sw, s1y = sy + sh;
@@ -124,7 +129,8 @@ function drawClamped(
   if (s1y > ih) { d1y -= ((s1y - ih) / sh) * dh; s1y = ih; }
   const nw = s1x - s0x, nh = s1y - s0y, ndw = d1x - d0x, ndh = d1y - d0y;
   if (nw <= 0 || nh <= 0 || ndw <= 0 || ndh <= 0) return;
-  ctx.drawImage(img, s0x, s0y, nw, nh, d0x, d0y, ndw, ndh);
+  if (sink) sink.draw(img, s0x, s0y, nw, nh, d0x, d0y, ndw, ndh);
+  else ctx.drawImage(img, s0x, s0y, nw, nh, d0x, d0y, ndw, ndh);
 }
 
 // One cache per release and sheet, shared by world, regional and registered detail views.
@@ -209,7 +215,7 @@ export class SheetTexture {
         ? AbortSignal.any([signal, AbortSignal.timeout(closeupTimeout)]) : signal;
       const response = await fetch(new URL(key, this.base), { signal: requestSignal });
       if (!response.ok) throw new Error('Missing terrain');
-      const image = await createImageBitmap(await response.blob());
+      const image = await createImageBitmap(await response.blob(), { premultiplyAlpha: 'premultiply' });
       if (requestSignal.aborted || image.width !== width || image.height !== height) {
         image.close();
         throw new Error('Invalid terrain');
@@ -302,10 +308,14 @@ export class SheetTexture {
   }
 
   // The regional painter has already applied the camera, device scale and 16 px cell transform.
-  paint(ctx: CanvasRenderingContext2D, cell: number, detail: boolean, overview = false): boolean {
+  paint(ctx: CanvasRenderingContext2D, cell: number, detail: boolean, overview = false, sink?: TileSink): boolean {
     const [w, h] = this.size;
     const { a, d, e, f } = ctx.getTransform();
     const width = w * cell, height = h * cell;
+    const drawBase = (image: ImageBitmap) => {
+      if (sink) sink.draw(image, 0, 0, image.width, image.height, e, f, width * a, height * d);
+      else ctx.drawImage(image, 0, 0, width, height);
+    };
     // Only the primary canvas (detail = true) owns active-tile pinning; minimap/overview passes must not unpin it.
     if (detail) this.pinned.clear();
     this.pinned.add('preview.webp');
@@ -322,7 +332,7 @@ export class SheetTexture {
     if (needsBase) this.pinned.add(base);
     const low = detail ? this.get(base, w, h, needsBase) : undefined;
     if (!low || density <= 1.05) {
-      ctx.drawImage(low ?? preview, 0, 0, width, height);
+      drawBase(low ?? preview);
       if (detail) { this.closeupLevel = 8; this.pause(new Set(needsBase ? ['preview.webp', base] : ['preview.webp'])); }
       return true;
     }
@@ -350,7 +360,7 @@ export class SheetTexture {
     if (level === 1) {
       this.closeupLevel = 8;
       this.pause(keys);
-      ctx.drawImage(low, 0, 0, width, height);
+      drawBase(low);
       return true;
     }
     const { left, top, right, bottom } = bounds(level);
@@ -457,11 +467,11 @@ export class SheetTexture {
         const sourceScale = density / source.level;
         const sx = (l - e) / sourceScale - source.col * tile + pad;
         const sy = (t - f) / sourceScale - source.row * tile + pad;
-        drawClamped(ctx, image, sx, sy, dw / sourceScale, dh / sourceScale, l, t, dw, dh);
+        drawClamped(ctx, image, sx, sy, dw / sourceScale, dh / sourceScale, l, t, dw, dh, sink);
       } else {
         const sx = (l - e) / density;
         const sy = (t - f) / density;
-        drawClamped(ctx, low, sx, sy, dw / density, dh / density, l, t, dw, dh);
+        drawClamped(ctx, low, sx, sy, dw / density, dh / density, l, t, dw, dh, sink);
       }
     }
     ctx.restore();

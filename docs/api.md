@@ -33,7 +33,6 @@ API 1.2 advertises `continuous-world.v1`. The world camera draws published regio
 
 API 1.3 advertises `terrain-style.v1`. The renderer loads the release’s terrain style and exposes `terrain:textures` as a child of `terrain`. The style changes rendering while preserving the coordinate, topology and transfer contracts.
 
-
 API 1.4 advertises `world-ocean.v1`. The world view exposes `terrain:ocean` under `terrain`. It controls decorative depth bands, currents and swell marks independently of `terrain:textures`. The parent `terrain` layer masks both. Regional sheets and local scenes keep their own terrain controls. Ocean artwork leaves feature geometry, spatial results and navigable connections unchanged.
 
 API 1.4 also advertises `renderer-bootstrap.v1`. The bundled client shares the renderer bootstrap and Wasm across mounts on the same release and defers the full catalog until a feature query needs it. A query-only client can still request the view index or catalog independently. The SDK reads earlier releases through their individual assets. Always import the ESM from the same manifest used to create the client.
@@ -92,7 +91,9 @@ Synchronous commands throw and promises reject with `AtlasError` containing a st
 
 ## Browser map controller (P1)
 
-`mountAtlas(container, { client, initialView?, locale?, activation?, signal? })` resolves to a controller once the first view is interactive. It owns its Canvas, scoped styles, and keyboard-accessible feature controls inside the supplied element. Default controls reproduce the Demo's pointer, touch, keyboard and reduced-motion behavior. Map instances maintain separate camera, selection, and overlays and can share a client. Navigation leaves host URLs under the integrator's control. The Demo adapts its own hash routing. With `activation: 'navigate'` (default), activation opens the configured follow-on view or zooms in. Use `activation: 'notify'` if the host handles activation.
+`mountAtlas(container, { client, initialView?, locale?, activation?, renderer?, signal? })` resolves to a controller once the first view is interactive. It owns its Canvas, scoped styles, and keyboard-accessible feature controls inside the supplied element. Default controls reproduce the Demo's pointer, touch, keyboard and reduced-motion behavior. Map instances maintain separate camera, selection, and overlays and can share a client. Navigation leaves host URLs under the integrator's control. The Demo adapts its own hash routing. With `activation: 'navigate'` (default), activation opens the configured follow-on view or zooms in. Use `activation: 'notify'` if the host handles activation.
+
+Set `renderer: 'webgl2'` to opt into the experimental [GPU terrain compositor](gpu-terrain.md). The default is `canvas2d`. The GPU path automatically falls back on unsupported contexts, context loss or ineligible views. Camera, layers, selection, feature events and overlays keep the same controller contract. The demo equivalent is `?gpu=1#map`. The returned foreground canvas represents the interaction plane during GPU rendering, so capture a screenshot of the map container to include all composited layers.
 
 | Controller method | Contract |
 | --- | --- |

@@ -62,6 +62,25 @@ test('SheetTexture prioritizes viewport-center tiles and skips intermediate L16 
   assert.ok(requested.some(k => k.startsWith('closeup/32/')), 'should request L32 directly');
   assert.ok(!requested.some(k => k.startsWith('closeup/16/')), 'should skip L16 when L32 succeeds');
 
+  // Both rendering sinks must use exactly the same padded close-up source and
+  // device-pixel destination rectangles. No second LOD/crop implementation.
+  const cpu = fakeContext(401, 399, a, e + .35, f - .45);
+  const gpu = fakeContext(401, 399, a, e + .35, f - .45);
+  const quads: unknown[][] = [];
+  assert.ok(tex.paint(cpu.ctx, 16, true));
+  assert.ok(tex.paint(gpu.ctx, 16, true, false, { draw: (...args) => quads.push(args) }));
+  assert.ok(cpu.draws.length > 0);
+  assert.deepEqual(quads, cpu.draws);
+  assert.deepEqual(gpu.draws, []);
+
+  const lowCpu = fakeContext(400, 400, .04, 12.3, 17.7);
+  const lowGpu = fakeContext(400, 400, .04, 12.3, 17.7);
+  const lowQuads: unknown[][] = [];
+  assert.ok(tex.paint(lowCpu.ctx, 16, true));
+  assert.ok(tex.paint(lowGpu.ctx, 16, true, false, { draw: (...args) => lowQuads.push(args) }));
+  const image = lowCpu.draws[0][0] as ImageBitmap;
+  assert.deepEqual(lowQuads, [[image, 0, 0, image.width, image.height, 12.3, 17.7, 768 * 16 * .04, 512 * 16 * .04]]);
+
   // Now simulate L32 failure on a fresh patch camera -> must automatically fall back to requesting L16
   fail32 = true;
   requested.length = 0;

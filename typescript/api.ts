@@ -18,6 +18,7 @@ export async function mountAtlas(container: HTMLElement, options: MountOptions):
   const document = container.ownerDocument;
   const element = document.createElement('section');
   const canvas = document.createElement('canvas');
+  if (options.renderer === 'webgl2') element.style.position = 'relative';
   const controls = document.createElement('div');
   const updateLanguage = (locale: AtlasLocale) => {
     element.lang = localeTags[locale];

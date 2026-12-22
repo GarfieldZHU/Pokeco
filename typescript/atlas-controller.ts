@@ -1,3 +1,4 @@
+import type { TerrainCompositorFactory } from './gpu-terrain.js';
 import { localizedName, localeTags, resolveLocale, validLocaleOptions } from './map-locale.js';
 import { AtlasMap, type AtlasSelection, type MapTarget } from './map.js';
 import { drawOverlay, hitOverlay, isPoint, orderedOverlays, overlayAnchor, sameFeature, validateOverlay } from './atlas-overlays.js';
@@ -14,15 +15,17 @@ export type MountOptions = RequestOptions & {
   viewLocales?: AtlasLocaleOptions['viewLocales'];
   layerLocales?: AtlasLocaleOptions['layerLocales'];
   activation?: 'navigate' | 'notify';
+  renderer?: 'canvas2d' | 'webgl2';
 };
 
-type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation' | 'locale' | 'viewLocales' | 'layerLocales'> & {
+type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation' | 'locale' | 'viewLocales' | 'layerLocales' | 'renderer'> & {
   target?: (target: AtlasSelection, open: boolean) => void;
   back?: () => void;
   controls?: HTMLElement;
   updateLanguage?: (locale: AtlasLocale) => void;
   minimap?: HTMLCanvasElement;
   terrainCloseup?: boolean;
+  terrainCompositor?: TerrainCompositorFactory;
   disposeDOM?: () => void;
 };
 
@@ -45,13 +48,14 @@ function usesJapanese(options?: AtlasLocaleInput | AtlasLocaleOptions): boolean 
 
 export async function attachAtlas(canvas: HTMLCanvasElement, options: DemoOptions): Promise<MapController> {
   const { signal, client } = options;
-  const [data, japanese] = await Promise.all([
+  const [data, japanese, gpu] = await Promise.all([
     client.rendererAssets(signal),
     usesJapanese(options.locale) ? client.japaneseNames(signal).catch(() => undefined) : Promise.resolve(undefined),
+    options.renderer === 'webgl2' ? import('./gpu-terrain.js').catch(() => undefined) : undefined,
   ]);
   checkAbort(signal);
   if (japanese && !data.japanese) data.japanese = japanese;
-  return new MapController(canvas, options, data, data.views);
+  return new MapController(canvas, { ...options, terrainCompositor: gpu?.createGpuTerrain }, data, data.views);
 }
 
 function toRef(target: MapTarget): FeatureRef {
@@ -114,6 +118,7 @@ export class MapController implements AtlasController {
         terrainStyle: data.terrainStyle,
         terrainRoot: data.terrainRoot,
         terrainCloseup: options.terrainCloseup,
+        terrainCompositor: options.terrainCompositor,
         minimap: options.minimap,
         draw: ctx => this.drawOverlays(ctx),
         hit: point => this.overlayAt(point),

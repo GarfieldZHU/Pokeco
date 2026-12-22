@@ -33,7 +33,6 @@ API 1.2 提供 `continuous-world.v1`。世界镜头在世界摆位中绘制已�
 
 API 1.3 提供 `terrain-style.v1`。渲染器加载同一发布版本的地形样式，并提供 `terrain` 下的 `terrain:textures` 子图层。样式用于绘制，坐标、拓扑与转场沿用现有接口。
 
-
 API 1.4 提供 `world-ocean.v1`。世界视图在 `terrain` 下公开 `terrain:ocean`，可独立于 `terrain:textures` 开关装饰性的深浅水带、洋流色带和波纹。关闭父图层 `terrain` 会隐藏两者。独立地区图和局部详图使用各自的地形图层。海洋纹理只参与绘制，空间查询、要素坐标和通行关系沿用现有契约。
 
 API 1.4 还提供 `renderer-bootstrap.v1`。同一客户端挂载多张地图时复用发布版渲染数据与 Wasm，到进行要素查询时再读取完整目录。仅用于查询的客户端仍可独立读取视图索引或地点目录。较早发布版沿用分文件读取。请使用同一份发布清单导入 ESM 和创建客户端。
@@ -92,7 +91,9 @@ type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds };
 
 ## 浏览器地图控制器（P1）
 
-`mountAtlas(container, { client, initialView?, locale?, activation?, signal? })` 在首个视图可操作时返回控制器。它在宿主容器内管理 Canvas、限定作用域的样式和支持键盘的要素操作。默认沿用 Demo 的鼠标、触屏、键盘和减少动效行为。各实例拥有自己的相机、选择和覆盖层，可以共享客户端。宿主自行管理页面地址，Demo 的 hash 路由由外层接入。 `activation: 'navigate'` 为默认值，激活时打开已配置的下一级视图或执行缩放。宿主自行处理激活时使用 `activation: 'notify'`。
+`mountAtlas(container, { client, initialView?, locale?, activation?, renderer?, signal? })` 在首个视图可操作时返回控制器。它在宿主容器内管理 Canvas、限定作用域的样式和支持键盘的要素操作。默认沿用 Demo 的鼠标、触屏、键盘和减少动效行为。各实例拥有自己的相机、选择和覆盖层，可以共享客户端。宿主自行管理页面地址，Demo 的 hash 路由由外层接入。 `activation: 'navigate'` 为默认值，激活时打开已配置的下一级视图或执行缩放。宿主自行处理激活时使用 `activation: 'notify'`。
+
+设置 `renderer: 'webgl2'` 可启用实验性 [GPU 地形合成器](gpu-terrain.md)，默认 `canvas2d`。上下文不可用、丢失或视图不满足分层绘制条件时自动回退，相机、图层、选中要素、事件和叠加层保持现有控制器契约。Demo 对应 `?gpu=1#map`。启用 GPU 时原画布为交互层，截图应捕获地图容器以包含所有合成图层。
 
 | 控制器方法 | 契约 |
 | --- | --- |

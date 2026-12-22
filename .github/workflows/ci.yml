@@ -72,6 +72,7 @@ jobs:
           node scripts/check-terrain-seams.ts
           node scripts/check-hgss.ts
           node scripts/check-hgss-closeup.ts
+          node scripts/check-gpu-terrain.ts
       - name: Verify the optional planar editor
         env:
           OPENLAYERS_VERSION: 10.11.0

@@ -913,7 +913,8 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
     try {
       const initialLanguage = language;
       map = await attachAtlas(canvas, { client: atlasClient, target: selectMapTarget, back: returnFromMap, minimap, locale: language,
-        terrainCloseup: new URLSearchParams(location.search).get('closeup') === '1' });
+        terrainCloseup: new URLSearchParams(location.search).get('closeup') === '1',
+        renderer: new URLSearchParams(location.search).get('gpu') === '1' ? 'webgl2' : 'canvas2d' });
       atlas = map.data.atlas;
       scenes = map.data.scenes;
       const worldSheetIds = new Set(map.data.worldSheets.map(sheet => sheet.id));

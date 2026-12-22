@@ -1,4 +1,4 @@
-import type { Pyramid, SheetTexture } from './sheet-texture.js';
+import type { Pyramid, SheetTexture, TileSink } from './sheet-texture.js';
 import type { Region } from './map.js';
 import type { Point } from './map-gestures.js';
 import { createRegionalPainter, isShore, regionalRoutes, type RegionalSheet } from './regional.js';
@@ -61,8 +61,8 @@ export function prepareWorldSheet(data: WorldSheetData, regions: readonly Region
     routeOpacity(worldScale: number): number {
       return Math.min(1, Math.max(0, (worldScale - 2.1) / 2.1));
     },
-    paint(ctx: CanvasRenderingContext2D, screen: Point, zoom: number, viewport: Point, routes: number, terrain = true, overview = false): void {
-      painter(ctx, screen, zoom * cell / CELL_PIXELS, viewport, { ocean: false, routes, terrain, overview });
+    paint(ctx: CanvasRenderingContext2D, screen: Point, zoom: number, viewport: Point, routes: number, terrain = true, overview = false, sink?: TileSink): void {
+      painter(ctx, screen, zoom * cell / CELL_PIXELS, viewport, { ocean: false, routes, terrain, overview, sink });
     },
   };
 }

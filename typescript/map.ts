@@ -4,7 +4,8 @@ import { containsPoint, isTown, nearestPlace, type PlaceHit } from './map-hit-te
 import { paintTownExterior, townBuildingOpacity, type CaveResolver, type TownExterior } from './town-buildings.js';
 import { projectSurfacePatch, surfacePatchOpacity, type SurfacePatch } from './surface-detail.js';
 import { SurfacePatchImages } from './surface-detail-painter.js';
-import { isSupportedPyramid, SheetTexture } from './sheet-texture.js';
+import type { GpuTerrain, TerrainCompositorFactory } from './gpu-terrain.js';
+import { isSupportedPyramid, SheetTexture, type TileSink } from './sheet-texture.js';
 import { sceneTexture } from './scene-texture.js';
 import { CELL_PIXELS, createScenePainter, type TileScene } from './scene.js';
 import { RegionalTerrain } from './regional-terrain.js';
@@ -121,6 +122,7 @@ type RenderHooks = {
   terrainStyle?: TerrainStyle;
   terrainRoot?: URL;
   terrainCloseup?: boolean;
+  terrainCompositor?: TerrainCompositorFactory;
   minimap?: HTMLCanvasElement;
 };
 
@@ -312,6 +314,8 @@ export class AtlasMap {
   private readonly selectTarget: (target: MapTarget, open: boolean, point: Point) => void;
   private readonly overview: (source: EventSource) => void;
   private readonly hooks: RenderHooks;
+  private readonly gpu?: GpuTerrain;
+  private terrainRevision = 0;
   private readonly lifecycle = new AbortController();
   private readonly observer: ResizeObserver;
   private source: EventSource = 'api';
@@ -361,12 +365,14 @@ export class AtlasMap {
     this.geometryRender = geometry.render ?? jsRenderGeometry;
     this.canvas = canvas;
     this.ctx = context;
+    this.gpu = hooks.terrainCompositor?.(canvas, () => this.requestDraw());
     this.background = background;
     this.worldSize = atlas.logical_size;
     const worldSheets = (hooks.worldSheets ?? []).map(data => {
       const spec = data.pyramid;
       const texture = hooks.terrainRoot && isSupportedPyramid(spec)
         ? new SheetTexture(new URL(data.id + '/', hooks.terrainRoot), data.sheet.size, spec, overview => {
+          if (this.gpu) this.terrainRevision++;
           if (overview) {
             this.overviewImage = undefined;
             this.minimap.invalidate();
@@ -488,6 +494,7 @@ export class AtlasMap {
   destroy(): void {
     this.lifecycle.abort();
     this.observer.disconnect();
+    this.gpu?.destroy();
     if (this.pendingFrame !== undefined) cancelAnimationFrame(this.pendingFrame);
     this.detail?.close?.();
     this.cachedSheet?.detail.close?.();
@@ -1046,7 +1053,7 @@ export class AtlasMap {
     return ocean;
   }
 
-  private drawOverviewTerrain(ctx: CanvasRenderingContext2D, origin: Point, zoom: number): void {
+  private drawOverviewTerrain(ctx: CanvasRenderingContext2D, origin: Point, zoom: number, sink?: TileSink): void {
     const ocean = this.refreshOcean();
     const textures = this.shows('terrain:textures');
     // Keep the dimmed background of registered details cheap. In the primary
@@ -1072,17 +1079,16 @@ export class AtlasMap {
     if (ocean && (origin[0] > 0 || origin[1] > 0)) fillRipples(ctx, zoom, ...origin, ...this.viewport, .44);
     drawWorldImage(ctx, this.overviewImage.canvas, origin, [this.worldSize[0] * zoom, this.worldSize[1] * zoom], this.viewport);
     if (liveSheets) for (const sheet of this.visibleWorldSheets()) {
-      if (sheet.texture) sheet.paint(ctx, this.toScreen(sheet.origin), zoom, this.viewport, 0, true, true);
+      if (sheet.texture) sheet.paint(ctx, this.toScreen(sheet.origin), zoom, this.viewport, 0, true, true, sink);
     }
   }
 
   private drawWorldSheet(ctx: CanvasRenderingContext2D, sheet: AtlasMap['worldSheets'][number],
-    origin: Point, zoom: number, dpr: number): void {
-    const routes = sheet.routeOpacity(this.scale);
+    origin: Point, zoom: number, dpr: number, routes = sheet.routeOpacity(this.scale), sink?: TileSink): void {
     const terrain = this.shows('terrain');
     const backing = 4;
     if (!terrain || sheet.texture || zoom * dpr > backing * 1.12) {
-      sheet.paint(ctx, origin, zoom, this.viewport, routes);
+      sheet.paint(ctx, origin, zoom, this.viewport, routes, true, false, sink);
       return;
     }
     const textures = this.shows('terrain:textures');
@@ -1214,6 +1220,16 @@ export class AtlasMap {
   }
   }
 
+  private gpuEligible(visible: AtlasMap['worldSheets']): boolean {
+    if (this.detail || !this.shows('terrain') || !this.shows('terrain:textures') ||
+        !visible.some(sheet => sheet.texture)) return false;
+    // A split plane cannot preserve interleaved terrain and route order where
+    // two sheet rectangles overlap. Use the original painter for those frames.
+    return visible.every((sheet, i) => visible.slice(i + 1).every(other =>
+      sheet.end[0] <= other.origin[0] || other.end[0] <= sheet.origin[0] ||
+      sheet.end[1] <= other.origin[1] || other.end[1] <= sheet.origin[1]));
+  }
+
   private draw(): void {
     const [width, height] = this.viewport;
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -1224,8 +1240,23 @@ export class AtlasMap {
     const ctx = this.ctx;
     ctx.save();
     ctx.scale(bufferWidth / width, bufferHeight / height);
-    ctx.fillStyle = WATER;
-    ctx.fillRect(0, 0, width, height);
+    const visible = this.detail ? [] : this.visibleWorldSheets();
+    const origin = this.toScreen([0, 0]);
+    const zoom = this.pixelsPerUnit;
+    const gpuMode = this.gpu && this.gpuEligible(visible) && this.gpu.begin(bufferWidth, bufferHeight, width, height,
+      `${origin}:${zoom}:${this.scale}:${bufferWidth}:${bufferHeight}:${width}:${height}:${this.shows('terrain:ocean')}:${this.terrainRevision}`);
+    const gpu = gpuMode ? this.gpu : undefined;
+    if (!gpu) this.gpu?.hide();
+    const ground = gpuMode === 'reuse' ? undefined : gpu?.backing ?? ctx;
+    if (gpu) {
+      ctx.clearRect(0, 0, width, height);
+      ground?.save();
+      ground?.scale(bufferWidth / width, bufferHeight / height);
+    }
+    if (ground) {
+      ground.fillStyle = WATER;
+      ground.fillRect(0, 0, width, height);
+    }
     this.placeLabels.clear();
     const towns = this.visibleTowns().map(town => {
       const { plot } = town;
@@ -1243,8 +1274,6 @@ export class AtlasMap {
       }
     };
 
-    const origin = this.toScreen([0, 0]);
-    const zoom = this.pixelsPerUnit;
     if (this.detail) {
       for (const sheet of this.worldSheets) {
         if (!this.detail.regional || this.cachedSheet?.id !== sheet.id || !this.shows('terrain:textures')
@@ -1278,20 +1307,32 @@ export class AtlasMap {
 
     const overview = this.scale <= 2.1;
     const terrain = this.shows('terrain');
-    if (terrain) {
-      if (overview) this.drawOverviewTerrain(ctx, origin, zoom);
-      else this.drawWorldTerrain(ctx, origin, zoom, this.viewport, dpr);
+    if (terrain && ground) {
+      if (overview) this.drawOverviewTerrain(ground, origin, zoom, gpu);
+      else this.drawWorldTerrain(ground, origin, zoom, this.viewport, dpr);
     }
 
     const patches = this.visibleSurfacePatches();
-    const visible = this.visibleWorldSheets();
     for (const sheet of this.worldSheets) {
       if (sheet.texture && (!terrain || !this.shows('terrain:textures') || !visible.includes(sheet))) {
         sheet.texture.pause();
       }
     }
-    if (!overview) for (const sheet of visible) {
-      this.drawWorldSheet(ctx, sheet, this.toScreen(sheet.origin), zoom, dpr);
+    if (!overview && ground) for (const sheet of visible) {
+      this.drawWorldSheet(ground, sheet, this.toScreen(sheet.origin), zoom, dpr, gpu ? 0 : undefined, gpu);
+    }
+    if (gpu) {
+      ground?.restore();
+      if (!gpu.finish()) {
+        ctx.restore();
+        // The backing and foreground were separated. Repaint synchronously
+        // using the intact Canvas2D path so an incomplete GL frame never shows.
+        this.draw();
+        return;
+      }
+      if (!overview) for (const sheet of visible) {
+        sheet.paint(ctx, this.toScreen(sheet.origin), zoom, this.viewport, sheet.routeOpacity(this.scale), false);
+      }
     }
 
     if (terrain || this.shows('routes') || this.shows('buildings')) for (const { entry: { patch, scene }, x, y, width, height, opacity } of patches) {
