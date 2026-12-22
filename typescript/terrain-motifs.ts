@@ -12,6 +12,10 @@ export const TERRAIN_MOTIFS = {
     line: 'M0 10Q3 10 5 7Q8 3 12 3 M3 12Q6 11 8 8Q10 6 12 6',
     light: 'M0 6Q1 6 4 3Q6 1 9 0',
   },
+  waterfall: {
+    line: 'M1 2Q5 0 11 2 M3 3L2 9 M6 2V8 M9 4L10 9',
+    light: 'M0 10Q3 8 6 10T12 10 M4 3V7',
+  },
   ripples: {
     line: 'M0 5C3 5 3 3 6 3S9 5 12 5 M2 9C5 9 5 7 8 7Q10 7 11 8',
     light: 'M2 4Q4 2 6 2',

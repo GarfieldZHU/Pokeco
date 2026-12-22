@@ -101,3 +101,12 @@ Use shorter ridge scales and compact relief fields on small islands. Sample the 
 ### Shallow-water route guidance
 
 Reuse the three original fractured-reef stamps in small groups. Author shelves, sandy islets and rock margins against the regional layout. Choose the closest safe position to each authored reef guide within its bounded search area. Validate its entire footprint in eroded shallow water, separation from other reefs and both authored and rounded routes. Render from the same sheet coordinates before slicing and retain the minimum accepted cluster count. The painter keeps the deep Dive patches free of surface reef stamps. The summit terrace uses a plateau height constraint, small-scale ridges and a softly worn trail, with the interactive trail rendered separately.
+
+## Waterfalls · [#141](https://github.com/GarfieldZHU/Pokeco/issues/141)
+
+Use surface 17 (`waterfall`) above connected water and between rock faces. Author the four corners clockwise from the upper left, with horizontal lip and foot. The current brush supports south-facing drops only. Keep the upper pool, plunge pool and banks as separate polygons. The default building allowlist excludes the curtain. Use the existing travel requirements for climbing. A waterfall alone never creates a route.
+
+- HGSS [Tohjo Falls](https://bulbapedia.bulbagarden.net/wiki/Tohjo_Falls) uses a schematic cutaway. Ascend the west fall, cross the shared upper pool, descend the east fall. [Route 47](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_47) has two independent coastal drops.
+- ORAS [Meteor Falls](https://bulbapedia.bulbagarden.net/wiki/Meteor_Falls) shows the main chamber in cutaway, with the through path below the plunge pool. Keep the outdoor [Route 114](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_114) lake separate. [Route 119](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_119) has two drops around the Weather Institute bridge. Approach [Ever Grande](https://bulbapedia.bulbagarden.net/wiki/Ever_Grande_City) from Route 128 to the south.
+
+The baker merges the curtain into the wet mask before computing shore distance. In sheet coordinates, `paintFalls` shades fractured banks, refracted streaks, crest, mist and an elliptical foam ring before decoration and slicing. Bump the waterfall recipe in `scripts/sheet-input.ts` when changing its output. Check both approaches, route visibility, vector fallback and tile gutters. Cave entrances stay on the switchable building layer.

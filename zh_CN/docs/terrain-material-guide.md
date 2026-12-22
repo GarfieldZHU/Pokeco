@@ -102,3 +102,12 @@
 ### 浅水水路引导
 
 复用三种原创破碎岩体礁石素材，按小组布置。依据版图绘制浅滩、沙洲及礁石边界，在有限范围内从每个礁石建议位置选择最近的安全落位。检查完整礁石及泡沫覆盖区处于侵蚀后的浅水，避开原始和圆角路线、其它礁石及登陆点。整图统一渲染后切片，每组保留最低数量的可用礁石。深水潜水区不放海面礁石。山顶平台通过高程约束、小尺度山脊及轻微磨损的山路表达，交互路线独立绘制。
+
+## 瀑布 · [#141](https://github.com/GarfieldZHU/Pokeco/issues/141)
+
+在两侧岩壁之间，先铺连通的水面，再叠加编号 17 的 `waterfall`。从左上角顺时针写四个顶点，上缘与落水线分别保持水平。当前画刷只支持向南落水。上游、落水潭和岸壁分别绘制。默认禁止在水帘上建造，攀瀑沿用路线通行条件，新增地块不会自动生成路线。
+
+- HGSS [都城瀑布](https://bulbapedia.bulbagarden.net/wiki/Tohjo_Falls) 以洞内剖面示意，西侧上溯、经共用上潭、东侧下降。[47 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_47) 是两条独立入海的瀑布。
+- ORAS [流星瀑布](https://bulbapedia.bulbagarden.net/wiki/Meteor_Falls) 展示主厅剖面，普通穿洞路线从落水潭南边通过。[114 号道路](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_114) 的室外瀑布和湖泊独立绘制。[119 号道路](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_119) 在天气研究所桥上下游分别设一道落差。[彩悠市](https://bulbapedia.bulbagarden.net/wiki/Ever_Grande_City) 从南侧 128 号水道攀瀑登岸。
+
+计算岸距前把水帘并入水域掩膜。`paintFalls` 在整张区域图的坐标系中绘制湿岩、纵向水纹、翻卷顶缘、水雾和椭圆泡沫圈，再装饰和切片。改变画刷输出时同步递增 `scripts/sheet-input.ts` 中的瀑布版本。验收时检查两端接点、路线开关、矢量回退和瓦片接缝。洞口保留在可开关的建筑图层。

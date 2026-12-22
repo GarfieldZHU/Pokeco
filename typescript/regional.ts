@@ -92,8 +92,9 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     return { path, surface: terrain, minX: Math.min(...xs), minY: Math.min(...ys),
       maxX: Math.max(...xs), maxY: Math.max(...ys) };
   });
-  const passage = sheet.segments.find(segment => segment.feature === 'kanto/seafoam-passage');
-  const endpoints = passage ? [passage.points[0], passage.points.at(-1)!] : [];
+  const endpoints = sheet.segments.filter(segment =>
+    ['kanto/seafoam-passage', 'kanto/tohjo-passage', 'hoenn/meteor-falls'].includes(segment.feature))
+    .flatMap(segment => [segment.points[0], segment.points.at(-1)!]);
   if (sheet.segments.some(segment => segment.feature === 'kanto/mt-moon')) {
     const route3 = sheet.segments.find(segment => segment.feature === 'kanto/route-3');
     const route4 = sheet.segments.find(segment => segment.feature === 'kanto/route-4');
@@ -141,6 +142,16 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
         }
         brush.fill(ctx, path, surface === 'land' ? profile.land ?? surface : surface, surfaceColor(surface),
           { zoom, size: 1.8, edge: isShore(surface) ? 1.25 : 0.7, texture });
+        if (surface === 'waterfall') {
+          // Keep the lip and plunge readable even with texture patterns disabled.
+          const flow = ctx.createLinearGradient(0, minY * CELL_PIXELS, 0, maxY * CELL_PIXELS);
+          flow.addColorStop(0, '#f0ffffed');
+          flow.addColorStop(.16, '#e8ffff22');
+          flow.addColorStop(.7, '#16598469');
+          flow.addColorStop(1, '#edfffffa');
+          ctx.fillStyle = flow;
+          ctx.fill(path);
+        }
       }
     }
 

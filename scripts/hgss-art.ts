@@ -72,7 +72,8 @@ function makeMask(scene: RegionalSheet, profile: Profile, w: number, h: number, 
   const mask = new Uint8Array(w * h);
   ctx.setTransform(density, 0, 0, density, -originX, -originY);
   for (const layer of scene.layers) {
-    const terrain = layer.terrain === 'lake' ? 'water' : layer.terrain;
+    // A continuous wet mask prevents a bank across the lip or plunge pool.
+    const terrain = layer.terrain === 'lake' || layer.terrain === 'waterfall' ? 'water' : layer.terrain;
     const path = new Path2D();
     traceContour(path, layer.polygon, ['land', 'shallows'].includes(terrain) ? profile.coast : profile.contour);
     const key = kinds.indexOf(terrain);
@@ -543,6 +544,69 @@ function chimney(x: number, y: number) {
   return { rim, z, weight: smooth(clamp((1.18 - r) / .56)) };
 }
 
+// South-facing falls use the two northern vertices for the spill lip and
+// the southern pair for impact. Sample in sheet units, including patch gutters.
+function paintFalls(scene: RegionalSheet, image: ImageData, mask: Uint8Array, density: number, ox: number, oy: number) {
+  const { width, height, data } = image;
+  for (const { terrain, polygon } of scene.layers) {
+    if (terrain !== 'waterfall') continue;
+    const [[a, top], [b, north], [c, bottom], [d, south]] = polygon;
+    if (polygon.length !== 4 || north !== top || south !== bottom || a >= b || d >= c || bottom <= top)
+      throw new Error('Expected waterfall lip and foot in clockwise order');
+    const left = Math.max(0, (Math.min(a, d) - 11) * density - ox);
+    const right = Math.min(width, (Math.max(b, c) + 11) * density - ox);
+    const end = Math.min(height, (bottom + 10) * density - oy);
+    for (let j = Math.max(0, (top - 11) * density - oy); j < end; j++) {
+      const y = (j + oy + .5) / density;
+      for (let i = left; i < right; i++) {
+        const x = (i + ox + .5) / density;
+        const p = (j * width + i) * 4;
+        const t = clamp((y - top) / (bottom - top));
+        const half = mix(b - a, c - d, t) * .5;
+        const u = (x - mix(a + b, c + d, t) * .5) / half;
+        const grit = noise(x * 7, y * 7);
+        const edge = Math.abs(u) + .06 * noise(x * 1.4, y * 1.2) + .025 * grit;
+        const lip = y - top - .32 * (1 - u * u) + .15 * noise(x * 2, top);
+        const foot = y - bottom + .55 * u * u + .22 * noise(x * 2, y);
+        // Wet, fractured rock replaces the beach paint only on the local
+        // cliff and mountain faces. The pools darken in the cliff shadow.
+        const reach = Math.hypot((Math.abs(u) * half) / (half + 10), (y - (top + bottom) / 2) / ((bottom - top) / 2 + 11));
+        const fade = smooth(clamp((1 - reach + .06 * noise(x / 3, y / 4)) * 2.6));
+        const kind = mask[j * width + i];
+        if (fade && (kind === 6 || kind === 7)) {
+          const ridge = (x: number, y: number) => {
+            const bend = x + .38 * noise(x * .65, y * .6) + y * .24;
+            return .9 * Math.abs(noise(bend / 2, y / 4)) + .28 * noise(bend * 1.8, y * .9);
+          };
+          const shade = ridge(x - .16, y - .14) - ridge(x + .16, y + .14);
+          const value = clamp(.42 + shade * .83 + .14 * noise(x / 3, y / 2) + .045 * grit);
+          const old = [data[p], data[p + 1], data[p + 2]];
+          ramp(rockInk, value, data, p);
+          for (let k = 0; k < 3; k++) data[p + k] = mix(old[k], data[p + k], fade);
+        } else if (kind <= 2 && fade) {
+          for (let k = 0; k < 3; k++) data[p + k] = mix(data[p + k], [22, 89, 127][k], fade * .46 * smooth(clamp((bottom + 3 - y) / 4)));
+        }
+        const veil = smooth(clamp((1.04 - edge) * 5)) * smooth(clamp(lip + 1)) * smooth(clamp(1 - foot));
+        const radius = Math.hypot(u, (y - bottom) / 2.25) + .06 * noise(x * 2, y * 3) + .03 * grit;
+        const mist = clamp(1 - radius / 1.45);
+        if (!veil && !mist) continue;
+        // Long mineral-blue flutes, finer broken ribbons and a rolling crest.
+        const s = u * half / (1 + .17 * t) + .09 * noise(x, y * .45);
+        const flow = .26 * noise(s * 1.5, y * .2) + .2 * noise(s * 5, y * .53);
+        const crest = Math.exp(-lip * lip * 5);
+        const light = clamp(.52 + flow + .05 * grit + .37 * crest + .16 * t - .38 * edge ** 4);
+        const foam = Math.exp(-foot * foot * 1.6) * smooth(clamp((1.12 - edge) * 4));
+        const ring = Math.exp(-((radius - .94) ** 2) * 210) * clamp(y - bottom + .5);
+        const spray = clamp(mist * .85 + foam * (.65 + .42 * grit) + ring * .58);
+        for (let k = 0; k < 3; k++) {
+          const stream = mix([13, 100, 139][k], [245, 255, 248][k], light);
+          data[p + k] = mix(mix(data[p + k], stream, veil), [242, 255, 248][k], spray);
+        }
+      }
+    }
+  }
+}
+
 export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterior[], patch?: ArtPatch) {
   const [w, h] = scene.size.map((n) => n * unit);
   const density = patch?.density ?? unit;
@@ -859,15 +923,6 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
         }
         if (k === 3 && Math.max(ash, sand) > .45) mask[i] = 9;
       }
-      if (hoenn && k === 2 && x > 830 * unit && x < 839 * unit &&
-          y > 377 * unit && y < 395 * unit) {
-        const v = y / unit;
-        const flow = noise(x / 2.5, y / 25) * .5 + .5;
-        const curtain = smooth(clamp((v - 378) / 3)) * smooth(clamp((394 - v) / 3));
-        const foam = Math.exp(-((v - 393) ** 2) / 3) * .7;
-        const white = clamp((.32 + flow * .6) * curtain + foam);
-        for (let c = 0; c < 3; c++) rgba[p + c] = mix(rgba[p + c], [230, 249, 235][c], white);
-      }
       if (water?.[i] === 12) {
         // Warm pale sand over the authored small-bar land footprint.
         // Exclude mainland grass and trees, retain tiny beach stones.
@@ -926,6 +981,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
     const visibility = smooth(clamp(edge / 73)) * Math.max(shelf, dive, smooth(clamp((315 - depth) / 238)));
     result.data[i * 4 + 3] = Math.round(visibility * 255);
   }
+  paintFalls(scene, result, output.mask, density, originX, originY);
   ctx.putImageData(result, 0, 0);
   if (water) paintHoennReefs(ctx, scene, water, w, h, style.route ?? 4);
   if (pyreSummit) paintPyreOrbs(ctx, pyreSummit);

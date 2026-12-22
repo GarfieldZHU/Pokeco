@@ -25,6 +25,7 @@ const TILES = [
   ['cliff', [137, 119, 94]],
   ['city', [182, 181, 137]],
   ['basin', [97, 118, 102]],
+  ['waterfall', [104, 203, 212]],
 ] as const;
 export type Surface = typeof TILES[number][0];
 export const SURFACE_IDS: readonly Surface[] = TILES.map(([surface]) => surface);

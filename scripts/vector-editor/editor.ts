@@ -24,7 +24,7 @@ const TERRAIN_COLORS: Record<string, string> = {
   ocean: '#1a3a4c', deep_sea: '#152e45', shallows: '#2f7c82', water: '#2b6778',
   lake: '#2b6d82', lagoon: '#3b8896', land: '#6e8c5b', forest: '#426b48',
   city: '#8a8d72', sand: '#b8a675', foothill: '#7b7c54', marsh: '#58785c',
-  basin: '#546b5c', cliff: '#6b5b49', mountain: '#7a6c59', snow: '#b5c8cc', volcanic: '#825243',
+  waterfall: '#68cbd4', basin: '#546b5c', cliff: '#6b5b49', mountain: '#7a6c59', snow: '#b5c8cc', volcanic: '#825243',
 };
 const ROUTE_COLORS: Record<Mode, string> = {
   walk: '#e8c47a', surf: '#5ed2d0', cave: '#9c8ca8', rail: '#79a8e6', ferry: '#6ec4e8',
