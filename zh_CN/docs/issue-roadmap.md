@@ -41,6 +41,10 @@
 | --- | --- | --- |
 | P1 | [#63](https://github.com/GarfieldZHU/Pokeco/issues/63) | 地图索引、版本和缩放体验 |
 | P1 | [#96](https://github.com/GarfieldZHU/Pokeco/issues/96) | HGSS 纹理接入、切片接缝和性能验收 |
+| P2 | [#138](https://github.com/GarfieldZHU/Pokeco/issues/138) | [ORAS 丰缘地理校准](hoenn-surface-plan.md)，v16 线上及路线验收 |
+| P2 | [#140](https://github.com/GarfieldZHU/Pokeco/issues/140) | [HGSS 海岸与地标](terrain-texture-plan.md#hgss-海岸与地标复核--140)，优先处理漩涡列岛、47–48 号道路 |
+| P2 | [#141](https://github.com/GarfieldZHU/Pokeco/issues/141) | [瀑布材质](terrain-material-guide.md)，v16 线上验收 |
+| P2 | [#142](https://github.com/GarfieldZHU/Pokeco/issues/142) | [连通水系](terrain-material-guide.md)，v16 线上验收 |
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | 逐版本地区及 DLC 覆盖 |
 | P2 | [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | 地区制图扩建 |
 | P2 | [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) | 心金魂银外景、局部入口和实体设备核验 |

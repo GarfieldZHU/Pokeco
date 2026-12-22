@@ -57,6 +57,8 @@ The cadence starts with the first published terrain release after the retained `
 
 The cadence check is read-only. Run it after uploading the draft assets and immediately before making the Release public.
 
+**22 December 2026 release record.** [v16](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v16) was published on Tuesday with the maintainer’s explicit approval to use this week’s weekend slot early, after v15 on Monday. Both weekly slots are consumed; the next batch is eligible from 28 December (Asia/Shanghai). The v16 manifest references its three updated packages and three retained v15 pilot packages. The full manifest verifies 469 files. Pages will use the new files when the matching source and manifest merge and deploy through CI.
+
 ## 3. Three-layer verification & stale-asset policy
 
 `scripts/sync-terrain.ts` enforces three independent verification layers:

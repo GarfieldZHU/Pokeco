@@ -45,13 +45,13 @@ Version counterparts for the existing surface and future ORAS edition.
 | Abandoned Ship | [Sea Mauville](https://bulbapedia.bulbagarden.net/wiki/Sea_Mauville) | [292, 447], north of Route 108 |
 | Battle Frontier | [Battle Resort](https://bulbapedia.bulbagarden.net/wiki/Battle_Resort) | [819, 478], offshore south of Hoenn |
 
-The location aliases describe the geographic counterparts. ORAS-specific interiors, encounter placements, events and routing remain tracked separately. The new terrain archive is accumulated locally for the next scheduled release.
+The location aliases describe the geographic counterparts. ORAS-specific interiors, encounter placements, events and routing remain tracked separately. The terrain updates are included in [terrain-assets-v16](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v16); the matching runtime and manifest require Pages deployment.
 
-### ORAS coastal route refinement (local batch)
+### ORAS coastal route refinement (v16)
 
 - Mt. Pyre now fills nearly the whole island. Its southern shore, western Surf approach, east-side reef closure, ascending exterior trail and compact summit stone terrace with two decorative orb settings follow the geographic relations in [Route 122](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_122) and [Mt. Pyre](https://bulbapedia.bulbagarden.net/wiki/Mt._Pyre). The south channel splits through-travel and the island landing. The orb art does not represent story state.
 - Around Routes [105](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_105)–[109](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_109), author the west-side six-islet group and Island Cave access across the wooded sandbar, plus optional boarding from the Route 108 through-channel. Move shore anchors to the dry edge and retain the existing scene transfers.
 - Routes [124](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_124)–[128](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_128) add the northeast island pair, separated shoals and island channels surrounding the mapped Dive patches. Route 124 connects east–west directly with a separate Route 126 branch. The route to Shoal Cave approaches from Mossdeep's north shore.
 - Routes [129](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_129)–[134](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_134) use intermittent sandbars and small reef clusters beside the sea routes. The branch to Sky Pillar follows a winding channel. Preserve the westbound currents on Routes 132–134 and the registered Dive anchors.
 
-Reef guides are original atlas coordinates with local placement tolerance, stored in [hoenn-terrain.ts](../scripts/hoenn-terrain.ts). The bake checks the complete footprint in actual shallow water and both authored and rounded route clearances. The new package remains local for the next scheduled publication.
+Reef guides are original atlas coordinates with local placement tolerance, stored in [hoenn-terrain.ts](../scripts/hoenn-terrain.ts). The bake checks the complete footprint in actual shallow water and both authored and rounded route clearances. The v16 package also contains the Meteor Falls, Route 114, 119, 104 and 122 waterways and southern Ever Grande waterfall from #141 and #142. Verify the actual Pages build before closing the linked issues.

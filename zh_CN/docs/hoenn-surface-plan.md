@@ -45,13 +45,13 @@
 | 废弃船 | [海紫堇](https://bulbapedia.bulbagarden.net/wiki/Sea_Mauville) | [292, 447]，108 号水路北侧 |
 | 对战开拓区 | [对战度假地](https://bulbapedia.bulbagarden.net/wiki/Battle_Resort) | [819, 478]，丰缘南部外海 |
 
-版本对应关系用于地理定位。ORAS 特有的室内、遭遇点、事件及路线仍需单独核对。本次地形包在本地累计，等待下一批统一发布。
+版本对应关系用于地理定位。ORAS 特有的室内、遭遇点、事件及路线仍需单独核对。地形更新已发布至 [terrain-assets-v16](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v16)，对应代码及清单尚待 Pages 部署。
 
-### ORAS 水路及送神山深化（本地批次）
+### ORAS 水路及送神山深化（v16）
 
 - 送神山山体覆盖岛屿主体，南岸登陆、沿西侧冲浪、东侧礁石阻拦绕行。山路逐步上升至山顶石质平台，平台预留两座宝珠石座。南侧水面岔口独立连接 123 号道路。宝珠为地图装饰，不表示剧情状态。依据 [122 号水路](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_122) 与[送神山](https://bulbapedia.bulbagarden.net/wiki/Mt._Pyre)。
 - [105](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_105)–[109](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_109) 号水路补西侧六座大小岛屿及经大型沙洲通往小岛洞穴的支线，108 号保留通行主水路及登船支线。校准岸上登陆点。
 - [124](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_124)–[128](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_128) 号水路补东北双岛、浅滩和岛间水道，保留潜水区。124 号直接东西通行，126 号作为南向分支。浅滩洞穴从绿岭市北侧冲浪进入，并同步涨退潮场景配准。
 - [129](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_129)–[134](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_134) 号水路采用间隔分布的沙洲和礁石群，天空之柱通过曲折水道接入。132–134 号保留向西的洋流通行，注册下潜点保持配准。
 
-[礁石布局](../../scripts/hoenn-terrain.ts)使用原创地图坐标，允许在小范围内调整。烘焙检查礁石完整覆盖范围处于实际浅水，并避开原始路线及圆角后可见线路。新资产包继续本地累计，待下一批发布。
+[礁石布局](../../scripts/hoenn-terrain.ts)使用原创地图坐标，允许在小范围内调整。烘焙检查礁石完整覆盖范围处于实际浅水，并避开原始路线及圆角后可见线路。v16 同时包含 #141 与 #142 的流星瀑布、114／119／104／122 号道路水系及彩悠市南端瀑布。关联 Issue 待 Pages 实际部署验收后关闭。

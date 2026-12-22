@@ -57,6 +57,8 @@ flowchart LR
 
 频率检查只读 GitHub Release 清单。上传草稿后、正式发布前立即运行一次。
 
+**2026 年 12 月 22 日发布记录。** 周一发布 v15 后，维护者批准提前使用本周末发布额度，于周二发布 [v16](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v16)。本周两次额度已用完，下一批从 12 月 28 日（中国标准时间）起可按规则发布。v16 清单引用三个更新包及三个保留的 v15 独立场景包，共校验 469 个文件。对应源码和清单合入并经 CI 部署后，Pages 才能使用新资产。
+
 ## 3. 三层校验体系与统一过期策略
 
 `scripts/sync-terrain.ts` 提供三层独立校验：
