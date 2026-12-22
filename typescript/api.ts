@@ -9,8 +9,9 @@ export type { MountOptions } from './atlas-controller.js';
 export type { RouteRequest, RouteResult, RouteLeg, RouteMode, RoutingEdition } from './route-planning.js';
 export { AtlasError } from './atlas-types.js';
 export type { AtlasController, AtlasErrorCode, AtlasEvent, AtlasEventPayloads, AtlasFeature, AtlasLayer, AtlasLocale, AtlasLocaleInput, AtlasLocaleOptions, AtlasNames, AtlasManifestV1, AtlasState, AtlasTransfer,
-  Bounds, Camera, EventSource, FeaturePlacement, FeatureRef, Overlay, OverlayFeature, OverlayGeometry,
-  OverlayPatch, Point, RequestOptions, SpatialQuery, SpatialResult, ViewMetadata, ViewRef } from './atlas-types.js';
+  Bounds, BuildingCategory, BuildingCategoryId, BuildingChange, BuildingKey, Camera, EventSource, Exterior, ExteriorStyle,
+  FeaturePlacement, FeatureRef, Overlay, OverlayFeature, OverlayGeometry,
+  OverlayPatch, Point, RequestOptions, SpatialQuery, SpatialResult, SurfaceCoordinates, SurfaceDetail, ViewMetadata, ViewRef } from './atlas-types.js';
 
 export async function mountAtlas(container: HTMLElement, options: MountOptions): Promise<AtlasController> {
   if (!container?.ownerDocument) throw new AtlasError('INVALID_ARGUMENT', 'A map container is required');

@@ -30,7 +30,7 @@ test('static map text and accessible labels are registered in the three-language
 });
 
 test('map and ecology controls reference known translation keys', async () => {
-  for (const path of ['main.ts', 'encounters.ts']) {
+  for (const path of ['atlas-app.ts', 'encounters.ts']) {
     const source = await readFile(new URL('../typescript/' + path, import.meta.url), 'utf8');
     for (const [, key] of source.matchAll(/\bt\('([^']*\p{Script=Han}[^']*)'/gu)) {
       assert.ok(hasMapCopy(key), `${path}: ${key}`);

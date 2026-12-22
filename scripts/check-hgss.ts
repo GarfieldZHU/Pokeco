@@ -10,10 +10,7 @@ import { terrainFrame } from './terrain-frame.ts';
 import type { MapController } from '../typescript/atlas-controller.ts';
 import type { Point } from '../typescript/atlas-types.ts';
 
-type Runtime = {
-  worldSheets: { id: string; project(p: Point): Point; cell: number;
-    texture?: { cache: Map<string, ImageBitmap>; used: number; failed: Set<string> } }[];
-};
+type Runtime = ReturnType<MapController['renderer']['diagnostics']>;
 declare global {
   interface Window {
     pokecoTestMap?: () => MapController | undefined;
@@ -68,7 +65,7 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
     await page.goto(base + '?lang=zh#map', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!window.pokecoTestMap?.());
     await page.evaluate(() => {
-      const renderer = window.pokecoTestMap!()!.renderer as unknown as Runtime;
+      const renderer = window.pokecoTestMap!()!.renderer.diagnostics();
       window.sheet = renderer.worldSheets.find(item => item.id === 'hgss')!;
     });
     await terrainFrame(page);
@@ -209,7 +206,7 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
       });
       const original = await signature();
       const decodedBytes = () => page.evaluate(() => {
-        const renderer = window.pokecoTestMap!()!.renderer as unknown as Runtime;
+        const renderer = window.pokecoTestMap!()!.renderer.diagnostics();
         return renderer.worldSheets.reduce((total, sheet) => total + (sheet.texture?.used ?? 0), 0);
       });
       let peak = 0;
@@ -227,7 +224,7 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
       for (const level of [1, 2, 4, 8]) assert.ok(paths.some(path => path.startsWith(level + '/')), 'Missing level ' + level);
       console.log({ peak, reloads: paths.length - before });
       await page.evaluate(() => {
-        const renderer = window.pokecoTestMap!()!.renderer as unknown as Runtime;
+        const renderer = window.pokecoTestMap!()!.renderer.diagnostics();
         window.sheet = renderer.worldSheets.find(item => item.id === 'emerald')!;
       });
       await camera(page, 750, 225, 44);
@@ -274,7 +271,7 @@ async function checkOverview() {
     await page.goto('http://127.0.0.1:' + address.port + '/?lang=zh#map');
     await page.waitForFunction(() => !!window.pokecoTestMap?.());
     await page.evaluate(() => {
-      window.sheet = (window.pokecoTestMap!()!.renderer as unknown as Runtime).worldSheets.find(item => item.id === 'hgss')!;
+      window.sheet = window.pokecoTestMap!()!.renderer.diagnostics().worldSheets.find(item => item.id === 'hgss')!;
     });
     await terrainFrame(page);
     assert.deepEqual(await page.evaluate(() => [...window.sheet.texture!.cache.keys()]), ['preview.webp', '1/0-0.webp']);

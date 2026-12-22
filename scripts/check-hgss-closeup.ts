@@ -8,14 +8,14 @@ import { terrainFrame } from './terrain-frame.ts';
 import type { MapController } from '../typescript/atlas-controller.ts';
 import type { Point } from '../typescript/atlas-types.ts';
 
-type Texture = { cache: Map<string, ImageBitmap>; used: number; failed: Set<string>; pending: Map<string, AbortController> };
-type Sheet = { id: string; project(p: Point): Point; texture: Texture };
+type SheetDiagnostics = ReturnType<MapController['renderer']['diagnostics']>['worldSheets'][number];
+type Sheet = SheetDiagnostics & { texture: NonNullable<SheetDiagnostics['texture']> };
 declare global {
   interface Window {
     pokecoTestMap?: () => MapController | undefined;
     pilotSheet: Sheet;
     pilotDraws: string[];
-    pilotCancelled?: AbortController[];
+    pilotCancelled?: AbortSignal[];
   }
 }
 const server = previewServer();
@@ -52,8 +52,8 @@ async function open(width: number, optIn: boolean, failure?: 'manifest' | '32' |
   await page.waitForFunction(() => !!window.pokecoTestMap?.());
   await page.evaluate(() => {
     const w = window;
-    const renderer = w.pokecoTestMap!()!.renderer as unknown as { worldSheets: Sheet[] };
-    w.pilotSheet = renderer.worldSheets.find(item => item.id === 'hgss')!;
+    const sheet = w.pokecoTestMap!()!.renderer.diagnostics().worldSheets.find(item => item.id === 'hgss')!;
+    w.pilotSheet = { ...sheet, texture: sheet.texture! };
     w.pilotDraws = [];
     const draw = CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage = function(source: CanvasImageSource, ...args: number[]) {
@@ -87,9 +87,8 @@ async function camera(page: Page, x: number, y: number, density?: number) {
     const map = w.pokecoTestMap!()!;
     const canvas = document.querySelector<HTMLCanvasElement>('#atlas-canvas')!;
     const p = map.project(w.pilotSheet.project([x, y])), q = map.project(w.pilotSheet.project([x+1,y]));
-    const renderer = map.renderer as unknown as { requestDraw(): void };
     w.pilotDraws.length = 0;
-    renderer.requestDraw();
+    map.renderer.redraw();
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     return { density: (q[0] - p[0]) * canvas.width / canvas.clientWidth,
       drawn: [...new Set(w.pilotDraws)], used: w.pilotSheet.texture.used,
@@ -213,7 +212,7 @@ try {
       map.setCamera({ center: window.pilotSheet.project([384, 214]), scale: map.renderer.maxCameraScale }, { animate: false });
     });
     await cancelled.page.waitForFunction(() => window.pilotCancelled!.length > 0 &&
-      window.pilotCancelled!.every(controller => controller.signal.aborted));
+      window.pilotCancelled!.every(signal => signal.aborted));
     await terrainFrame(cancelled.page);
     console.log('Out-of-coverage requests aborted');
   } finally {

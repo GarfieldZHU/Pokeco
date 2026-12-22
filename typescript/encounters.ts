@@ -4,7 +4,7 @@ import type { AtlasClient } from './atlas-client.js';
 import { attachAtlas, type MapController } from './atlas-controller.js';
 import { viewKey, type AtlasLocale, type AtlasNames, type Bounds, type FeatureRef, type OverlayFeature, type Point, type ViewRef } from './atlas-types.js';
 import { element } from './dom.js';
-import { encounterCamera, encounterPlacementMatches, encounterHref, matchesEncounter, type Encounter, type EncounterIndex, type EncounterLink,
+import { encounterCamera, encounterPlacementMatches, encounterHref, encounterEvidence, matchesEncounter, type Encounter, type EncounterIndex, type EncounterLink,
   type EncounterLocation, type EncounterOption } from './encounter-data.js';
 import { drawEncounterPoint, encounterGrid, encounterRoute, wavePoints } from './encounter-map.js';
 
@@ -415,6 +415,12 @@ export class EncounterPanel {
       : this.speciesRows?.length === 0 ? this.t('当前快照没有收录此宝可梦的遭遇资料。')
         : !hasVersion ? this.t('当前快照没有收录此版本的遭遇资料。')
           : !hasRegion ? this.t('当前快照没有收录此地区的遭遇资料。') : this.t('当前筛选没有匹配的遭遇地点。');
+    if (this.speciesRows?.length === 0) {
+      const gap = this.index?.missingSpeciesEvidence?.find(item => item.id === this.link.species);
+      if (gap?.predecessor) {
+        this.summary.append(' ', this.t('资料已收录进化关系，可在资料页查看。'));
+      }
+    }
     this.renderPlaceList();
     this.renderComparison();
     this.markerKey = undefined;
@@ -435,7 +441,7 @@ export class EncounterPanel {
     const names = new Map(index.versions.map(row => [row.id, this.name(row.names, row.name)]));
     const methodNames = new Map(index.methods.map(row => [row.id, row]));
     const special = new Set(['gift', 'gift-egg', 'npc-trade', 'colosseum-bonus-disc-us', 'colosseum-bonus-disc-jpn',
-      'pokemon-channel-pal', 'pokemon-ranger', 'pokemon-battle-revolution', 'new-york-pokecenter-wish-eggs', 'snag', 'snag-rematch']);
+      'pokemon-channel-pal', 'pokemon-ranger', 'pokemon-battle-revolution', 'new-york-pokecenter-wish-eggs', 'snag', 'snag-rematch', 'reviewed-tera-raid-event']);
     for (const version of [primary, secondary]) {
       const rows = (this.speciesRows ?? []).filter(row => matchesEncounter(row, { version, variety: this.link.variety }));
       const section = element('section', 'ecology-edition-card');
@@ -467,6 +473,7 @@ export class EncounterPanel {
     const source = link(this.t('查看遭遇来源'), index.source.repository + '/blob/' + index.source.commit + '/data/v2/csv/encounters.csv');
     source.className = 'ecology-source';
     this.comparison.append(source);
+    if (this.speciesRows?.some(row => encounterEvidence(index, row))) this.appendEvidenceLinks(this.comparison);
   }
 
   private renderPlaceList(): void {
@@ -708,7 +715,23 @@ export class EncounterPanel {
     status.textContent = empty ? this.t(empty) : rows.length
       + (this.language === 'zh' ? ' 条来源记录' : this.t('来源记录数'))
       + (this.isMappable(item) ? '' : ' · ' + this.t('坐标待绘'));
-    if (rows.length) this.renderRecords(item, rows);
+    if (rows.length) {
+      if (rows.some(row => encounterEvidence(this.index!, row))) this.appendEvidenceLinks(this.records, rows);
+      this.renderRecords(item, rows);
+    }
+  }
+
+  private appendEvidenceLinks(host: HTMLElement, rows = this.speciesRows ?? []): void {
+    const sources = new Set(rows.map(row => encounterEvidence(this.index!, row)).filter(source => source !== undefined));
+    const note = element('p', 'ecology-precision', sources.size && [...sources].some(source => source.id === 'pkhex-sv')
+      ? this.t('共用版本证据只表示该游戏组合的合法遭遇，不能确认单独版本或精确生成点。') : this.t('活动记录注明主机版本，刷新地点待绘。'));
+    for (const source of sources) {
+      const reference = link(`${source.name} · ${source.license}`, source.url, 'ecology-supplemental-source');
+      reference.target = '_blank';
+      reference.rel = 'noopener noreferrer';
+      note.append(' ', reference);
+    }
+    host.append(note);
   }
 
   private renderRecords(item: EncounterLocation, rows: Encounter[]): void {
@@ -735,16 +758,20 @@ export class EncounterPanel {
           : element('strong', '', name);
         block.append(title);
         const signatures = new Map<string, Encounter>();
-        for (const row of found) signatures.set(row.slice(2).join('/'), row);
+        for (const row of found) signatures.set((encounterEvidence(data, row)?.id ?? 'pokeapi') + '/' + row.slice(2).join('/'), row);
         const details = element('details', 'ecology-encounter-details');
         details.append(element('summary', '', (signatures.size + (this.language === 'zh' ? ' 种记录组合' : this.t('记录组合数')))));
         details.addEventListener('toggle', () => {
           if (!details.open || details.childElementCount > 1) return;
           const entries = element('ul', 'ecology-conditions');
-          for (const [, , area, version, , variety, method, low, high, ...flags] of signatures.values()) {
+          for (const row of signatures.values()) {
+            const [, , area, version, , variety, method, low, high, ...flags] = row;
             const level = low === high ? `Lv. ${low}` : `Lv. ${low}–${high}`;
-            entries.append(element('li', '', [versions.get(version), this.areaName(item, area), methods.get(method), level,
-              variety !== species ? data.varieties[variety] : '', ...flags.map(id => conditions.get(id))].filter(Boolean).join(' · ')));
+            const evidence = encounterEvidence(data, row);
+            const entry = element('li', '', [versions.get(version), this.areaName(item, area), methods.get(method), level,
+              variety !== species ? data.varieties[variety] : '', ...flags.map(id => conditions.get(id)), evidence?.name].filter(Boolean).join(' · '));
+            entry.dataset.encounterSource = evidence?.id ?? 'pokeapi';
+            entries.append(entry);
           }
           details.append(entries);
         });

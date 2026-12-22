@@ -1,3 +1,6 @@
+import { MinimapRenderer } from './map-minimap.js';
+import { cameraFit, constrainCamera, projectPoint, unprojectPoint } from './map-camera.js';
+import { containsPoint, isTown, nearestPlace, type PlaceHit } from './map-hit-testing.js';
 import { paintTownExterior, townBuildingOpacity, type CaveResolver, type TownExterior } from './town-buildings.js';
 import { projectSurfacePatch, surfacePatchOpacity, type SurfacePatch } from './surface-detail.js';
 import { SurfacePatchImages } from './surface-detail-painter.js';
@@ -85,10 +88,6 @@ type PlottedPatch = { patch: SurfacePatch; scene: TileScene; places: PlottedLoca
 
 function containsWorld([left, top, right, bottom]: WorldBounds, [x, y]: Point): boolean {
   return x >= left && x <= right && y >= top && y <= bottom;
-}
-
-function isTown(place: PlottedLocation): boolean {
-  return place.record.kind === 'town' || place.record.kind === 'city';
 }
 
 interface DetailMap {
@@ -261,11 +260,6 @@ function intersects(a: Bounds, b: Bounds): boolean {
   return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 }
 
-function containsPoint(bounds: Bounds | undefined, [x, y]: Point): boolean {
-  return Boolean(bounds && x >= bounds.x && y >= bounds.y
-    && x <= bounds.x + bounds.width && y <= bounds.y + bounds.height);
-}
-
 function drawWorldImage(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, [x, y]: Point,
   [width, height]: Point, [viewWidth, viewHeight]: Point): void {
   ctx.imageSmoothingEnabled = true;
@@ -326,7 +320,7 @@ export class AtlasMap {
   private readonly reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   private transition: { from: Camera; to: Camera; start: number } | undefined;
   private pendingFrame: number | undefined;
-  private minimapBase: { canvas: HTMLCanvasElement; detail: DetailMap | undefined; area: string } | undefined;
+  private readonly minimap = new MinimapRenderer();
   private selected: PlottedRegion | undefined;
   private selectedPlace: string | undefined;
   private hover: PlottedRegion | undefined;
@@ -335,6 +329,25 @@ export class AtlasMap {
   private focus: Point;
   private labels = new Map<PlottedRegion, Bounds>();
   private placeLabels = new Map<PlottedLocation, Bounds>();
+  private diagnosedPatches?: Set<string>;
+  private drawObserver?: (milliseconds: number) => void;
+
+  /** Opt-in diagnostics for the demo browser tests. No mutable renderer state is returned. */
+  diagnostics() {
+    this.diagnosedPatches ??= new Set();
+    return {
+      worldSheets: this.worldSheets.map(sheet => ({ id: sheet.id, cell: sheet.cell, project: sheet.project,
+        sheet: sheet.sheet, texture: sheet.texture?.diagnostics() })),
+      busy: () => this.pendingFrame !== undefined || Boolean(this.transition)
+        || this.worldSheets.some(sheet => (sheet.texture?.pendingCount ?? 0) !== 0),
+      paintedPatches: () => [...this.diagnosedPatches!],
+      clearPaintedPatches: () => this.diagnosedPatches!.clear(),
+      observeDraw: (listener: (milliseconds: number) => void) => {
+        this.drawObserver = listener;
+        return () => { if (this.drawObserver === listener) this.drawObserver = undefined; };
+      },
+    };
+  }
 
   constructor(
     canvas: HTMLCanvasElement, atlas: Atlas, terrain: Terrain, geometry: Geometry,
@@ -356,7 +369,7 @@ export class AtlasMap {
         ? new SheetTexture(new URL(data.id + '/', hooks.terrainRoot), data.sheet.size, spec, overview => {
           if (overview) {
             this.overviewImage = undefined;
-            this.minimapBase = undefined;
+            this.minimap.invalidate();
           }
           this.requestDraw();
         }, hooks.terrainCloseup) : undefined;
@@ -490,10 +503,7 @@ export class AtlasMap {
     this.sheetImages.clear();
     for (const sheet of this.worldSheets) sheet.texture?.close();
     this.patchImages.clear();
-    if (this.minimapBase) {
-      this.minimapBase.canvas.width = this.minimapBase.canvas.height = 0;
-      this.minimapBase = undefined;
-    }
+    this.minimap.destroy();
     if (this.hooks.minimap) this.hooks.minimap.hidden = true;
   }
 
@@ -515,7 +525,7 @@ export class AtlasMap {
   }
 
   redraw(): void {
-    this.minimapBase = undefined;
+    this.minimap.invalidate();
     this.requestDraw();
   }
 
@@ -898,7 +908,7 @@ export class AtlasMap {
   }
 
   private get fit(): number {
-    return Math.min(this.viewport[0] / this.logicalSize[0], this.viewport[1] / this.logicalSize[1]);
+    return cameraFit(this.viewport, this.logicalSize);
   }
 
   private get pixelsPerUnit(): number {
@@ -944,35 +954,16 @@ export class AtlasMap {
     this.geometryRender.hitRoutes(lines, tolerances, point, result);
   }
 
-  toScreen([x, y]: Point): Point {
-    const factor = this.pixelsPerUnit;
-    return [
-      (x - this.focus[0]) * factor + this.viewport[0] / 2,
-      (y - this.focus[1]) * factor + this.viewport[1] / 2,
-    ];
+  toScreen(point: Point): Point {
+    return projectPoint(point, this.focus, this.viewport, this.pixelsPerUnit);
   }
 
-  toWorld([x, y]: Point): Point {
-    const factor = this.pixelsPerUnit;
-    return [
-      this.focus[0] + (x - this.viewport[0] / 2) / factor,
-      this.focus[1] + (y - this.viewport[1] / 2) / factor,
-    ];
+  toWorld(point: Point): Point {
+    return unprojectPoint(point, this.focus, this.viewport, this.pixelsPerUnit);
   }
 
-  private constrained({ focus, scale: requested }: Camera): Camera {
-    const scale = Math.min(this.maxCameraScale, Math.max(1, requested));
-    const [width, height] = this.logicalSize;
-    const zoom = this.fit * scale;
-    const limitX = Math.max(width * 0.08, (width - this.viewport[0] / zoom) / 2 + width * 0.06);
-    const limitY = Math.max(height * 0.08, (height - this.viewport[1] / zoom) / 2 + height * 0.06);
-    return {
-      focus: [
-        Math.min(width / 2 + limitX, Math.max(width / 2 - limitX, focus[0])),
-        Math.min(height / 2 + limitY, Math.max(height / 2 - limitY, focus[1])),
-      ],
-      scale,
-    };
+  private constrained(camera: Camera): Camera {
+    return constrainCamera(camera, this.logicalSize, this.viewport, this.fit, this.maxCameraScale);
   }
 
   private constrain(): void {
@@ -1034,7 +1025,11 @@ export class AtlasMap {
       if (progress < 1) this.requestDraw();
       else this.transition = undefined;
     }
-    this.draw();
+    if (this.drawObserver) {
+      const start = performance.now();
+      this.draw();
+      this.drawObserver(performance.now() - start);
+    } else this.draw();
     if (this.hooks.minimap) this.drawMinimap(this.hooks.minimap);
     this.hooks.frame?.(Boolean(this.transition) || this.gestures.dragging, this.source);
   };
@@ -1182,65 +1177,41 @@ export class AtlasMap {
   }
 
   private drawMinimap(canvas: HTMLCanvasElement): void {
-    canvas.hidden = !this.detail && this.scale < 1.6;
-    if (canvas.hidden) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    this.minimap.draw(canvas, this.detail, this.scale, () => this.minimapArea(),
+      () => [...this.toWorld([0, 0]), ...this.toWorld(this.viewport)],
+      (base, origin, zoom, viewport, area) => this.paintMinimapBase(base, origin, zoom, viewport, area));
+  }
 
-    const viewport: Point = [canvas.width, canvas.height];
-    const [x, y, width, height] = this.minimapArea();
-    const zoom = Math.min((canvas.width - 14) / width, (canvas.height - 14) / height);
-    const origin: Point = [(canvas.width - width * zoom) / 2 - x * zoom, (canvas.height - height * zoom) / 2 - y * zoom];
-    const area = [x, y, width, height].join(',');
-    if (!this.minimapBase || this.minimapBase.area !== area || this.minimapBase.detail !== this.detail) {
-      const image = this.minimapBase?.canvas ?? document.createElement('canvas');
-      [image.width, image.height] = viewport;
-      const base = image.getContext('2d');
-      if (!base) return;
-      base.fillStyle = WATER;
-      base.fillRect(0, 0, ...viewport);
-      if (this.detail) this.paintDetail(base, this.detail, origin, zoom, viewport);
-      else {
-        this.drawWorldTerrain(base, origin, zoom, viewport, 1);
-        for (const sheet of this.worldSheets) {
-          const at: Point = [origin[0] + sheet.origin[0] * zoom, origin[1] + sheet.origin[1] * zoom];
-          if (at[0] > viewport[0] || at[1] > viewport[1]
-            || origin[0] + sheet.end[0] * zoom < 0 || origin[1] + sheet.end[1] * zoom < 0) continue;
-          sheet.paint(base, at, zoom, viewport, 0.72);
-        }
-      }
-      if (!this.detail && this.shows('terrain')) {
-        base.strokeStyle = '#e6cd8b86';
-        base.lineWidth = 1;
-        for (const { patch } of this.surfacePatches.values()) {
-          if (patch.kind !== 'inset') continue;
-          const [left, top, right, bottom] = patch.bounds;
-          const rect: [number, number, number, number] = [origin[0] + left * zoom, origin[1] + top * zoom,
-            (right - left) * zoom, (bottom - top) * zoom];
-          if (left === x && top === y) {
-            const inset = this.surfacePatches.get(patch.sceneId)!;
-            const layer = this.patchImages.image(patch, inset.scene);
-            if (layer) base.drawImage(layer, ...rect);
-          }
-          base.strokeRect(...rect);
-        }
-      }
-      this.minimapBase = { canvas: image, detail: this.detail, area };
+  private paintMinimapBase(base: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point, [x, y]: Placement): void {
+  if (this.detail) this.paintDetail(base, this.detail, origin, zoom, viewport);
+  else {
+    this.drawWorldTerrain(base, origin, zoom, viewport, 1);
+    for (const sheet of this.worldSheets) {
+      const at: Point = [origin[0] + sheet.origin[0] * zoom, origin[1] + sheet.origin[1] * zoom];
+      if (at[0] > viewport[0] || at[1] > viewport[1]
+        || origin[0] + sheet.end[0] * zoom < 0 || origin[1] + sheet.end[1] * zoom < 0) continue;
+      sheet.paint(base, at, zoom, viewport, 0.72);
     }
-    ctx.drawImage(this.minimapBase.canvas, 0, 0);
-    const [left, top] = this.toWorld([0, 0]);
-    const [right, bottom] = this.toWorld(this.viewport);
-    const x0 = Math.max(2, origin[0] + left * zoom);
-    const y0 = Math.max(2, origin[1] + top * zoom);
-    const x1 = Math.min(canvas.width - 2, origin[0] + right * zoom);
-    const y1 = Math.min(canvas.height - 2, origin[1] + bottom * zoom);
-    if (x1 <= x0 || y1 <= y0) return;
-    ctx.strokeStyle = '#173636';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
-    ctx.strokeStyle = '#fff0b8';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  }
+  if (!this.detail && this.shows('terrain')) {
+    base.strokeStyle = '#e6cd8b86';
+    base.lineWidth = 1;
+    for (const { patch } of this.surfacePatches.values()) {
+      if (patch.kind !== 'inset') continue;
+      const [left, top, right, bottom] = patch.bounds;
+      const rect: [number, number, number, number] = [origin[0] + left * zoom, origin[1] + top * zoom,
+        (right - left) * zoom, (bottom - top) * zoom];
+      if (left === x && top === y) {
+        const inset = this.surfacePatches.get(patch.sceneId)!;
+        const layer = this.patchImages.image(patch, inset.scene);
+        if (layer) {
+          base.drawImage(layer, ...rect);
+          this.diagnosedPatches?.add(patch.sceneId);
+        }
+      }
+      base.strokeRect(...rect);
+    }
+  }
   }
 
   private draw(): void {
@@ -1331,6 +1302,7 @@ export class AtlasMap {
         ctx.restore();
         continue;
       }
+      this.diagnosedPatches?.add(patch.sceneId);
       if (terrain) {
         ctx.strokeStyle = '#cfbd92';
         ctx.setLineDash([4, 3]);
@@ -1595,26 +1567,15 @@ export class AtlasMap {
     const [x, y] = this.toWorld(screen);
     const zoom = this.pixelsPerUnit;
     const radius = 8 / zoom;
-    let closest = radius * radius;
-    let nearest: PlottedLocation | undefined;
-    const townsClickable = this.detail || worldTownMarkerOpacity(this.scale) >= 0.25;
+    let hit: PlaceHit<PlottedLocation> = { distance: radius * radius };
+    const townsClickable = Boolean(this.detail) || worldTownMarkerOpacity(this.scale) >= 0.25;
     const [left, top] = this.toWorld([-8, -8]);
     const [right, bottom] = this.toWorld([this.viewport[0] + 8, this.viewport[1] + 8]);
+    const visible = (place: PlottedLocation) => this.placeVisible(place);
     const visit = (places: readonly PlottedLocation[], sheet?: AtlasMap['worldSheets'][number]) => {
-      const townScale = sheet && sheet.cell * zoom < 1.25 || this.detail?.regional && this.scale < 1.75;
-      for (const place of places) {
-        const [px, py] = place.point;
-        const dx = px - x;
-        const dy = py - y;
-        if (Math.abs(dx) >= radius || Math.abs(dy) >= radius
-          || sheet && (px < left || px > right || py < top || py > bottom)) continue;
-        const distance = dx * dx + dy * dy;
-        const town = isTown(place);
-        if (distance >= closest || !townsClickable && town || townScale && !town && place.key !== this.selectedPlace
-          || !this.placeVisible(place)) continue;
-        closest = distance;
-        nearest = place;
-      }
+      const townsOnly = Boolean(sheet && sheet.cell * zoom < 1.25 || this.detail?.regional && this.scale < 1.75);
+      hit = nearestPlace(places, [x, y], radius, hit, visible, townsClickable, townsOnly, this.selectedPlace,
+        sheet ? [left, top, right, bottom] : undefined);
     };
     if (this.detail) visit(this.detail.locations);
     else {
@@ -1629,7 +1590,7 @@ export class AtlasMap {
       }
       if (selected && !this.detailedRegions.has(selected.record.id)) visit(selected.locations);
     }
-    return nearest;
+    return hit.place;
   }
 
   private onWheel = (event: WheelEvent): void => {

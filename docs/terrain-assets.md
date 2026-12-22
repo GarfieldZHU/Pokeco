@@ -13,7 +13,7 @@ flowchart LR
   E --> F[Browser loads tiles on demand]
 ```
 
-- **Build-time asset storage**: Pre-baked WebP terrain tiles are kept **outside** the main Git repository and published as immutable `.tar.gz` archives on GitHub Releases (`terrain-assets-v1` and future regional tags). Git stores only the generation scripts, `data/terrain/assets-manifest.json`, and `data/terrain/manifest.json`.
+- **Build-time asset storage**: Pre-baked WebP terrain tiles are kept **outside** the main Git repository and published as immutable `.tar.gz` archives on GitHub Releases (versioned `terrain-assets-vN` tags). Git stores only the generation scripts, `data/terrain/assets-manifest.json`, and `data/terrain/manifest.json`.
 - **Runtime delivery**: The static build packages restored tiles into `dist/assets/<hash>/terrain/` and publishes them to GitHub Pages, so the browser renderer needs zero changes in this phase.
 - **Known Pages boundary**: GitHub Pages enforces a **1 GB published site limit**. Once multi-region baked assets approach that limit, runtime delivery transitions to external PMTiles / object storage (see §4).
 
@@ -35,14 +35,27 @@ Each archive filename embeds an 8-character SHA-256 prefix (e.g., `hgss-base-7b9
 
 ### Immutable release workflow
 
-Publish updated packages in strict order so older commits remain reproducible:
+Publish one immutable asset version at a time and keep the current manifest aligned with it:
 1. Bake updated tiles locally (`node scripts/bake-hgss.ts`, etc.).
 2. Pack archives and update `data/terrain/assets-manifest.json`:
    ```bash
    node scripts/sync-terrain.ts --pack target/terrain-release --tag <release-tag>
    ```
-3. Create a **draft** GitHub Release, upload the `.tar.gz` archives, verify their SHA-256 digests against the manifest, and publish the release (`--draft=false`).
-4. Commit the updated `data/terrain/assets-manifest.json` in a PR and verify CI restores and validates from the published release.
+3. Create a **draft** GitHub Release and upload the `.tar.gz` archives.
+4. Immediately before publishing, run `node scripts/check-terrain-release-cadence.ts`. It reads the public Release list and rejects a publish that exceeds the cadence below.
+5. Verify each archive's SHA-256 and byte count against the manifest, then publish (`--draft=false`).
+6. Commit the updated `data/terrain/assets-manifest.json` in a PR and verify CI restores and validates from the published release.
+
+### Release cadence and retention
+
+The cadence starts with the first published terrain release after the retained `terrain-assets-v14` baseline. It uses the Asia/Shanghai calendar:
+- Publish at most **two terrain asset Releases per Monday–Sunday week**.
+- Monday through Thursday share **one** publication slot in total.
+- Friday, Saturday, and Sunday have no additional per-day limit. The two-per-week limit still applies.
+- A published `terrain-assets-vN` release carrying one or more assets counts once. Drafts do not count. Publishing a replacement under a new version tag counts again.
+- Keep `terrain-assets-v12`, `v13`, and `v14` as the rollback set. Releases before `v12` have been retired. Before retiring any later version, confirm that the current manifest and supported deployments no longer reference it.
+
+The cadence check is read-only. Run it after uploading the draft assets and immediately before making the Release public.
 
 ## 3. Three-layer verification & stale-asset policy
 
