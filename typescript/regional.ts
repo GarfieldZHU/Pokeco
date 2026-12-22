@@ -1,6 +1,6 @@
 import { paintCaveExterior, townBuildingOpacity } from './town-buildings.js';
 import type { SheetTexture } from './sheet-texture.js';
-import { caveFace, type CaveFace, roundRoute, traceContour, traceLine } from './map-lines.js';
+import { caveFace, type CaveFace, riverBridges, roundRoute, traceContour, traceLine } from './map-lines.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { Point } from './map-gestures.js';
 import { CELL_PIXELS } from './scene.js';
@@ -109,8 +109,8 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     const face = caveFace(sheet.layers, profile.contour, [cell[0] + .5, cell[1] + .5], 2.5);
     return face ? [{ cell, face }] : [];
   });
-  const bridgeDecks = sheet.segments.filter(segment => segment.feature === 'hoenn/route-119-bridge')
-    .map(segment => segment.points.map(sheetPoint));
+  const bridgeDecks = riverBridges.filter(bridge => sheet.segments.some(s => s.feature === bridge.feature))
+    .map(({ points }) => roundRoute(points, profile.route).map(sheetPoint));
   let routes: Map<Mode, Path2D> | undefined;
   const divePoints = (sheet.dive_points ?? []).map(sheetPoint);
 
@@ -195,6 +195,12 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
       ctx.strokeStyle = '#caa276';
       ctx.lineWidth *= .69;
       ctx.stroke(deck);
+      if (CELL_PIXELS * zoom >= 3) {
+        ctx.strokeStyle = '#75533791';
+        ctx.setLineDash([CELL_PIXELS * .09, CELL_PIXELS * .44]);
+        ctx.stroke(deck);
+        ctx.setLineDash([]);
+      }
     }
     if (showMouths) for (const { cell, face } of mouths) paintCaveMouth(ctx, cell, mouthOpacity, face);
     ctx.fillStyle = '#234169';

@@ -148,6 +148,19 @@ mod tests {
         ))
         .unwrap();
         let chunks = layout.terrain_chunks();
+        // The mouths need exposed rock immediately north of their Surf
+        // anchors, with a continuous channel between the two shelves.
+        for (x, y, surface) in [
+            (365, 332, Surface::Cliff),
+            (377, 332, Surface::Cliff),
+            (365, 333, Surface::Water),
+            (377, 333, Surface::Water),
+            (371, 333, Surface::Water),
+        ] {
+            let key = [x / CHUNK_SIZE, y / CHUNK_SIZE];
+            let (_, chunk) = chunks.iter().find(|(id, _)| *id == key).unwrap();
+            assert_eq!(tile(chunk, x % CHUNK_SIZE, y % CHUNK_SIZE), surface as u16);
+        }
         for [x, lip, foot] in [
             [365, 318, 327],
             [377, 318, 327],

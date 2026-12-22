@@ -23,7 +23,7 @@ export function sheetInput(
   const source: unknown[] = [sheet.edition, sheet.size, sheet.layers, coast, contour,
     routes.map(({ feature, mode, points, offshore_only }) => sheetId === 'emerald' ? [feature, mode, points, offshore_only ?? false] : [mode, points]), places.map(({ kind, cell }) => [kind, cell]),
     towns.map(({ center, buildings, paths }) => [center, paths, buildings.map(({ center, size }) => [center, size])])];
-  if (sheet.layers.some(layer => layer.terrain === 'waterfall')) source.push('waterfall-v1');
+  if (sheet.layers.some(layer => layer.terrain === 'waterfall')) source.push('waterfall-v2');
   if (sheetId === 'emerald') source.push(hoennTerrainRevision, hoennReefGuides, route);
   return { sheet, profile: { coast, contour, route }, towns,
     hash: createHash('sha256').update(JSON.stringify(source)).digest('hex') };

@@ -2,7 +2,7 @@
 import type { RegionalSheet } from '../typescript/regional.ts';
 import type { TownExterior } from '../typescript/town-buildings.ts';
 import type { Point } from '../typescript/atlas-types.ts';
-import { traceContour, roundRoute } from '../typescript/map-lines.ts';
+import { traceContour, roundRoute, riverBridges } from '../typescript/map-lines.ts';
 import { hoennReefGuides } from './hoenn-terrain.ts';
 
 type Profile = { coast: number; contour: number; route?: number };
@@ -358,8 +358,61 @@ function surfaceRoutePoints(scene: RegionalSheet, route: RegionalSheet['segments
   return roundRoute(points, radius, anchors).map(([x, y]): Point => [x + .5, y + .5]);
 }
 
-function checkHoennWaterRoutes(scene: RegionalSheet, mask: Uint8Array, w: number, radius: number) {
+// Flood each catchment separately in the final eroded mask. Restrict the
+// search to its vicinity so an offshore detour cannot hide a closed channel.
+function checkRiverSystems(scene: RegionalSheet, mask: Uint8Array, w: number, hoenn: boolean) {
+  const rivers: Record<string, Point[]> = hoenn ? {
+    meteor: [[127, 123], [127, 140], [158, 110], [175, 124], [198, 86], [198, 75]],
+    pyre: [[550, 222], [528, 244], [578, 245], [550, 265], [545, 286], [545, 300]],
+    weather: [[442, 136], [443, 157], [448, 182], [435, 335], [435, 350]],
+    petalburg: [[134, 260], [116, 268], [80, 272], [70, 272]],
+  } : {
+    violet: [[198, 206], [198, 268], [198, 308], [198, 364]],
+    mortar: [[218, 108], [208, 130], [232, 110], [230, 130], [221, 151], [200, 165]],
+    tohjo: [[368, 290], [365, 322], [377, 322], [365, 344], [365, 355]],
+    cerulean: [[585, 157], [601, 138], [600, 94], [598, 84]],
+    power: [[698, 157], [712, 171], [735, 181], [746, 181]],
+    vermilion: [[616, 319], [616, 369], [616, 396], [704, 280], [704, 320]],
+  };
+  const wet = (x: number, y: number) => mask[(y * unit + unit / 2) * w + x * unit + unit / 2] < 3;
+  for (const [name, samples] of Object.entries(rivers)) {
+    const xs = samples.map(p => p[0]), ys = samples.map(p => p[1]);
+    const left = Math.min(...xs) - 10, right = Math.max(...xs) + 10;
+    const top = Math.min(...ys) - 10, bottom = Math.max(...ys) + 10;
+    const seen = new Set<number>(), stack = [samples[0]];
+    while (stack.length) {
+      const [x, y] = stack.pop()!;
+      if (x < left || y < top || x > right || y > bottom || seen.has(y * w + x) || !wet(x, y)) continue;
+      seen.add(y * w + x);
+      stack.push([x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]);
+    }
+    for (const [x, y] of samples) if (!seen.has(y * w + x)) throw Error(name + ' disconnected at ' + [x, y]);
+  }
+
+  const decks = riverBridges.filter(bridge => scene.segments.some(s => s.feature === bridge.feature));
+  for (const { feature, points } of decks) {
+    if (wet(...points[0]) || wet(...points.at(-1)!)) throw Error(feature + ' bridge has no dry landing');
+  }
+  for (const { feature, mode, points } of scene.segments) {
+    if (!['walk', 'bike', 'trail'].includes(mode)) continue;
+    const spans = decks.filter(deck => deck.feature === feature);
+    if (!hoenn && !spans.length) continue;
+    for (let j = 1; j < points.length; j++) {
+      const [u, v] = points[j - 1], [x, y] = points[j];
+      const n = Math.max(1, Math.abs(x - u), Math.abs(y - v));
+      for (let step = 0; step <= n; step++) {
+        const px = Math.round(mix(u, x, step / n)), py = Math.round(mix(v, y, step / n));
+        if (wet(px, py) && !spans.some(deck => distanceToPath(px, py, deck.points) < 1e-6))
+          throw Error(feature + ' crosses water at ' + [px, py]);
+      }
+    }
+  }
+}
+
+function checkWaterRoutes(scene: RegionalSheet, mask: Uint8Array, w: number, radius: number) {
   for (const route of scene.segments.filter(({ mode }) => mode === 'surf' || mode === 'ferry')) {
+    if (!scene.regions.includes('hoenn') && !['johto/ss-aqua', 'johto/route-42', 'kanto/route-27',
+      'kanto/route-10', 'kanto/cerulean-cave-access'].includes(route.feature)) continue;
     // Check both the authored cell-centre path and the visible rounded line.
     for (const rounding of [0, radius]) {
       const points = surfaceRoutePoints(scene, route, rounding);
@@ -553,6 +606,16 @@ function paintFalls(scene: RegionalSheet, image: ImageData, mask: Uint8Array, de
     const [[a, top], [b, north], [c, bottom], [d, south]] = polygon;
     if (polygon.length !== 4 || north !== top || south !== bottom || a >= b || d >= c || bottom <= top)
       throw new Error('Expected waterfall lip and foot in clockwise order');
+    // Match the water's drop on the banks. Stagger the ledges across the
+    // slope; use the same northwest light as the regional height field.
+    const elevation = (x: number, y: number) => {
+      const run = bottom - top;
+      const fault = x + .28 * y + .42 * noise(x / 2, y / 3);
+      const ledge = (y - top + 1.4 * noise(x / 4, y / 5) + .4 * noise(fault, y / 2)) / run;
+      const shelves = .58 * smooth(clamp(ledge * 2.4)) + .42 * smooth(clamp((ledge - .44) * 1.8));
+      return run * .8 * (1 - shelves) + 1.3 * Math.abs(noise(fault / 2, y / 3))
+        + .31 * noise(fault * 1.5, y * .66) + .08 * noise(x * 3, y * 3);
+    };
     const left = Math.max(0, (Math.min(a, d) - 11) * density - ox);
     const right = Math.min(width, (Math.max(b, c) + 11) * density - ox);
     const end = Math.min(height, (bottom + 10) * density - oy);
@@ -562,45 +625,55 @@ function paintFalls(scene: RegionalSheet, image: ImageData, mask: Uint8Array, de
         const x = (i + ox + .5) / density;
         const p = (j * width + i) * 4;
         const t = clamp((y - top) / (bottom - top));
-        const half = mix(b - a, c - d, t) * .5;
-        const u = (x - mix(a + b, c + d, t) * .5) / half;
+        const half = mix(b - a, c - d, t * t) * .5;
+        const centre = mix(a + b, c + d, t) * .5;
         const grit = noise(x * 7, y * 7);
-        const edge = Math.abs(u) + .06 * noise(x * 1.4, y * 1.2) + .025 * grit;
-        const lip = y - top - .32 * (1 - u * u) + .15 * noise(x * 2, top);
-        const foot = y - bottom + .55 * u * u + .22 * noise(x * 2, y);
-        // Wet, fractured rock replaces the beach paint only on the local
-        // cliff and mountain faces. The pools darken in the cliff shadow.
-        const reach = Math.hypot((Math.abs(u) * half) / (half + 10), (y - (top + bottom) / 2) / ((bottom - top) / 2 + 11));
+        // The current gathers into channels above an uneven sill, then fans
+        // out below it. Advect the fine streaks along the same curved flow.
+        const bend = .23 * noise(centre, y * .24) + .13 * noise(x * 1.3, y * .61);
+        const u = (x - centre + bend) / half;
+        const lane = u * (b - a) * .5;
+        const groove = noise(lane * 1.12, top);
+        const edge = Math.abs(u) + .065 * noise(x * 1.4, y * 1.2) + .035 * grit;
+        const lip = y - top - .85 * (1 - u * u) + .36 * groove + .14 * noise(x * 3, top);
+        const foot = y - bottom + .84 * u * u + .36 * noise(x * 1.7, y) + .14 * grit;
+        const reach = Math.hypot((x - centre) / (half + 10), (y - (top + bottom) / 2) / ((bottom - top) / 2 + 11));
         const fade = smooth(clamp((1 - reach + .06 * noise(x / 3, y / 4)) * 2.6));
+        if (!fade) continue;
         const kind = mask[j * width + i];
-        if (fade && (kind === 6 || kind === 7)) {
-          const ridge = (x: number, y: number) => {
-            const bend = x + .38 * noise(x * .65, y * .6) + y * .24;
-            return .9 * Math.abs(noise(bend / 2, y / 4)) + .28 * noise(bend * 1.8, y * .9);
-          };
-          const shade = ridge(x - .16, y - .14) - ridge(x + .16, y + .14);
-          const value = clamp(.42 + shade * .83 + .14 * noise(x / 3, y / 2) + .045 * grit);
+        if (kind > 2) {
+          if (kind !== 6 && kind !== 7) continue;
+          // Short shelves, angled fractures and a shaded scarp. Extend the
+          // upper ledge into both banks instead of outlining the wet mask.
+          const dx = (elevation(x + .16, y) - elevation(x - .16, y)) / .32;
+          const dy = (elevation(x, y + .16) - elevation(x, y - .16)) / .32;
+          const light = (.74 * dx + .67 * dy) / Math.hypot(1, dx, dy);
+          const value = clamp(.54 + .45 * light + .055 * grit + .09 * noise(x, y)
+            - .1 * Math.exp(-Math.abs(edge - 1) * 3));
+          const bank = smooth(clamp((half + 5 - Math.abs(x - centre) + noise(x, y)) / 4));
           const old = [data[p], data[p + 1], data[p + 2]];
           ramp(rockInk, value, data, p);
-          for (let k = 0; k < 3; k++) data[p + k] = mix(old[k], data[p + k], fade);
-        } else if (kind <= 2 && fade) {
-          for (let k = 0; k < 3; k++) data[p + k] = mix(data[p + k], [22, 89, 127][k], fade * .46 * smooth(clamp((bottom + 3 - y) / 4)));
+          for (let k = 0; k < 3; k++) data[p + k] = mix(old[k], data[p + k], fade * (.32 + .61 * bank));
+          continue;
         }
-        const veil = smooth(clamp((1.04 - edge) * 5)) * smooth(clamp(lip + 1)) * smooth(clamp(1 - foot));
-        const radius = Math.hypot(u, (y - bottom) / 2.25) + .06 * noise(x * 2, y * 3) + .03 * grit;
-        const mist = clamp(1 - radius / 1.45);
-        if (!veil && !mist) continue;
-        // Long mineral-blue flutes, finer broken ribbons and a rolling crest.
-        const s = u * half / (1 + .17 * t) + .09 * noise(x, y * .45);
-        const flow = .26 * noise(s * 1.5, y * .2) + .2 * noise(s * 5, y * .53);
-        const crest = Math.exp(-lip * lip * 5);
-        const light = clamp(.52 + flow + .05 * grit + .37 * crest + .16 * t - .38 * edge ** 4);
-        const foam = Math.exp(-foot * foot * 1.6) * smooth(clamp((1.12 - edge) * 4));
-        const ring = Math.exp(-((radius - .94) ** 2) * 210) * clamp(y - bottom + .5);
-        const spray = clamp(mist * .85 + foam * (.65 + .42 * grit) + ring * .58);
+        const across = smooth(clamp((1.07 - edge) * 4.4));
+        const crest = Math.exp(-lip * lip * 2.8);
+        const plunge = smooth(clamp((lip + 1.6) / 2.3)) * smooth(clamp((1.4 - foot) / 2.2));
+        const flow = lane + .075 * noise(x * 2, y * .83) + .06 * Math.sin(1.8 * y + groove);
+        const ribbon = noise(flow * 3.4, y * .42) + .45 * noise(flow * 7, y * .93);
+        const run = smooth(clamp((lip + 4) / 4)) * smooth(clamp((2 - foot) / 2));
+        const light = clamp(.36 + .23 * groove + .26 * ribbon + .055 * grit
+          + .41 * crest + .21 * t * t - .24 * edge ** 4);
+        const radius = Math.hypot(u, (y - bottom) / 2.65) + .11 * noise(x * 1.4, y * 2) + .04 * grit;
+        const spray = Math.exp(-foot * foot * .83) * across * (.76 + .27 * grit);
+        const froth = clamp((1.35 - radius) * .62) * (.78 + .32 * grit);
+        const ripple = Math.exp(-((radius - 1.05) ** 2) * 130) * clamp(foot) * (.37 + .29 * grit);
+        const shade = fade * smooth(clamp((bottom + 4 - y) / 5)) * (.11 + .36 * plunge);
         for (let k = 0; k < 3; k++) {
-          const stream = mix([13, 100, 139][k], [245, 255, 248][k], light);
-          data[p + k] = mix(mix(data[p + k], stream, veil), [242, 255, 248][k], spray);
+          const pool = mix(data[p + k], [12, 80, 109][k], shade);
+          const stream = mix([14, 115, 142][k], [236, 255, 249][k], light);
+          const current = mix(pool, stream, across * run * (.38 + .62 * plunge));
+          data[p + k] = mix(current, [242, 255, 248][k], clamp(spray + froth + ripple));
         }
       }
     }
@@ -649,26 +722,8 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
       if (mask[i] === 9) mask[i] = 7;
     }
   }
-  if (hoenn) {
-    // Validate the actual rounded and eroded mask, including walk/surf handoffs.
-    for (const { feature, mode, points } of scene.segments) {
-      if (!['walk', 'bike', 'trail'].includes(mode)) continue;
-      for (let j = 1; j < points.length; j++) {
-        const [u, v] = points[j - 1], [x, y] = points[j];
-        const n = Math.max(1, Math.abs(x - u), Math.abs(y - v));
-        for (let step = 0; step <= n; step++) {
-          const px = Math.round(mix(u, x, step / n)), py = Math.round(mix(v, y, step / n));
-          // The two Route 119 bridge decks span the river. Only their endpoints
-          // must be on dry ground; the underlying water remains continuous.
-          if (feature === 'hoenn/route-119-bridge' && step > 0 && step < n) continue;
-          if (mask[(py * unit + 4) * w + px * unit + 4] < 3) {
-            throw new Error(feature + ' crosses water at ' + px + ',' + py);
-          }
-        }
-      }
-    }
-  }
-  if (hoenn) checkHoennWaterRoutes(scene, mask, w, style.route ?? 4);
+  if (!patch) checkRiverSystems(scene, mask, w, hoenn);
+  checkWaterRoutes(scene, mask, w, style.route ?? 4);
   const coast = distance(mask, w, h, (k) => k < 3);
   const woods = distance(mask, w, h, (k) => k === 4);
   const relief = distance(mask, w, h, (k) => k >= 6 && k <= 8);

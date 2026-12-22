@@ -110,4 +110,16 @@
 - HGSS [都城瀑布](https://bulbapedia.bulbagarden.net/wiki/Tohjo_Falls) 以洞内剖面示意，西侧上溯、经共用上潭、东侧下降。[47 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_47) 是两条独立入海的瀑布。
 - ORAS [流星瀑布](https://bulbapedia.bulbagarden.net/wiki/Meteor_Falls) 展示主厅剖面，普通穿洞路线从落水潭南边通过。[114 号道路](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_114) 的室外瀑布和湖泊独立绘制。[119 号道路](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_119) 在天气研究所桥上下游分别设一道落差。[彩悠市](https://bulbapedia.bulbagarden.net/wiki/Ever_Grande_City) 从南侧 128 号水道攀瀑登岸。
 
-计算岸距前把水帘并入水域掩膜。`paintFalls` 在整张区域图的坐标系中绘制湿岩、纵向水纹、翻卷顶缘、水雾和椭圆泡沫圈，再装饰和切片。改变画刷输出时同步递增 `scripts/sheet-input.ts` 中的瀑布版本。验收时检查两端接点、路线开关、矢量回退和瓦片接缝。洞口保留在可开关的建筑图层。
+计算岸距前把水帘并入水域掩膜。`paintFalls` 在整张区域图的坐标系中绘制湿岩、纵向水纹、翻卷顶缘、水雾和椭圆泡沫圈，最后切片。改变画刷输出时同步递增 `scripts/sheet-input.ts` 中的瀑布版本。验收时检查两端接点、路线开关、矢量回退和瓦片接缝。洞口保留在可开关的建筑图层。
+
+## 河口与桥梁 · [#142](https://github.com/GarfieldZHU/Pokeco/issues/142)
+
+区域图以游戏地标为准，按 #142 补画水系。河口延伸和 15 号道路跨湾桥属于世界地图的示意设计，不增加可通行路线，也不改变遭遇表。例如原作[42 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_42)要分两次冲浪，这里让支流在道路南边汇合。[104 号道路池塘](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_104)在本图中向西入海。
+
+- 城都从桔梗市护城河经 32 号木栈桥通往南海岸，擂钵山两条支流在 42 号道路以南汇合，白银山南麓来水分流至都城双瀑。
+- 关都打通华蓝河北口与发电厂东侧运河，水流号航道延伸至枯叶港，[沉默之桥](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_12)跨过东侧海湾。
+- 丰缘将流星瀑布落水潭接入 114 号湖泊与北侧河口，保留 119–118 号干流双瀑和送神山四周浅海，打通 104 号溪流。
+
+在陆地之后叠加河道，让出口越过海岸线。桥下水面保持连通。仅在 `typescript/map-lines.ts` 的 `riverBridges` 中登记实际桥面，由路线图层绘制木板。烘焙时检查两端干地和沿线涉水点，在轮廓圆角及侵蚀之后按格心对十组水系做四邻域连通检查。冲浪、渡船还要分别检查原始折线和圆角路径。水面连通不等于允许通航。
+
+第二版水帘沿上游水纹越过不规则顶缘，向下散开成碎浪。两岸按分段降低的岩台高度和西北光照计算明暗。水花和岩面各自限制在对应地形。普通水波绘完后再画水帘，避免横纹截断下落的水流。

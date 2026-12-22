@@ -113,3 +113,18 @@ export function caveFace(layers: readonly { terrain: string; polygon: readonly P
   }
   return face;
 }
+
+// Wet spans only. Both the baker and the route overlay use these cell-centre
+// polylines so a bridge never exempts the rest of its road from validation.
+export const riverBridges: readonly { feature: string; points: readonly Point[] }[] = [
+  { feature: 'johto/route-31', points: [[205, 212], [193, 212]] },
+  { feature: 'johto/route-32', points: [[192, 265], [198, 265], [198, 290], [190, 290]] },
+  { feature: 'kanto/route-24', points: [[601, 156], [601, 115]] },
+  { feature: 'kanto/route-12', points: [[704, 259], [704, 301]] },
+  { feature: 'kanto/route-12', points: [[704, 304], [704, 330]] },
+  { feature: 'kanto/route-15', points: [[603, 369], [637, 369]] },
+  { feature: 'hoenn/route-104', points: [[116, 272], [116, 263]] },
+  { feature: 'hoenn/route-114', points: [[175, 112], [175, 134]] },
+  { feature: 'hoenn/route-119-bridge', points: [[433, 157], [450, 157]] },
+  { feature: 'hoenn/route-119-bridge', points: [[456, 196], [433, 196]] },
+];
