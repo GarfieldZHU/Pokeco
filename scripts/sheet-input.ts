@@ -1,3 +1,4 @@
+import { hoennReefGuides, hoennTerrainRevision } from './hoenn-terrain.ts';
 import { createHash } from 'node:crypto';
 import type { WorldSheetData } from '../typescript/world-sheets.ts';
 import type { TownExterior } from '../typescript/town-buildings.ts';
@@ -11,17 +12,19 @@ export function sheetInput(
   const entry = sheets.find(item => item.id === sheetId);
   if (!entry) throw new Error('Missing world sheet: ' + sheetId);
   const { sheet } = entry;
-  const { coast, contour } = terrainProfile(style, 'sheet:' + sheetId);
+  const { coast, contour, route } = terrainProfile(style, 'sheet:' + sheetId);
   const towns = buildings.filter(town => town.sheetId === sheetId);
-  // Emerald keeps surf, ferry and underground overlays entirely out of the paint pass.
+  // Emerald reefs depend on surface route clearances, including Surf and offshore ferries.
   // Preserve the legacy HGSS key until its base and close-up packs migrate together.
   const routes = sheetId === 'emerald'
-    ? sheet.segments.filter(({ mode }) => ['walk', 'trail', 'bike'].includes(mode))
+    ? sheet.segments.filter(({ mode }) => ['walk', 'trail', 'bike', 'surf', 'ferry'].includes(mode))
     : sheet.segments;
   const places = sheetId === 'emerald' ? sheet.places.filter(place => place.kind !== 'route') : sheet.places;
-  const source = [sheet.edition, sheet.size, sheet.layers, coast, contour,
-    routes.map(({ mode, points }) => [mode, points]), places.map(({ kind, cell }) => [kind, cell]),
+  const source: unknown[] = [sheet.edition, sheet.size, sheet.layers, coast, contour,
+    routes.map(({ feature, mode, points, offshore_only }) => sheetId === 'emerald' ? [feature, mode, points, offshore_only ?? false] : [mode, points]), places.map(({ kind, cell }) => [kind, cell]),
     towns.map(({ center, buildings, paths }) => [center, paths, buildings.map(({ center, size }) => [center, size])])];
-  return { sheet, profile: { coast, contour }, towns,
+  if (sheet.layers.some(layer => layer.terrain === 'waterfall')) source.push('waterfall-v2');
+  if (sheetId === 'emerald') source.push(hoennTerrainRevision, hoennReefGuides, route);
+  return { sheet, profile: { coast, contour, route }, towns,
     hash: createHash('sha256').update(JSON.stringify(source)).digest('hex') };
 }

@@ -2,9 +2,10 @@
 import type { RegionalSheet } from '../typescript/regional.ts';
 import type { TownExterior } from '../typescript/town-buildings.ts';
 import type { Point } from '../typescript/atlas-types.ts';
-import { traceContour } from '../typescript/map-lines.ts';
+import { traceContour, roundRoute, riverBridges } from '../typescript/map-lines.ts';
+import { hoennReefGuides } from './hoenn-terrain.ts';
 
-type Profile = { coast: number; contour: number };
+type Profile = { coast: number; contour: number; route?: number };
 const unit = 8;
 type ArtPatch = { x: number; y: number; size: number; density: 16 | 32; gutter: number };
 function canvas(w: number, h: number) {
@@ -62,6 +63,7 @@ const kinds = [
   'volcanic',
   'deep_sea',
   'lagoon',
+  'sand',
 ];
 // All layers share one pixel plane, including the neighbourhood outside each output tile.
 function makeMask(scene: RegionalSheet, profile: Profile, w: number, h: number, towns: TownExterior[],
@@ -70,7 +72,8 @@ function makeMask(scene: RegionalSheet, profile: Profile, w: number, h: number, 
   const mask = new Uint8Array(w * h);
   ctx.setTransform(density, 0, 0, density, -originX, -originY);
   for (const layer of scene.layers) {
-    const terrain = layer.terrain === 'lake' ? 'water' : layer.terrain;
+    // A continuous wet mask prevents a bank across the lip or plunge pool.
+    const terrain = layer.terrain === 'lake' || layer.terrain === 'waterfall' ? 'water' : layer.terrain;
     const path = new Path2D();
     traceContour(path, layer.polygon, ['land', 'shallows'].includes(terrain) ? profile.coast : profile.contour);
     const key = kinds.indexOf(terrain);
@@ -98,7 +101,8 @@ function makeMask(scene: RegionalSheet, profile: Profile, w: number, h: number, 
     ctx.stroke();
   }
   for (const route of scene.segments) {
-    if (['walk', 'trail', 'bike'].includes(route.mode)) road(route.points, .5);
+    if (['walk', 'trail', 'bike'].includes(route.mode) ||
+        (scene.regions.includes('hoenn') && route.mode === 'surf')) road(route.points, .5);
   }
   for (const { cell: [x, y], kind } of scene.places) {
     if (kind !== 'route') ctx.fillRect(x - 3, y - 3, 7, 7);
@@ -331,6 +335,190 @@ const seafoamReefs = [
   [559.8, 425.9, .94, 1],
 ] as const;
 
+// Distance in sheet cells to a polyline. Coordinates with .5 offsets refer
+// to cell centres, matching both the route renderer and the raster mask.
+function distanceToPath(x: number, y: number, points: readonly Point[]): number {
+  let distance = Infinity;
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = points[i - 1], [c, d] = points[i];
+    const dx = c - a, dy = d - b;
+    const length = dx * dx + dy * dy;
+    const t = length ? clamp(((x - a) * dx + (y - b) * dy) / length) : 0;
+    distance = Math.min(distance, Math.hypot(x - a - t * dx, y - b - t * dy));
+  }
+  return distance;
+}
+
+function surfaceRoutePoints(scene: RegionalSheet, route: RegionalSheet['segments'][number], radius: number) {
+  const anchors = new Set([
+    ...scene.places.map(({ cell }) => cell.join(',')),
+    ...scene.segments.flatMap(({ points }) => [points[0].join(','), points.at(-1)!.join(',')]),
+  ]);
+  const points = route.offshore_only ? route.points.slice(1, -1) : route.points;
+  return roundRoute(points, radius, anchors).map(([x, y]): Point => [x + .5, y + .5]);
+}
+
+// Flood each catchment separately in the final eroded mask. Restrict the
+// search to its vicinity so an offshore detour cannot hide a closed channel.
+function checkRiverSystems(scene: RegionalSheet, mask: Uint8Array, w: number, hoenn: boolean) {
+  const rivers: Record<string, Point[]> = hoenn ? {
+    meteor: [[127, 123], [127, 140], [158, 110], [175, 124], [198, 86], [198, 75]],
+    pyre: [[550, 222], [528, 244], [578, 245], [550, 265], [545, 286], [545, 300]],
+    weather: [[442, 136], [443, 157], [448, 182], [435, 335], [435, 350]],
+    petalburg: [[134, 260], [116, 268], [80, 272], [70, 272]],
+  } : {
+    violet: [[198, 206], [198, 268], [198, 308], [198, 364]],
+    mortar: [[218, 108], [208, 130], [232, 110], [230, 130], [221, 151], [200, 165]],
+    tohjo: [[368, 290], [365, 322], [377, 322], [365, 344], [365, 355]],
+    cerulean: [[585, 157], [601, 138], [600, 94], [598, 84]],
+    power: [[698, 157], [712, 171], [735, 181], [746, 181]],
+    vermilion: [[616, 319], [616, 369], [616, 396], [704, 280], [704, 320]],
+  };
+  const wet = (x: number, y: number) => mask[(y * unit + unit / 2) * w + x * unit + unit / 2] < 3;
+  for (const [name, samples] of Object.entries(rivers)) {
+    const xs = samples.map(p => p[0]), ys = samples.map(p => p[1]);
+    const left = Math.min(...xs) - 10, right = Math.max(...xs) + 10;
+    const top = Math.min(...ys) - 10, bottom = Math.max(...ys) + 10;
+    const seen = new Set<number>(), stack = [samples[0]];
+    while (stack.length) {
+      const [x, y] = stack.pop()!;
+      if (x < left || y < top || x > right || y > bottom || seen.has(y * w + x) || !wet(x, y)) continue;
+      seen.add(y * w + x);
+      stack.push([x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]);
+    }
+    for (const [x, y] of samples) if (!seen.has(y * w + x)) throw Error(name + ' disconnected at ' + [x, y]);
+  }
+
+  const decks = riverBridges.filter(bridge => scene.segments.some(s => s.feature === bridge.feature));
+  for (const { feature, points } of decks) {
+    if (wet(...points[0]) || wet(...points.at(-1)!)) throw Error(feature + ' bridge has no dry landing');
+  }
+  for (const { feature, mode, points } of scene.segments) {
+    if (!['walk', 'bike', 'trail'].includes(mode)) continue;
+    const spans = decks.filter(deck => deck.feature === feature);
+    if (!hoenn && !spans.length) continue;
+    for (let j = 1; j < points.length; j++) {
+      const [u, v] = points[j - 1], [x, y] = points[j];
+      const n = Math.max(1, Math.abs(x - u), Math.abs(y - v));
+      for (let step = 0; step <= n; step++) {
+        const px = Math.round(mix(u, x, step / n)), py = Math.round(mix(v, y, step / n));
+        if (wet(px, py) && !spans.some(deck => distanceToPath(px, py, deck.points) < 1e-6))
+          throw Error(feature + ' crosses water at ' + [px, py]);
+      }
+    }
+  }
+}
+
+function checkWaterRoutes(scene: RegionalSheet, mask: Uint8Array, w: number, radius: number) {
+  for (const route of scene.segments.filter(({ mode }) => mode === 'surf' || mode === 'ferry')) {
+    if (!scene.regions.includes('hoenn') && !['johto/ss-aqua', 'johto/route-42', 'kanto/route-27',
+      'kanto/route-10', 'kanto/cerulean-cave-access'].includes(route.feature)) continue;
+    // Check both the authored cell-centre path and the visible rounded line.
+    for (const rounding of [0, radius]) {
+      const points = surfaceRoutePoints(scene, route, rounding);
+      const cells: { water: boolean; distance: number; point: Point }[] = [];
+      let travelled = 0;
+      for (let i = 1; i < points.length; i++) {
+        const [u, v] = points[i - 1], [x, y] = points[i];
+        const length = Math.hypot(x - u, y - v), steps = Math.max(1, Math.ceil(length * 2));
+        for (let step = 0; step <= steps; step++) {
+          const t = step / steps, px = mix(u, x, t), py = mix(v, y, t);
+          const water = mask[Math.floor(py * unit) * w + Math.floor(px * unit)] < 3;
+          cells.push({ water, distance: travelled + length * t, point: [px, py] });
+        }
+        travelled += length;
+      }
+      const first = cells.findIndex(cell => cell.water), last = cells.findLastIndex(cell => cell.water);
+      const crossing = first < 0 || cells.slice(first, last + 1).some(cell => !cell.water);
+      const overland = first < 0 || cells[first].distance > 5 || travelled - cells[last].distance > 5;
+      const offshore = route.mode === 'ferry' || route.feature === 'hoenn/route-126';
+      if (crossing || overland || (offshore && cells.some(cell => !cell.water))) {
+        const dry = cells.filter(cell => !cell.water).map(cell => cell.point.map(n => Math.round(n * 10) / 10));
+        throw Error(route.feature + ' crosses land in the rendered waterway: ' + JSON.stringify(dry.slice(0, 12)));
+      }
+    }
+  }
+}
+
+function paintHoennReefs(ctx: CanvasRenderingContext2D, scene: RegionalSheet, water: Uint8Array, w: number, h: number, rounding: number) {
+  const corridors = scene.segments.filter(({ mode }) => ['walk', 'trail', 'bike', 'surf', 'ferry'].includes(mode))
+    .flatMap(route => [surfaceRoutePoints(scene, route, 0), surfaceRoutePoints(scene, route, rounding)]);
+  const anchors = scene.places.filter(({ kind }) => kind !== 'route').map(({ cell }) => cell);
+  const selected: { x: number; y: number; radius: number }[] = [];
+  const jitter = rng(13896);
+  const offsets: Point[] = [[0, 0]];
+  for (let ring = 1; ring <= 7; ring++) {
+    const radius = ring * .7;
+    const start = jitter() * Math.PI * 2;
+    for (let i = 0; i < 12; i++) {
+      const angle = start + i * Math.PI / 6;
+      offsets.push([Math.cos(angle) * radius, Math.sin(angle) * radius]);
+    }
+  }
+  function fits(x: number, y: number, radius: number) {
+    const clearance = radius * 1.875 + 1.65;
+    if (corridors.some(points => distanceToPath(x, y, points) < clearance) ||
+        anchors.some(([u, v]) => Math.hypot(x - u - .5, y - v - .5) < clearance + 1.5) ||
+        selected.some(rock => Math.hypot(x - rock.x, y - rock.y) < (radius + rock.radius) * 1.35)) return false;
+    const left = Math.floor((x - 1.5 * radius - .4) * unit);
+    const right = Math.ceil((x + 1.5 * radius + .4) * unit);
+    const top = Math.floor((y - 1.125 * radius - .4) * unit);
+    const bottom = Math.ceil((y + 1.125 * radius + .4) * unit);
+    if (left < 0 || top < 0 || right >= w || bottom >= h) return false;
+    for (let row = top; row <= bottom; row++) for (let col = left; col <= right; col++) {
+      if (water[row * w + col] !== 1) return false;
+    }
+    return true;
+  }
+  for (const group of hoennReefGuides) {
+    let count = 0;
+    for (const [x, y, radius] of group.rocks) {
+      const offset = offsets.find(([dx, dy]) => fits(x + dx, y + dy, radius));
+      if (!offset) continue;
+      const u = x + offset[0], v = y + offset[1];
+      selected.push({ x: u, y: v, radius });
+      const r = radius * unit;
+      ctx.drawImage(reefStamp(Math.floor(jitter() * 3)), u * unit - 1.5 * r,
+        v * unit - 1.125 * r, 3 * r, 2.25 * r);
+      count++;
+    }
+    console.info('Reef guide: ' + group.name + ' ' + count + '/' + group.rocks.length);
+    if (count < group.minimum) throw Error('Insufficient safe shallow reef placements for ' + group.name + ': ' + count);
+  }
+}
+
+function pyreArea(x: number, y: number) {
+  return x > 533 * unit && x < 567 * unit && y > 229 * unit && y < 261 * unit;
+}
+function hoennCompactIsland(x: number, y: number) {
+  const u = x / unit, v = y / unit;
+  return (u > 820 && v > 330 && v < 395)
+    || (u > 746 && u < 782 && v > 160 && v < 201)
+    || (u > 62 && u < 76 && v > 393 && v < 407)
+    || (u > 178 && u < 198 && v > 458 && v < 471);
+}
+function pyrePlateau(x: number, y: number, summit: Point) {
+  const u = (x / unit - summit[0]) / 4.35;
+  const v = (y / unit - summit[1]) / 3.05;
+  return Math.hypot(u, v) + .065 * noise(x / 7, y / 6);
+}
+
+function paintPyreOrbs(ctx: CanvasRenderingContext2D, summit: Point) {
+  // Two small raised stone settings on the summit terrace; the decorative
+  // gems never affect graph access or edition-specific story progression.
+  for (const [offset, color, glint] of [[-1.45, '#a63435', '#ffc9aa'], [1.45, '#2875a9', '#c4f5ff']] as const) {
+    const x = (summit[0] + offset) * unit, y = (summit[1] - .8) * unit;
+    ctx.fillStyle = '#514b428f';
+    ctx.beginPath(); ctx.ellipse(x + 1, y + 2, 5.8, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#a29680';
+    ctx.beginPath(); ctx.ellipse(x, y, 4.8, 3.1, 0, 0, Math.PI * 2); ctx.fill();
+    const sphere = ctx.createRadialGradient(x - 1, y - 1.6, .2, x, y, 4);
+    sphere.addColorStop(0, glint); sphere.addColorStop(.42, color); sphere.addColorStop(1, '#503b44');
+    ctx.fillStyle = sphere;
+    ctx.beginPath(); ctx.arc(x, y - .8, 3.7, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
 // Identify the summit clearing through its authored landmark and surrounding layers.
 // Distances to the plateau and the outer massif blend the same ridged material at both edges.
 function insideRing(x: number, y: number, ring: readonly Point[]): boolean {
@@ -409,6 +597,89 @@ function chimney(x: number, y: number) {
   return { rim, z, weight: smooth(clamp((1.18 - r) / .56)) };
 }
 
+// South-facing falls use the two northern vertices for the spill lip and
+// the southern pair for impact. Sample in sheet units, including patch gutters.
+function paintFalls(scene: RegionalSheet, image: ImageData, mask: Uint8Array, density: number, ox: number, oy: number) {
+  const { width, height, data } = image;
+  for (const { terrain, polygon } of scene.layers) {
+    if (terrain !== 'waterfall') continue;
+    const [[a, top], [b, north], [c, bottom], [d, south]] = polygon;
+    if (polygon.length !== 4 || north !== top || south !== bottom || a >= b || d >= c || bottom <= top)
+      throw new Error('Expected waterfall lip and foot in clockwise order');
+    // Match the water's drop on the banks. Stagger the ledges across the
+    // slope; use the same northwest light as the regional height field.
+    const elevation = (x: number, y: number) => {
+      const run = bottom - top;
+      const fault = x + .28 * y + .42 * noise(x / 2, y / 3);
+      const ledge = (y - top + 1.4 * noise(x / 4, y / 5) + .4 * noise(fault, y / 2)) / run;
+      const shelves = .58 * smooth(clamp(ledge * 2.4)) + .42 * smooth(clamp((ledge - .44) * 1.8));
+      return run * .8 * (1 - shelves) + 1.3 * Math.abs(noise(fault / 2, y / 3))
+        + .31 * noise(fault * 1.5, y * .66) + .08 * noise(x * 3, y * 3);
+    };
+    const left = Math.max(0, (Math.min(a, d) - 11) * density - ox);
+    const right = Math.min(width, (Math.max(b, c) + 11) * density - ox);
+    const end = Math.min(height, (bottom + 10) * density - oy);
+    for (let j = Math.max(0, (top - 11) * density - oy); j < end; j++) {
+      const y = (j + oy + .5) / density;
+      for (let i = left; i < right; i++) {
+        const x = (i + ox + .5) / density;
+        const p = (j * width + i) * 4;
+        const t = clamp((y - top) / (bottom - top));
+        const half = mix(b - a, c - d, t * t) * .5;
+        const centre = mix(a + b, c + d, t) * .5;
+        const grit = noise(x * 7, y * 7);
+        // The current gathers into channels above an uneven sill, then fans
+        // out below it. Advect the fine streaks along the same curved flow.
+        const bend = .23 * noise(centre, y * .24) + .13 * noise(x * 1.3, y * .61);
+        const u = (x - centre + bend) / half;
+        const lane = u * (b - a) * .5;
+        const groove = noise(lane * 1.12, top);
+        const edge = Math.abs(u) + .065 * noise(x * 1.4, y * 1.2) + .035 * grit;
+        const lip = y - top - .85 * (1 - u * u) + .36 * groove + .14 * noise(x * 3, top);
+        const foot = y - bottom + .84 * u * u + .36 * noise(x * 1.7, y) + .14 * grit;
+        const reach = Math.hypot((x - centre) / (half + 10), (y - (top + bottom) / 2) / ((bottom - top) / 2 + 11));
+        const fade = smooth(clamp((1 - reach + .06 * noise(x / 3, y / 4)) * 2.6));
+        if (!fade) continue;
+        const kind = mask[j * width + i];
+        if (kind > 2) {
+          if (kind !== 6 && kind !== 7) continue;
+          // Short shelves, angled fractures and a shaded scarp. Extend the
+          // upper ledge into both banks instead of outlining the wet mask.
+          const dx = (elevation(x + .16, y) - elevation(x - .16, y)) / .32;
+          const dy = (elevation(x, y + .16) - elevation(x, y - .16)) / .32;
+          const light = (.74 * dx + .67 * dy) / Math.hypot(1, dx, dy);
+          const value = clamp(.54 + .45 * light + .055 * grit + .09 * noise(x, y)
+            - .1 * Math.exp(-Math.abs(edge - 1) * 3));
+          const bank = smooth(clamp((half + 5 - Math.abs(x - centre) + noise(x, y)) / 4));
+          const old = [data[p], data[p + 1], data[p + 2]];
+          ramp(rockInk, value, data, p);
+          for (let k = 0; k < 3; k++) data[p + k] = mix(old[k], data[p + k], fade * (.32 + .61 * bank));
+          continue;
+        }
+        const across = smooth(clamp((1.07 - edge) * 4.4));
+        const crest = Math.exp(-lip * lip * 2.8);
+        const plunge = smooth(clamp((lip + 1.6) / 2.3)) * smooth(clamp((1.4 - foot) / 2.2));
+        const flow = lane + .075 * noise(x * 2, y * .83) + .06 * Math.sin(1.8 * y + groove);
+        const ribbon = noise(flow * 3.4, y * .42) + .45 * noise(flow * 7, y * .93);
+        const run = smooth(clamp((lip + 4) / 4)) * smooth(clamp((2 - foot) / 2));
+        const light = clamp(.36 + .23 * groove + .26 * ribbon + .055 * grit
+          + .41 * crest + .21 * t * t - .24 * edge ** 4);
+        const radius = Math.hypot(u, (y - bottom) / 2.65) + .11 * noise(x * 1.4, y * 2) + .04 * grit;
+        const spray = Math.exp(-foot * foot * .83) * across * (.76 + .27 * grit);
+        const froth = clamp((1.35 - radius) * .62) * (.78 + .32 * grit);
+        const ripple = Math.exp(-((radius - 1.05) ** 2) * 130) * clamp(foot) * (.37 + .29 * grit);
+        const shade = fade * smooth(clamp((bottom + 4 - y) / 5)) * (.11 + .36 * plunge);
+        for (let k = 0; k < 3; k++) {
+          const pool = mix(data[p + k], [12, 80, 109][k], shade);
+          const stream = mix([14, 115, 142][k], [236, 255, 249][k], light);
+          const current = mix(pool, stream, across * run * (.38 + .62 * plunge));
+          data[p + k] = mix(current, [242, 255, 248][k], clamp(spray + froth + ripple));
+        }
+      }
+    }
+  }
+}
+
 export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterior[], patch?: ArtPatch) {
   const [w, h] = scene.size.map((n) => n * unit);
   const density = patch?.density ?? unit;
@@ -423,6 +694,10 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
   const ctx = art.getContext('2d', { willReadFrequently: true })!;
   const { mask, clear } = makeMask(scene, style, w, h, towns);
   const hoenn = scene.regions.includes('hoenn');
+  const pyrePlace = hoenn ? scene.places.find(place => place.id === 'hoenn/mt-pyre') : undefined;
+  const pyreSummit: Point | undefined = pyrePlace ? [pyrePlace.cell[0] + .5, pyrePlace.cell[1] + .5] : undefined;
+  const pyreTrail = scene.segments.find(segment => segment.feature === 'hoenn/route-122' && segment.mode === 'trail');
+  const pyreWalk = pyreTrail ? roundRoute(pyreTrail.points.map(([x, y]): Point => [x + .5, y + .5]), 1.1) : [];
   if (hoenn && patch) throw new Error('Emerald supports base levels only');
   // Break straight survey edges with sub-cell erosion. Leave route corridors and place clearances
   // unchanged, and sample the same offset for every layer at a given pixel.
@@ -442,26 +717,13 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
     // Deep patches and the lagoon are water for shoreline distance. Keep
     // the bathymetry separately so their boundaries never acquire beaches.
     for (let i = 0; i < mask.length; i++) {
-      if (mask[i] >= 10) mask[i] = 2;
+      if (mask[i] === 12) mask[i] = 3;
+      else if (mask[i] >= 10) mask[i] = 2;
       if (mask[i] === 9) mask[i] = 7;
     }
   }
-  if (hoenn) {
-    // Validate the actual rounded and eroded mask, including walk/surf handoffs.
-    for (const { feature, mode, points } of scene.segments) {
-      if (!['walk', 'bike', 'trail'].includes(mode)) continue;
-      for (let j = 1; j < points.length; j++) {
-        const [u, v] = points[j - 1], [x, y] = points[j];
-        const n = Math.max(1, Math.abs(x - u), Math.abs(y - v));
-        for (let step = 0; step <= n; step++) {
-          const px = Math.round(mix(u, x, step / n)), py = Math.round(mix(v, y, step / n));
-          if (mask[(py * unit + 4) * w + px * unit + 4] < 3) {
-            throw new Error(feature + ' crosses water at ' + px + ',' + py);
-          }
-        }
-      }
-    }
-  }
+  if (!patch) checkRiverSystems(scene, mask, w, hoenn);
+  checkWaterRoutes(scene, mask, w, style.route ?? 4);
   const coast = distance(mask, w, h, (k) => k < 3);
   const woods = distance(mask, w, h, (k) => k === 4);
   const relief = distance(mask, w, h, (k) => k >= 6 && k <= 8);
@@ -503,7 +765,22 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
           + Math.min(36, relief[i]) * .34;
         continue;
       }
-      if (hoenn && x > 615 * unit && y > 290 * unit) {
+      if (pyreSummit && pyreArea(x, y)) {
+        // The south entry is low and the ridge rises north to the orb terrace.
+        const north = smooth(clamp((258 - y / unit) / 23));
+        const t = smooth(clamp(relief[i] / 22));
+        const h = t * (22 + north * 64 + 19 * ridge(36) + 10 * ridge(15) + 4 * ridge(6)) + relief[i] * .16;
+        const plateau = smooth(clamp((1.55 - pyrePlateau(x, y, pyreSummit)) / .65));
+        height[i] = mix(h, 104 + .7 * noise(x / 12, y / 11), plateau);
+        continue;
+      }
+      if (hoenn && hoennCompactIsland(x, y)) {
+        // Short steep ridges with smaller erosion features on compact islands.
+        const t = smooth(clamp(relief[i] / 24));
+        height[i] = t * (13 + 22 * ridge(48) + 13 * ridge(20) + 6 * ridge(8)) + relief[i] * .36;
+        continue;
+      }
+      if (hoenn && x > 615 * unit && x < 710 * unit && y > 290 * unit && y < 375 * unit) {
         const t = smooth(clamp(relief[i] / 42));
         height[i] = t * (6 + 19 * ridge(34) + 10 * ridge(14) + 4 * ridge(6)) + relief[i] * .13;
         continue;
@@ -555,7 +832,11 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
         const tide = noise(x / 65, y / 34) * 4 + noise(x / 15, y / 7) * 1.8;
         const t = d + tide * clamp(d / 15);
         let depth = 0.18 + 0.32 * (1 - Math.exp(-d / 45)) + 0.36 * (1 - Math.exp(-d / 225)) + 0.053 * wash;
-        if (k === 1) depth -= 0.11 * clamp(d / 22) * smooth(clamp(sample(shoal) / 65));
+        if (k === 1) {
+          const shelf = smooth(clamp(sample(shoal) / 65));
+          depth -= 0.11 * clamp(d / 22) * shelf;
+          if (hoenn) depth = mix(depth, Math.min(depth, .43 + .07 * wash), shelf * .72);
+        }
         if (k === 2) depth += 0.02 * clamp(d / 45);
         if (t < 1.6) depth = 0.04;
         else if (t < 4) depth = 0.13;
@@ -576,7 +857,16 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
             ramp(seaInk, depth, rgba, p, shimmer);
             for (let c = 0; c < 3; c++) rgba[p + c] = mix(rgba[p + c], tint[c], edge);
           }
-        } else ramp(seaInk, depth, rgba, p, shimmer);
+        } else {
+          ramp(seaInk, depth, rgba, p, shimmer);
+          if (hoenn && k === 1 && Math.abs(x / unit - 540) < 30 && Math.abs(y / unit - 444) < 20) {
+            const colony = smooth(clamp((noise(x / 41, y / 32) + .15) * 1.8));
+            const edge = smooth(clamp(sample(shoal) / 45));
+            const extent = smooth(clamp((1 - Math.hypot((x / unit - 540) / 30, (y / unit - 444) / 20)) * 3));
+            const bed = colony * edge * extent * .47;
+            for (let c = 0; c < 3; c++) rgba[p + c] = mix(rgba[p + c], [106, 197, 177][c] + 12 * fine, bed);
+          }
+        }
       } else if (volcano && x > islandX && x < islandEndX && y > islandY && y < islandEndY) {
         volcano((x - islandX) * cinnabar.units / unit, (y - islandY) * cinnabar.units / unit, rgba, p, grain);
       } else if (k === 4) {
@@ -597,7 +887,8 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
           rgba[p] += 8;
           rgba[p + 1] -= 8;
         } else {
-          const smallBluff = !hoenn && x >= 538 * unit && x < 561 * unit && y >= 409 * unit && y < 426 * unit;
+          const smallBluff = (!hoenn && x >= 538 * unit && x < 561 * unit && y >= 409 * unit && y < 426 * unit)
+            || (hoenn && (pyreArea(x, y) || hoennCompactIsland(x, y)));
           const lunarMassif = k >= 6 && k <= 7 && moon?.covers(x, y);
           if (smallBluff || lunarMassif) {
             // Weathered seams and small angular outcrops at the native output density.
@@ -610,7 +901,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
           }
           const outcrop = smallBluff || lunarMassif ? clamp(.52 + sample(relief) / 38 + wash * .48 + fine * .15)
             : clamp((sample(relief) + wash * 24 + fine * 7) / 50);
-          if (hoenn && x > 615 * unit && y > 290 * unit) {
+          if (hoenn && x > 615 * unit && x < 710 * unit && y > 290 * unit && y < 375 * unit) {
             ramp(calderaInk, value + .112 + .06 * noise(x / 8, y / 4), rgba, p, grain);
           } else if (snow) {
             ramp(iceInk, value + 0.09 + clamp(snowLimit / 95) * 0.12, rgba, p, grain);
@@ -635,7 +926,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
                 rgba[p + 2] = 42 + heat ** 4 * 31 + grain;
               }
             }
-            if (smallBluff) {
+            if (smallBluff && !hoenn) {
               const blend = smooth(clamp((sample(relief) + 2 * fine + wash * 5) / 7));
               const edge = [188, 184, 109];
               for (let c = 0; c < 3; c++) rgba[p + c] = mix(edge[c] + grain + 25 * wash, rgba[p + c], blend);
@@ -666,16 +957,17 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
         }
         if (k === 9) ramp(lavaInk, 0.48 + wash * .32 + patches * .16, rgba, p, grain);
       }
-      if (hoenn && k === 7 && x < 610 * unit && d > 10 && sample(relief) < 35) {
-        const fade = smooth(clamp((sample(relief) + wash * 14 + fine * 3) / 35));
+      if (hoenn && !pyreArea(x, y) && (k === 7 || k === 6) && (x < 610 * unit || hoennCompactIsland(x, y)) && d > 10 && sample(relief) < 35) {
+        const edgeWidth = hoennCompactIsland(x, y) ? 17 : 35;
+        const fade = smooth(clamp((sample(relief) + wash * edgeWidth * .4 + fine * 3) / edgeWidth));
         for (let c = 0; c < 3; c++) rgba[p + c] = mix([181, 204, 109][c] + wash * 23 + grain, rgba[p + c], fade);
       }
-      if (hoenn && (k === 3 || k === 7) && y < 206 * unit && x < 420 * unit) {
+      if (hoenn && (k === 3 || k === 7) && y < 206 * unit && x < 425 * unit) {
         const u = x / unit, v = y / unit;
         const patches = noise(x / 33, y / 24) + .22 * fine;
         const falloff = k === 7 ? 1 - smooth(clamp(sample(relief) / 49)) : 1;
         const drift = .14 * wash + .045 * patches;
-        const sand = falloff * smooth(clamp((1.1 - Math.hypot((u - 379) / 22, (v - 145) / 39) + drift) * 5));
+        const sand = falloff * smooth(clamp((1.1 - Math.hypot((u - 382) / 30, (v - 145) / 41) + drift) * 5));
         const ash = falloff * smooth(clamp((1.1 - Math.hypot((u - 295) / 89, (v - 109) / 17) + drift) * 4));
         const dune = Math.sin(y / 9 + x / 23 + 5 * noise(x / 96, y / 78) + .45 * patches);
         const sun = 9 * dune + 20 * wash + grain - (dune < -.8 ? 8 : 0);
@@ -685,6 +977,32 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
           rgba[p + c] = mix(fall, [230, 188, 111][c] + sun, sand);
         }
         if (k === 3 && Math.max(ash, sand) > .45) mask[i] = 9;
+      }
+      if (water?.[i] === 12) {
+        // Warm pale sand over the authored small-bar land footprint.
+        // Exclude mainland grass and trees, retain tiny beach stones.
+        const shade = 15 * wash + 5 * fine + grain - 9 * Math.abs(noise(x / 22, y / 15));
+        for (let c = 0; c < 3; c++) rgba[p + c] = [231, 213, 160][c] + shade;
+        mask[i] = 9;
+      }
+      if (pyreSummit && pyreArea(x, y) && k >= 3) {
+        if (k === 3 && y / unit > 251) {
+          const foot = smooth(clamp((y / unit - 251 + wash * 2) / 5)) * .85;
+          for (let c = 0; c < 3; c++) rgba[p + c] = mix(rgba[p + c], [211, 194, 145][c] + 15 * wash + grain, foot);
+        }
+        const plateau = pyrePlateau(x, y, pyreSummit);
+        // Irregular stone terrace and a subdued worn footpath, separate from
+        // the interactive orange trail overlay.
+        const terrace = smooth(clamp((1.1 - plateau) * 5));
+        if (terrace > 0) {
+          const rim = Math.exp(-((plateau - .84) ** 2) * 140);
+          const slab = [197, 185, 157], light = 14 * wash + 8 * fine + grain - 34 * rim;
+          for (let c = 0; c < 3; c++) rgba[p + c] = mix(rgba[p + c], slab[c] + light, terrace);
+        } else {
+          const distance = distanceToPath(x / unit, y / unit, pyreWalk);
+          const wear = smooth(clamp((.95 - distance + .10 * fine) / .65)) * .82;
+          for (let c = 0; c < 3; c++) rgba[p + c] = mix(rgba[p + c], [208, 182, 138][c] + 17 * wash + grain, wear);
+        }
       }
       if (k >= 3 && d < 8 + wash * 3 + fine) {
         const lip = d < 1 ? -0.14 : d < 3 ? 0.12 : d < 5 ? 0.78 : 0.97;
@@ -718,7 +1036,10 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
     const visibility = smooth(clamp(edge / 73)) * Math.max(shelf, dive, smooth(clamp((315 - depth) / 238)));
     result.data[i * 4 + 3] = Math.round(visibility * 255);
   }
+  paintFalls(scene, result, output.mask, density, originX, originY);
   ctx.putImageData(result, 0, 0);
+  if (water) paintHoennReefs(ctx, scene, water, w, h, style.route ?? 4);
+  if (pyreSummit) paintPyreOrbs(ctx, pyreSummit);
   return art;
 }
 const lavaInk = palette('563e42 86594a b6714a d39861 f0c279');
@@ -848,6 +1169,30 @@ function decorate(hoenn: boolean, ctx: CanvasRenderingContext2D, clear: Uint8Arr
     if ((k === 6 || k === 7) && rand() < 0.13) {
       const s = rand() * 4;
       stroke(x, y, x + s, y - s * 0.55, pick(['#f9e4b490', '#524f5957']), 0.5 + rand() * 1.3);
+    }
+  }
+  if (hoenn) {
+    const coral = rng(138);
+    // A colony beneath the raft town, with a clear east-west surf channel.
+    for (let j = 0; j < 360; j++) {
+      const u = 540 + (coral() - .5) * 46;
+      const v = 444 + (coral() - .5) * 30;
+      const x = u * unit, y = v * unit;
+      if (Math.abs(v - 444) < 3 || mask[Math.floor(y) * w + Math.floor(x)] !== 1) continue;
+      const cluster = noise(u / 5, v / 3);
+      if (cluster < -.15) continue;
+      const radius = 3 + coral() * 5;
+      oval(x + 1, y + 1, radius * 1.2, radius * .65, '#157b8d73');
+      for (let k = 0; k < 5; k++) {
+        const angle = coral() * Math.PI * 2;
+        const reach = radius * coral();
+        oval(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach,
+          1 + coral() * 2.8, 1 + coral() * 2, k % 2 ? '#d5b68caa' : '#c899a4aa');
+      }
+    }
+    for (let j = 0; j < 180; j++) {
+      const u = 824 + coral() * 21, v = 314 + coral() * 55;
+      flowerBed(u, v, ['#ee827d', '#fff6cb', '#efb6d1'][j % 3], 13800 + j);
     }
   }
   // Mt. Moon pond. Leave the eastern approach and southern gate clear.

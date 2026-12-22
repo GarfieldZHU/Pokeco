@@ -262,6 +262,28 @@ try {
     }
   }
   assert.equal(checkedAnchors, 71);
+  const hoenn = worldSheets.find(item => item.id === 'emerald')!.sheet;
+  const isWater = (sheet: RegionalSheet, cell: Point) =>
+    ['ocean', 'shallows', 'water', 'deep_sea', 'lake', 'lagoon', 'waterfall'].includes(terrainAt(sheet, cell));
+  for (const segment of hoenn.segments.filter(item => item.mode === 'surf' || item.mode === 'ferry')) {
+    const points = segment.offshore_only ? segment.points.slice(1, -1) : segment.points;
+    const cells: boolean[] = [];
+    let previous = '';
+    checkCells(points, cell => {
+      const key = cell.join(',');
+      if (key !== previous) cells.push(isWater(hoenn, cell));
+      previous = key;
+      return true;
+    }, segment.feature);
+    const first = cells.indexOf(true), last = cells.lastIndexOf(true);
+    // A shoreline marker may sit a few cells inland on a schematic sheet.
+    // Require uninterrupted water between the two shore approaches.
+    assert.ok(first >= 0 && cells.slice(first, last + 1).every(Boolean), segment.feature + ' crosses land');
+    assert.ok(first <= 5 && cells.length - 1 - last <= 5, segment.feature + ' landing exceeds five cells');
+    if (segment.mode === 'ferry' || segment.feature === 'hoenn/route-126') {
+      assert.ok(cells.every(Boolean), segment.feature + ' must stay offshore');
+    }
+  }
   const hgss = worldSheets.find(item => item.id === 'hgss')!.sheet;
   const onLand = (point: Point) => hgss.layers.some(layer => layer.terrain === 'land' && insidePolygon(point, layer.polygon));
   assert.ok(!onLand([538.5, 424.5]), 'Seafoam Islands must have a water gap');
@@ -322,7 +344,7 @@ try {
       segment.feature === 'kanto/route-20' ? [[537, 431], [553, 427], [560, 417]] as Point[] : [];
     const landfalls: Point[] = permitted.filter(cell => sameCell(points[0], cell) || sameCell(points.at(-1)!, cell))
       .map(([x, y]) => [x + .5, y + .5]);
-    checkCells(points, cell => !onLand(cell) || landfalls.some(landing => sameCell(cell, landing)), segment.feature);
+    checkCells(points, cell => isWater(hgss, cell) || landfalls.some(landing => sameCell(cell, landing)), segment.feature);
   }
   const moonCaves = hgss.segments.filter(segment => segment.feature === 'kanto/mt-moon' && segment.mode === 'cave');
   const moonTrails = hgss.segments.filter(segment => segment.feature === 'kanto/mt-moon-square' && segment.mode === 'trail');
@@ -777,6 +799,30 @@ try {
   assert.equal((await client.planRoute({
     edition: 'hgss', from: 'kanto/mt-moon/square-southeast-mouth', to: 'kanto/route-4-west-junction',
   })).status, 'verified');
+  const climb = { edition: 'emerald', from: 'hoenn/ever-grande-waterfall-base', to: 'hoenn/ever-grande-waterfall-top' };
+  const blockedClimb = await client.planRoute({ ...climb, prerequisites: ['surf'] });
+  assert.equal(blockedClimb.status, 'blocked');
+  assert.deepEqual(blockedClimb.missing, ['waterfall']);
+  assert.equal((await client.planRoute({ ...climb, prerequisites: ['surf', 'waterfall'] })).status, 'verified');
+  const pyreRoute = { edition: 'emerald', from: 'hoenn/r121-122', to: 'hoenn/mt-pyre' };
+  assert.equal((await client.planRoute(pyreRoute)).status, 'blocked');
+  const summit = await client.planRoute({ ...pyreRoute, prerequisites: ['surf'] });
+  assert.equal(summit.status, 'verified');
+  assert.deepEqual(summit.legs.map(leg => leg.mode), ['surf', 'surf', 'trail']);
+  assert.equal(summit.legs.at(-1)?.from, 'hoenn/r122-pyre');
+  const throughPyre = await client.planRoute({ ...pyreRoute, to: 'hoenn/r122-123', prerequisites: ['surf'] });
+  assert.equal(throughPyre.status, 'verified');
+  assert.ok(throughPyre.legs.every(leg => leg.mode === 'surf' && leg.to !== 'hoenn/r122-pyre'));
+  const through108 = await client.planRoute({
+    edition: 'emerald', from: 'hoenn/r107-108', to: 'hoenn/r108-109', prerequisites: ['surf'],
+  });
+  assert.equal(through108.status, 'verified');
+  assert.ok(through108.legs.every(leg => leg.mode === 'surf' && leg.to !== 'hoenn/r108-ship'));
+  const islandCave = await client.planRoute({
+    edition: 'emerald', from: 'hoenn/r104-105', to: 'hoenn/island-cave', prerequisites: ['surf'],
+  });
+  assert.equal(islandCave.status, 'verified');
+  assert.ok(islandCave.legs.some(leg => leg.mode === 'walk' && leg.from === 'hoenn/r105-sand-east'));
   const diveRoute = await client.planRoute({ edition: 'emerald', from: 'hoenn/route-126/dive-entry', to: 'hoenn/sootopolis-city',
     prerequisites: ['surf', 'dive'] });
   assert.deepEqual(diveRoute.legs.map(leg => [leg.mode, leg.fromLayer, leg.toLayer, leg.transferId]), [

@@ -45,6 +45,7 @@ enum Surface {
     Cliff = 14,
     City = 15,
     Basin = 16,
+    Waterfall = 17,
 }
 
 #[derive(Debug, Deserialize)]

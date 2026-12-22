@@ -93,3 +93,32 @@ The edition graph retains the underground connection between Routes 3 and 4. Rou
 - Mt. Chimney shares an elliptical rim between height and shading. Use eroded radial gullies, basalt and static lava. Blend ash across Route 113 and wind-shaped dunes on Route 111. Reuse the canopy brush with humid greens around Fortree.
 - Count deep sea and the lagoon as water for coast distance. Preserve depth in a separate mask so Dive patches never acquire beaches. Use pale rock and short ridges around Sootopolis. The existing graph controls Dive entry and the separate underwater scenes.
 - After a local build run `node scripts/bake-hgss.ts --sheet emerald`, then use `--package hoenn-base` with the [asset workflow](terrain-assets.md).
+
+### Small islands, waterfalls and coral shoals
+
+Use shorter ridge scales and compact relief fields on small islands. Sample the waterfall curtain inside its authored water channel, align shading to the southern cliff, and retain the dry landing at the upper edge. Tint submerged coral shelves with continuous spatial falloff, then scatter seeded coral clusters around the clear Surf corridor. Wooden rafts and houses belong to the building layer. The global ocean background no longer paints a fixed decorative grid.
+
+### Shallow-water route guidance
+
+Reuse the three original fractured-reef stamps in small groups. Author shelves, sandy islets and rock margins against the regional layout. Choose the closest safe position to each authored reef guide within its bounded search area. Validate its entire footprint in eroded shallow water, separation from other reefs and both authored and rounded routes. Render from the same sheet coordinates before slicing and retain the minimum accepted cluster count. The painter keeps the deep Dive patches free of surface reef stamps. The summit terrace uses a plateau height constraint, small-scale ridges and a softly worn trail, with the interactive trail rendered separately.
+
+## Waterfalls · [#141](https://github.com/GarfieldZHU/Pokeco/issues/141)
+
+Use surface 17 (`waterfall`) above connected water and between rock faces. Author the four corners clockwise from the upper left, with horizontal lip and foot. The current brush supports south-facing drops only. Keep the upper pool, plunge pool and banks as separate polygons. The default building allowlist excludes the curtain. Use the existing travel requirements for climbing. A waterfall alone never creates a route.
+
+- HGSS [Tohjo Falls](https://bulbapedia.bulbagarden.net/wiki/Tohjo_Falls) uses a schematic cutaway. Ascend the west fall, cross the shared upper pool, descend the east fall. [Route 47](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_47) has two independent coastal drops.
+- ORAS [Meteor Falls](https://bulbapedia.bulbagarden.net/wiki/Meteor_Falls) shows the main chamber in cutaway, with the through path below the plunge pool. Keep the outdoor [Route 114](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_114) lake separate. [Route 119](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_119) has two drops around the Weather Institute bridge. Approach [Ever Grande](https://bulbapedia.bulbagarden.net/wiki/Ever_Grande_City) from Route 128 to the south.
+
+The baker merges the curtain into the wet mask before computing shore distance. In sheet coordinates, `paintFalls` shades fractured banks, refracted streaks, crest, mist and an elliptical foam ring after wave decoration and before slicing. Bump the waterfall recipe in `scripts/sheet-input.ts` when changing its output. Check both approaches, route visibility, vector fallback and tile gutters. Cave entrances stay on the switchable building layer.
+
+## Connected rivers and bridges · [#142](https://github.com/GarfieldZHU/Pokeco/issues/142)
+
+The regional sheets combine game landmarks with schematic drainage. The mouths requested in #142 and the Route 15 crossing over the new bay are atlas interpretations. They do not add travel links or change encounter tables. For example, [Route 42](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_42) has two separate Surf crossings in the game. Their confluence is downstream of the road. The [Route 104 pond](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_104) drains west in this atlas.
+
+- Johto connects the Violet moat and Route 32 boardwalk to the south coast, joins the Mt. Mortar channels south of Route 42, and feeds both Tohjo curtains from Mt. Silver.
+- Kanto opens the north Cerulean river and east power canal, extends the ferry channel to Vermilion Port and takes [Silence Bridge](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_12) over the eastern bay.
+- Hoenn links the Meteor plunge pool to the Route 114 lake and north outlet, keeps the two drops on the 119–118 river, preserves the shallow ring around Mt. Pyre and opens the Route 104 creek.
+
+Overlay the channels after land and extend each outlet through the coastline. Keep the water mask continuous under decks. Define only the actual deck spans in `riverBridges` in `typescript/map-lines.ts`. The route layer draws the planks. The baker checks dry landings, checks wet crossings on those roads, and flood-fills ten local systems at cell centres after contour rounding and erosion. Check raw and rounded Surf/ferry approaches separately. Never infer navigability from the flood fill.
+
+Waterfall v2 carries upstream streaks over an irregular lip and fans them out into broken spray. Shelf heights on both banks use the regional northwest light. Keep foam and rocks off the opposite surface. Render the water treatment after ordinary wave decoration so horizontal ripples cannot cut across the drop.

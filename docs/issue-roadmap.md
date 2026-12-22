@@ -41,6 +41,10 @@ The live release `56a680a` passed 83-view, 189-transfer verification. The option
 | --- | --- | --- |
 | P1 | [#63](https://github.com/GarfieldZHU/Pokeco/issues/63) | Atlas navigation, edition context and zoom |
 | P1 | [#96](https://github.com/GarfieldZHU/Pokeco/issues/96) | HGSS texture integration, seam checks and performance gates |
+| P2 | [#138](https://github.com/GarfieldZHU/Pokeco/issues/138) | [ORAS Hoenn geography](hoenn-surface-plan.md), v16 deployment and route verification |
+| P2 | [#140](https://github.com/GarfieldZHU/Pokeco/issues/140) | [HGSS coast and landmark audit](terrain-texture-plan.md#hgss-coastal-and-landmark-audit--140), Whirl Islands and Routes 47–48 first |
+| P2 | [#141](https://github.com/GarfieldZHU/Pokeco/issues/141) | [Waterfall material](terrain-material-guide.md), v16 deployment verification |
+| P2 | [#142](https://github.com/GarfieldZHU/Pokeco/issues/142) | [Connected waterways](terrain-material-guide.md), v16 deployment verification |
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | Edition coverage |
 | P2 | [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | Regional cartography expansion |
 | P2 | [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) | HGSS exterior details and device checks |

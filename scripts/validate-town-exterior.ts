@@ -7,7 +7,7 @@ import type { RegionalSheet } from '../typescript/regional.ts';
 type Segment = readonly [Point, Point];
 type Polygon = readonly Point[];
 const epsilon = 1e-8;
-const water = new Set(['ocean', 'shallows', 'deep_sea', 'lagoon', 'lake', 'water']);
+const water = new Set(['ocean', 'shallows', 'deep_sea', 'lagoon', 'lake', 'water', 'waterfall']);
 const cross = ([x, y]: Point, [ax, ay]: Point, [bx, by]: Point) => (ax - x) * (by - y) - (ay - y) * (bx - x);
 
 function pairs(points: Polygon, close = false): Segment[] {

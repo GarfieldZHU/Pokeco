@@ -240,18 +240,18 @@
     "layers": [
       {"terrain":"seabed","polygon":[[0,0],[96,0],[96,64],[0,64]]},
       {"terrain":"cliff","polygon":[[61,0],[96,0],[96,64],[75,64],[75,50],[71,39],[78,24],[67,16]]},
-      {"terrain":"water","polygon":[[7,32],[21,28],[39,29],[46,36],[45,45],[34,48],[14,45]]},
+      {"terrain":"water","polygon":[[25,43],[36,40],[46,43],[51,52],[47,60],[34,60],[25,54]]},
       {"terrain":"water","polygon":[[50,19],[61,16],[72,18],[80,23],[79,31],[66,34],[51,31]]}
     ],
     "routes": [
-      {"kind":"underwater","width":3,"points":[[22,27],[43,27],[43,40],[67,40],[67,45]]}
+      {"kind":"underwater","width":3,"points":[[43,51],[43,38],[67,38],[67,25]]}
     ],
     "places": [
-      {"location":"hoenn/route-126-underwater","cell":[22,27]},
-      {"location":"hoenn/sootopolis-city","cell":[67,45]}
+      {"location":"hoenn/route-126-underwater","cell":[43,51]},
+      {"location":"hoenn/sootopolis-city","cell":[67,25]}
     ],
     "sources": ["https://bulbapedia.bulbagarden.net/wiki/Underwater#Locations","https://bulbapedia.bulbagarden.net/wiki/Sootopolis_City"],
-    "grid": {"sheetId":"emerald","origin":[595,290]}
+    "grid": {"sheetId":"emerald","origin":[595,310]}
   },
   {
     "id": "platinum-lake-verity",
@@ -1200,7 +1200,7 @@
     "regions": ["hoenn"],
     "size": [98,90],
     "layer": "underground",
-    "grid": {"sheetId":"emerald","origin":[740,162]},
+    "grid": {"sheetId":"emerald","origin":[740,160]},
     "layers": [
       {"terrain":"chasm","polygon":[[0,0],[98,0],[98,90],[0,90]]},
       {"terrain":"cavefloor","polygon":[[9,19],[30,10],[59,11],[83,19],[93,38],[91,59],[78,75],[56,83],[24,78],[12,63]]},
@@ -1223,7 +1223,7 @@
     "regions": ["hoenn"],
     "size": [98,90],
     "layer": "underground",
-    "grid": {"sheetId":"emerald","origin":[740,162]},
+    "grid": {"sheetId":"emerald","origin":[740,160]},
     "layers": [
       {"terrain":"chasm","polygon":[[0,0],[98,0],[98,90],[0,90]]},
       {"terrain":"cavefloor","polygon":[[9,19],[30,10],[59,11],[83,19],[93,38],[91,59],[78,75],[56,83],[24,78],[12,63]]},
@@ -1247,7 +1247,7 @@
     "regions": ["hoenn"],
     "size": [98,90],
     "layer": "underground",
-    "grid": {"sheetId":"emerald","origin":[740,162]},
+    "grid": {"sheetId":"emerald","origin":[740,160]},
     "layers": [
       {"terrain":"chasm","polygon":[[0,0],[98,0],[98,90],[0,90]]},
       {"terrain":"cavefloor","polygon":[[9,19],[30,10],[59,11],[83,19],[93,38],[91,59],[78,75],[56,83],[24,78],[12,63]]},

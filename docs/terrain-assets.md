@@ -57,6 +57,8 @@ The cadence starts with the first published terrain release after the retained `
 
 The cadence check is read-only. Run it after uploading the draft assets and immediately before making the Release public.
 
+**22 December 2026 release record.** [v16](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v16) was published on Tuesday with the maintainer’s explicit approval to use this week’s weekend slot early, after v15 on Monday. Both weekly slots are consumed; the next batch is eligible from 28 December (Asia/Shanghai). The v16 manifest references its three updated packages and three retained v15 pilot packages. The full manifest verifies 469 files. Pages will use the new files when the matching source and manifest merge and deploy through CI.
+
 ## 3. Three-layer verification & stale-asset policy
 
 `scripts/sync-terrain.ts` enforces three independent verification layers:
@@ -80,4 +82,4 @@ Before switching runtime delivery to PMTiles, validate HTTP `Range` support, COR
 
 ### Emerald overlay changes
 
-Emerald hashes the layers, contour settings and clearances used by the painter. Surf lines and route labels can change without publishing new tiles. For the v15 migration only, the package records a `paintHash` derived from the original scene, tied to the exact archived manifest SHA-256. A local rebake after rerouting Route 126 reproduced all 175 WebP files byte for byte. The next normal bake and pack writes the new key directly and drops the migration field. Never edit the field to bypass a stale bake.
+Emerald hashes the layers, contour settings and clearances used by the painter. Route labels can change without publishing new tiles. The original v15 bake also excluded Surf lines. With route-guiding reefs, the subsequent Emerald bake hashes Surf and ferry geometry, reef guides, the terrain recipe revision, and the route rounding profile to protect navigable corridors. For the v15 migration only, the package records a `paintHash` derived from the original scene, tied to the exact archived manifest SHA-256. A local rebake after rerouting Route 126 reproduced all 175 WebP files byte for byte. The next normal bake and pack writes the new key directly and drops the migration field. Never edit the field to bypass a stale bake.

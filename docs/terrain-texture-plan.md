@@ -43,7 +43,7 @@ The synthetic desktop link at 4 Mbit/s with 80 ms per-request delay showed the p
 | 3. Extend to Hoenn and Sinnoh | Start Hoenn at Emerald Route 126 and Sootopolis. Give surface sea, the crater basin and the registered underwater layer distinct materials. Then extend the lighting and palette to Platinum’s cold woodland, snow and lake shores. Keep baked L1–L8 (plus sparse close-up patches) as the stable baseline while piloting [chunked Field Pack + procedural synthesis](procedural-terrain-architecture.md) on New Bark Town first. | Verify surface and depth transitions, cave or water exits, coast seams, sheet-to-scene registration, shared 40 MiB multi-sheet cache compliance (no thrashing), and desktop/mobile performance for each region. Record the released commit and next location. |
 | 4. Roll out by generation | Continue through Unova, Kalos, Alola, Galar and Paldea. Adopt chunked Field Pack + procedural synthesis as the default close-up tier once the New Bark pilot proves quality, GPU/CPU memory, and frame-time parity. Publish a coverage and fallback report for each edition before enabling its texture by default. | Recheck the full view inventory and remaining gaps in #5 and #15. Pass the shared-memory, seam, performance and visual gates on the exact Pages release. |
 
-## Implementation status · 21 December 2026
+## Implementation status · 22 December 2026
 
 Stages 1 and 2 are implemented in [PR #98](https://github.com/GarfieldZHU/Pokeco/pull/98). Stage 3 is in progress, starting with Hoenn before Sinnoh. Stage 4 remains queued.
 
@@ -52,6 +52,27 @@ Stages 1 and 2 are implemented in [PR #98](https://github.com/GarfieldZHU/Pokeco
 The 896 × 576 cell [Emerald layout](hoenn-surface-plan.md) now uses a continuous surface. See [routes and overview](../docs/assets/terrain-texture-demo/hoenn-whole.jpg), [Mt. Chimney](../docs/assets/terrain-texture-demo/hoenn-chimney.jpg), [rainforest](../docs/assets/terrain-texture-demo/hoenn-rainforest.jpg) and [Route 126 and Sootopolis](../docs/assets/terrain-texture-demo/hoenn-sootopolis.jpg) in the local atlas.
 
 The preview and L1, L2, L4 and L8 cover the surface. Routes, buildings and Dive interactions remain separate. Check the five Dive patches, lagoon, shallows and shore transfers. Next verify Pages, paint the registered seabed scenes separately and check descent and return positions before Sinnoh. Hoenn has no L16/L32 patches yet.
+
+**ORAS geographic review (#138, v16 asset release).** The [Hoenn calibration](hoenn-surface-plan.md#oras-geography-calibration--138) corrects Mt. Pyre, the Weather Institute bridges, Route 126 Dive and Ever Grande. It also adds the shared Desert Ruins, New Mauville and Southern Island anchors, improves Pacifidlog coral and removes the fixed ocean grid. The follow-up extends the Mt. Pyre summit trail and coastal shelf/reef layout, including dry shore anchors and distinct through routes. These changes are included in [terrain-assets-v16](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v16). The v15 screenshots above record the earlier baseline. Pages acceptance is pending the integration of the v16 source and manifest.
+
+### HGSS coastal and landmark audit · #140
+
+Reviewed the verified v16 L8 tiles and the authored [HGSS layout](../data/world/regional-layouts/hgss.json) on 22 December. [#140](https://github.com/GarfieldZHU/Pokeco/issues/140) remains open.
+
+| Scope | v16 status | Remaining work |
+| --- | --- | --- |
+| P1 · Vermilion Bay and Route 12 | Implemented in the assets and map data. The port at [616, 316] adjoins the new inlet, the S.S. Aqua offshore waypoint is [616, 319], and Route 12 has visible bridge spans over water. | Confirm on the deployed v16 candidate, including dry bridge ends, port approach and ferry navigation. |
+| P1 · Whirl Islands | Incomplete. L8 shows two small northern islands and a large connected southern landmass touching the mainland. The old enclosing land polygon remains. | Remove the enclosing polygon, adjust the nearby mainland shore if needed, and check four separate dry islands, all four entry anchors and the surrounding Surf/Whirlpool lanes. |
+| P1 · Routes 47–48 / Safari Zone | Partial. Two Route 47 waterfalls are present, but a wide water gap remains north of Cianwood; the junction [37, 245] lies in it. | Add a grounded cliff corridor to the Safari Zone Gate [40, 232], keep the distinct cave levels, and preserve the waterfall approaches and Surf routes. Refine Cianwood's coast. |
+| P2 · Local shore contours | Partial. Existing contour smoothing rounds some edges; the sub-cell erosion pass is currently Hoenn-only. | Refine the southern boundary coast and western inlets with shared-coordinate, route-safe erosion or hand-authored geometry. |
+| P2 · Route 25 / Sea Cottage | Incomplete. The northern coast is still nearly straight near [677, 113]. | Sculpt a natural headland and keep the dry Route 25 approach and cottage anchor. |
+| P2 · Ruins of Alph and National Park | Partial. National Park has a small forest patch; the Ruins of Alph remain ordinary grass. | Add a recognizable stone ground/ruins precinct and park woodland outline, reserving structures and fences for their independent layer where applicable. |
+
+Complete the remaining P1 topology first, then P2 landmarks. Batch the rebake for the next permitted asset publication; check base and sparse close-up manifests, all affected L1–L8 seams, route and entrance validity, texture fallback, desktop and mobile browser views, and the actual Pages release. Keep the building exterior programme under #39.
+
+### Waterfall and river-system batch · #141 / #142
+
+[terrain-assets-v16](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v16) contains the updated HGSS base, HGSS close-up and Hoenn base archives (431 files); a full manifest restore includes three unchanged v15 pilot-scene archives, for 469 files across six packages. Nine surface waterfall polygons, wet-mask connectivity, bridge approaches and river mouths are now represented in the candidate. See the [material recipe and water-system rules](terrain-material-guide.md#waterfalls--141). #138, #141 and #142 remain open pending deployed visual and route verification. The Pages release checked on 22 December is `6a439e00`; the runtime integration and asset manifest for v16 are still awaiting deployment. [Live release record](https://garfieldzhu.github.io/Pokeco/release.json)
 
 ### Stage 1 and 2 checks
 

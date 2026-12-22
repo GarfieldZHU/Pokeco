@@ -169,7 +169,7 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
     lagoon: '火山口海水', land: '陆地', grass: '草地', lowland: '低地', tropical: '热带草地',
     cold_grass: '寒地草原', dry_grass: '干燥草地', forest: '森林', mountain: '山地', foothill: '丘陵',
     summit: '山顶', cliff: '峭壁', snow: '雪地', sand: '沙地', marsh: '湿地', volcanic: '火山地带',
-    basin: '盆地', city: '建成区', roof: '屋顶', cavefloor: '洞内地面', chasm: '深渊',
+    waterfall: '瀑布', basin: '盆地', city: '建成区', roof: '屋顶', cavefloor: '洞内地面', chasm: '深渊',
     crystal: '晶体', ether: '异空间晶体', void: '虚空',
   };
   let legendContext = '';

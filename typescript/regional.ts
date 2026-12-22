@@ -1,6 +1,6 @@
 import { paintCaveExterior, townBuildingOpacity } from './town-buildings.js';
 import type { SheetTexture } from './sheet-texture.js';
-import { caveFace, type CaveFace, roundRoute, traceContour, traceLine } from './map-lines.js';
+import { caveFace, type CaveFace, riverBridges, roundRoute, traceContour, traceLine } from './map-lines.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { Point } from './map-gestures.js';
 import { CELL_PIXELS } from './scene.js';
@@ -92,17 +92,25 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     return { path, surface: terrain, minX: Math.min(...xs), minY: Math.min(...ys),
       maxX: Math.max(...xs), maxY: Math.max(...ys) };
   });
-  const passage = sheet.segments.find(segment => segment.feature === 'kanto/seafoam-passage');
-  const endpoints = passage ? [passage.points[0], passage.points.at(-1)!] : [];
+  const endpoints = sheet.segments.filter(segment =>
+    ['kanto/seafoam-passage', 'kanto/tohjo-passage', 'hoenn/meteor-falls'].includes(segment.feature))
+    .flatMap(segment => [segment.points[0], segment.points.at(-1)!]);
   if (sheet.segments.some(segment => segment.feature === 'kanto/mt-moon')) {
     const route3 = sheet.segments.find(segment => segment.feature === 'kanto/route-3');
     const route4 = sheet.segments.find(segment => segment.feature === 'kanto/route-4');
     if (route3 && route4) endpoints.push(route3.points.at(-1)!, route4.points[0]);
   }
+  // Surface cave markers on Hoenn's island approaches use the same face
+  // projection and independent cave-entrance building visibility as HGSS.
+  for (const place of sheet.places) {
+    if (['hoenn/island-cave', 'hoenn/shoal-cave', 'hoenn/granite-cave'].includes(place.id)) endpoints.push(place.cell);
+  }
   const mouths = endpoints.flatMap(cell => {
     const face = caveFace(sheet.layers, profile.contour, [cell[0] + .5, cell[1] + .5], 2.5);
     return face ? [{ cell, face }] : [];
   });
+  const bridgeDecks = riverBridges.filter(bridge => sheet.segments.some(s => s.feature === bridge.feature))
+    .map(({ points }) => roundRoute(points, profile.route).map(sheetPoint));
   let routes: Map<Mode, Path2D> | undefined;
   const divePoints = (sheet.dive_points ?? []).map(sheetPoint);
 
@@ -134,6 +142,16 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
         }
         brush.fill(ctx, path, surface === 'land' ? profile.land ?? surface : surface, surfaceColor(surface),
           { zoom, size: 1.8, edge: isShore(surface) ? 1.25 : 0.7, texture });
+        if (surface === 'waterfall') {
+          // Keep the lip and plunge readable even with texture patterns disabled.
+          const flow = ctx.createLinearGradient(0, minY * CELL_PIXELS, 0, maxY * CELL_PIXELS);
+          flow.addColorStop(0, '#f0ffffed');
+          flow.addColorStop(.16, '#e8ffff22');
+          flow.addColorStop(.7, '#16598469');
+          flow.addColorStop(1, '#edfffffa');
+          ctx.fillStyle = flow;
+          ctx.fill(path);
+        }
       }
     }
 
@@ -167,6 +185,23 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
       ctx.stroke(path);
     }
     ctx.setLineDash([]);
+    if (show('route:walk')) for (const points of bridgeDecks) {
+      const deck = new Path2D();
+      traceLine(deck, points);
+      ctx.lineCap = 'butt';
+      ctx.strokeStyle = '#5d5042';
+      ctx.lineWidth = Math.max(3 / zoom, CELL_PIXELS * .95);
+      ctx.stroke(deck);
+      ctx.strokeStyle = '#caa276';
+      ctx.lineWidth *= .69;
+      ctx.stroke(deck);
+      if (CELL_PIXELS * zoom >= 3) {
+        ctx.strokeStyle = '#75533791';
+        ctx.setLineDash([CELL_PIXELS * .09, CELL_PIXELS * .44]);
+        ctx.stroke(deck);
+        ctx.setLineDash([]);
+      }
+    }
     if (showMouths) for (const { cell, face } of mouths) paintCaveMouth(ctx, cell, mouthOpacity, face);
     ctx.fillStyle = '#234169';
     ctx.strokeStyle = '#d3ecff';
