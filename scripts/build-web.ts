@@ -38,6 +38,7 @@ try {
   ]);
   for (const [source, output] of [
     ['web/style.css', 'style.css'], ['web/pokeco-mark.png', 'pokeco-mark.png'],
+    ['web/pokeco-favicon.png', 'pokeco-favicon.png'],
     ['data/world/terrain.json', 'terrain.json'],
     ['data/world/scenes.json', 'scenes.json'],
     [`target/${wasmTarget}/atlas/pokeco_world.wasm`, 'world.wasm'],

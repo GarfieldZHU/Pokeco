@@ -344,6 +344,7 @@ export class AtlasMap {
         sheet: sheet.sheet, texture: sheet.texture?.diagnostics() })),
       busy: () => this.pendingFrame !== undefined || Boolean(this.transition)
         || this.worldSheets.some(sheet => (sheet.texture?.pendingCount ?? 0) !== 0),
+      gpu: () => this.gpu?.diagnostics(),
       paintedPatches: () => [...this.diagnosedPatches!],
       clearPaintedPatches: () => this.diagnosedPatches!.clear(),
       observeDraw: (listener: (milliseconds: number) => void) => {
@@ -1084,11 +1085,12 @@ export class AtlasMap {
   }
 
   private drawWorldSheet(ctx: CanvasRenderingContext2D, sheet: AtlasMap['worldSheets'][number],
-    origin: Point, zoom: number, dpr: number, routes = sheet.routeOpacity(this.scale), sink?: TileSink): void {
+    origin: Point, zoom: number, dpr: number, sink?: TileSink, foreground?: CanvasRenderingContext2D): void {
+    const routes = sheet.routeOpacity(this.scale);
     const terrain = this.shows('terrain');
     const backing = 4;
     if (!terrain || sheet.texture || zoom * dpr > backing * 1.12) {
-      sheet.paint(ctx, origin, zoom, this.viewport, routes, true, false, sink);
+      sheet.paint(ctx, origin, zoom, this.viewport, routes, true, false, sink, foreground);
       return;
     }
     const textures = this.shows('terrain:textures');
@@ -1114,7 +1116,7 @@ export class AtlasMap {
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(image.canvas, origin[0] - margin * factor, origin[1] - margin * factor,
       image.canvas.width * factor, image.canvas.height * factor);
-    sheet.paint(ctx, origin, zoom, this.viewport, routes, false);
+    sheet.paint(foreground ?? ctx, origin, zoom, this.viewport, routes, false);
   }
 
   private drawWorldTerrain(ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point, dpr: number): void {
@@ -1319,7 +1321,7 @@ export class AtlasMap {
       }
     }
     if (!overview && ground) for (const sheet of visible) {
-      this.drawWorldSheet(ground, sheet, this.toScreen(sheet.origin), zoom, dpr, gpu ? 0 : undefined, gpu);
+      this.drawWorldSheet(ground, sheet, this.toScreen(sheet.origin), zoom, dpr, gpu, gpu ? ctx : undefined);
     }
     if (gpu) {
       ground?.restore();
@@ -1330,7 +1332,7 @@ export class AtlasMap {
         this.draw();
         return;
       }
-      if (!overview) for (const sheet of visible) {
+      if (!overview && !ground) for (const sheet of visible) {
         sheet.paint(ctx, this.toScreen(sheet.origin), zoom, this.viewport, sheet.routeOpacity(this.scale), false);
       }
     }

@@ -36,10 +36,21 @@ export function checkAbort(signal?: AbortSignal): void {
   if (signal?.aborted) throw new AtlasError('ABORTED', 'The atlas operation was cancelled');
 }
 
+declare global {
+  interface Window {
+    pokecoStartupFetches?: Map<string, Promise<Response | undefined>>;
+  }
+}
+
 async function fetchAsset(url: URL, signal?: AbortSignal): Promise<Response> {
   checkAbort(signal);
   try {
-    const reply = await fetch(url, { signal });
+    const startup = typeof window !== 'undefined' ? window.pokecoStartupFetches : undefined;
+    const preloaded = startup?.get(url.href);
+    startup?.delete(url.href);
+    const prefetch = preloaded ? await preloaded : undefined;
+    checkAbort(signal);
+    const reply = prefetch?.ok ? prefetch : await fetch(url, { signal });
     if (!reply.ok) throw new Error(String(reply.status));
     return reply;
   } catch (cause) {

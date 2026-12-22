@@ -47,6 +47,9 @@ function usesJapanese(options?: AtlasLocaleInput | AtlasLocaleOptions): boolean 
 }
 
 export async function attachAtlas(canvas: HTMLCanvasElement, options: DemoOptions): Promise<MapController> {
+  if (options.renderer !== undefined && options.renderer !== 'canvas2d' && options.renderer !== 'webgl2') {
+    throw new AtlasError('INVALID_ARGUMENT', 'Invalid terrain renderer');
+  }
   const { signal, client } = options;
   const [data, japanese, gpu] = await Promise.all([
     client.rendererAssets(signal),

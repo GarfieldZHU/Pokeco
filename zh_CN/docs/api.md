@@ -93,7 +93,7 @@ type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds };
 
 `mountAtlas(container, { client, initialView?, locale?, activation?, renderer?, signal? })` 在首个视图可操作时返回控制器。它在宿主容器内管理 Canvas、限定作用域的样式和支持键盘的要素操作。默认沿用 Demo 的鼠标、触屏、键盘和减少动效行为。各实例拥有自己的相机、选择和覆盖层，可以共享客户端。宿主自行管理页面地址，Demo 的 hash 路由由外层接入。 `activation: 'navigate'` 为默认值，激活时打开已配置的下一级视图或执行缩放。宿主自行处理激活时使用 `activation: 'notify'`。
 
-设置 `renderer: 'webgl2'` 可启用实验性 [GPU 地形合成器](gpu-terrain.md)，默认 `canvas2d`。上下文不可用、丢失或视图不满足分层绘制条件时自动回退，相机、图层、选中要素、事件和叠加层保持现有控制器契约。Demo 对应 `?gpu=1#map`。启用 GPU 时原画布为交互层，截图应捕获地图容器以包含所有合成图层。
+API 1.11 通过 `gpu-terrain.v1` 声明可选地形渲染器配置能力。设置 `renderer: 'webgl2'` 可启用实验性 [GPU 地形合成器](gpu-terrain.md)，默认 `canvas2d`。上下文不可用、丢失或视图不满足分层绘制条件时自动回退，相机、图层、选中要素、事件和叠加层保持现有控制器契约。Demo 对应 `?gpu=1#map`。启用 GPU 时原画布为交互层，截图应捕获地图容器以包含所有合成图层。
 
 | 控制器方法 | 契约 |
 | --- | --- |

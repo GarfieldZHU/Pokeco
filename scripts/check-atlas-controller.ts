@@ -88,6 +88,8 @@ function assertCustomHit(map: AtlasController, namespace: string, id: string, po
 const client = await createAtlasClient({ manifestUrl, manifest });
 const container = new ElementStub();
 const otherContainer = new ElementStub();
+await assert.rejects(attachAtlas(new ElementStub() as unknown as HTMLCanvasElement, { client, renderer: 'invalid' as 'webgl2' }),
+  { code: 'INVALID_ARGUMENT' });
 const map = await mountAtlas(container as unknown as HTMLElement, { client, activation: 'notify', locale: 'en' });
 const beforeLocale = map.getState();
 const locales: string[] = [];

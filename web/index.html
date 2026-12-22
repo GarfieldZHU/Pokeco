@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f5f8fb">
   <meta name="description" content="Pokéco 宝可梦世界地图与全国图鉴。">
   <title>Pokéco · 宝可梦世界地图</title>
-  <link rel="icon" href="./__POKECO_ASSETS__/pokeco-mark.png" type="image/png">
+  <link rel="icon" href="./__POKECO_ASSETS__/pokeco-favicon.png" type="image/png" sizes="32x32">
   <link rel="stylesheet" href="./__POKECO_ASSETS__/style.css">
   <script>
     const options = new URLSearchParams(location.search);
@@ -17,14 +17,12 @@
       if (!location.hash) history.replaceState(history.state, '', '#' + embed);
     }
     if (!/^#pokedex(?:\/\d+)?(?:\?.*)?$/.test(location.hash)) {
-      for (const file of ['renderer.json', 'world.wasm']) {
-        const link = document.createElement('link');
-        link.rel = 'preload';
-        link.as = 'fetch';
-        link.crossOrigin = 'anonymous';
-        link.href = './__POKECO_ASSETS__/' + file;
-        document.head.append(link);
-      }
+      // Share the actual responses with the atlas client. Some engines issue
+      // a second fetch for a preload hint, wasting the complete bootstrap.
+      window.pokecoStartupFetches = new Map(['renderer.json', 'world.wasm'].map(file => {
+        const url = new URL('./__POKECO_ASSETS__/' + file, location.href).href;
+        return [url, fetch(url).catch(() => undefined)];
+      }));
     }
   </script>
   <!-- module preloads -->

@@ -157,6 +157,10 @@ export class GpuTerrain implements TileSink {
       }
     }
     this.cssSize = size;
+    if (this.gl.drawingBufferWidth !== width || this.gl.drawingBufferHeight !== height) {
+      this.hide();
+      return false;
+    }
     this.draws = 0;
     this.gl.viewport(0, 0, width, height);
     this.gl.clear(this.gl.COLOR_BUFFER_BIT);

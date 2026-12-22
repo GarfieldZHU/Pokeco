@@ -78,7 +78,7 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
   show: (layer: string) => boolean, style: TerrainStyle | undefined, id: string,
   pyramid?: SheetTexture, canvas?: HTMLCanvasElement):
   (ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point,
-    options?: { ocean: boolean; routes: number; terrain?: boolean; overview?: boolean; sink?: TileSink }) => void {
+    options?: { ocean: boolean; routes: number; terrain?: boolean; overview?: boolean; sink?: TileSink; foreground?: CanvasRenderingContext2D }) => void {
   const profile = terrainProfile(style, 'sheet:' + id);
   const brush = new TerrainBrush(style, profile.grain);
   const oceanPath = new Path2D();
@@ -114,7 +114,7 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
   let routes: Map<Mode, Path2D> | undefined;
   const divePoints = (sheet.dive_points ?? []).map(sheetPoint);
 
-  return (ctx, origin, zoom, viewport, { ocean, routes: opacity, terrain: showBlocks = true, overview = false, sink } = { ocean: true, routes: 1 }) => {
+  return (ctx, origin, zoom, viewport, { ocean, routes: opacity, terrain: showBlocks = true, overview = false, sink, foreground } = { ocean: true, routes: 1 }) => {
     const showTerrain = showBlocks && show('terrain');
     const showRoutes = opacity > 0 && show('routes');
     if (!showTerrain) tiles?.close();
@@ -156,6 +156,13 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     }
 
     if (showTerrain) tiles?.paint(ctx, origin, viewport, zoom, CELL_PIXELS);
+    if (foreground && (showRoutes || showMouths)) {
+      ctx.restore();
+      ctx = foreground;
+      ctx.save();
+      ctx.translate(...origin);
+      ctx.scale(zoom, zoom);
+    }
     if (!showRoutes) {
       if (showMouths) for (const { cell, face } of mouths) paintCaveMouth(ctx, cell, mouthOpacity, face);
       ctx.restore();
