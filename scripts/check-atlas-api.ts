@@ -263,14 +263,15 @@ try {
   }
   assert.equal(checkedAnchors, 71);
   const hoenn = worldSheets.find(item => item.id === 'emerald')!.sheet;
-  const water = (cell: Point) => ['ocean', 'shallows', 'water', 'deep_sea', 'lake', 'lagoon'].includes(terrainAt(hoenn, cell));
+  const isWater = (sheet: RegionalSheet, cell: Point) =>
+    ['ocean', 'shallows', 'water', 'deep_sea', 'lake', 'lagoon', 'waterfall'].includes(terrainAt(sheet, cell));
   for (const segment of hoenn.segments.filter(item => item.mode === 'surf' || item.mode === 'ferry')) {
     const points = segment.offshore_only ? segment.points.slice(1, -1) : segment.points;
     const cells: boolean[] = [];
     let previous = '';
     checkCells(points, cell => {
       const key = cell.join(',');
-      if (key !== previous) cells.push(water(cell));
+      if (key !== previous) cells.push(isWater(hoenn, cell));
       previous = key;
       return true;
     }, segment.feature);
@@ -343,7 +344,7 @@ try {
       segment.feature === 'kanto/route-20' ? [[537, 431], [553, 427], [560, 417]] as Point[] : [];
     const landfalls: Point[] = permitted.filter(cell => sameCell(points[0], cell) || sameCell(points.at(-1)!, cell))
       .map(([x, y]) => [x + .5, y + .5]);
-    checkCells(points, cell => !onLand(cell) || landfalls.some(landing => sameCell(cell, landing)), segment.feature);
+    checkCells(points, cell => isWater(hgss, cell) || landfalls.some(landing => sameCell(cell, landing)), segment.feature);
   }
   const moonCaves = hgss.segments.filter(segment => segment.feature === 'kanto/mt-moon' && segment.mode === 'cave');
   const moonTrails = hgss.segments.filter(segment => segment.feature === 'kanto/mt-moon-square' && segment.mode === 'trail');
@@ -798,6 +799,11 @@ try {
   assert.equal((await client.planRoute({
     edition: 'hgss', from: 'kanto/mt-moon/square-southeast-mouth', to: 'kanto/route-4-west-junction',
   })).status, 'verified');
+  const climb = { edition: 'emerald', from: 'hoenn/ever-grande-waterfall-base', to: 'hoenn/ever-grande-waterfall-top' };
+  const blockedClimb = await client.planRoute({ ...climb, prerequisites: ['surf'] });
+  assert.equal(blockedClimb.status, 'blocked');
+  assert.deepEqual(blockedClimb.missing, ['waterfall']);
+  assert.equal((await client.planRoute({ ...climb, prerequisites: ['surf', 'waterfall'] })).status, 'verified');
   const pyreRoute = { edition: 'emerald', from: 'hoenn/r121-122', to: 'hoenn/mt-pyre' };
   assert.equal((await client.planRoute(pyreRoute)).status, 'blocked');
   const summit = await client.planRoute({ ...pyreRoute, prerequisites: ['surf'] });
