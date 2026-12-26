@@ -39,7 +39,7 @@
 | [222](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_222)–[224](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_224) | 滨海市太阳能步道、223 礁岛、冠军之路、联盟与白色岩石。 |
 | [225](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_225)–[230](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_230) | 战斗区码头、对战开拓区、严酷山火山带、沙地与度假区水陆交接。 |
 
-另见[迷幻洞窟](https://bulbapedia.bulbagarden.net/wiki/Wayward_Cave)和[天冠山](https://bulbapedia.bulbagarden.net/wiki/Mt._Coronet)。东侧洞口沿用原 ID，另设 `sinnoh/wayward-hidden`。心齐湖标记从 (135,403) 移至东岸干地 (140,403)，其余两湖标记仍在陆地。
+另见[迷幻洞窟](https://bulbapedia.bulbagarden.net/wiki/Wayward_Cave)和[天冠山](https://bulbapedia.bulbagarden.net/wiki/Mt._Coronet)。东侧洞口沿用原 ID，另设 `sinnoh/wayward-hidden`。心齐湖标记从 (135,403) 移至湖心岛东侧的冲浪水面 (140,403)，其余两湖标记仍在陆地。
 
 ## 修改与验收
 

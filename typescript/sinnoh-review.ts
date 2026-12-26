@@ -31,9 +31,21 @@ async function render() {
   const [cx, cy] = place.cell.map(n => n + .5);
   const scale = Math.min(devicePixelRatio, 2);
   const width = Math.round(canvas.clientWidth * scale), height = Math.round(canvas.clientHeight * scale);
-  const zoom = Math.min(width, height) / (town ? 52 : 105);
+  // Keep framing stable when the overlay is hidden for terrain comparison.
+  const bounds = [0, 1].map(axis => {
+    const coordinates = town?.paths.flat().map(point => point[axis]) ?? [];
+    for (const site of town?.buildings ?? []) {
+      const c = site.center[axis], r = site.size[axis] / 2;
+      coordinates.push(c - r, c + r);
+    }
+    const low = Math.min(-18, ...coordinates), high = Math.max(18, ...coordinates);
+    return { offset: (low + high) / 2, span: high - low + 6 };
+  });
+  const zoom = Math.min(Math.min(width, height) / (town ? 52 : 105),
+    width / bounds[0].span, height / bounds[1].span);
   const level = zoom > 5 ? 8 : 4;
-  const left = cx - width / zoom / 2, top = cy - height / zoom / 2;
+  const left = cx + bounds[0].offset - width / zoom / 2;
+  const top = cy + bounds[1].offset - height / zoom / 2;
   const tiles: Promise<{ image: HTMLImageElement; x: number; y: number }>[] = [];
   for (let y = Math.max(0, Math.floor(top * level / 512) * 512); y < Math.min(data.size[1], top + height / zoom) * level; y += 512)
     for (let x = Math.max(0, Math.floor(left * level / 512) * 512); x < Math.min(data.size[0], left + width / zoom) * level; x += 512) {

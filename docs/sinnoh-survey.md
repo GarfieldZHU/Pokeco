@@ -39,7 +39,7 @@ The edition inventory covers 89 named entries and 95 segments. The table links t
 | [222](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_222)–[224](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_224) | Sunyshore solar walkway, 223 islets, Victory Road, League and White Rock. |
 | [225](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_225)–[230](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_230) | Fight Area port, Battle Frontier, Stark Mountain volcanic belt, sand and Resort Area landings. |
 
-See [Wayward Cave](https://bulbapedia.bulbagarden.net/wiki/Wayward_Cave) and [Mt. Coronet](https://bulbapedia.bulbagarden.net/wiki/Mt._Coronet). Keep the eastern cave ID and use `sinnoh/wayward-hidden` for the second entrance. Lake Verity moved from (135,403) to the dry east bank (140,403). The other lake markers remain on land.
+See [Wayward Cave](https://bulbapedia.bulbagarden.net/wiki/Wayward_Cave) and [Mt. Coronet](https://bulbapedia.bulbagarden.net/wiki/Mt._Coronet). Keep the eastern cave ID and use `sinnoh/wayward-hidden` for the second entrance. Lake Verity moved from (135,403) to surfable water east of the island (140,403). The other lake markers remain on land.
 
 ## Editing and acceptance
 

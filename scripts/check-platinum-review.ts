@@ -18,10 +18,23 @@ try {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('response', response => { if (response.status() >= 400) errors.push(response.url()); });
+    await page.addInitScript(() => {
+      const draw = CanvasRenderingContext2D.prototype.strokeRect;
+      CanvasRenderingContext2D.prototype.strokeRect = function (x, y, w, h) {
+        const matrix = this.getTransform();
+        const start = matrix.transformPoint({ x, y });
+        const end = matrix.transformPoint({ x: x + w, y: y + h });
+        if (start.x < 0 || start.y < 0 || end.x > this.canvas.width || end.y > this.canvas.height)
+          this.canvas.dataset.clipped = location.hash;
+        draw.call(this, x, y, w, h);
+      };
+    });
     await page.goto(base + 'sinnoh-review.html');
     const select = page.locator('select');
     const settle = () => page.waitForFunction(() => {
       const selected = document.querySelector('select')!.selectedOptions[0];
+      const clipped = document.querySelector('canvas')!.dataset.clipped;
+      if (clipped) throw Error('Clipped building at ' + clipped);
       return document.querySelector('strong')!.textContent?.startsWith(selected.textContent + ' · ');
     });
     await settle();
