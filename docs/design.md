@@ -14,7 +14,7 @@ The [evidence-led terrain and map expansion design](evidence-led-cartography.md)
 
 ## Geographic and version model
 
-| Layer | Responsibility | Published API 1.11 coverage |
+| Layer | Responsibility | Published API 1.12 coverage |
 | --- | --- | --- |
 | World overview | The 1440 × 900 logical sheet places the nine core regions. Each `placement = [x, y, w, h]` is a presentation rectangle. | Nine selectable regions |
 | Regional geometry | Coastlines and landmarks use local coordinates in `[0,1]` from the top left. The renderer projects them into the overview. | Eight edition sheets span nine core regions |

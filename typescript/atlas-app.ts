@@ -1,3 +1,4 @@
+import { isTimeMode } from './time-of-day.js';
 import { canonicalLocale, localeTags, localizedName, normalizeMapSearch } from './map-locale.js';
 import { mapCopy } from './map-copy.js';
 import type { Atlas, AtlasSelection, Region } from './map.js';
@@ -912,9 +913,33 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
     mapStatus.textContent = t('正在载入地图…');
     try {
       const initialLanguage = language;
+      const params = new URLSearchParams(location.search);
+      const light = params.get('light');
+      const effectsRequested = params.get('effects') === '1' || params.has('water') || params.has('fields') || params.has('light') || params.has('instances');
+      const useGpu = params.get('gpu') === '1';
       map = await attachAtlas(canvas, { client: atlasClient, target: selectMapTarget, back: returnFromMap, minimap, locale: language,
-        terrainCloseup: new URLSearchParams(location.search).get('closeup') === '1',
-        renderer: new URLSearchParams(location.search).get('gpu') === '1' ? 'webgl2' : 'canvas2d' });
+        terrainCloseup: params.get('closeup') === '1', renderer: useGpu ? 'webgl2' : 'canvas2d',
+        terrainEffects: effectsRequested ? { water: params.get('water') === '1', semanticFields: params.get('fields') === '1', instances: params.get('instances') === '1' } : undefined,
+        timeOfDay: isTimeMode(light) ? light : undefined, lightingEnabled: effectsRequested ? isTimeMode(light) : undefined });
+      if (effectsRequested) {
+        const controls = byId('terrain-effects-controls');
+        const water = byId<HTMLInputElement>('water-effect-toggle');
+        const fields = byId<HTMLInputElement>('semantic-effect-toggle');
+        const lighting = byId<HTMLSelectElement>('terrain-light-select');
+        const instances = byId<HTMLInputElement>('terrain-instance-toggle');
+        controls.hidden = false;
+        water.checked = params.get('water') === '1'; fields.checked = params.get('fields') === '1';
+        instances.checked = params.get('instances') === '1';
+        water.disabled = fields.disabled = instances.disabled = !useGpu;
+        lighting.value = isTimeMode(light) ? light : 'off';
+        water.addEventListener('change', () => map?.setTerrainEffects({ water: water.checked }));
+        fields.addEventListener('change', () => map?.setTerrainEffects({ semanticFields: fields.checked }));
+        instances.addEventListener('change', () => map?.setTerrainEffects({ instances: instances.checked }));
+        lighting.addEventListener('change', () => {
+          if (isTimeMode(lighting.value)) { map?.setTimeOfDay(lighting.value); map?.setLightingEnabled(true); }
+          else map?.setLightingEnabled(false);
+        });
+      }
       atlas = map.data.atlas;
       scenes = map.data.scenes;
       const worldSheetIds = new Set(map.data.worldSheets.map(sheet => sheet.id));

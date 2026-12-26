@@ -58,6 +58,24 @@ Firefox 静止刷新绘制中位数 23 → 3 ms（7.7 倍），Metal Chromium �
 
 初次实测完整版 Chromium 超出 250 KiB 门槛，WebKit 重复读取渲染数据与 Wasm（默认首屏 365,281 压缩字节）。Demo 现直接与图集客户端共享提前请求的响应，并使用由既有图标缩放得到的 32 px 浏览器页签图标。WebKit 默认首屏降至 246,684 字节（降低 32.5%），启用 GPU 后为 249,883 字节。两项启动数据均有唯一传输断言。连续平移缩放的 GPU 收益因引擎而异，试点继续可选启用。1b 与后续阶段需独立基准及验收。
 
+## 后续实现（API 1.12）
+
+**水流与光照。** 构建时根据地区地形原始轮廓的绘制层序及圆角规则生成 gzip 压缩、格网对齐的水域字段。RGB8 三通道分别为向内收缩的水域覆盖、瀑布覆盖、非大洋/近岸水域覆盖，避免动画越过河岸；瀑布采用原有瀑布顶端到落水池的垂直绘制方向，属表现模型，无实测流速。源为 `data/world/regional-layouts/` 的已有核实轮廓和 #141/#142 的 v16 地形。全球海洋使用原海岸线，地区字段在可见且达到密度阈值才读取。着色器只调节颜色，保持地形、线路位置不变。水流约 30 Hz 重放已有 GPU 四边形，复用 Canvas 背景、标注、线路、点击判断。减少动效时冻结相位，上下文丢失或字段缺失维持稳定呈现。
+
+昼夜沿用 #125 的独立 `TimeClock` 和光照色板，`timeOfDay`、`lightingEnabled`、`getTimeOfDay`、`setTimeOfDay`、`setLightingEnabled` 与该 PR 控制契约相同。Fragment Shader 对烘焙地形执行保留预乘透明度的 multiply/screen 调色；Canvas 底层继承同一色板，建筑屋顶调整亮度并用原窗灯位置发光，小地图同步光照，独立水下/异空间保留自身光照。时间遭遇筛选仍由 PR #135 追踪。API 1.12 提供 `terrain-effects.v1` 与 `time-of-day.v1`。
+
+**语义场试点。** 若叶镇 `(288,288)` 的 64×64 格，256×256 RGBA8，24 格计算 halo。通道为无损材质 ID、平方根岸距、山地内部权重及森林内部权重；类别最近邻，连续场插值。字段是从已有核实地貌派生的表现数据，地理事实保持独立。着色器实时合成手绘调色及确定性细粒纹理，在区块边缘渐隐。`palette` 支持 `grassInk`、`seaInk`、`rockInk` 自定义。默认试点混合模式保留原烘焙 LOD、自然海岸及树冠锚点。无损场 22,374 B 为原 L32 的 361,046 B 的 6.2%；相交四张 L8 瓦片加场共 267,614 B（74.1%），近景紧凑模式的通道差均值约 6.44、强差像素 4.3%，未通过画质门槛（均值 <5、差值 >20 的像素 <2.5%），继续保留 L16/L32。混合模式均值约 3.18，强差像素为零。语义场纹理共享上限 16 MiB，独立于 GPU 瓦片 24 MiB、解码层 40 MiB。字段由每次构建确定性计算进入版本化发布，不提交生成字段与烘焙地图文件。
+
+**实例化。** 可选 `instances` 在可见纯生态点达到 64 个时批量绘制。Sprite Atlas 使用原有生态点和数字绘制器生成，单次 `drawArraysInstanced` 保持覆盖层顺序、选中点置顶，CPU 继续负责精确命中和键盘交互。混合线路/宿主覆盖层、小组、显存限制或上下文异常时沿用原 Canvas 绘制。2,048 实体压力测试还用原有建筑屋顶绘制器验证精确 Sprite Atlas；建筑线上实例化仍需确保街道、屋顶与标注的合成层次。实例纹理独立预算 16 MiB。
+
+**PMTiles。** 开发期 `check-terrain-pmtiles.ts [output-directory]` 从不可变、带填充的 L2–L32 WebP 生成每张已烘焙地区图的 v3 归档，将平面密度、列行转换为 Z/X/Y。元数据记录源发布、地区、填充与平面坐标，地理经纬范围为占位字段，不代表作品地理事实。用官方 PMTiles JS 读取器经过本机 HTTP 206 范围服务逐张校验 SHA-256、缺失瓦片、冷热范围传输及数量。HGSS 251 张，8,804,864 → 8,790,449 B；丰缘 173 张，7,511,508 → 7,497,948 B。首次读取 16 张用 17 次请求（16 KiB 目录开销），暖缓存 16 次且传输瓦片字节等于原单文件。已完成互操作和稍量去重验证；边缘网络范围合并和跨域响应头仍需真实部署评估，旧单瓦片分发保留。[PMTiles v3 规范](https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md)
+
+**首屏与空间查询。** 仅构建时使用 esbuild 转换各独立 ESM 保留名称，不引入浏览器运行时库，保留原有模块加载。品牌图标无损 WebP 经逐像素比较一致。Chromium 默认壳实测 232,695 B，Metal 启用效果 244,393 B；字段按需传输计入地形资产预算。[esbuild 转换](https://esbuild.github.io/api/#transform) · [空间索引设计与实测](spatial-index.md)
+
+### 验证方式
+
+`node scripts/check-terrain-effects.ts [--metal|--browser=firefox|--browser=webkit]`、`node scripts/check-gpu-instances.ts [--metal]`、`node scripts/check-terrain-pmtiles.ts` 和既有 `check-gpu-terrain.ts`。CI 执行 Chromium、官方归档读取器及 Rust/Wasm 等价性测试。独立验证水流遮罩与动画相位、关闭及减少动效、独立图层光照、语义材质与重置、紧凑模式画质、上下文恢复和首屏体积。第一轮 Metal DPR2 桌面，在 50 次 rAF 中重放 25 次 GPU 动画平均 CPU 提交 0.160 ms，rAF P95 18.5 ms，Canvas 绘制数和纹理上传次数保持不变，字段显存约 2.74 MB。Metal 暖缓存 2,048 实体压力测试，生态 P95 3.5 → 1.3 ms、原屋顶 8.4 → 1.2 ms，GPU 每帧单次实例化调用且暖缓存无 Sprite Atlas 上传。该数值是 CPU 提交耗时，真实 GPU 和帧间隔另测。混合层次与紧凑语义画质继续按独立门槛验收。
+
 ## 参考资料
 
 - [MDN WebGL 上下文丢失](https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/isContextLost)

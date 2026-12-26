@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
+import { chromium } from 'playwright';
+import { previewServer } from './preview.ts';
+import { terrainFrame } from './terrain-frame.ts';
+import type * as Sprites from '../typescript/gpu-sprites.ts';
+import type * as Encounters from '../typescript/encounter-map.ts';
+import type * as Roofs from '../typescript/town-buildings.ts';
+import type { OverlayFeature, Point } from '../typescript/atlas-types.ts';
+const server = previewServer();
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const address = server.address();
+assert.ok(address && typeof address === 'object');
+const base = `http://127.0.0.1:${address.port}/`;
+const { assets } = JSON.parse(await readFile(new URL('../dist/release.json', import.meta.url), 'utf8'));
+const metal = process.argv.includes('--metal');
+const browser = await chromium.launch(metal ? { channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu'] } : { args: ['--enable-unsafe-swiftshader'] });
+try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+    await page.goto(base + '?gpu=1&effects=1&instances=1&lang=en#map');
+    await page.waitForFunction(() => !!window.pokecoTestMap?.());
+    await terrainFrame(page);
+    await page.evaluate(async (assets) => {
+        const { drawEncounterPoint } = await import(new URL(assets + '/encounter-map.js', location.href).href) as typeof Encounters;
+        const map = window.pokecoTestMap!()!;
+        map.presentOverlayPoints('instance-fixture', { instanceKind: 'encounter', draw: drawEncounterPoint, pick: () => { } });
+        const features: OverlayFeature[] = Array.from({ length: 128 }, (_, i) => ({ id: `p${i}`, label: `Marker ${i}`, interactive: true, geometry: { type: 'Point', coordinates: map.unproject([150 + (i % 16) * 32, 150 + Math.floor(i / 16) * 35]) }, properties: { count: i % 7 + 1, area: i % 4 === 0 }, style: { markerSize: 7 } }));
+        map.setOverlay({ id: 'instance-fixture', view: { kind: 'world' }, features });
+        return true;
+    }, assets);
+    await terrainFrame(page);
+    assert.ok(await page.locator('[data-terrain-plane="instances"]').isVisible(), 'Real controller must use the ecology instance plane');
+    const selected = await page.evaluate(() => window.pokecoTestMap!()!.queryRenderedFeatures([150, 150]));
+    assert.ok(selected.some(ref => ref.namespace === 'instance-fixture' && ref.id === 'p0'));
+    await page.evaluate(() => window.pokecoTestMap!()!.setTerrainEffects({ instances: false }));
+    await terrainFrame(page);
+    assert.equal(await page.locator('[data-terrain-plane="instances"]').isVisible(), false);
+    assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.queryRenderedFeatures([150, 150])), selected);
+    await page.evaluate(() => window.pokecoTestMap!()!.removeOverlay('instance-fixture'));
+    // The exact original painters supply the atlas sprites. Stress 2,048 entities,
+    // compare direct Canvas2D paint to a single WebGL2 instanced draw.
+    const results = await page.evaluate(async (assets) => {
+        const { createGpuSprites } = await import(new URL(assets + '/gpu-sprites.js', location.href).href) as typeof Sprites;
+        const { drawEncounterPoint } = await import(new URL(assets + '/encounter-map.js', location.href).href) as typeof Encounters;
+        const { paintRoof } = await import(new URL(assets + '/town-buildings.js', location.href).href) as typeof Roofs;
+        const host = document.createElement('div');
+        host.style.cssText = 'position:fixed;left:0;top:0;width:1000px;height:700px;z-index:10000;background:#244d52';
+        document.body.append(host);
+        const canvas = document.createElement('canvas');
+        canvas.style.cssText = 'display:block;width:1000px;height:700px';
+        canvas.width = 2000;
+        canvas.height = 1400;
+        host.append(canvas);
+        const ctx = canvas.getContext('2d')!;
+        ctx.scale(2, 2);
+        const gpu = createGpuSprites(canvas, () => { });
+        if (!gpu)
+            throw new Error('Instance context unavailable');
+        const result = [];
+        for (const mode of ['encounters', 'roofs'] as const) {
+            const items: Sprites.SpriteInstance[] = Array.from({ length: 2048 }, (_, i) => {
+                const x = 15 + (i % 64) * 15, y = 20 + Math.floor(i / 64) * 20, key = `${mode}:${i % 6}`;
+                if (mode === 'encounters') {
+                    const feature: OverlayFeature = { id: key, geometry: { type: 'Point', coordinates: [0, 0] }, properties: { count: i % 3 + 1, area: i % 2 === 0 }, style: { markerSize: 7 } };
+                    return { key, x, y, paint: ctx => drawEncounterPoint(ctx, feature, [0, 0], false) };
+                }
+                const kind = i % 3 === 0 ? 'house' : i % 3 === 1 ? 'center' : 'gym';
+                return { key, x, y, paint: ctx => { ctx.save(); ctx.scale(3.5, 3.5); paintRoof(ctx, { kind, center: [0, 0], size: [5, 4] }, false); ctx.restore(); } };
+            });
+            const paint = () => { ctx.clearRect(0, 0, 1000, 700); for (const item of items) {
+                ctx.save();
+                ctx.translate(item.x, item.y);
+                item.paint(ctx);
+                ctx.restore();
+            } };
+            paint();
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            const canvasTimes: number[] = [];
+            for (let i = 0; i < 20; i++) {
+                const t = performance.now();
+                paint();
+                canvasTimes.push(performance.now() - t);
+            }
+            // Exact painter reference for a visual check of the composited instanced pass.
+            const reference = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            ctx.clearRect(0, 0, 1000, 700);
+            if (!gpu.draw(items))
+                throw new Error('Instance rendering failed');
+            const gl = gpu.canvas.getContext('webgl2')!;
+            const pixels = new Uint8Array(reference.length);
+            gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+            let sum = 0;
+            for (let y = 0; y < canvas.height; y++)
+                for (let x = 0; x < canvas.width; x++) {
+                    const a = (y * canvas.width + x) * 4, b = ((canvas.height - y - 1) * canvas.width + x) * 4;
+                    const alpha = reference[a + 3] / 255;
+                    for (let c = 0; c < 3; c++)
+                        sum += Math.abs(reference[a + c] * alpha - pixels[b + c]);
+                    sum += Math.abs(reference[a + 3] - pixels[b + 3]);
+                }
+            const mae = sum / reference.length;
+            const before = gpu.diagnostics(), timings: number[] = [];
+            for (let i = 0; i < 60; i++) {
+                const t = performance.now();
+                if (!gpu.draw(items))
+                    throw new Error('Instance draw failed');
+                timings.push(performance.now() - t);
+                await new Promise(resolve => requestAnimationFrame(resolve));
+            }
+            const after = gpu.diagnostics();
+            canvasTimes.sort((a, b) => a - b);
+            timings.sort((a, b) => a - b);
+            result.push({ mode, entities: items.length, canvasP95: canvasTimes[18], gpuP95: timings[56], draws: after.draws - before.draws, uploads: after.uploads - before.uploads, mae, atlasBytes: after.bytes });
+        }
+        gpu.destroy();
+        host.remove();
+        return result;
+    }, assets);
+    for (const result of results) {
+        assert.equal(result.draws, 60);
+        assert.equal(result.uploads, 0);
+        assert.ok(result.mae < 5, JSON.stringify(result));
+        assert.ok(result.atlasBytes <= 16 * 1024 * 1024);
+        console.log(JSON.stringify(result));
+    }
+    console.log('Instance overlay selection and opt-out match the Canvas2D path.');
+}
+finally {
+    await browser.close();
+    server.close();
+}

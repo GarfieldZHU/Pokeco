@@ -95,6 +95,8 @@ type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds };
 
 API 1.11 通过 `gpu-terrain.v1` 声明可选地形渲染器配置能力。设置 `renderer: 'webgl2'` 可启用实验性 [GPU 地形合成器](gpu-terrain.md)，默认 `canvas2d`。上下文不可用、丢失或视图不满足分层绘制条件时自动回退，相机、图层、选中要素、事件和叠加层保持现有控制器契约。Demo 对应 `?gpu=1#map`。启用 GPU 时原画布为交互层，截图应捕获地图容器以包含所有合成图层。
 
+API 1.12 提供 `terrain-effects.v1` 与 `time-of-day.v1`。`mountAtlas(container, { client, renderer: 'webgl2', terrainEffects: { water: true, semanticFields: true, instances: true }, timeOfDay: 'night', lightingEnabled: true })` 启用可选着色器试点。`getTimeOfDay()`、`setTimeOfDay('auto' | 'morning' | 'day' | 'dusk' | 'night')`、`setLightingEnabled(boolean)` 沿用 #125 的独立时钟，发布 `timechange`；独立子地图保留自身光照。时间遭遇筛选 UI 仍单独追踪。`getTerrainEffects()` 和 `setTerrainEffects({ water?, semanticFields?, instances?, palette? })` 无需切换视图即可更新已配置的合成器。`palette` 可配置 `grassInk`、`seaInk`、`rockInk` 的 `#RRGGBB`，`{ palette: {} }` 重置色板。若之后需要切换实例化，在挂载时传入 `terrainEffects: { instances: false }` 预备模块。WebGL2 不可用、语义字段缺失、覆盖层次序混合或上下文丢失时沿用静态/Canvas2D 呈现。受控 iframe 支持相同命令。Demo 对应 `?gpu=1&effects=1&water=1&light=night&fields=1&instances=1#map`。[GPU 设计与验收](gpu-terrain.md) · [空间索引](spatial-index.md)
+
 | 控制器方法 | 契约 |
 | --- | --- |
 | `getState()` | 返回已提交的 `view`、`camera` 和 `selection` 快照。 |

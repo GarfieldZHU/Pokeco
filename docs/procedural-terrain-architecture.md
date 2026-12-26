@@ -3,6 +3,7 @@
 English | [中文](../zh_CN/docs/procedural-terrain-architecture.md) · [Terrain texture rollout](terrain-texture-plan.md) · [Atlas design](design.md)
 
 The [GPU terrain compositor](gpu-terrain.md) describes the separate #143 baked-tile compositing pilot. The semantic field experiment below retains its independent gates.
+The [API 1.12 pilot measurements](gpu-terrain.md#follow-up-implementation-api-112) compare hybrid and compact reconstruction; the compact visual gate remains open.
 
 ## Positioning & baseline policy
 

@@ -669,3 +669,7 @@ input[type='search'] { padding-inline-start: 36px; }
   [data-embed] #dex-detail-title { scroll-margin-top: 160px; }
   [data-embed] .search-field { margin-inline-end: 52px; }
 }
+
+.terrain-effects-controls { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding: .55rem .75rem; font-size: .85rem; color: var(--ink); border-bottom: 1px solid var(--line); }
+.terrain-effects-controls[hidden] { display: none; }
+.terrain-effects-controls label { display: inline-flex; align-items: center; gap: .35rem; }
