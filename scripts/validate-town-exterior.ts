@@ -54,11 +54,13 @@ function streetFootprint([[ax, ay], [bx, by]]: Segment): Polygon {
     [bx + along + across, by + across - along], [bx + along - across, by + across + along]];
 }
 
-export function validateTownExterior(town: Pick<TownExterior, 'sheetId' | 'townId' | 'buildings' | 'paths'>,
-  center: Point, sheet: RegionalSheet, style?: TerrainStyle): void {
+export function validateTownExterior(town: Pick<TownExterior, 'sheetId' | 'townId' | 'paths'> & {
+    buildings: readonly { id: string; center: Point; size: Point }[]
+  },
+  center: Point, sheet: RegionalSheet, style?: TerrainStyle, reservation = false): void {
   const profile = terrainProfile(style, 'sheet:' + town.sheetId);
   const terrain = sheet.layers.flatMap(({ terrain, polygon }, index) => {
-    if (terrain !== 'land' && !water.has(terrain)) return [];
+    if (terrain !== 'land' && !water.has(terrain) && !(reservation && ['mountain', 'cliff', 'volcanic'].includes(terrain))) return [];
     const radius = terrain === 'land' || terrain === 'shallows' ? profile.coast : profile.contour;
     // A quadratic remains inside its control triangle. Exclude these triangles from coast clearances.
     const corners = contourCorners(polygon, radius).filter(([a, b, c]) => Math.abs(cross(a, b, c)) > epsilon);
@@ -87,7 +89,7 @@ export function validateTownExterior(town: Pick<TownExterior, 'sheetId' | 'townI
   const roads = town.paths.flatMap(path => pairs(path.map(absolute)));
   for (const road of roads) {
     if (!safe(streetFootprint(road))) throw new Error('Town street crosses edition land boundary: ' + town.townId);
-    if (access.some(segment => overlapsInLine(road, segment))) throw new Error('Town street duplicates edition route: ' + town.townId);
+    if (!reservation && access.some(segment => overlapsInLine(road, segment))) throw new Error('Town street duplicates edition route: ' + town.townId);
   }
   const connected = new Set(roads.filter(road => access.some(segment => intersects(road, segment))));
   let previous = -1;

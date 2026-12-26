@@ -5,6 +5,9 @@ import type { Point } from '../typescript/atlas-types.ts';
 import { traceContour, roundRoute, riverBridges } from '../typescript/map-lines.ts';
 import { hoennReefGuides } from './hoenn-terrain.ts';
 
+type Clearance = Pick<TownExterior, 'center' | 'paths'> & {
+  buildings: readonly { center: Point; size: Point }[];
+};
 type Profile = { coast: number; contour: number; route?: number };
 const unit = 8;
 type ArtPatch = { x: number; y: number; size: number; density: 16 | 32; gutter: number };
@@ -68,7 +71,7 @@ const kinds = [
   'marsh',
 ];
 // All layers share one pixel plane, including the neighbourhood outside each output tile.
-function makeMask(scene: RegionalSheet, profile: Profile, w: number, h: number, towns: TownExterior[],
+function makeMask(scene: RegionalSheet, profile: Profile, w: number, h: number, towns: Clearance[],
   density = unit, originX = 0, originY = 0) {
   const ctx = canvas(w, h).getContext('2d', { willReadFrequently: true })!;
   const mask = new Uint8Array(w * h);
@@ -413,17 +416,29 @@ function checkRiverSystems(scene: RegionalSheet, mask: Uint8Array, w: number, ho
 
 // Allow the last few cells of a walk to reach a ship or a Surf handoff.
 function checkSinnohLandings(scene: RegionalSheet, mask: Uint8Array, w: number, radius: number) {
+  const handoffs = new Set(scene.segments.filter(s => ['surf', 'ferry'].includes(s.mode))
+    .flatMap(s => [s.points[0].join(','), s.points.at(-1)!.join(',')]));
   for (const segment of scene.segments) {
     if (!['walk', 'bike', 'trail'].includes(segment.mode)) continue;
+    const decks = riverBridges.filter(bridge => bridge.feature === segment.feature);
+    for (const deck of decks) {
+      for (const [x, y] of [deck.points[0], deck.points.at(-1)!]) {
+        if (mask[(y * unit + unit / 2) * w + x * unit + unit / 2] < 3)
+          throw Error(segment.feature + ' bridge endpoint in water ' + [x, y]);
+      }
+    }
     for (const rounding of [0, radius]) {
       const points = surfaceRoutePoints(scene, segment, rounding);
+      const spans = decks.map(deck => roundRoute(deck.points, rounding));
       for (let i = 1; i < points.length; i++) {
         const [a, b] = points[i - 1], [u, v] = points[i];
         const steps = Math.max(1, Math.ceil(Math.hypot(u - a, v - b) * 2));
         for (let j = 0; j <= steps; j++) {
           const x = mix(a, u, j / steps), y = mix(b, v, j / steps);
           if (mask[Math.floor(y * unit) * w + Math.floor(x * unit)] >= 3) continue;
-          const landing = [points[0], points[points.length - 1]].some(([cx, cy]) => Math.hypot(x - cx, y - cy) <= 5);
+          if (spans.some(span => distanceToPath(x - .5, y - .5, span) < .5)) continue;
+          const landing = [segment.points[0], segment.points.at(-1)!].some(([cx, cy]) =>
+            handoffs.has([cx, cy].join(',')) && Math.hypot(x - cx - .5, y - cy - .5) <= 5);
           if (!landing) throw Error(segment.feature + ' crosses water at ' + [x, y]);
         }
       }
@@ -702,7 +717,7 @@ function paintFalls(scene: RegionalSheet, image: ImageData, mask: Uint8Array, de
   }
 }
 
-export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterior[], patch?: ArtPatch) {
+export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[], patch?: ArtPatch) {
   const [w, h] = scene.size.map((n) => n * unit);
   const density = patch?.density ?? unit;
   const pad = patch?.gutter ?? 0;
@@ -1054,6 +1069,17 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: TownExterio
           for (let c = 0; c < 3; c++) rgba[p + c] = mix(rgba[p + c], [208, 182, 138][c] + 17 * wash + grain, wear);
         }
       }
+      if (sinnoh && k === 8 && Math.abs(x / unit - 452) < 7 && Math.abs(y / unit - 311) < 7) {
+        const terrace = Math.hypot((x / unit - 452) / 5, (y / unit - 311) / 3.5);
+        const stone = smooth(clamp((1 - terrace + .04 * fine) * 6));
+        const slab = noise(Math.floor(x / 11), Math.floor(y / 8)) * 11 + grain;
+        for (let c = 0; c < 3; c++) rgba[p + c] = mix(rgba[p + c], [196, 200, 202][c] + slab, stone);
+      }
+      if (sinnoh && k >= 3 && x > 515 * unit && x < 582 * unit && y > 190 * unit && y < 260 * unit) {
+        const valley = clamp(1 - Math.hypot((x / unit - 548) / 32, (y / unit - 226) / 33));
+        const mist = valley * (.27 + .12 * noise(x / 82, y / 18));
+        for (let c = 0; c < 3; c++) rgba[p + c] = mix(rgba[p + c], [200, 221, 227][c], mist);
+      }
       if (sinnoh && k === 3) {
         // Cooler lowlands and a broken, grass-covered apron along the divide.
         const shade = 1 - smooth(clamp(sample(upland) / 65));
@@ -1113,7 +1139,12 @@ function coronetHeight(x: number, y: number, edge: number, ridge: (size: number)
   const alpine = smooth(clamp((v - 128) / 60)) * smooth(clamp((u - 375) / 36));
   const spur = 41 * ridge(104) + 17 * ridge(39) + 6 * ridge(13) + 2 * ridge(5);
   const rise = smooth(clamp(edge / 68));
-  return rise * (6 + .09 * spur + alpine * (84 * crest + 123 * high + spur));
+  const flank = Math.sign(u - spine);
+  const ravine = Math.abs(noise(fold / 11, (v + flank * fold * .52) / 9));
+  const shoulder = 24 * Math.min(1, ravine * 3) * (1 - crest);
+  const summit = smooth(clamp((7 - Math.hypot(u - 452, v - 311)) / 3));
+  const z = rise * (6 + .09 * spur + alpine * (84 * crest + 123 * high + spur + shoulder));
+  return mix(z, 226 + .5 * noise(x / 8, y / 9), summit);
 }
 
 const peatInk = palette('316469 538a80 82ac83 b2b976 99904e 787445');

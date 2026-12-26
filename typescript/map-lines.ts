@@ -116,7 +116,17 @@ export function caveFace(layers: readonly { terrain: string; polygon: readonly P
 
 // Wet spans only. Both the baker and the route overlay use these cell-centre
 // polylines so a bridge never exempts the rest of its road from validation.
-export const riverBridges: readonly { feature: string; points: readonly Point[] }[] = [
+export const riverBridges: readonly { feature: string; points: readonly Point[]; solar?: boolean }[] = [
+  { feature: 'sinnoh/route-215', points: [[602, 264], [620, 264]] },
+  { feature: 'sinnoh/route-222', points: [[793, 419], [793, 406]], solar: true },
+  { feature: 'sinnoh/canalave-port', points: [[111, 345], [99, 345]] },
+  { feature: 'sinnoh/route-205', points: [[256, 252], [256, 267]] },
+  { feature: 'sinnoh/route-205', points: [[273, 254], [273, 270]] },
+  { feature: 'sinnoh/route-205', points: [[312, 239], [322, 239], [322, 241], [347, 241]] },
+  { feature: 'sinnoh/route-209', points: [[510, 358], [510, 342]] },
+  { feature: 'sinnoh/route-208', points: [[460, 362], [471, 362]] },
+  { feature: 'sinnoh/route-210', points: [[549, 224], [549, 239]] },
+  { feature: 'sinnoh/route-210', points: [[549, 240], [549, 256]] },
   { feature: 'johto/route-31', points: [[205, 212], [193, 212]] },
   { feature: 'johto/route-32', points: [[192, 265], [198, 265], [198, 290], [190, 290]] },
   { feature: 'kanto/route-24', points: [[601, 156], [601, 115]] },
@@ -128,3 +138,20 @@ export const riverBridges: readonly { feature: string; points: readonly Point[] 
   { feature: 'hoenn/route-119-bridge', points: [[433, 157], [450, 157]] },
   { feature: 'hoenn/route-119-bridge', points: [[456, 196], [433, 196]] },
 ];
+
+export function sinnohEntrances(sheet: import('./regional.js').RegionalSheet): Point[] {
+  const endpoints: Point[] = [];
+  const approaches = new Set(sheet.segments.filter(s => s.mode !== 'cave')
+    .flatMap(s => [s.points[0].join(','), s.points.at(-1)!.join(',')]));
+  for (const segment of sheet.segments.filter(s => s.mode === 'cave')) {
+    for (const point of [segment.points[0], segment.points.at(-1)!]) {
+      if (approaches.has(point.join(','))) endpoints.push(point);
+    }
+  }
+  for (const place of sheet.places) {
+    if (['sinnoh/wayward-cave', 'sinnoh/wayward-hidden', 'sinnoh/oreburgh-mine',
+      'sinnoh/solaceon-ruins', 'sinnoh/turnback-cave', 'sinnoh/ruin-maniac-cave'].includes(place.id))
+      endpoints.push(place.cell);
+  }
+  return [...new Map(endpoints.map(point => [point.join(','), point])).values()];
+}

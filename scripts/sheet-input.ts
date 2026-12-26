@@ -1,3 +1,4 @@
+import { platinumReview } from './platinum-review.ts';
 import { hoennReefGuides, hoennTerrainRevision } from './hoenn-terrain.ts';
 import { createHash } from 'node:crypto';
 import type { WorldSheetData } from '../typescript/world-sheets.ts';
@@ -13,7 +14,8 @@ export function sheetInput(
   if (!entry) throw new Error('Missing world sheet: ' + sheetId);
   const { sheet } = entry;
   const { coast, contour, route } = terrainProfile(style, 'sheet:' + sheetId);
-  const towns = buildings.filter(town => town.sheetId === sheetId);
+  const review = sheetId === 'platinum' ? platinumReview(sheet, style) : undefined;
+  const towns = [...buildings.filter(town => town.sheetId === sheetId), ...review?.towns ?? []];
   // Emerald reefs depend on surface route clearances, including Surf and offshore ferries.
   // Preserve the legacy HGSS key until its base and close-up packs migrate together.
   const routes = sheetId === 'emerald'
@@ -25,7 +27,7 @@ export function sheetInput(
     towns.map(({ center, buildings, paths }) => [center, paths, buildings.map(({ center, size }) => [center, size])])];
   if (sheet.layers.some(layer => layer.terrain === 'waterfall')) source.push('waterfall-v2');
   if (sheetId === 'emerald') source.push(hoennTerrainRevision, hoennReefGuides, route);
-  if (sheetId === 'platinum') source.push('coronet-v1', route);
-  return { sheet, profile: { coast, contour, route }, towns,
+  if (sheetId === 'platinum') source.push('coronet-v2', route, review?.bridges);
+  return { sheet, profile: { coast, contour, route }, towns, review,
     hash: createHash('sha256').update(JSON.stringify(source)).digest('hex') };
 }

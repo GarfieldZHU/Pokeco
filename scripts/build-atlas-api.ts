@@ -88,11 +88,17 @@ async function publishSheetPyramid(
   townBuildings: readonly TownExterior[],
   sheetId: string,
 ): Promise<void> {
+  const input = sheetInput(worldSheets, style, townBuildings, sheetId);
+  if (input.review) {
+    const { places, segments, layers, size } = input.sheet;
+    await writeFile(join(assets, 'platinum-review.json'), JSON.stringify({
+      ...input.review, places, segments, layers, size,
+    }));
+  }
   // Until the first Sinnoh archive is published, CI bakes from this build's
   // exact renderer inputs into its private staging directory.
   if (sheetId === 'platinum' && process.env.POKECO_BAKE_SINNOH === '1') {
     const { bakeSheet } = await import('./bake-hgss.ts');
-    const input = sheetInput(worldSheets, style, townBuildings, sheetId);
     const destination = pathToFileURL(join(assets, 'terrain', sheetId) + '/');
     worldSheets.find(item => item.id === sheetId)!.pyramid = await bakeSheet(sheetId, input, destination);
     return;
@@ -106,7 +112,6 @@ async function publishSheetPyramid(
     return;
   }
   const { version, tile, pad, hash, levels } = JSON.parse(manifestText);
-  const input = sheetInput(worldSheets, style, townBuildings, sheetId);
   if (version !== 1 || tile !== 512 || pad !== 16 || JSON.stringify(levels) !== '[1,2,4,8]') {
     throw new Error(`Unsupported ${sheetId} texture format`);
   }

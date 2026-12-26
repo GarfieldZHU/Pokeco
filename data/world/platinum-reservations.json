@@ -1,0 +1,163 @@
+{
+  "sinnoh/twinleaf-town": {
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Twinleaf_Town",
+    "sites": [
+      {"id":"player","label":"主角家","kind":"house","center":[-4,4],"size":[3,2]},
+      {"id":"rival","label":"劲敌家","kind":"house","center":[-4,-4],"size":[3,2]}
+    ]
+  },
+  "sinnoh/sandgem-town": {
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Sandgem_Town",
+    "sites": [
+      {"id":"lab","label":"山梨博士研究所","kind":"lab","center":[-6,-5],"size":[4,3]},
+      {"id":"assistant","label":"助手家","kind":"house","center":[8,3],"size":[3,2],"approach":[[11,5],[11,0],[0,0]]},
+      {"id":"center","label":"宝可梦中心","kind":"center","center":[5,-5],"size":[3,2]},
+      {"id":"mart","label":"友好商店","kind":"shop","center":[-9,3],"size":[3,2],"approach":[[-12,5],[-12,0],[0,0]]}
+    ]
+  },
+  "sinnoh/jubilife-city": {
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Jubilife_City",
+    "sites": [
+      {"id":"tv","label":"祝庆电视台","kind":"house","center":[-7,-11],"size":[4,3]},
+      {"id":"terminal","label":"全球终端","kind":"house","center":[-12,10],"size":[4,3],"approach":[[0,12.5],[0,0]]},
+      {"id":"school","label":"训练家学校","kind":"house","center":[-5,10],"size":[3,2],"approach":[[0,12],[0,0]]},
+      {"id":"center","label":"宝可梦中心","kind":"center","center":[6,5],"size":[3,2]},
+      {"id":"mart","label":"友好商店","kind":"shop","center":[6,-6],"size":[3,2]},
+      {"id":"poketch","label":"宝可表公司","kind":"house","center":[-13,-11],"size":[3,2]},
+      {"id":"condominiums","label":"祝庆公寓","kind":"house","center":[12,-6],"size":[3,2]}
+    ]
+  },
+  "sinnoh/oreburgh-city": {
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Oreburgh_City",
+    "sites": [
+      {"id":"museum","label":"炭坑博物馆","kind":"house","center":[6,-6],"size":[4,3]},
+      {"id":"gym","label":"道馆","kind":"gym","center":[-6,5],"size":[4,3]},
+      {"id":"center","label":"宝可梦中心","kind":"center","center":[7,5],"size":[3,2]},
+      {"id":"mart","label":"友好商店","kind":"shop","center":[-5,-5],"size":[3,2]}
+    ]
+  },
+  "sinnoh/floaroma-town": {
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Floaroma_Town",
+    "sites": [
+      {"id":"flowers","label":"花店","kind":"house","center":[5,-5],"size":[3,2]},
+      {"id":"center","label":"宝可梦中心","kind":"center","center":[-5,4],"size":[3,2]},
+      {"id":"mart","label":"友好商店","kind":"shop","center":[-6,-5],"size":[3,2]}
+    ]
+  },
+  "sinnoh/eterna-city": {
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Eterna_City",
+    "sites": [
+      {"id":"gym","label":"道馆","kind":"gym","center":[8,7],"size":[4,3]},
+      {"id":"galactic","label":"银河百代大楼","kind":"house","center":[-6,-7],"size":[3,2]},
+      {"id":"cycles","label":"自行车店","kind":"house","center":[-5,5],"size":[3,2]},
+      {"id":"herbs","label":"中药店","kind":"house","center":[9,-5],"size":[3,2]},
+      {"id":"center","label":"宝可梦中心","kind":"center","center":[4,-5],"size":[3,2]},
+      {"id":"condominiums","label":"百代公寓","kind":"house","center":[-10,5],"size":[3,2]},
+      {"id":"mart","label":"友好商店","kind":"shop","center":[-11,-7],"size":[3,2]}
+    ]
+  },
+  "sinnoh/hearthome-city": {
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Hearthome_City",
+    "sites": [
+      {"id":"contest","label":"华丽大赛会场","kind":"house","center":[-5,-8],"size":[4,3]},
+      {"id":"club","label":"宝可梦爱好俱乐部","kind":"house","center":[6,6],"size":[3,2]},
+      {"id":"poffin","label":"宝芬料理屋","kind":"house","center":[-6,6],"size":[3,2]},
+      {"id":"gym","label":"道馆","kind":"gym","center":[10,-8],"size":[4,3]},
+      {"id":"center","label":"宝可梦中心","kind":"center","center":[4,-8],"size":[3,2]},
+      {"id":"mart","label":"友好商店","kind":"shop","center":[11,6],"size":[3,2]},
+      {"id":"foreign","label":"异文化建筑","kind":"house","center":[-9,-4],"size":[3,2]},
+      {"id":"hotel","label":"旅馆","kind":"house","center":[-6,11],"size":[3,2]},
+      {"id":"bebe","label":"水木的家","kind":"house","center":[-10,6],"size":[3,2]}
+    ]
+  },
+  "sinnoh/solaceon-town": {
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Solaceon_Town",
+    "sites": [
+      {"id":"daycare","label":"培育屋","kind":"house","center":[-5,-6],"size":[3,2]},
+      {"id":"news","label":"随意新闻社","kind":"house","center":[5,5],"size":[3,2]},
+      {"id":"center","label":"宝可梦中心","kind":"center","center":[-5,5],"size":[3,2]},
+      {"id":"mart","label":"友好商店","kind":"shop","center":[3,-6],"size":[3,2]},
+      {"id":"seals","label":"贴纸屋","kind":"house","center":[-10,-6],"size":[3,2]}
+    ]
+  },
+  "sinnoh/veilstone-city": {
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Veilstone_City",
+    "sites": [
+      {"id":"warehouse","label":"银河仓库","kind":"house","center":[-11,-9],"size":[3,2]},
+      {"id":"store","label":"百货公司","kind":"house","center":[-5,-9],"size":[4,3]},
+      {"id":"gym","label":"道馆","kind":"gym","center":[-5,6],"size":[4,3]},
+      {"id":"center","label":"宝可梦中心","kind":"center","center":[5,6],"size":[3,2]},
+      {"id":"headquarters","label":"银河队总部","kind":"house","center":[15,-31],"size":[3,2],"approach":[[7,-29]]}
+    ]
+  },
+  "sinnoh/pastoria-city": {
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Pastoria_City",
+    "sites": [
+      {"id":"gym","label":"道馆","kind":"gym","center":[-5,-3],"size":[4,3]},
+      {"id":"center","label":"宝可梦中心","kind":"center","center":[4,6],"size":[3,2]},
+      {"id":"mart","label":"友好商店","kind":"shop","center":[-5,6],"size":[3,2]},
+      {"id":"reminder","label":"招式回忆屋","kind":"house","center":[-11,6],"size":[3,2]}
+    ]
+  },
+  "sinnoh/celestic-town": {
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Celestic_Town",
+    "sites": [
+      {"id":"shop","label":"民居商店","kind":"house","center":[-5,-5],"size":[3,2]},
+      {"id":"elder","label":"竹兰家","kind":"house","center":[5,-5],"size":[3,2]},
+      {"id":"center","label":"宝可梦中心","kind":"center","center":[5,5],"size":[3,2]}
+    ]
+  },
+  "sinnoh/canalave-city": {
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Canalave_City",
+    "sites": [
+      {"id":"library","label":"图书馆","kind":"house","center":[-18,-7],"size":[4,3],"approach":[[-16,-4.5],[-16,0]]},
+      {"id":"gym","label":"道馆","kind":"gym","center":[-22,5],"size":[4,3],"approach":[[-16,7.5],[-16,0]]},
+      {"id":"inn","label":"旅馆","kind":"house","center":[-1,-6],"size":[3,2]},
+      {"id":"center","label":"宝可梦中心","kind":"center","center":[-1,6],"size":[3,2],"approach":[[-4,8],[-4,0],[0,0]]}
+    ]
+  },
+  "sinnoh/snowpoint-city": {
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Snowpoint_City",
+    "sites": [
+      {"id":"gym","label":"道馆","kind":"gym","center":[-5,6],"size":[4,3]},
+      {"id":"northeast","label":"东北民居","kind":"house","center":[6,-6],"size":[3,2]},
+      {"id":"center","label":"宝可梦中心","kind":"center","center":[-5,-6],"size":[3,2]},
+      {"id":"mart","label":"友好商店","kind":"shop","center":[3,6],"size":[3,2]},
+      {"id":"temple","label":"雪峰神殿","kind":"house","center":[2,-33],"size":[3,2],"approach":[[1,-31]]}
+    ]
+  },
+  "sinnoh/sunyshore-city": {
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Sunyshore_City",
+    "sites": [
+      {"id":"market","label":"滨海市场","kind":"house","center":[-6,6],"size":[4,3]},
+      {"id":"lighthouse","label":"灯塔","kind":"house","center":[5,12],"size":[3,2]},
+      {"id":"gym","label":"道馆","kind":"gym","center":[-5,1],"size":[4,3]},
+      {"id":"center","label":"宝可梦中心","kind":"center","center":[4,6],"size":[3,2]},
+      {"id":"julia","label":"丝带赠送者的家","kind":"house","center":[-11,6],"size":[3,2]}
+    ]
+  },
+  "sinnoh/fight-area": {
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Fight_Area",
+    "sites": [
+      {"id":"center","label":"宝可梦中心","kind":"center","center":[5,-4],"size":[3,2]},
+      {"id":"mart","label":"友好商店","kind":"shop","center":[-4,-4],"size":[3,2]},
+      {"id":"frontier","label":"对战开拓区入口","kind":"house","center":[-13,-23],"size":[3,2],"approach":[[-7,-21]]}
+    ]
+  },
+  "sinnoh/survival-area": {
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Survival_Area",
+    "sites": [
+      {"id":"battleground","label":"对战胜地","kind":"house","center":[-6,-5],"size":[4,3]},
+      {"id":"center","label":"宝可梦中心","kind":"center","center":[-6,6],"size":[3,2]},
+      {"id":"mart","label":"友好商店","kind":"shop","center":[-12,6],"size":[3,2]}
+    ]
+  },
+  "sinnoh/resort-area": {
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Resort_Area",
+    "sites": [
+      {"id":"villa","label":"别墅","kind":"house","center":[5,-6],"size":[4,3]},
+      {"id":"syndicate","label":"奖章联合组织","kind":"house","center":[-5,-6],"size":[4,3]},
+      {"id":"center","label":"宝可梦中心","kind":"center","center":[-4,4],"size":[3,2]}
+    ]
+  }
+}

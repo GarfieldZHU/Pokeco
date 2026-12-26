@@ -1,0 +1,121 @@
+import type { Point } from './atlas-types.js';
+import type { RegionalSheet } from './regional.js';
+
+interface Reservation {
+  townId: string;
+  source: string;
+  conflicts: string[];
+  paths: Point[][];
+  buildings: { label: string; center: Point; size: Point; door: Point; id: string }[];
+}
+
+const data: RegionalSheet & { towns: Reservation[]; entrances: Point[]; bridges: { points: Point[] }[] } =
+  await (await fetch(new URL('platinum-review.json', import.meta.url))).json();
+const canvas = document.querySelector('canvas')!;
+const select = document.querySelector('select')!;
+const status = document.querySelector('strong')!;
+const list = document.querySelector('ol')!;
+const checked = (id: string) => document.querySelector<HTMLInputElement>('#' + id)!.checked;
+const places = [...data.places].sort((a,b) => Number(b.kind === 'settlement') - Number(a.kind === 'settlement'));
+for (const place of places) select.add(new Option(place.name, place.id));
+select.value = places.some(p => p.id === location.hash.slice(1)) ? location.hash.slice(1) : places[0].id;
+let revision = 0;
+
+async function render() {
+  const current = ++revision;
+  const place = places[select.selectedIndex];
+  const town = data.towns.find(t => t.townId === place.id);
+  const source = document.querySelector<HTMLAnchorElement>('#source')!;
+  source.href = town?.source ?? place.url;
+  history.replaceState(null, '', '#' + place.id);
+  const [cx, cy] = place.cell.map(n => n + .5);
+  const scale = Math.min(devicePixelRatio, 2);
+  const width = Math.round(canvas.clientWidth * scale), height = Math.round(canvas.clientHeight * scale);
+  const zoom = Math.min(width, height) / (town ? 52 : 105);
+  const level = zoom > 5 ? 8 : 4;
+  const left = cx - width / zoom / 2, top = cy - height / zoom / 2;
+  const tiles: Promise<{ image: HTMLImageElement; x: number; y: number }>[] = [];
+  for (let y = Math.max(0, Math.floor(top * level / 512) * 512); y < Math.min(data.size[1], top + height / zoom) * level; y += 512)
+    for (let x = Math.max(0, Math.floor(left * level / 512) * 512); x < Math.min(data.size[0], left + width / zoom) * level; x += 512) {
+      const image = new Image();
+      image.src = new URL('terrain/platinum/' + level + '/' + x + '-' + y + '.webp', import.meta.url).href;
+      tiles.push(image.decode().then(() => ({ image, x, y })));
+    }
+  status.textContent = '正在加载 ' + place.name;
+  const decoded = await Promise.all(tiles);
+  if (revision !== current) return;
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+  ctx.scale(zoom, zoom);
+  ctx.translate(-left, -top);
+  for (const { image, x, y } of decoded) ctx.drawImage(image, 16,16,512,512,x / level,y / level,512 / level,512 / level);
+  function line(points: readonly Point[], color: string, thickness: number) {
+    ctx.beginPath();
+    for (const point of points) ctx.lineTo(...point);
+    ctx.lineWidth = thickness;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+  if (checked('edges')) for (const layer of data.layers) line([...layer.polygon,layer.polygon[0]], '#173945bb', 1.5 * scale / zoom);
+  ctx.translate(.5,.5);
+  if (checked('roads')) {
+    for (const segment of data.segments) {
+      ctx.setLineDash(segment.mode === 'cave' ? [1,1] : []);
+      line(segment.points, '#193745', .81);
+      line(segment.points, ['ferry','surf'].includes(segment.mode) ? '#79efff' : '#fff1b8', .46);
+    }
+    ctx.setLineDash([]);
+    for (const bridge of data.bridges) line(bridge.points, '#bc7135', 1);
+  }
+  if (checked('roads')) for (const [x,y] of data.entrances) {
+    ctx.fillStyle = '#392f37';
+    ctx.strokeStyle = '#fff5ce';
+    ctx.lineWidth = .22;
+    ctx.beginPath();
+    ctx.arc(x,y,1.25,Math.PI,2*Math.PI);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.translate(...place.cell);
+  list.replaceChildren();
+  if (town && checked('plans')) {
+    for (const path of town.paths) line(path, '#fffae3', .82);
+    town.buildings.forEach(({center:[x,y],size:[w,h],door,label,id}, index) => {
+      const conflict = town.conflicts.some(message => message.includes(id) || message.includes('street'));
+      ctx.fillStyle = '#13303ae6';
+      ctx.fillRect(x-w/2,y-h/2,w,h);
+      ctx.strokeStyle = conflict ? '#ff4555' : '#ffdb7c';
+      ctx.lineWidth = .18;
+      ctx.strokeRect(x-w/2,y-h/2,w,h);
+      ctx.fillStyle = 'white';
+      ctx.beginPath();
+      ctx.arc(...door,.29,0,Math.PI*2);
+      ctx.fill();
+      ctx.font = 'bold 1.28px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(index+1),x,y);
+      const item = document.createElement('li');
+      item.textContent = label;
+      list.append(item);
+    });
+  } else {
+    ctx.strokeStyle = '#fff4af';
+    ctx.lineWidth = .45;
+    ctx.beginPath();
+    ctx.arc(0,0,1.7,0,Math.PI*2);
+    ctx.stroke();
+  }
+  status.textContent = place.name + ' · ' + place.cell.join(', ') + (town ? ' · ' + town.buildings.length + ' 处预留 · ' + town.conflicts.length + ' 项冲突' : '');
+}
+function refresh() {
+  void render().catch(() => { status.textContent = '瓦片加载失败，请重新选择地点。'; });
+}
+document.querySelector('nav')!.addEventListener('change', refresh);
+for (const id of ['prev','next']) document.getElementById(id)!.onclick = () => {
+  select.selectedIndex = (select.selectedIndex + (id === 'prev' ? -1 : 1) + places.length) % places.length;
+  refresh();
+};
+new ResizeObserver(refresh).observe(canvas);

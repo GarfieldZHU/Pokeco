@@ -2,6 +2,8 @@
 
 [English](../../docs/issue-roadmap.md) | 中文
 
+[神奥校对](sinnoh-survey.md) · 瓦片、近景、洞窟楼层与建筑 · [#154](https://github.com/GarfieldZHU/Pokeco/issues/154) · [#155](https://github.com/GarfieldZHU/Pokeco/issues/155) · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156) · [#157](https://github.com/GarfieldZHU/Pokeco/issues/157)
+
 [图鉴与生态分布交付排期](pokedex-ecology.md)
 
 | 优先级 | 进度入口 | 交付目标 |
