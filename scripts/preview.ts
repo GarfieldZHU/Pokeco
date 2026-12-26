@@ -14,6 +14,7 @@ const mimeTypes: Record<string, string> = {
   '.webp': 'image/webp',
   '.png': 'image/png',
   '.wasm': 'application/wasm',
+  '.gz': 'application/gzip',
 };
 const host = '127.0.0.1';
 

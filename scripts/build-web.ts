@@ -1,3 +1,5 @@
+import { transform } from 'esbuild';
+import { writeTerrainFields } from './build-terrain-fields.ts';
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { promisify } from 'node:util';
@@ -37,7 +39,7 @@ try {
     ], { cwd }),
   ]);
   for (const [source, output] of [
-    ['web/style.css', 'style.css'], ['web/pokeco-mark.png', 'pokeco-mark.png'],
+    ['web/style.css', 'style.css'], ['web/pokeco-mark.webp', 'pokeco-mark.webp'],
     ['web/pokeco-favicon.png', 'pokeco-favicon.png'],
     ['data/world/terrain.json', 'terrain.json'],
     ['data/world/scenes.json', 'scenes.json'],
@@ -74,6 +76,7 @@ try {
   const terrainDirectory = new URL('data/terrain/', root);
   const applyOverrides = process.argv.includes('--overrides') || process.env.POKECO_OVERRIDES === '1';
   await buildAtlasCatalog(assets, atlasData, scenes, new URL('data/world/', root), terrainDirectory, { applyOverrides });
+  await writeTerrainFields(assets);
   await Promise.all([
     writeEncounters(snapshot, assets, atlasData),
     writeMapData(assets, new URL('data/world/', root), atlasData),
@@ -88,9 +91,10 @@ try {
   for (const file of (await readdir(new URL('typescript/', root))).filter(name => name.endsWith('.ts')).sort()) {
     const module = file.slice(0, -3);
     const source = await readFile(new URL(`typescript/${file}`, root), 'utf8');
-    const output = stripTypeScriptTypes(source, { mode: 'strip' });
+    const stripped = stripTypeScriptTypes(source, { mode: 'strip' });
     const filename = module + '.js';
-    const moduleSource = ts.createSourceFile(filename, output, ts.ScriptTarget.ESNext, false, ts.ScriptKind.JS);
+    const moduleSource = ts.createSourceFile(filename, stripped, ts.ScriptTarget.ESNext, false, ts.ScriptKind.JS);
+    const { code: output } = await transform(stripped, { format: 'esm', target: 'esnext', minify: true, keepNames: true });
     imports.set(filename, moduleSource.statements.flatMap(statement => {
       const specifier = ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement) ? statement.moduleSpecifier : undefined;
       return specifier && ts.isStringLiteral(specifier) && /^\.\/[\w-]+\.js$/.test(specifier.text)

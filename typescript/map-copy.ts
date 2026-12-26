@@ -1,6 +1,17 @@
 import type { AtlasLocale } from './atlas-types.js';
 
 const copy: Record<string, readonly [string, string]> = {
+  '生态标记实例化': ['Batched encounter markers', '生息マーカーの一括描画'],
+  '动态水流': ['Moving water', '水面の動き'],
+  '若叶镇语义地形试点': ['New Bark terrain field pilot', 'ワカバタウン地形フィールド試験'],
+  '光照': ['Lighting', '照明'],
+  '关闭': ['Off', 'オフ'],
+  '本地时间': ['Local time', '現地時刻'],
+  '清晨': ['Morning', '朝'],
+  '白天': ['Day', '昼'],
+  '黄昏': ['Dusk', '夕暮れ'],
+  '夜晚': ['Night', '夜'],
+
   '共用版本证据只表示该游戏组合的合法遭遇，不能确认单独版本或精确生成点。': ['Shared edition evidence describes legal encounters within the game family. Individual versions and exact spawn positions are unverified.', '共通資料はゲームの組み合わせで成立する遭遇を示します。個別バージョンや正確な出現地点は未確認です。'],
   '活动记录注明主机版本，刷新地点待绘。': ['Event records specify the host edition. Spawn positions are unmapped.', 'イベント資料はホスト版を示します。出現地点は未描画です。'],
   '资料已收录进化关系，可在资料页查看。': ['Evolution information is available in the profile.', '進化情報はプロフィールで確認できます。'],

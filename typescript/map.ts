@@ -1,7 +1,10 @@
+import { lightStrength, paintAtmosphere, paintBeacon } from './map-lighting.js';
+import type { TimePeriod } from './time-of-day.js';
+import type { TerrainEffectsOptions } from './terrain-effects.js';
 import { MinimapRenderer } from './map-minimap.js';
 import { cameraFit, constrainCamera, projectPoint, unprojectPoint } from './map-camera.js';
 import { containsPoint, isTown, nearestPlace, type PlaceHit } from './map-hit-testing.js';
-import { paintTownExterior, townBuildingOpacity, type CaveResolver, type TownExterior } from './town-buildings.js';
+import { paintTownLights, paintTownExterior, townBuildingOpacity, type CaveResolver, type TownExterior } from './town-buildings.js';
 import { projectSurfacePatch, surfacePatchOpacity, type SurfacePatch } from './surface-detail.js';
 import { SurfacePatchImages } from './surface-detail-painter.js';
 import type { GpuTerrain, TerrainCompositorFactory } from './gpu-terrain.js';
@@ -107,6 +110,7 @@ export interface AtlasSelection {
 
 export type MapTarget = AtlasSelection | FeatureRef;
 type RenderHooks = {
+  lighting?: () => TimePeriod | undefined;
   draw?(ctx: CanvasRenderingContext2D): void;
   hit?(point: Point): FeatureRef | undefined;
   frame?(moving: boolean, source: EventSource): void;
@@ -531,6 +535,10 @@ export class AtlasMap {
     this.interrupt();
     this.moveTo(camera, animate);
   }
+
+  refreshLighting(): void { this.minimap.invalidate(); this.requestDraw(); }
+
+  configureTerrainEffects(options: TerrainEffectsOptions): void { this.gpu?.configureEffects(options); this.requestDraw(); }
 
   redraw(): void {
     this.minimap.invalidate();
@@ -1089,7 +1097,7 @@ export class AtlasMap {
     const routes = sheet.routeOpacity(this.scale);
     const terrain = this.shows('terrain');
     const backing = 4;
-    if (!terrain || sheet.texture || zoom * dpr > backing * 1.12) {
+    if (!terrain || sheet.texture || (sink && this.gpu?.waterEnabled) || zoom * dpr > backing * 1.12) {
       sheet.paint(ctx, origin, zoom, this.viewport, routes, true, false, sink, foreground);
       return;
     }
@@ -1220,11 +1228,14 @@ export class AtlasMap {
       base.strokeRect(...rect);
     }
   }
+    const period = this.shows('terrain') ? this.hooks.lighting?.() : undefined;
+    if (period) paintAtmosphere(base, period, viewport);
   }
 
   private gpuEligible(visible: AtlasMap['worldSheets']): boolean {
     if (this.detail || !this.shows('terrain') || !this.shows('terrain:textures') ||
-        !visible.some(sheet => sheet.texture)) return false;
+        (!visible.some(sheet => sheet.texture) && !this.gpu?.waterEnabled) ||
+        (this.hooks.lighting?.() && !this.gpu?.supportsEffects)) return false;
     // A split plane cannot preserve interleaved terrain and route order where
     // two sheet rectangles overlap. Use the original painter for those frames.
     return visible.every((sheet, i) => visible.slice(i + 1).every(other =>
@@ -1245,8 +1256,13 @@ export class AtlasMap {
     const visible = this.detail ? [] : this.visibleWorldSheets();
     const origin = this.toScreen([0, 0]);
     const zoom = this.pixelsPerUnit;
+    const period = this.shows('terrain') ? this.hooks.lighting?.() : undefined;
+    const ocean = this.shows('terrain:ocean');
     const gpuMode = this.gpu && this.gpuEligible(visible) && this.gpu.begin(bufferWidth, bufferHeight, width, height,
-      `${origin}:${zoom}:${this.scale}:${bufferWidth}:${bufferHeight}:${width}:${height}:${this.shows('terrain:ocean')}:${this.terrainRevision}`);
+      `${origin}:${zoom}:${this.scale}:${bufferWidth}:${bufferHeight}:${width}:${height}:${ocean}:${this.terrainRevision}:${period}`,
+      { period, ocean: ocean && this.gpu.waterEnabled ? { path: this.oceanCoast, size: this.worldSize,
+        rect: [origin[0] * bufferWidth / width, origin[1] * bufferHeight / height,
+          this.worldSize[0] * zoom * bufferWidth / width, this.worldSize[1] * zoom * bufferHeight / height] } : undefined });
     const gpu = gpuMode ? this.gpu : undefined;
     if (!gpu) this.gpu?.hide();
     const ground = gpuMode === 'reuse' ? undefined : gpu?.backing ?? ctx;
@@ -1272,7 +1288,13 @@ export class AtlasMap {
     const hud = { x: width - 62, y: height - 136, width: 62, height: 136 };
     const paintTowns = () => {
       for (const { plot, screen, cell, opacity, exteriors } of towns) {
+        if (period) {
+          ctx.save();
+          ctx.filter = `brightness(${period === 'night' ? .53 : period === 'dusk' ? .8 : .95})`;
+        }
         paintTownExterior(ctx, plot.town, screen, cell, opacity, this.selectedPlace, exteriors, plot.resolveCave);
+        if (period) ctx.restore();
+        if (period && lightStrength(period)) paintTownLights(ctx, plot.town, screen, cell, opacity * lightStrength(period), paintBeacon, exteriors);
       }
     };
 
@@ -1295,6 +1317,7 @@ export class AtlasMap {
           this.drawCellGrid(ctx, [x, y], [x + w, y + h], coordinates.cell);
         } else this.drawCellGrid(ctx);
       }
+      if (period) paintAtmosphere(ctx, period, this.viewport);
       paintTowns();
       const shown = locations.filter(place => !roofMarkers?.has(place.key) && this.placeVisible(place)
         && (!regional || this.scale >= 1.75 || place.record.kind === 'town' || place.key === this.selectedPlace));
@@ -1324,6 +1347,7 @@ export class AtlasMap {
       this.drawWorldSheet(ground, sheet, this.toScreen(sheet.origin), zoom, dpr, gpu, gpu ? ctx : undefined);
     }
     if (gpu) {
+      if (ground && period) paintAtmosphere(ground, period, this.viewport);
       ground?.restore();
       if (!gpu.finish()) {
         ctx.restore();
@@ -1341,6 +1365,7 @@ export class AtlasMap {
       ctx.save();
       ctx.globalAlpha = opacity;
       ctx.imageSmoothingEnabled = true;
+      if (period && gpu) ctx.filter = `brightness(${period === 'night' ? .55 : period === 'dusk' ? .8 : .95})`;
       if (!this.patchImages.draw(ctx, patch, scene, [x, y, width, height], this.viewport, dpr)) {
         ctx.restore();
         continue;
@@ -1375,6 +1400,7 @@ export class AtlasMap {
     }
     ctx.restore();
 
+    if (period && !gpu) paintAtmosphere(ctx, period, this.viewport);
     paintTowns();
     if (this.shows('places')) {
       const townOpacity = worldTownMarkerOpacity(this.scale);

@@ -245,7 +245,7 @@ export class EncounterPanel {
   private useMap(map: MapController): void {
     this.map = map;
     this.unbind.push(
-      map.presentOverlayPoints(NAMESPACE, { draw: drawEncounterPoint, pick: feature => this.pickMarker(feature) }),
+      map.presentOverlayPoints(NAMESPACE, { instanceKind: 'encounter', draw: drawEncounterPoint, pick: feature => this.pickMarker(feature) }),
       map.on('viewchange', () => {
         if (this.kind === 'map') queueMicrotask(() => this.setLanguage(map.language()));
         this.scheduleMarkers();

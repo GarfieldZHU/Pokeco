@@ -1,3 +1,4 @@
+import type { TerrainEffects, TerrainEffectFactory, TerrainEffectFrame, TerrainEffectSheet, TerrainEffectsOptions } from './terrain-effects.js';
 import type { TileSink } from './sheet-texture.js';
 
 // Texture residency is shared across atlas instances, independently of decoded ImageBitmaps.
@@ -11,9 +12,11 @@ uniform vec2 resolution;
 uniform vec4 destination;
 uniform vec4 source;
 out vec2 uv;
+out vec2 screen;
 void main() {
   vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
-  vec2 p = (destination.xy + corner * destination.zw) / resolution;
+  screen = destination.xy + corner * destination.zw;
+  vec2 p = screen / resolution;
   gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0., 1.);
   uv = source.xy + corner * source.zw;
 }`;
@@ -36,11 +39,11 @@ function shader(gl: WebGL2RenderingContext, type: number, source: string): WebGL
   return result;
 }
 
-function program(gl: WebGL2RenderingContext) {
+function program(gl: WebGL2RenderingContext, fragment = fragmentSource) {
   const result = gl.createProgram();
   if (!result) throw new Error('Terrain program unavailable');
   try {
-    for (const [type, source] of [[gl.VERTEX_SHADER, vertexSource], [gl.FRAGMENT_SHADER, fragmentSource]] as const) {
+    for (const [type, source] of [[gl.VERTEX_SHADER, vertexSource], [gl.FRAGMENT_SHADER, fragment]] as const) {
       const stage = shader(gl, type, source);
       gl.attachShader(result, stage);
       gl.deleteShader(stage);
@@ -55,6 +58,8 @@ function program(gl: WebGL2RenderingContext) {
 }
 
 export type TerrainCompositorFactory = (canvas: HTMLCanvasElement, redraw: () => void) => GpuTerrain | undefined;
+
+type Quad = { image: ImageBitmap; source: readonly [number, number, number, number]; destination: readonly [number, number, number, number]; sheet?: TerrainEffectSheet };
 
 export class GpuTerrain implements TileSink {
   readonly canvas: HTMLCanvasElement;
@@ -75,6 +80,13 @@ export class GpuTerrain implements TileSink {
   private cssSize = '';
   private uploads = 0;
   private readonly lifecycle = new AbortController();
+  private readonly effects?: TerrainEffects;
+  private sheetFrame?: TerrainEffectSheet;
+  private effectFrame?: TerrainEffectFrame;
+  private quads: Quad[] = [];
+  private vectorSheets: TerrainEffectSheet[] = [];
+  private animation?: number;
+  private lastAnimation = 0;
   private readonly originalPosition: string;
 
   private readonly foreground: HTMLCanvasElement;
@@ -82,20 +94,22 @@ export class GpuTerrain implements TileSink {
   private readonly redraw: () => void;
 
   constructor(foreground: HTMLCanvasElement, gl: WebGL2RenderingContext,
-    backing: CanvasRenderingContext2D, redraw: () => void) {
+    backing: CanvasRenderingContext2D, redraw: () => void, effectFactory?: TerrainEffectFactory) {
     this.foreground = foreground;
     this.gl = gl;
     this.redraw = redraw;
     this.canvas = gl.canvas as HTMLCanvasElement;
     this.backing = backing;
     this.originalPosition = foreground.style.position;
-    this.initialize();
+    this.effects = effectFactory?.(gl, () => { this.frameKey = undefined; this.redraw(); });
+    try { this.initialize(); } catch (error) { this.effects?.destroy(); throw error; }
     const options = { signal: this.lifecycle.signal };
     this.canvas.addEventListener('webglcontextlost', event => {
       event.preventDefault();
       this.lost = true;
       this.pipeline = undefined;
       this.clearTextures();
+      this.effects?.reset();
       this.hide();
       this.redraw();
     }, options);
@@ -121,7 +135,7 @@ export class GpuTerrain implements TileSink {
 
   private initialize(): void {
     const gl = this.gl;
-    this.pipeline = program(gl);
+    this.pipeline = program(gl, this.effects?.fragment);
     gl.useProgram(this.pipeline);
     this.resolution = gl.getUniformLocation(this.pipeline, 'resolution');
     this.destination = gl.getUniformLocation(this.pipeline, 'destination');
@@ -132,10 +146,11 @@ export class GpuTerrain implements TileSink {
     // framebuffer premultiplied for the browser compositor as well.
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.clearColor(0, 0, 0, 0);
+    if (this.effects) this.effects.initialize(this.pipeline);
     this.maxSize = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
   }
 
-  begin(width: number, height: number, cssWidth: number, cssHeight: number, key: string): false | 'paint' | 'reuse' {
+  begin(width: number, height: number, cssWidth: number, cssHeight: number, key: string, frame?: TerrainEffectFrame): false | 'paint' | 'reuse' {
     if (this.failed || this.lost || this.gl.isContextLost() || width * height > 8_388_608 ||
         width > this.maxSize || height > this.maxSize || !width || !height) {
       this.hide();
@@ -145,6 +160,10 @@ export class GpuTerrain implements TileSink {
     // changes. Camera, terrain visibility, size and tile revision are in the key.
     if (this.visible && this.frameKey === key) return 'reuse';
     this.pendingKey = key;
+    this.effectFrame = frame;
+    this.quads = [];
+    this.vectorSheets = [];
+    this.sheetFrame = undefined;
     const size = `${cssWidth}:${cssHeight}`;
     for (const canvas of [this.backing.canvas, this.canvas]) {
       if (canvas.width !== width) canvas.width = width;
@@ -165,11 +184,13 @@ export class GpuTerrain implements TileSink {
     this.gl.viewport(0, 0, width, height);
     this.gl.clear(this.gl.COLOR_BUFFER_BIT);
     this.gl.uniform2f(this.resolution, width, height);
+    this.effects?.begin(frame, performance.now());
     this.renderedFrames++;
     return 'paint';
   }
 
   private texture(image: ImageBitmap): WebGLTexture | undefined {
+    this.gl.activeTexture(this.gl.TEXTURE0);
     let texture = this.textures.get(image);
     if (texture) {
       const entry = resident.get(texture)!;
@@ -206,20 +227,56 @@ export class GpuTerrain implements TileSink {
     return texture;
   }
 
+  setSheet(sheet: TerrainEffectSheet): void {
+    this.sheetFrame = sheet;
+    if (!sheet.textured && this.effects?.waterEnabled) {
+      this.vectorSheets.push(sheet);
+      this.effects.vectorWater(sheet);
+    }
+  }
+  get supportsEffects(): boolean { return !!this.effects; }
+  get waterEnabled(): boolean { return !!this.effects?.waterEnabled; }
+  configureEffects(options: TerrainEffectsOptions): void { this.effects?.configure(options); }
+
   draw(image: ImageBitmap, sx: number, sy: number, sw: number, sh: number,
     dx: number, dy: number, dw: number, dh: number): void {
+    const quad: Quad = { image, source: [sx / image.width, sy / image.height, sw / image.width, sh / image.height],
+      destination: [dx, dy, dw, dh], sheet: this.sheetFrame };
+    if (this.effects) this.quads.push(quad);
+    this.drawQuad(quad);
+  }
+
+  private drawQuad(quad: Quad): void {
     if (this.failed || this.lost) return;
-    if (!this.texture(image)) {
+    if (!this.texture(quad.image)) {
       if (this.gl.isContextLost()) this.lost = true;
       else this.failed = true;
       return;
     }
     const gl = this.gl;
-    gl.uniform4f(this.source, sx / image.width, sy / image.height, sw / image.width, sh / image.height);
-    gl.uniform4f(this.destination, dx, dy, dw, dh);
+    this.effects?.sheet(quad.sheet);
+    gl.uniform4fv(this.source, quad.source);
+    gl.uniform4fv(this.destination, quad.destination);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     this.draws++;
   }
+
+  private animate = (time: number): void => {
+    this.animation = undefined;
+    if (!this.visible || !this.effects?.animated || this.lost || this.failed) return;
+    if (this.gl.isContextLost()) return;
+    if (time - this.lastAnimation >= 32) {
+      this.lastAnimation = time;
+      const start = performance.now();
+      this.gl.clear(this.gl.COLOR_BUFFER_BIT);
+      this.effects.begin(this.effectFrame, time);
+      for (const sheet of this.vectorSheets) this.effects.vectorWater(sheet);
+      for (const quad of this.quads) this.drawQuad(quad);
+      this.effects.animatedFrame(performance.now() - start);
+      if (this.failed || this.lost) { this.hide(); this.redraw(); return; }
+    }
+    this.animation = requestAnimationFrame(this.animate);
+  };
 
   finish(): boolean {
     if (this.failed || this.lost || this.gl.isContextLost()) {
@@ -233,11 +290,16 @@ export class GpuTerrain implements TileSink {
     }
     if (this.pendingKey !== undefined) this.frameKey = this.pendingKey;
     this.pendingKey = undefined;
+    if (this.effects?.animated && this.animation === undefined) this.animation = requestAnimationFrame(this.animate);
     // Transparent planes have no role in keyboard, pointer, or accessibility handling.
     return true;
   }
 
   hide(): void {
+    if (this.animation !== undefined) cancelAnimationFrame(this.animation);
+    this.animation = undefined;
+    this.quads = [];
+    this.vectorSheets = [];
     this.frameKey = this.pendingKey = undefined;
     if (!this.visible) return;
     this.backing.canvas.style.display = this.canvas.style.display = 'none';
@@ -247,7 +309,7 @@ export class GpuTerrain implements TileSink {
   diagnostics() {
     let bytes = 0;
     for (const texture of this.textures.values()) bytes += resident.get(texture)!.bytes;
-    return { draws: this.draws, uploads: this.uploads, renderedFrames: this.renderedFrames, bytes, globalBytes: used };
+    return { draws: this.draws, uploads: this.uploads, renderedFrames: this.renderedFrames, bytes, globalBytes: used, effects: this.effects?.diagnostics() };
   }
 
   private drop(image: ImageBitmap): void {
@@ -265,6 +327,8 @@ export class GpuTerrain implements TileSink {
 
   destroy(): void {
     this.lifecycle.abort();
+    this.hide();
+    this.effects?.destroy();
     this.clearTextures();
     if (this.pipeline) this.gl.deleteProgram(this.pipeline);
     this.gl.getExtension('WEBGL_lose_context')?.loseContext();
@@ -276,7 +340,7 @@ export class GpuTerrain implements TileSink {
   }
 }
 
-export const createGpuTerrain: TerrainCompositorFactory = (canvas, redraw) => {
+export const createGpuTerrain = (canvas: HTMLCanvasElement, redraw: () => void, effectFactory?: TerrainEffectFactory): GpuTerrain | undefined => {
   if (!canvas.parentElement || canvas.offsetParent !== canvas.parentElement) return;
   const document = canvas.ownerDocument;
   try {
@@ -284,6 +348,6 @@ export const createGpuTerrain: TerrainCompositorFactory = (canvas, redraw) => {
       alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false,
     });
     const backing = document.createElement('canvas').getContext('2d');
-    if (gl && backing) return new GpuTerrain(canvas, gl, backing, redraw);
+    if (gl && backing) return new GpuTerrain(canvas, gl, backing, redraw, effectFactory);
   } catch { /* Allow the Canvas2D renderer to initialize normally. */ }
 };

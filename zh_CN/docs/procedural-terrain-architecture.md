@@ -3,6 +3,7 @@
 [English](../../docs/procedural-terrain-architecture.md) | 中文 · [地形纹理升级计划](terrain-texture-plan.md) · [总体设计](design.md)
 
 [GPU 地形合成器](gpu-terrain.md)描述 #143 的独立烘焙瓦片试点，下文语义场实验仍遵循独立验收门槛。
+[API 1.12 试点实测](gpu-terrain.md#后续实现api-112)记录混合和紧凑模式对比，紧凑重建画质仍单独验收。
 
 ## 定位与基线原则
 

@@ -1,3 +1,4 @@
+import type { TerrainEffectSheet } from './terrain-effects.js';
 import type { Point } from './map-gestures.js';
 
 export interface Pyramid {
@@ -109,6 +110,7 @@ function evictColdFor(size: number): boolean {
 }
 
 export interface TileSink {
+  setSheet?(sheet: TerrainEffectSheet): void;
   draw(image: ImageBitmap, sx: number, sy: number, sw: number, sh: number,
     dx: number, dy: number, dw: number, dh: number): void;
 }

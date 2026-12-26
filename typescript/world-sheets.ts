@@ -62,6 +62,11 @@ export function prepareWorldSheet(data: WorldSheetData, regions: readonly Region
       return Math.min(1, Math.max(0, (worldScale - 2.1) / 2.1));
     },
     paint(ctx: CanvasRenderingContext2D, screen: Point, zoom: number, viewport: Point, routes: number, terrain = true, overview = false, sink?: TileSink, foreground?: CanvasRenderingContext2D): void {
+      if (sink?.setSheet) {
+        const { a, d, e, f } = ctx.getTransform();
+        sink.setSheet({ id: data.id, size: sheet.size, textured: !!texture, rect: [e + screen[0] * a, f + screen[1] * d,
+          sheet.size[0] * cell * zoom * a, sheet.size[1] * cell * zoom * d] });
+      }
       painter(ctx, screen, zoom * cell / CELL_PIXELS, viewport, { ocean: false, routes, terrain, overview, sink, foreground });
     },
   };
