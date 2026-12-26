@@ -29,7 +29,7 @@ flowchart LR
 | `scene-hgss-safari-coast` | `data/terrain/hgss-safari-coast/` | 湛蓝市断崖海岸独立场景试作 |
 | `scene-hgss-route-29-towns` | `data/terrain/hgss-route-29-towns/` | 29 号道路独立场景试作 |
 | `hoenn-base` | `data/terrain/emerald/` | 丰缘《绿宝石》L1–L8 连续底图与预览图 |
-| `sinnoh-base`、`scene-*` | `data/terrain/<id>/` | 后续神奥等地区及独立场景资产包 |
+| `sinnoh-base` | `data/terrain/platinum/` | [白金 L1–L8](terrain-texture-plan.md#神奥地表--白金)，CI 构建时生成，独立归档见 [#154](https://github.com/GarfieldZHU/Pokeco/issues/154) |
 
 每个归档文件名包含 8 位 SHA-256 哈希前缀（如 `hgss-base-7b931f88.tar.gz`），确保内容不可变与可追溯。
 

@@ -1,6 +1,6 @@
 import { paintCaveExterior, townBuildingOpacity } from './town-buildings.js';
 import type { SheetTexture, TileSink } from './sheet-texture.js';
-import { caveFace, type CaveFace, riverBridges, roundRoute, traceContour, traceLine } from './map-lines.js';
+import { sinnohEntrances, caveFace, type CaveFace, riverBridges, roundRoute, traceContour, traceLine } from './map-lines.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { Point } from './map-gestures.js';
 import { CELL_PIXELS } from './scene.js';
@@ -105,12 +105,13 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
   for (const place of sheet.places) {
     if (['hoenn/island-cave', 'hoenn/shoal-cave', 'hoenn/granite-cave'].includes(place.id)) endpoints.push(place.cell);
   }
+  if (sheet.regions.includes('sinnoh')) endpoints.push(...sinnohEntrances(sheet));
   const mouths = endpoints.flatMap(cell => {
     const face = caveFace(sheet.layers, profile.contour, [cell[0] + .5, cell[1] + .5], 2.5);
     return face ? [{ cell, face }] : [];
   });
   const bridgeDecks = riverBridges.filter(bridge => sheet.segments.some(s => s.feature === bridge.feature))
-    .map(({ points }) => roundRoute(points, profile.route).map(sheetPoint));
+    .map(({ points, solar }) => ({ points: roundRoute(points, profile.route).map(sheetPoint), solar }));
   let routes: Map<Mode, Path2D> | undefined;
   const divePoints = (sheet.dive_points ?? []).map(sheetPoint);
 
@@ -192,18 +193,18 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
       ctx.stroke(path);
     }
     ctx.setLineDash([]);
-    if (show('route:walk')) for (const points of bridgeDecks) {
+    if (show('route:walk')) for (const { points, solar } of bridgeDecks) {
       const deck = new Path2D();
       traceLine(deck, points);
       ctx.lineCap = 'butt';
       ctx.strokeStyle = '#5d5042';
       ctx.lineWidth = Math.max(3 / zoom, CELL_PIXELS * .95);
       ctx.stroke(deck);
-      ctx.strokeStyle = '#caa276';
+      ctx.strokeStyle = solar ? '#386486' : '#caa276';
       ctx.lineWidth *= .69;
       ctx.stroke(deck);
       if (CELL_PIXELS * zoom >= 3) {
-        ctx.strokeStyle = '#75533791';
+        ctx.strokeStyle = solar ? '#c1f2ff' : '#75533791';
         ctx.setLineDash([CELL_PIXELS * .09, CELL_PIXELS * .44]);
         ctx.stroke(deck);
         ctx.setLineDash([]);

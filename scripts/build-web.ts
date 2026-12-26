@@ -111,6 +111,8 @@ try {
     [...preload].map(name => `<link rel="modulepreload" href="./__POKECO_ASSETS__/${name}">`).join('\n  '));
   const assetRoot = await publishWebRelease(assets, outputDir, template, process.env.GITHUB_SHA ?? null);
   await writeAtlasDiscovery(outputDir, assetRoot);
+  const review = await readFile(new URL('web/sinnoh-review.html', root), 'utf8');
+  await writeFile(join(outputDir, 'sinnoh-review.html'), review.replaceAll('__POKECO_ASSETS__', assetRoot));
   const example = await readFile(new URL('web/atlas-example.html', root), 'utf8');
   await writeFile(join(outputDir, 'atlas-example.html'), example.replaceAll('__POKECO_ASSETS__', assetRoot));
   for (const [source, output] of [['LICENSE', 'LICENSE'], ['data/pokeapi/LICENSE.md', 'POKEAPI-LICENSE.md']]) {

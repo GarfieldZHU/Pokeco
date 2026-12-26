@@ -2,6 +2,8 @@
 
 English | [中文](../zh_CN/docs/issue-roadmap.md)
 
+[Sinnoh survey](sinnoh-survey.md) · Tiles, close-ups, cave floors and buildings · [#154](https://github.com/GarfieldZHU/Pokeco/issues/154) · [#155](https://github.com/GarfieldZHU/Pokeco/issues/155) · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156) · [#157](https://github.com/GarfieldZHU/Pokeco/issues/157)
+
 [Pokédex and encounter rollout schedule](pokedex-ecology.md)
 
 | Priority | Tracking issue | Deliverable |

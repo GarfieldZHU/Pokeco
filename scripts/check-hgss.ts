@@ -45,6 +45,7 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
   const errors: string[] = [];
   const paths: string[] = [];
   const emeraldPaths: string[] = [];
+  const platinumPaths: string[] = [];
   const initialShell: Promise<number>[] = [];
   const initialTerrain: Promise<number>[] = [];
   let loading = true;
@@ -52,6 +53,7 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
   page.on('response', response => {
     const path = new URL(response.url()).pathname;
     if (path.includes('/terrain/hgss/')) paths.push(path.split('/hgss/')[1]);
+    if (path.includes('/terrain/platinum/')) platinumPaths.push(path.split('/platinum/')[1]);
     if (path.includes('/terrain/emerald/')) emeraldPaths.push(path.split('/emerald/')[1]);
     if (loading && response.ok()) {
       const size = response.body().then(body => /\.(webp|png)$/.test(path) ? body.length : gzipSync(body, { level: 9 }).length);
@@ -78,6 +80,7 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
     if (!parent) {
       assert.deepEqual(paths, ['preview.webp']);
       assert.deepEqual(emeraldPaths, ['preview.webp']);
+      assert.deepEqual(platinumPaths, ['preview.webp']);
       // Enforce explicit split budgets: core interactive shell (<= 250 KiB) vs. on-demand initial terrain preview.
       assert.ok(shellCompressed <= 250 * 1024, `Initial app/Wasm/map shell (${shellCompressed} B) exceeded 250 KiB gate`);
       assert.ok(terrainCompressed <= 80 * 1024, `Initial terrain preview (${terrainCompressed} B) exceeded 80 KiB gate`);
@@ -253,6 +256,32 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
       assert.ok(water.deep[1] < water.shallow[1], JSON.stringify(water));
       assert.equal(water.ocean[3], 0);
       assert.ok(emeraldPaths.every(path => !path.startsWith('closeup/')));
+    }
+    if (!parent) {
+      await page.evaluate(() => {
+        window.sheet = window.pokecoTestMap!()!.renderer.diagnostics().worldSheets.find(item => item.id === 'platinum')!;
+      });
+      await camera(page, 440, 261, mobile ? 3 : 4);
+      await save(page, prefix + 'sinnoh');
+      await camera(page, 452, 311, 44);
+      await save(page, prefix + 'coronet');
+      const result = await page.evaluate(() => {
+        const texture = window.sheet.texture!;
+        const ctx = document.createElement('canvas').getContext('2d')!;
+        const x = 452 * 8, y = 311 * 8;
+        const tile = texture.cache.get('8/' + (x - x % 512) + '-' + (y - y % 512) + '.webp')!;
+        ctx.drawImage(tile, 16 + x % 512 - 12, 16 + y % 512 - 12, 24, 24, 0, 0, 24, 24);
+        const pixels = ctx.getImageData(0, 0, 24, 24).data;
+        let snow = 0;
+        for (let i = 0; i < pixels.length; i += 4)
+          if (pixels[i + 2] > 190 && pixels[i + 1] > 190 && pixels[i + 3] === 255) snow++;
+        const sheets = window.pokecoTestMap!()!.renderer.diagnostics().worldSheets;
+        return { snow, errors: [...texture.failed], bytes: sheets.reduce((sum, s) => sum + (s.texture?.used ?? 0), 0) };
+      });
+      assert.ok(result.snow > 200, JSON.stringify(result));
+      assert.deepEqual(result.errors, []);
+      assert.ok(result.bytes <= 40 * 1024 * 1024);
+      console.log('Sinnoh summit', width, result.snow, result.bytes);
     }
     assert.deepEqual(errors, []);
   } finally {

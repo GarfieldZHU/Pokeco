@@ -50,6 +50,7 @@ const ownership: Owner[] = [
   { file: 'world-sheets.json', role: 'surface registration and regional seam cuts', provenance: 'authored cuts, computed world projection' },
   { file: 'surface-details.json', role: 'detail placement, inset extent, scene anchor alignment', provenance: 'authored constraints, computed transforms' },
   { file: 'terrain-style.json', role: 'configurable render materials', provenance: 'original artwork and cartography' },
+  { file: 'platinum-reservations.json', role: 'review-only Sinnoh footprints, entrances and access streets', provenance: 'cited facilities, schematic placement and generated approaches' },
   { file: 'town-buildings.json', role: 'building names, sources, footprints and roof types', provenance: 'cited building identities, original footprints' },
   { file: 'map-names-ja.json', role: 'reviewed Japanese names alongside the PokéAPI snapshot', provenance: 'cited game names and reviewed descriptions' },
   { file: 'encounter-anchors.json', role: 'local placement of qualifying PokéAPI areas', provenance: 'curated crosswalk and authored points' },

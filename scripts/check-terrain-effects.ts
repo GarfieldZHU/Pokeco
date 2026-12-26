@@ -210,11 +210,17 @@ try {
                 await fieldReady(page, 'hgss-new-bark');
             }
             if (!mobile) {
-                const lake=await page.evaluate(()=>{const sheet=window.pokecoTestMap!()!.renderer.diagnostics().worldSheets.find(s=>s.id==='platinum')!;const polygon=sheet.sheet.layers.find(layer=>layer.terrain==='lake')!.polygon;return [polygon.reduce((s,p)=>s+p[0],0)/polygon.length,polygon.reduce((s,p)=>s+p[1],0)/polygon.length] as Point;});
-                await camera(page,'platinum',lake,22);const vectorDay=await snap(page);
-                await page.evaluate(()=>window.pokecoTestMap!()!.setTerrainEffects({water:true}));await fieldReady(page,'platinum-water');
-                const vectorDiff=await diff(page,vectorDay,await snap(page));assert.ok(vectorDiff.changed>.001&&vectorDiff.mean<4,JSON.stringify(vectorDiff));
-                await page.evaluate(()=>window.pokecoTestMap!()!.setTerrainEffects({water:false}));await terrainFrame(page);
+                // Lake Verity has baked tiles. Unova still needs water on the vector plane.
+                for (const [id, point] of [['platinum', [140, 403]], ['black-white', [449, 225]]] as const) {
+                    await camera(page, id, [...point], 22);
+                    const dry = await snap(page);
+                    await page.evaluate(() => window.pokecoTestMap!()!.setTerrainEffects({ water: true }));
+                    await fieldReady(page, id + '-water');
+                    const change = await diff(page, dry, await snap(page));
+                    assert.ok(change.changed > .001 && change.mean < 4, id + ': ' + JSON.stringify(change));
+                    await page.evaluate(() => window.pokecoTestMap!()!.setTerrainEffects({ water: false }));
+                    await terrainFrame(page);
+                }
             }
             await page.evaluate(() => window.pokecoTestMap!()!.setView({ kind: 'scene', sceneId: 'hoenn-route-124-seabed' }));
             await terrainFrame(page);

@@ -2,6 +2,10 @@
 
 English | [中文](../zh_CN/docs/design.md) · [Project README](../README.md)
 
+[Platinum field survey and building reservations](sinnoh-survey.md)
+
+[Sinnoh surface design](terrain-texture-plan.md#sinnoh-surface--platinum) covers the Coronet height field, snowfields and marshes, sources, transitions and tile checks.
+
 The browser SDK, standalone Wasm geometry, and embed contracts are in the [atlas API design](api.md). The [map design and implementation plan](map-design.md) connects those interfaces to regional content, custom overlays, layers, spatial queries, and routing. The Rust workspace splits shared primitives (`rust/core`), the online world compiler/Wasm (`rust/world-core`), and the dedicated vector map editor Wasm/CLI (`rust/editor`, `MapOverrideV1` contract in [vector editor design](vector-editor-design.md)).
 
 ## Product scope

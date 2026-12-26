@@ -29,7 +29,7 @@ Baked assets are split by region and purpose so rebaking one area only publishes
 | `scene-hgss-safari-coast` | `data/terrain/hgss-safari-coast/` | Independent cliff coast scene pilot |
 | `scene-hgss-route-29-towns` | `data/terrain/hgss-route-29-towns/` | Independent Route 29 scene pilot |
 | `hoenn-base` | `data/terrain/emerald/` | Hoenn (Emerald) continuous L1–L8 pyramid and preview |
-| `sinnoh-base`, `scene-*` | `data/terrain/<id>/` | Future regional and scene packages |
+| `sinnoh-base` | `data/terrain/platinum/` | [Platinum L1–L8](terrain-texture-plan.md#sinnoh-surface--platinum), generated during CI until [#154](https://github.com/GarfieldZHU/Pokeco/issues/154) |
 
 Each archive filename embeds an 8-character SHA-256 prefix (e.g., `hgss-base-7b931f88.tar.gz`) to guarantee immutable content addressing.
 

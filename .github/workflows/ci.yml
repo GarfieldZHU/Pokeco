@@ -51,9 +51,12 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run typecheck
           pnpm run test:map
+      - name: Install Playwright Chromium
+        # ubuntu-24.04 already has browser system libraries. Avoid refreshing unrelated APT feeds.
+        run: pnpm exec playwright install chromium
       - name: Build and verify the frontend API
         run: |
-          pnpm run build
+          POKECO_BAKE_SINNOH=1 pnpm run build
           node scripts/check-render-geometry.ts
           node scripts/check-spatial-index.ts
           node scripts/check-terrain-pmtiles.ts
@@ -62,9 +65,6 @@ jobs:
           node scripts/check-atlas-controller.ts
           node scripts/check-pokedex.ts
           node scripts/check-encounters.ts
-      - name: Install Playwright Chromium
-        # ubuntu-24.04 already has browser system libraries. Avoid refreshing unrelated APT feeds.
-        run: pnpm exec playwright install chromium
       - name: Verify rendered atlas and map seams in Chromium
         run: |
           node scripts/check-atlas-browser.ts
@@ -72,6 +72,7 @@ jobs:
           node scripts/check-atlas-view-coverage.ts
           node scripts/check-terrain-pilot.ts
           node scripts/check-terrain-seams.ts
+          node scripts/check-platinum-review.ts
           node scripts/check-hgss.ts
           node scripts/check-hgss-closeup.ts
           node scripts/check-gpu-terrain.ts

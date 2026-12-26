@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>神奥 · 地表与建筑审核 | Pokéco</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#102f38;color:#f7f4de;font:16px/1.55 system-ui}
+  main{max-width:1200px;margin:auto;padding:clamp(12px,3vw,36px)}
+  header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  h1{font-size:1.4rem;margin:.5rem auto .5rem 0}
+  a{color:#92e6dc}
+  select,button{font:inherit;background:#1c4751;color:inherit;border:1px solid #699099;border-radius:6px;padding:6px 10px;max-width:100%}
+  button{cursor:pointer}
+  canvas{width:100%;height:clamp(310px,64vh,690px);display:block;background:#164761;margin:14px 0;border-radius:10px}
+  p{margin:.5rem 0;color:#cedfde}
+  ol{display:flex;gap:8px 26px;flex-wrap:wrap;list-style-position:inside;padding:0}
+  li::marker{color:#ffdb7c;font-weight:bold}
+</style>
+<main>
+  <header><h1>神奥 · 白金地表审核</h1><a href="./#map">返回图集</a></header>
+  <nav aria-label="审核范围">
+    <select aria-label="地点"></select>
+    <button id="prev">上一个</button><button id="next">下一个</button>
+    <label><input type="checkbox" id="plans" checked> 建筑预留</label>
+    <label><input type="checkbox" id="roads" checked> 线路与桥梁</label>
+    <label><input type="checkbox" id="edges"> 地貌边界</label>
+  </nav>
+  <canvas aria-label="规划审核底图"></canvas>
+  <header><strong role="status">正在加载地形…</strong><a id="source" target="_blank" rel="noopener">核对来源 ↗</a></header>
+  <p>金框为预留用地，白点为入口，浅色线为街道。设施有资料依据，占地和入口为示意。红框表示冲突。</p>
+  <ol></ol>
+</main>
+<script type="module" src="./__POKECO_ASSETS__/sinnoh-review.js"></script>
+</html>

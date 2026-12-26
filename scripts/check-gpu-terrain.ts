@@ -244,7 +244,8 @@ try {
       const views = [{ name: 'world' }, { name: 'johto', sheet: 'hgss', point: [365, 316] as Point, scale: 20 },
         { name: 'hoenn', sheet: 'emerald', point: [750, 225] as Point, scale: 20 },
         { name: 'closeup', sheet: 'hgss', point: [316, 334] as Point, scale: 65 },
-        { name: 'sinnoh-vector', sheet: 'platinum', point: [448, 288] as Point, scale: 20, vector: true }];
+        { name: 'sinnoh-summit', sheet: 'platinum', point: [452, 311] as Point, scale: 90 },
+        { name: 'unova-vector', sheet: 'black-white', point: [448, 288] as Point, scale: 20, vector: true }];
       const parity = [];
       for (const view of views) {
         if (view.sheet) {

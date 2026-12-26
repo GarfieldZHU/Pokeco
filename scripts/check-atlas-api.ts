@@ -369,6 +369,37 @@ try {
     assert.ok(['cliff', 'mountain'].includes(terrainAt(hgss, [x, 162.5])), 'Gap east of the summit cave at ' + x);
   }
   assert.equal(terrainAt(hgss, [515.5, 156.5]), 'mountain');
+  const sinnoh = worldSheets.find(item => item.id === 'platinum')!.sheet;
+  const review = JSON.parse(await readFile(new URL('platinum-review.json', releaseDir), 'utf8'));
+  assert.equal(review.towns.length, 17);
+  assert.equal(review.entrances.length, 17);
+  assert.equal(review.places.length, sinnoh.places.length);
+  assert.deepEqual(review.segments, sinnoh.segments);
+  const terrainChecks = [
+    [135, 402, 'land'], [676, 361, 'land'], [368, 98, 'land'],
+    [105, 345, 'water'], [256, 259, 'water'], [465, 362, 'water'],
+    [549, 233, 'water'], [549, 246, 'water'], [452, 311, 'snow'],
+    [371, 414, 'cliff'], [358, 285, 'cliff'], [595, 262, 'foothill'],
+  ] as const;
+  for (const [x, y, surface] of terrainChecks) {
+    assert.equal(terrainAt(sinnoh, [x + .5, y + .5]), surface, 'Platinum survey ' + [x, y]);
+  }
+  const wayward = sinnoh.segments.filter(s => s.feature === 'sinnoh/route-206');
+  assert.ok(wayward.some(s => s.mode === 'bike'));
+  for (const id of ['wayward-hidden', 'wayward-cave']) {
+    const { cell } = sinnoh.places.find(p => p.id === 'sinnoh/' + id)!;
+    assert.ok(wayward.some(s => s.mode === 'walk' && String(s.points.at(-1)) === String(cell)));
+    assert.ok(!wayward.some(s => s.mode === 'bike' && s.points.some(p => String(p) === String(cell))));
+  }
+  for (const [x, y, surface] of [
+    [452, 311, 'snow'], [410, 178, 'snow'], [353, 162, 'snow'], [369, 102, 'lake'],
+    [675, 365, 'lake'], [761, 292, 'lake'], [579, 415, 'marsh'], [781, 59, 'volcanic'],
+    [792, 246, 'waterfall'], [802, 113, 'sand'], [208, 238, 'land'], [286, 237, 'forest'],
+  ] as const) assert.equal(terrainAt(sinnoh, [x + .5, y + .5]), surface, 'Platinum ' + [x, y]);
+  for (const id of ['lake-valor', 'lake-acuity', 'sendoff-spring']) {
+    const place = sinnoh.places.find(place => place.id === 'sinnoh/' + id)!;
+    assert.ok(!isWater(sinnoh, place.cell), id + ' walk must reach the bank');
+  }
   for (const [sheetId, feature] of [['platinum', 'sinnoh/lake-verity'], ['x-y', 'kalos/azure-bay']]) {
     const { sheet } = worldSheets.find(item => item.id === sheetId)!;
     const segments = sheet.segments.filter(segment => segment.feature === feature && segment.mode === 'surf');

@@ -55,7 +55,8 @@ jobs:
         if: steps.dataset.outputs.changed == 'true'
         run: |
           pnpm install --frozen-lockfile
-          pnpm run build
+          pnpm exec playwright install chromium
+          POKECO_BAKE_SINNOH=1 pnpm run build
       - name: Open or update dataset pull request
         if: steps.dataset.outputs.changed == 'true'
         shell: bash

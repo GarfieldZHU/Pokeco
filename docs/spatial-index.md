@@ -16,10 +16,11 @@ This runtime packed index is deliberately release-data-derived: no new source ge
 
 | Scope | Query count | Linear (ms) | Indexed (ms) | Speedup |
 | --- | ---: | ---: | ---: | ---: |
-| HGSS, 467 segments | 3,000 | 4.336 | 0.663 | 6.5× |
-| Emerald, 299 segments | 3,000 | 3.381 | 0.617 | 5.5× |
-| All 8 sheets (per sheet) | 3,000 | 1.681–4.336 | 0.483–0.663 | 3.2–6.5× |
-| World, 827 feature placements | 5,000 | 7.709 | 1.502 | 5.1× |
-| Dense synthetic, 20,000 placements | 2,000 | 161.899 | 1.161 | 139× |
+| HGSS, 467 segments | 3,000 | 4.447 | 0.673 | 6.6× |
+| Emerald, 299 segments | 3,000 | 3.537 | 0.623 | 5.7× |
+| Platinum, 279 segments | 3,000 | 2.683 | 0.569 | 4.7× |
+| All 8 sheets (per sheet) | 3,000 | 1.791–4.447 | 0.517–0.673 | 3.2–6.6× |
+| World, 828 feature placements | 5,000 | 7.878 | 1.511 | 5.2× |
+| Dense synthetic, 20,000 placements | 2,000 | 162.841 | 1.208 | 135× |
 
 The dense stress test represents future map expansion. Timings exclude delivery and initial index construction. The real dataset and exact result comparisons are the release gates; hardware-dependent speed is reported rather than hard-coded as a CI threshold. Run `cargo test --locked --workspace`, `node scripts/check-render-geometry.ts`, `node scripts/check-spatial-index.ts`, and `node scripts/check-atlas-controller.ts` after a spatial contract change.
