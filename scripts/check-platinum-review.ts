@@ -35,7 +35,7 @@ try {
       const selected = document.querySelector('select')!.selectedOptions[0];
       const clipped = document.querySelector('canvas')!.dataset.clipped;
       if (clipped) throw Error('Clipped building at ' + clipped);
-      return document.querySelector('strong')!.textContent?.startsWith(selected.textContent + ' · ');
+      return !!selected && document.querySelector('strong')!.textContent?.startsWith(selected.textContent + ' · ');
     });
     await settle();
     const ids = await select.locator('option').evaluateAll(items => items.map(item => (item as HTMLOptionElement).value));
