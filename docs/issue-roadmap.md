@@ -10,6 +10,8 @@ English | [中文](../zh_CN/docs/issue-roadmap.md)
 | --- | --- | --- |
 | P0 | [#8](https://github.com/GarfieldZHU/Pokeco/issues/8) | Initial snapshot and GitHub Actions verification |
 | P1 | [#2](https://github.com/GarfieldZHU/Pokeco/issues/2) | [Atlas API](api.md) and [map implementation plan](map-design.md) for hosts, Wasm and advanced map functions |
+| P2 | [#143](https://github.com/GarfieldZHU/Pokeco/issues/143) | [GPU terrain compositor and staged rendering modernization](gpu-terrain.md) |
+| P2 | [#149](https://github.com/GarfieldZHU/Pokeco/issues/149) | [Packed spatial query index and benchmark](spatial-index.md) |
 | P1 | [#31](https://github.com/GarfieldZHU/Pokeco/issues/31) | Versioned ESM, Wasm geometry, controller, overlays and events |
 | P1 | [#33](https://github.com/GarfieldZHU/Pokeco/issues/33) | Atlas layers, spatial queries, controlled embeds and Hoenn transfers |
 | P2 | [#35](https://github.com/GarfieldZHU/Pokeco/issues/35) | Edition-aware route planning with provenance and coverage |

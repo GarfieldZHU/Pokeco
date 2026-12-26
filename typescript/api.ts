@@ -6,6 +6,8 @@ export type { AtlasFrame } from './atlas-frame.js';
 export { createAtlasClient, loadGeometry } from './atlas-client.js';
 export type { AtlasClient } from './atlas-client.js';
 export type { MountOptions } from './atlas-controller.js';
+export type { TimeMode, TimeState, TimePeriod } from './time-of-day.js';
+export type { TerrainEffectsOptions } from './terrain-effects.js';
 export type { RouteRequest, RouteResult, RouteLeg, RouteMode, RoutingEdition } from './route-planning.js';
 export { AtlasError } from './atlas-types.js';
 export type { AtlasController, AtlasErrorCode, AtlasEvent, AtlasEventPayloads, AtlasFeature, AtlasLayer, AtlasLocale, AtlasLocaleInput, AtlasLocaleOptions, AtlasNames, AtlasManifestV1, AtlasState, AtlasTransfer,
@@ -18,6 +20,7 @@ export async function mountAtlas(container: HTMLElement, options: MountOptions):
   const document = container.ownerDocument;
   const element = document.createElement('section');
   const canvas = document.createElement('canvas');
+  if (options.renderer === 'webgl2') element.style.position = 'relative';
   const controls = document.createElement('div');
   const updateLanguage = (locale: AtlasLocale) => {
     element.lang = localeTags[locale];

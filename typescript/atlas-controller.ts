@@ -1,3 +1,7 @@
+import type { GpuSprites, SpriteInstance } from './gpu-sprites.js';
+import { TimeClock, isTimeMode, type TimeMode, type TimeState } from './time-of-day.js';
+import type { TerrainEffectsOptions } from './terrain-effects.js';
+import type { TerrainCompositorFactory } from './gpu-terrain.js';
 import { localizedName, localeTags, resolveLocale, validLocaleOptions } from './map-locale.js';
 import { AtlasMap, type AtlasSelection, type MapTarget } from './map.js';
 import { drawOverlay, hitOverlay, isPoint, orderedOverlays, overlayAnchor, sameFeature, validateOverlay } from './atlas-overlays.js';
@@ -14,15 +18,21 @@ export type MountOptions = RequestOptions & {
   viewLocales?: AtlasLocaleOptions['viewLocales'];
   layerLocales?: AtlasLocaleOptions['layerLocales'];
   activation?: 'navigate' | 'notify';
+  renderer?: 'canvas2d' | 'webgl2';
+  terrainEffects?: TerrainEffectsOptions;
+  timeOfDay?: TimeMode;
+  lightingEnabled?: boolean;
 };
 
-type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation' | 'locale' | 'viewLocales' | 'layerLocales'> & {
+type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation' | 'locale' | 'viewLocales' | 'layerLocales' | 'renderer' | 'terrainEffects' | 'timeOfDay' | 'lightingEnabled'> & {
   target?: (target: AtlasSelection, open: boolean) => void;
   back?: () => void;
   controls?: HTMLElement;
   updateLanguage?: (locale: AtlasLocale) => void;
   minimap?: HTMLCanvasElement;
   terrainCloseup?: boolean;
+  terrainCompositor?: TerrainCompositorFactory;
+  spriteFactory?: typeof import('./gpu-sprites.js').createGpuSprites;
   disposeDOM?: () => void;
 };
 
@@ -33,6 +43,7 @@ type RendererAssets = Awaited<ReturnType<AtlasClient['rendererAssets']>>;
 type PointPresentation = {
   draw: (ctx: CanvasRenderingContext2D, feature: OverlayFeature, at: Point, selected: boolean) => void;
   pick: (feature: FeatureRef) => void;
+  instanceKind?: 'encounter';
 };
 
 function usesJapanese(options?: AtlasLocaleInput | AtlasLocaleOptions): boolean {
@@ -43,15 +54,34 @@ function usesJapanese(options?: AtlasLocaleInput | AtlasLocaleOptions): boolean 
     group && Object.values(group).some(value => typeof value === 'string' && value.toLowerCase().startsWith('ja')));
 }
 
+function validTerrainEffects(options: unknown): options is TerrainEffectsOptions {
+  return !!options && typeof options === 'object' && !Array.isArray(options) && Object.entries(options).every(([key, value]) => {
+    if (key === 'palette') return !!value && typeof value === 'object' && !Array.isArray(value) && Object.entries(value).every(([ink, color]) =>
+      ['grassInk', 'seaInk', 'rockInk'].includes(ink) && typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color));
+    return ['water', 'semanticFields', 'instances'].includes(key) && typeof value === 'boolean';
+  });
+}
+
 export async function attachAtlas(canvas: HTMLCanvasElement, options: DemoOptions): Promise<MapController> {
+  if (options.renderer !== undefined && options.renderer !== 'canvas2d' && options.renderer !== 'webgl2') {
+    throw new AtlasError('INVALID_ARGUMENT', 'Invalid terrain renderer');
+  }
+  if (options.timeOfDay !== undefined && !isTimeMode(options.timeOfDay) ||
+      options.lightingEnabled !== undefined && typeof options.lightingEnabled !== 'boolean') throw new AtlasError('INVALID_ARGUMENT', 'Invalid lighting options');
+  if (options.terrainEffects !== undefined && !validTerrainEffects(options.terrainEffects)) throw new AtlasError('INVALID_ARGUMENT', 'Invalid terrain effects');
   const { signal, client } = options;
-  const [data, japanese] = await Promise.all([
+  const [data, japanese, gpu, effects, sprites] = await Promise.all([
     client.rendererAssets(signal),
     usesJapanese(options.locale) ? client.japaneseNames(signal).catch(() => undefined) : Promise.resolve(undefined),
+    options.renderer === 'webgl2' ? import('./gpu-terrain.js').catch(() => undefined) : undefined,
+    options.renderer === 'webgl2' && (options.terrainEffects !== undefined || options.lightingEnabled !== undefined)
+      ? import('./terrain-effects.js').catch(() => undefined) : undefined,
+    options.renderer === 'webgl2' && options.terrainEffects?.instances !== undefined ? import('./gpu-sprites.js').catch(() => undefined) : undefined,
   ]);
   checkAbort(signal);
   if (japanese && !data.japanese) data.japanese = japanese;
-  return new MapController(canvas, options, data, data.views);
+  const factory = effects?.createTerrainEffects(options.terrainEffects ?? {});
+  return new MapController(canvas, { ...options, spriteFactory: sprites?.createGpuSprites, terrainCompositor: gpu ? (canvas, redraw) => gpu.createGpuTerrain(canvas, redraw, factory) : undefined }, data, data.views);
 }
 
 function toRef(target: MapTarget): FeatureRef {
@@ -71,7 +101,12 @@ export class MapController implements AtlasController {
   private readonly lifecycle = new AbortController();
   private readonly listeners = new Map<EventName, Set<Listener>>();
   private readonly overlays = new Map<string, Overlay>();
+  private overlayIndex?: { view: string; entries: { namespace: string; feature: OverlayFeature }[]; data: Float64Array };
   private readonly buildings: BuildingRegistry;
+  private readonly clock: TimeClock;
+  private effects: TerrainEffectsOptions;
+  private sprites?: GpuSprites;
+  private readonly independentLighting = new Set<string>();
   private readonly pointPresentations = new Map<string, PointPresentation>();
   private readonly hidden = new Map<string, Set<string>>();
   private readonly history: AtlasState[] = [];
@@ -97,6 +132,12 @@ export class MapController implements AtlasController {
     const locale = { locale: options.locale, viewLocales: options.viewLocales, layerLocales: options.layerLocales };
     if (!validLocaleOptions(locale)) throw new AtlasError('INVALID_ARGUMENT', 'Invalid atlas locale');
     this.locale = structuredClone(locale);
+    this.effects = structuredClone(options.terrainEffects ?? {});
+    this.clock = new TimeClock(options.timeOfDay ?? 'day', options.lightingEnabled ?? false, (next, previous) => {
+      if ((next.enabled ? next.resolved : 'day') !== (previous.enabled ? previous.resolved : 'day')) this.renderer.refreshLighting();
+      this.emit('timechange', { ...next, previousResolved: previous.resolved }, 'api');
+    });
+    for (const record of views) if (record.layer) this.independentLighting.add(viewKey(record.view));
     this.buildings = new BuildingRegistry(
       data.worldSheets.map(({ id, sheet }) => ({ id, size: sheet.size })),
       data.townBuildings ?? [],
@@ -114,7 +155,9 @@ export class MapController implements AtlasController {
         terrainStyle: data.terrainStyle,
         terrainRoot: data.terrainRoot,
         terrainCloseup: options.terrainCloseup,
+        terrainCompositor: options.terrainCompositor,
         minimap: options.minimap,
+        lighting: () => this.independentLighting.has(viewKey(this.view)) ? undefined : this.clock.activePeriod(),
         draw: ctx => this.drawOverlays(ctx),
         hit: point => this.overlayAt(point),
         frame: (moving, source) => this.cameraFrame(moving, source),
@@ -133,6 +176,27 @@ export class MapController implements AtlasController {
       }
     }, { signal: this.lifecycle.signal });
     this.syncControls();
+  }
+
+  getTimeOfDay(): TimeState { this.assertLive(); return this.clock.get(); }
+  setTimeOfDay(mode: TimeMode): void {
+    this.assertLive();
+    if (!isTimeMode(mode)) throw new AtlasError('INVALID_ARGUMENT', 'Invalid time of day');
+    this.change(() => this.clock.set(mode));
+  }
+  setLightingEnabled(enabled: boolean): void {
+    this.assertLive();
+    if (typeof enabled !== 'boolean') throw new AtlasError('INVALID_ARGUMENT', 'Invalid lighting switch');
+    this.change(() => this.clock.set(this.clock.get().mode, enabled));
+  }
+  getTerrainEffects(): TerrainEffectsOptions { this.assertLive(); return structuredClone(this.effects); }
+  setTerrainEffects(options: TerrainEffectsOptions): void {
+    this.assertLive();
+    if (!validTerrainEffects(options)) throw new AtlasError('INVALID_ARGUMENT', 'Invalid terrain effects');
+    this.change(() => {
+      this.effects = { ...this.effects, ...structuredClone(options) };
+      this.renderer.configureTerrainEffects(this.effects);
+    });
   }
 
   getLocale(): AtlasLocaleOptions {
@@ -609,6 +673,7 @@ export class MapController implements AtlasController {
   }
 
   private overlaysChanged(): void {
+    this.overlayIndex = undefined;
     if (this.selection && !this.anchor(this.selection)) this.applySelection(null, 'api');
     this.syncControls();
     this.renderer.redraw();
@@ -619,9 +684,12 @@ export class MapController implements AtlasController {
   }
 
   private drawOverlays(ctx: CanvasRenderingContext2D): void {
+    const groups = this.activeOverlays();
+    if (this.effects.instances && this.options.spriteFactory && this.drawInstances(groups)) return;
+    this.sprites?.hide();
     const [width, height] = this.renderer.viewportSize;
     let selectedPoint: { presentation: PointPresentation; feature: OverlayFeature; at: Point } | undefined;
-    for (const group of this.activeOverlays()) {
+    for (const group of groups) {
       const presentation = this.pointPresentation(group.id);
       for (const feature of group.features) {
         const selected = this.selection?.namespace === group.id && this.selection.id === feature.id;
@@ -638,6 +706,32 @@ export class MapController implements AtlasController {
       }
     }
     selectedPoint?.presentation.draw(ctx, selectedPoint.feature, selectedPoint.at, true);
+  }
+
+  private drawInstances(groups: readonly Overlay[]): boolean {
+    // Mixed geometry/host overlays retain the original order and painter.
+    if (groups.some(group => this.pointPresentation(group.id)?.instanceKind !== 'encounter' ||
+        group.features.some(feature => feature.geometry.type !== 'Point'))) return false;
+    const [width, height] = this.renderer.viewportSize;
+    const points: SpriteInstance[] = [];
+    let selectedPoint: SpriteInstance | undefined;
+    for (const group of groups) {
+      const presentation = this.pointPresentation(group.id)!;
+      for (const feature of group.features) {
+        if (feature.geometry.type !== 'Point') continue;
+        const [x, y] = this.project(feature.geometry.coordinates);
+        if (x < -38 || y < -38 || x > width + 38 || y > height + 38) continue;
+        const selected = this.selection?.namespace === group.id && this.selection.id === feature.id;
+        const key = JSON.stringify([feature.style?.markerSize ?? 7, feature.properties?.count, !!feature.properties?.area, selected]);
+        const point = { key, x, y, paint: (ctx: CanvasRenderingContext2D) => presentation.draw(ctx, feature, [0, 0], selected) };
+        if (selected) selectedPoint = point;
+        else points.push(point);
+      }
+    }
+    if (selectedPoint) points.push(selectedPoint);
+    if (points.length < 64) return false;
+    this.sprites ??= this.options.spriteFactory?.(this.canvas, () => this.renderer.redraw());
+    return this.sprites?.draw(points) ?? false;
   }
 
   private overlayAt(point: Point): FeatureRef | undefined {
@@ -659,8 +753,35 @@ export class MapController implements AtlasController {
   }
 
   private *overlayHits(point: Point): Generator<FeatureRef> {
-    for (const group of this.activeOverlays().reverse()) for (const feature of [...group.features].reverse()) {
-      if (hitOverlay(feature, point, target => this.project(target))) yield { namespace: group.id, id: feature.id };
+    if (!this.shows('annotations')) return;
+    const view = viewKey(this.view);
+    const geometry = this.data.geometry.render;
+    if (!geometry) {
+      for (const group of this.activeOverlays().reverse()) for (const feature of [...group.features].reverse()) {
+        if (hitOverlay(feature, point, target => this.project(target))) yield { namespace: group.id, id: feature.id };
+      }
+      return;
+    }
+    if (this.overlayIndex?.view !== view) {
+      const entries = this.activeOverlays().flatMap(group => group.features.map(feature => ({ namespace: group.id, feature })));
+      const data = new Float64Array(entries.length * 4);
+      for (const [i, { feature }] of entries.entries()) {
+        const coords = feature.geometry.type === 'Point' ? [feature.geometry.coordinates] : feature.geometry.coordinates;
+        let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+        for (const [x, y] of coords) { left = Math.min(left, x); top = Math.min(top, y); right = Math.max(right, x); bottom = Math.max(bottom, y); }
+        data.set([left, top, right, bottom], i * 4);
+      }
+      this.overlayIndex = { view, entries, data };
+    }
+    const { data, entries } = this.overlayIndex;
+    // Fixed CSS-pixel margin covers the largest supported marker and stroke.
+    // Query in view coordinates so a camera move does not rebuild the index.
+    const a = this.unproject([point[0] - 38, point[1] - 38]);
+    const b = this.unproject([point[0] + 38, point[1] + 38]);
+    const candidates = geometry.queryBounds(data, [a[0], a[1], b[0], b[1]]);
+    for (let i = candidates.length - 1; i >= 0; i--) {
+      const { namespace, feature } = entries[candidates[i]];
+      if (hitOverlay(feature, point, target => this.project(target))) yield { namespace, id: feature.id };
     }
   }
 
@@ -805,7 +926,9 @@ export class MapController implements AtlasController {
     if (this.dispatching) { this.queue.push(() => this.destroy()); return; }
     this.lifecycle.abort();
     this.cancelPending();
+    this.clock.destroy();
     this.renderer.destroy();
+    this.sprites?.destroy();
     this.overlays.clear();
     this.pointPresentations.clear();
     this.listeners.clear();

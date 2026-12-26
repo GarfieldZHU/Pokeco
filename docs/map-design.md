@@ -6,7 +6,7 @@ Use the [Atlas and field Pokédex experience design](atlas-dex-experience.md) fo
 
 ## Runtime boundaries
 
-The Demo and embeds share a map controller. TypeScript owns view state, camera, event dispatch, accessibility, loading and rendering. Rust compiles authored data and enforces references, geometry and traversable topology at build time. The Wasm geometry module has an independent versioned entry point for numeric calculations. Add runtime Wasm work when a measured bottleneck or an independent host needs the same computation. Canvas 2D remains the first renderer.
+The Demo and embeds share a map controller. TypeScript owns view state, camera, event dispatch, accessibility, loading and rendering. Rust compiles authored data and enforces references, geometry and traversable topology at build time. The Wasm geometry module has an independent versioned entry point for numeric calculations. Add runtime Wasm work when a measured bottleneck or an independent host needs the same computation. Canvas 2D remains the default renderer. The [GPU terrain compositor](gpu-terrain.md) is the optional, measured rollout for native WebGL2 raster compositing and future shader effects.
 
 The compiled view catalog supplies the Demo and the public `mountAtlas` controller. They share gesture, tile and rendering logic. The Demo wrapper owns its navigation and search. The mount owns per-view state and supports explicit teardown even when multiple maps share a release. [Controller API](api.md#browser-map-controller-p1)
 

@@ -58,6 +58,8 @@ jobs:
         run: |
           POKECO_BAKE_SINNOH=1 pnpm run build
           node scripts/check-render-geometry.ts
+          node scripts/check-spatial-index.ts
+          node scripts/check-terrain-pmtiles.ts
           pnpm run data:analyze validate
           node scripts/check-atlas-api.ts
           node scripts/check-atlas-controller.ts
@@ -73,6 +75,9 @@ jobs:
           node scripts/check-platinum-review.ts
           node scripts/check-hgss.ts
           node scripts/check-hgss-closeup.ts
+          node scripts/check-gpu-terrain.ts
+          node scripts/check-terrain-effects.ts
+          node scripts/check-gpu-instances.ts
       - name: Verify the optional planar editor
         env:
           OPENLAYERS_VERSION: 10.11.0

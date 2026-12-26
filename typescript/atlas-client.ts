@@ -1,6 +1,6 @@
 import type { TownExterior } from './town-buildings.js';
 import type { SurfacePatch } from './surface-detail.js';
-import { wasmRenderGeometry } from './render-geometry.js';
+import { jsRenderGeometry, wasmRenderGeometry } from './render-geometry.js';
 import { normalizeMapSearch } from './map-locale.js';
 import { AtlasError, viewKey } from './atlas-types.js';
 import type { AtlasFeature, AtlasManifestV1, FeatureRef, RequestOptions, SpatialQuery, SpatialResult, ViewMetadata, ViewRef } from './atlas-types.js';
@@ -36,10 +36,21 @@ export function checkAbort(signal?: AbortSignal): void {
   if (signal?.aborted) throw new AtlasError('ABORTED', 'The atlas operation was cancelled');
 }
 
+declare global {
+  interface Window {
+    pokecoStartupFetches?: Map<string, Promise<Response | undefined>>;
+  }
+}
+
 async function fetchAsset(url: URL, signal?: AbortSignal): Promise<Response> {
   checkAbort(signal);
   try {
-    const reply = await fetch(url, { signal });
+    const startup = typeof window !== 'undefined' ? window.pokecoStartupFetches : undefined;
+    const preloaded = startup?.get(url.href);
+    startup?.delete(url.href);
+    const prefetch = preloaded ? await preloaded : undefined;
+    checkAbort(signal);
+    const reply = prefetch?.ok ? prefetch : await fetch(url, { signal });
     if (!reply.ok) throw new Error(String(reply.status));
     return reply;
   } catch (cause) {
@@ -135,6 +146,7 @@ export class AtlasClient {
   private readonly bundledRenderer: boolean;
   private readonly routing: boolean;
   private readonly spatialByView = new Map<string, { feature: AtlasFeature; placements: AtlasFeature['placements'] }[]>();
+  private readonly spatialIndexes = new Map<string, { data: Float64Array; entries: { feature: AtlasFeature; placement: AtlasFeature['placements'][number] }[] }>();
   private indexedCatalog?: readonly { item: AtlasFeature; names: string[]; views: Set<string> }[];
   private featureByKey = new Map<string, AtlasFeature>();
   private bootstrap: RendererBootstrap | undefined;
@@ -290,18 +302,29 @@ export class AtlasClient {
     }
     const key = viewKey(view);
     const [metadata] = await Promise.all([this.published(view, signal), this.catalog(signal)]);
-    const [left, top, right, bottom] = bounds;
-    const items: AtlasFeature[] = [];
-    for (const { feature, placements } of this.spatialByView.get(key) ?? []) {
-      if (kinds && !kinds.includes(feature.kind)) continue;
-      const found = placements.some(placement => {
-        if (layerIds && !layerIds.some(layer => (placement.layers ?? ['places']).includes(layer))) return false;
+    let index = this.spatialIndexes.get(key);
+    if (!index) {
+      const entries = (this.spatialByView.get(key) ?? []).flatMap(({ feature, placements }) => placements.map(placement => ({ feature, placement })));
+      const data = new Float64Array(entries.length * 4);
+      for (const [i, { placement }] of entries.entries()) {
         const [x, y] = placement.anchor;
-        const [minX, minY, maxX, maxY] = placement.bounds ?? [x, y, x, y];
-        return minX <= right && minY <= bottom && maxX >= left && maxY >= top;
-      });
-      if (!found) continue;
+        data.set(placement.bounds ?? [x, y, x, y], i * 4);
+      }
+      index = { data, entries };
+      this.spatialIndexes.set(key, index);
+    }
+    const geometry = await this.request(this.paths.wasm,
+      cancel => loadGeometry({ wasmUrl: assetUrl(this.base, this.paths.wasm), signal: cancel }), signal).catch(() => undefined);
+    this.assertUsable(signal);
+    const candidates = (geometry?.render ?? jsRenderGeometry).queryBounds(index.data, bounds);
+    const items: AtlasFeature[] = [];
+    const seen = new Set<AtlasFeature>();
+    for (const i of candidates) {
+      const { feature, placement } = index.entries[i];
+      if (seen.has(feature) || (kinds && !kinds.includes(feature.kind)) ||
+          (layerIds && !layerIds.some(layer => (placement.layers ?? ['places']).includes(layer)))) continue;
       if (items.length === limit) return { items: structuredClone(items), coverage: metadata.coverage, truncated: true };
+      seen.add(feature);
       items.push(feature);
     }
     return { items: structuredClone(items), coverage: metadata.coverage, truncated: false };
@@ -410,6 +433,7 @@ export class AtlasClient {
     this.requests.clear();
     this.indexedCatalog = undefined;
     this.spatialByView.clear();
+    this.spatialIndexes.clear();
     this.featureByKey.clear();
   }
 }

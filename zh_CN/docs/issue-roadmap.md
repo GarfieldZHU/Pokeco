@@ -10,6 +10,8 @@
 | --- | --- | --- |
 | P0 | [#8](https://github.com/GarfieldZHU/Pokeco/issues/8) | 首次快照推送和 GitHub Actions 验证 |
 | P1 | [#2](https://github.com/GarfieldZHU/Pokeco/issues/2) | [图集 API](api.md)与[地图实施计划](map-design.md)，覆盖宿主、Wasm 和高阶功能 |
+| P2 | [#143](https://github.com/GarfieldZHU/Pokeco/issues/143) | [GPU 地形合成器与渲染分期优化](gpu-terrain.md) |
+| P2 | [#149](https://github.com/GarfieldZHU/Pokeco/issues/149) | [紧凑空间查询索引与基准](spatial-index.md) |
 | P1 | [#31](https://github.com/GarfieldZHU/Pokeco/issues/31) | 版本化 ESM、Wasm 几何、地图控制器、覆盖层和事件 |
 | P1 | [#33](https://github.com/GarfieldZHU/Pokeco/issues/33) | 地图图层、空间查询、可控 iframe 和丰缘换层 |
 | P2 | [#35](https://github.com/GarfieldZHU/Pokeco/issues/35) | 分版本路线规划、来源和覆盖范围 |
