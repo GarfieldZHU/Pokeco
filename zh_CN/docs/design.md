@@ -2,6 +2,8 @@
 
 [English](../../docs/design.md) | 中文 · [项目首页](../README.md)
 
+[神奥《白金》地形设计](terrain-texture-plan.md#神奥地表--白金)记录天冠山高程、雪原与湿地、地形来源、图层交接和瓦片验收。
+
 浏览器 SDK、独立 Wasm 几何模块与嵌入契约见[图集 API 设计](api.md)。[地图设计与实施计划](map-design.md)记录这些接口与地区地图、自定义覆盖层、图层、空间查询和路线规划的关系。Rust 工作区拆分为共享核心（`rust/core`）、线上地图编译器与 Wasm（`rust/world-core`）及独立的矢量编辑器 Wasm/CLI（`rust/editor`，`MapOverrideV1` 契约见[矢量地图编辑器设计](vector-editor-design.md)）。
 
 ## 产品范围

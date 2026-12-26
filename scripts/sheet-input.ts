@@ -4,7 +4,7 @@ import type { WorldSheetData } from '../typescript/world-sheets.ts';
 import type { TownExterior } from '../typescript/town-buildings.ts';
 import { terrainProfile, type TerrainStyle } from '../typescript/terrain-style.ts';
 
-export const bakedSheetIds = ['hgss', 'emerald'] as const;
+export const bakedSheetIds = ['hgss', 'emerald', 'platinum'] as const;
 
 export function sheetInput(
   sheets: readonly WorldSheetData[], style: TerrainStyle, buildings: readonly TownExterior[], sheetId = 'hgss',
@@ -25,6 +25,7 @@ export function sheetInput(
     towns.map(({ center, buildings, paths }) => [center, paths, buildings.map(({ center, size }) => [center, size])])];
   if (sheet.layers.some(layer => layer.terrain === 'waterfall')) source.push('waterfall-v2');
   if (sheetId === 'emerald') source.push(hoennTerrainRevision, hoennReefGuides, route);
+  if (sheetId === 'platinum') source.push('coronet-v1', route);
   return { sheet, profile: { coast, contour, route }, towns,
     hash: createHash('sha256').update(JSON.stringify(source)).digest('hex') };
 }

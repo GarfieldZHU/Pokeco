@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import type { TerrainAssetsManifest } from './sync-terrain.ts';
 import { buildTownBuildings } from './build-town-buildings.ts';
@@ -87,6 +88,15 @@ async function publishSheetPyramid(
   townBuildings: readonly TownExterior[],
   sheetId: string,
 ): Promise<void> {
+  // Until the first Sinnoh archive is published, CI bakes from this build's
+  // exact renderer inputs into its private staging directory.
+  if (sheetId === 'platinum' && process.env.POKECO_BAKE_SINNOH === '1') {
+    const { bakeSheet } = await import('./bake-hgss.ts');
+    const input = sheetInput(worldSheets, style, townBuildings, sheetId);
+    const destination = pathToFileURL(join(assets, 'terrain', sheetId) + '/');
+    worldSheets.find(item => item.id === sheetId)!.pyramid = await bakeSheet(sheetId, input, destination);
+    return;
+  }
   const manifestText = await readFile(new URL('manifest.json', pyramid), 'utf8')
     .catch(error => { if (!hasErrorCode(error, 'ENOENT')) throw error; });
   if (!manifestText) {

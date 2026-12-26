@@ -103,6 +103,13 @@ const PACKAGE_SPECS = [
     format: 'webp',
     quality: 83,
   },
+  {
+    id: 'sinnoh-base',
+    target: 'platinum',
+    generator: 'scripts/bake-hgss.ts --sheet platinum',
+    format: 'webp',
+    quality: 83,
+  },
 ] as const;
 
 function tarCommand(): string {

@@ -45,13 +45,13 @@ The synthetic desktop link at 4 Mbit/s with 80 ms per-request delay showed the p
 
 ## Implementation status · 22 December 2026
 
-Stages 1 and 2 are implemented in [PR #98](https://github.com/GarfieldZHU/Pokeco/pull/98). Stage 3 is in progress, starting with Hoenn before Sinnoh. Stage 4 remains queued.
+Stages 1 and 2 are implemented in [PR #98](https://github.com/GarfieldZHU/Pokeco/pull/98). Stage 3 covers the Hoenn and Sinnoh surfaces. Stage 4 remains queued.
 
 ### Stage 3 · Hoenn surface
 
 The 896 × 576 cell [Emerald layout](hoenn-surface-plan.md) now uses a continuous surface. See [routes and overview](../docs/assets/terrain-texture-demo/hoenn-whole.jpg), [Mt. Chimney](../docs/assets/terrain-texture-demo/hoenn-chimney.jpg), [rainforest](../docs/assets/terrain-texture-demo/hoenn-rainforest.jpg) and [Route 126 and Sootopolis](../docs/assets/terrain-texture-demo/hoenn-sootopolis.jpg) in the local atlas.
 
-The preview and L1, L2, L4 and L8 cover the surface. Routes, buildings and Dive interactions remain separate. Check the five Dive patches, lagoon, shallows and shore transfers. Next verify Pages, paint the registered seabed scenes separately and check descent and return positions before Sinnoh. Hoenn has no L16/L32 patches yet.
+The preview and L1, L2, L4 and L8 cover the surface. Routes, buildings and Dive interactions remain separate. Check the five Dive patches, lagoon, shallows and shore transfers. Next verify Pages, paint the registered seabed scenes separately and check descent and return positions. Hoenn has no L16/L32 patches yet.
 
 **ORAS geographic review (#138, v16 asset release).** The [Hoenn calibration](hoenn-surface-plan.md#oras-geography-calibration--138) corrects Mt. Pyre, the Weather Institute bridges, Route 126 Dive and Ever Grande. It also adds the shared Desert Ruins, New Mauville and Southern Island anchors, improves Pacifidlog coral and removes the fixed ocean grid. The follow-up extends the Mt. Pyre summit trail and coastal shelf/reef layout, including dry shore anchors and distinct through routes. These changes are included in [terrain-assets-v16](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v16). The v15 screenshots above record the earlier baseline. Pages acceptance is pending the integration of the v16 source and manifest.
 
@@ -165,3 +165,17 @@ References [MDN device pixel ratio](https://developer.mozilla.org/en-US/docs/Web
 - [Surface registration and seam checks](map-fusion-review.md) · [Expansion plan](atlas-expansion-plan.md) · [Coverage matrix](region-coverage.md) · [Layers and entrances](layered-atlas.md)
 - [HGSS inventory](hgss-inventory.md) · [HGSS register](hgss-register.md) · [Hoenn surface plan](hoenn-surface-plan.md) · [Town exterior plan](town-buildings.md)
 - [Tom Patterson, multiscale shaded relief](https://www.shadedrelief.com/web_relief/) · [Mapbox, tile buffers](https://docs.mapbox.com/help/troubleshooting/working-with-large-geojson-data/#adjusting-the-buffer) · [MDN, Canvas optimization](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas)
+
+## Sinnoh surface · Platinum
+
+The world and regional views use the same 896 × 576 cell sheet. The preview is 280 × 180. One 7,168 × 4,608 paint pass supplies L1/L2/L4/L8, with 512 px tiles and 16 px gutters above L1. Paths, names, transfer markers and buildings remain interactive overlays. Disabling textures uses the same contours in vector mode.
+
+| Geographic reference | Original rendering model |
+| --- | --- |
+| [Mount Coronet](https://bulbapedia.bulbagarden.net/wiki/Mount_Coronet), [Route 216](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_216), [Route 217](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_217) | A north–south spine with branching spurs and permanent high snow culminates at Spear Pillar. Relief falls towards the northern port. Snowdrifts and conifers follow the northern snowfield, with cold shallows at Lake Acuity. |
+| [Floaroma Meadow](https://bulbapedia.bulbagarden.net/wiki/Floaroma_Meadow), [Great Marsh](https://bulbapedia.bulbagarden.net/wiki/Great_Marsh), [Route 212](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_212) | Flower clusters west of Eterna Forest, small pools and reeds near Pastoria. Wetland color variation has no effect on traversal. |
+| [Stark Mountain](https://bulbapedia.bulbagarden.net/wiki/Stark_Mountain), [Route 228](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_228), [Route 223](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_223) | Ash slopes and a dark rim distinguish the northeastern volcano from the snowy divide. Sand streaks cross Route 228. Cliffs flank the waterfall approach to Victory Road. |
+
+Edit coverage and route bends in `data/world/regional-layouts/platinum.json`. The edition graph in `data/world/editions/platinum.json` supplies connections and sources. Heights, lake depths suggested by color, shorelines, harbor approaches and vegetation placements are schematic artist choices in `scripts/hgss-art.ts`. The painter checks straight and rounded paths after erosion, with up to five cells for landings and stricter all-water ferry tracks. Walking markers for Valor, Acuity and Sendoff Spring sit on their banks. Underground and Distortion World transfers retain their feature IDs.
+
+With the standard data restored and Playwright Chromium installed, run `POKECO_BAKE_SINNOH=1 pnpm run build`. Both CI workflows use the current build inputs directly. For reusable local files, run `node scripts/bake-hgss.ts --sheet platinum` after a build and rebuild normally. Run `node scripts/check-atlas-api.ts`, `node scripts/check-terrain-seams.ts` and `node scripts/check-hgss.ts` for terrain anchors, gutter pixels, summit snow, preview transfers and the shared 40 MiB cache. Track [archive publication #154](https://github.com/GarfieldZHU/Pokeco/issues/154) and [close-ups and transfers #155](https://github.com/GarfieldZHU/Pokeco/issues/155).

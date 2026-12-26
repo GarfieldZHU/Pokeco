@@ -367,6 +367,16 @@ try {
     assert.ok(['cliff', 'mountain'].includes(terrainAt(hgss, [x, 162.5])), 'Gap east of the summit cave at ' + x);
   }
   assert.equal(terrainAt(hgss, [515.5, 156.5]), 'mountain');
+  const sinnoh = worldSheets.find(item => item.id === 'platinum')!.sheet;
+  for (const [x, y, surface] of [
+    [452, 311, 'snow'], [410, 178, 'snow'], [353, 162, 'snow'], [369, 102, 'lake'],
+    [675, 365, 'lake'], [761, 292, 'lake'], [579, 415, 'marsh'], [781, 59, 'volcanic'],
+    [792, 246, 'waterfall'], [802, 113, 'sand'], [208, 238, 'land'], [286, 237, 'forest'],
+  ] as const) assert.equal(terrainAt(sinnoh, [x + .5, y + .5]), surface, 'Platinum ' + [x, y]);
+  for (const id of ['lake-valor', 'lake-acuity', 'sendoff-spring']) {
+    const place = sinnoh.places.find(place => place.id === 'sinnoh/' + id)!;
+    assert.ok(!isWater(sinnoh, place.cell), id + ' walk must reach the bank');
+  }
   for (const [sheetId, feature] of [['platinum', 'sinnoh/lake-verity'], ['x-y', 'kalos/azure-bay']]) {
     const { sheet } = worldSheets.find(item => item.id === sheetId)!;
     const segments = sheet.segments.filter(segment => segment.feature === feature && segment.mode === 'surf');
