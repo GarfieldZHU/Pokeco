@@ -5,7 +5,6 @@ import type { Atlas, AtlasSelection, Region } from './map.js';
 import type { AtlasClient } from './atlas-client.js';
 import { attachAtlas, type MapController } from './atlas-controller.js';
 import { AtlasError, viewKey, type AtlasLocale, type AtlasNames, type AtlasTransfer } from './atlas-types.js';
-import { exposeAtlasFrame } from './atlas-frame.js';
 import { sceneTerrainMaterial, type TileScene } from './scene.js';
 import { surfaceColor } from './regional-terrain.js';
 import { terrainProfile } from './terrain-appearance.js';
@@ -986,9 +985,10 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
       map.on('selectionchange', renderMapCoverage);
       map.on('layerchange', () => updateMapLegend(true));
       new ResizeObserver(renderScaleBar).observe(canvas);
-      const parentOrigin = new URLSearchParams(location.search).get('parentOrigin');
+      const parentOrigin = params.get('parentOrigin');
       if (parentOrigin && window.parent !== window) {
         try {
+          const { exposeAtlasFrame } = await import('./atlas-frame.js');
           const closeBridge = exposeAtlasFrame(map, parentOrigin);
           window.addEventListener('pagehide', event => { if (!event.persisted) closeBridge(); });
         } catch (error) { console.error(error); }

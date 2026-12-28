@@ -95,7 +95,7 @@ try {
   // Share the atlas engine across the demo and SDK. Preserve named entry URLs
   // for opt-in renderers and keep dynamic imports out of the first paint.
   // Direct module imports and the SDK must share the same AtlasError constructor.
-  const entries = new Set(['main', 'api', 'atlas-types', 'gpu-terrain', 'terrain-effects', 'gpu-sprites',
+  const entries = new Set(['main', 'api', 'atlas-types', 'atlas-frame', 'gpu-terrain', 'terrain-effects', 'gpu-sprites',
     'pokedex-app', 'pokedex-detail', 'dex-narration', 'roads', 'encounters', 'route-planning']);
   const { metafile } = await build({
     absWorkingDir: cwd, entryPoints: [...entries].map(name => 'typescript/' + name + '.ts'),

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import type { RendererBootstrap } from '../typescript/atlas-client.ts';
 import { previewServer } from './preview.ts';
 import { terrainFrame } from './terrain-frame.ts';
 
@@ -38,6 +39,31 @@ assert.deepEqual(forecourt.at(-1), [187, 211]);
 assert.ok(forecourt.some(([x, y]) => x >= 181 && x <= 185 && y >= 212.5));
 for (let i = 1; i < forecourt.length; i++)
   assert.ok(forecourt[i][0] >= forecourt[i - 1][0], 'Route 36 doubles back');
+
+// A world transfer can enter a separate scene or focus an inset in place.
+const { views }: RendererBootstrap = JSON.parse(
+  await readFile('dist/' + release.assets + '/renderer.json', 'utf8'),
+);
+const insets = new Set(
+  views.flatMap((v) => (v.surfaceDetail?.kind === 'inset' && v.view.kind === 'scene' ? [v.view.sceneId] : [])),
+);
+const journeys = views
+  .flatMap((v) => (v.view.kind === 'world' ? (v.transfers ?? []) : []))
+  .flatMap(({ id, from, to, reverseId }) =>
+    reverseId && to.view.kind === 'scene'
+      ? [
+          {
+            id,
+            reverseId,
+            from: from.feature.id,
+            to: to.feature.id,
+            scene: to.view.sceneId,
+            inset: insets.has(to.view.sceneId),
+          },
+        ]
+      : [],
+  );
+assert.ok(journeys.length >= 49);
 
 const server = previewServer();
 server.listen(0, '127.0.0.1');
@@ -76,7 +102,7 @@ try {
       await page.goto('http://127.0.0.1:' + address.port + '/?lang=zh#map');
       await page.waitForFunction(() => window.pokecoTestMap?.());
       await terrainFrame(page);
-      assert.ok(!resources.some((url) => /\/(road-model|roads)\.(js|json)$/.test(url)));
+      assert.ok(!resources.some((url) => /\/(road-model|roads|atlas-frame)\.(js|json)$/.test(url)));
       const cold = await page.evaluate(() => performance.now());
       for (const mode of ['legacy', 'surface', 'schematic'] as const) {
         await page.evaluate(async (mode) => {
@@ -248,6 +274,29 @@ try {
       });
       console.log(JSON.stringify({ width, dpr, cold, stats }));
 
+      if (width === 1366 && dpr === 1) {
+        await page.evaluate(async (journeys) => {
+          const map = window.pokecoTestMap!()!;
+          for (const mode of ['legacy', 'surface', 'schematic'] as const) {
+            await map.setRoadStyle({ mode });
+            for (const trip of journeys) {
+              await map.followTransfer(trip.id);
+              await new Promise((resolve) => requestAnimationFrame(resolve));
+              const { view, selection } = map.getState();
+              const arrived = trip.inset
+                ? view.kind === 'world' && selection?.id === trip.to
+                : view.kind === 'scene' && view.sceneId === trip.scene;
+              if (!arrived) throw Error(mode + ' failed to enter ' + trip.id);
+              await map.followTransfer(trip.reverseId);
+              const back = map.getState();
+              if (back.view.kind !== 'world' || back.selection?.id !== trip.from) {
+                throw Error(mode + ' failed to return via ' + trip.reverseId);
+              }
+            }
+          }
+        }, journeys);
+        console.log('Verified', 3 * journeys.length, 'round trips across three road styles');
+      }
       assert.deepEqual(errors, []);
       await page.close();
     }
