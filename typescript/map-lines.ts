@@ -172,7 +172,14 @@ export function sinnohEntrances(sheet: import('./regional.js').RegionalSheet): P
 export function ferryLandings(sheet: import('./regional.js').RegionalSheet) {
   return sheet.segments.flatMap(({ feature, mode, points, offshore_only }) => {
     if (feature !== 'johto/ss-aqua' || mode !== 'ferry' || !offshore_only || points.length < 4) return [];
-    return [[points[0], points[1]], [points.at(-1)!, points.at(-2)!]].map(([shore, sea]) =>
-      ({ feature, mode, points: [shore, sea] as const }));
+    return [[points[0], points[1]], [points.at(-1)!, points.at(-2)!]].map(([shore, sea]) => {
+      // Only the surveyed port pairs have a known facade offset. An edited
+      // endpoint keeps its own anchor. The original graph stays unchanged.
+      const key = shore.join() + '>' + sea.join();
+      const door: Point = key === '77,201>77,207' ? [77,202] : key === '616,316>616,319' ? [616,315] : shore;
+      // Cover the legacy walk endpoint as well when roofs are hidden.
+      const start = key === '77,201>77,207' ? shore : door;
+      return { feature, mode, door, points: [start, sea] as const };
+    });
   });
 }

@@ -57,6 +57,8 @@ The preview and L1, L2, L4 and L8 cover the surface. Routes, buildings and Dive 
 
 ### HGSS coastal and landmark audit · #140
 
+The staged HGSS layout moves the shore transitions on [Route 40](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_40) and [Route 47](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_47) to (80,205) and (44,305). [Route 36](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_36) and [Kanto Route 14](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_14) bend around water. Coordinates and turns are schematic. Offline restores verified 129 base files and 126 close files pending batch publication.
+
 The v17 atlas preserves Vermilion Bay and the Route 12 bridgeheads. [Route 41](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_41) now has four separate rocky islands with gated cave approaches. The main Surf lane turns west south of the islands and ends at a walk into Cianwood. The [Route 47](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_47) cliff corridor joins the upper cave to the Safari Zone approach. S.S. Aqua uses the eastern channel. Vector tests check each water ring and the baker floods the final L8 mask.
 
 The [cape and pond](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_25), [Alph court](https://bulbapedia.bulbagarden.net/wiki/Ruins_of_Alph) and [park grove](https://bulbapedia.bulbagarden.net/wiki/National_Park) interpret HGSS landmarks. Local erosion, whirlpool positions, shore handoffs and pavers are schematic. Buildings remain under #39. See the v17 release checks below.

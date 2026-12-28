@@ -53,6 +53,7 @@ v17 覆盖 [#157 神奥 86 栋外景](town-buildings.md) 和 [#158 漩涡列岛�
 | P1 | [#96](https://github.com/GarfieldZHU/Pokeco/issues/96) | HGSS 纹理接入、切片接缝和性能验收 |
 | P2 | [#138](https://github.com/GarfieldZHU/Pokeco/issues/138) | [ORAS 丰缘地理校准](hoenn-surface-plan.md)，v16 线上及路线验收 |
 | P2 | [#140](https://github.com/GarfieldZHU/Pokeco/issues/140) | [HGSS 海岸与地标](terrain-texture-plan.md#hgss-海岸与地标复核--140)，四岛、山崖与地标已在本地重烘，待发布及线上验收 |
+| P2 | [#168](https://github.com/GarfieldZHU/Pokeco/issues/168) · [#170](https://github.com/GarfieldZHU/Pokeco/issues/170) | 合众五桥与水流号两港已本地修复，待发布复验 |
 | P2 | [#141](https://github.com/GarfieldZHU/Pokeco/issues/141) | [瀑布材质](terrain-material-guide.md)，v16 线上验收 |
 | P2 | [#142](https://github.com/GarfieldZHU/Pokeco/issues/142) | [连通水系](terrain-material-guide.md)，v16 线上验收 |
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | 逐版本地区及 DLC 覆盖 |

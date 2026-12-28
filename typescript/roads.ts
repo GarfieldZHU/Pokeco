@@ -53,6 +53,13 @@ function tile(material: RoadMaterial, color: string, size: number) {
         c.fillRect(x + 1, y + 2, 15, 6);
       }
   }
+  if (material === 'steel') {
+    c.fillStyle = '#ffffff30';
+    c.fillRect(0, 0, 64, 1);
+    c.fillStyle = '#31495436';
+    c.fillRect(0, 63, 64, 1);
+    return canvas;
+  }
   for (let i = 0; i < 175; i++) {
     const x = random() * 64,
       y = random() * 64;
@@ -207,10 +214,10 @@ export function createRoads(
     if (pixels < 3) return false;
     const visible = parts(id, sheet, segments).filter(
       ({ mode, bounds: [x, y, u, v] }) =>
-        origin[0] + (u + 2) * pixels >= 0 &&
-        origin[1] + (v + 2) * pixels >= 0 &&
-        origin[0] + (x - 2) * pixels <= viewport[0] &&
-        origin[1] + (y - 2) * pixels <= viewport[1] &&
+        origin[0] + (u + 3) * pixels >= 0 &&
+        origin[1] + (v + 3) * pixels >= 0 &&
+        origin[0] + (x - 3) * pixels <= viewport[0] &&
+        origin[1] + (y - 3) * pixels <= viewport[1] &&
         show('route:' + mode),
     );
     const resolution = ctx.getTransform().a * unit;
@@ -228,13 +235,17 @@ export function createRoads(
     ctx.setLineDash([]);
     // Cases first, then cores. No transverse outlines at forks or material boundaries.
     for (const run of visible) {
-      ctx.lineCap = Object.hasOwn(approaches, run.feature) ? 'butt' : 'round';
+      // An unresolved wet interval is a guide line, never paved ground.
+      ctx.setLineDash(run.fallback ? [.42 * unit, .32 * unit] : []);
+      ctx.lineCap = run.fallback || Object.hasOwn(approaches, run.feature) ? 'butt' : 'round';
       ctx.lineWidth = (width(run, pixels) + 2 * Math.max(1 / pixels, run.shoulder)) * unit;
       ctx.strokeStyle = run.fallback ? '#274849b0' : run.material === 'steel' ? '#415764' : run.material === 'snow' ? '#70879b' : '#78654b';
       ctx.stroke(run.path);
     }
     for (const run of visible) {
-      ctx.lineCap = Object.hasOwn(approaches, run.feature) ? 'butt' : 'round';
+      // An unresolved wet interval is a guide line, never paved ground.
+      ctx.setLineDash(run.fallback ? [.42 * unit, .32 * unit] : []);
+      ctx.lineCap = run.fallback || Object.hasOwn(approaches, run.feature) ? 'butt' : 'round';
       const w = width(run, pixels);
       const color = run.fallback ? '#f6deb0' : (run.color ?? colors[run.material]);
       ctx.lineWidth = w * unit;

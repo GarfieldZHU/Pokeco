@@ -1006,7 +1006,8 @@ export class AtlasMap {
     const { lines, berths } = cached;
     if (berths.length && this.shows('route:ferry')) {
       for (const { feature, points: [shore, sea] } of berths) {
-        if (distanceToLineSquared(point, shore, sea) <= Math.max(4 / cellPixels, .54) ** 2) result.add(feature);
+        if (distanceToLineSquared(point, shore, sea) <= Math.max(4 / cellPixels, .54) ** 2 ||
+            (cellPixels >= 5 && Math.hypot(point[0]-sea[0],point[1]-sea[1]) <= .94)) result.add(feature);
       }
     }
     this.roads?.hit(source.id,source.sheet,segments,point,cellPixels,id => this.shows(id),result);

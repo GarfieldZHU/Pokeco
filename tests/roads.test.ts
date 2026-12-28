@@ -157,8 +157,9 @@ test('S.S. Aqua berths follow the two clipped ends without changing the ferry pa
   const ferry = { feature: 'johto/ss-aqua', mode: 'ferry', offshore_only: true, points } as const;
   const landings = (segment: RegionalSheet['segments'][number]) =>
     ferryLandings({ ...sheet, segments: [segment] }).map((s) => s.points);
-  assert.deepEqual(landings(ferry), [[points[0], points[1]], [points[6], points[5]]]);
-  assert.deepEqual(landings({ ...ferry, points: [...points].reverse() }), [[points[6], points[5]], [points[0], points[1]]]);
+  assert.deepEqual(landings(ferry), [[points[0], points[1]], [[616,315], points[5]]]);
+  assert.deepEqual(landings({ ...ferry, points: [...points].reverse() }), [[[616,315], points[5]], [points[0], points[1]]]);
+  assert.deepEqual(landings({ ...ferry, points: [[75,201], ...points.slice(1)] })[0][0], [75,201]);
   assert.deepEqual(landings({ ...ferry, offshore_only: false }), []);
   assert.deepEqual(landings({ ...ferry, feature: 'other/ferry' }), []);
   assert.deepEqual(landings({ ...ferry, mode: 'walk' }), []);

@@ -10,7 +10,8 @@ const release = JSON.parse(await readFile('dist/release.json', 'utf8'));
 type IndexSheet = {
   id: string;
   unverified: string[];
-  segments: { key: string; runs: { points: number[][]; width: number; shoulder: number }[] }[];
+  segments: { key: string; feature: string; runs: { fallback: boolean; points: number[][]; width: number; shoulder: number }[] }[];
+  berths: { door: number[]; points: number[][] }[];
   entrances: { id: string; kind: string; approach: number[][]; door: number[] }[];
 };
 const index: { sheets: IndexSheet[] } = JSON.parse(
@@ -22,6 +23,7 @@ for (const sheet of index.sheets) {
   assert.deepEqual(sheet.unverified, [], sheet.id);
   for (const { runs } of sheet.segments)
     for (const run of runs) {
+      if (run.fallback) assert.ok(run.width === .45 && run.shoulder === 0, 'Paved unresolved crossing');
       assert.ok(run.width >= 0.45 && run.width <= 2);
       assert.ok(run.shoulder >= 0 && run.shoulder <= 0.25);
     }
@@ -38,6 +40,14 @@ assert.deepEqual(entrances.filter(e => !e.approach.length).map(e => [e.kind,e.id
 for (const door of doors) {
   const [x, y] = door.approach.at(-1)!;
   assert.ok(Math.hypot(x - door.door[0], y - door.door[1]) < 1e-9, 'Detached entrance');
+}
+assert.equal(hgss.berths.length, 2);
+for (const {door: [x,y],points: [[a,b],[u,v]]} of hgss.berths) {
+  assert.ok(x === a && x === u && b <= y && y < v, 'Door outside pier');
+  assert.ok(hgss.segments.some(s => s.key.startsWith('johto/ss-aqua:walk:') &&
+    s.runs.some(r => r.points.some(([px,py]) => px === x && py >= b && py < v))), 'No walking handoff');
+  assert.ok(hgss.entrances.some(e => e.id.endsWith('-port-exterior') &&
+    e.door[0] === x+.5 && e.door[1] === y+.5), 'Pier detached from port entrance');
 }
 const violet = hgss.segments.find((s) => s.key === 'johto/route-36:walk:166,187>187,211')!;
 const forecourt = violet.runs.flatMap((r) => r.points).filter(([x]) => x >= 179);
@@ -139,7 +149,28 @@ try {
           await map.setRoadStyle({ mode });
           document.getElementById('review-roads')?.remove();
         }, mode);
-        if (dpr === 1 && width !== 360) {
+        if (width === 1366 && dpr === 1 && mode !== 'legacy') {
+          const probes = index.sheets.flatMap(({id,segments}) => segments.flatMap(({feature,runs}) =>
+            runs.map(({points}) => {
+              const k = Math.floor(points.length / 2);
+              const [x,y] = points[k], [u,v] = points[k-1];
+              return { id, feature, x: (x+u+1)/2, y: (y+v+1)/2 };
+            })));
+          await page.evaluate(async probes => {
+            const map = window.pokecoTestMap!()!, r = map.renderer;
+            const sheets = r.diagnostics().worldSheets;
+            for (const [i,{id,feature,x,y}] of probes.entries()) {
+              const s = sheets.find(entry => entry.id === id)!;
+              const center = s.project([x,y]);
+              map.setCamera({ center, scale: Math.min(15/(r.fitScale*s.cell), r.maxCameraScale) }, { animate: false });
+              if (!map.queryRenderedFeatures(map.project(center)).some(f => f.id === feature))
+                throw Error('Missed road run ' + feature + ' at ' + [x,y]);
+              if (i % 60 === 59) await new Promise(requestAnimationFrame);
+            }
+          }, probes);
+          console.log('Verified',probes.length,mode,'run picks');
+        }
+        if (width !== 360) {
           await page.evaluate(() => {
             const map = window.pokecoTestMap!()!, r = map.renderer;
             const sheets = r.diagnostics().worldSheets;
@@ -155,7 +186,7 @@ try {
               const s = sheets.find((entry) => entry.id === id)!;
               const center = s.project([x, y]);
               const layer = id === 'hgss' ? 'route:ferry' : 'route:walk';
-              for (const pixels of [6, 24]) {
+              for (const pixels of [6, 17, 32]) {
                 map.setCamera({ center, scale: Math.min(pixels / (s.cell * r.fitScale), r.maxCameraScale) }, { animate: false });
                 const hit = () => map.queryRenderedFeatures(map.project(center)).some((f) => f.id === feature);
                 if (!hit()) throw Error('Missing crossing ' + feature);

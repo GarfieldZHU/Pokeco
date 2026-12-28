@@ -57,6 +57,8 @@
 
 ### HGSS 海岸与地标复核 · #140
 
+本地候选按《心金／魂银》[40 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_40)与[47 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_47)的海陆衔接，把换乘点移至 (80,205) 与 (44,305)。[36 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_36)及[关都 14 号道路](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_14)绕开水面。坐标和转角为图集推定。底图和近景包已分别离线还原 129 和 126 个文件，等待集中发布。
+
 v17 保留枯叶湾和 12 号道路桥头。按[41 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_41)拆开四个洞口的岩岛，保留潮旋要求。主航道从南侧折向湛蓝市，上岸改为步行。按[47 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_47)连接悬崖、上层洞口与狩猎地带，水流号经东侧水道绕行。矢量检查验证各岛水环，烘焙后对 L8 掩膜做连通域检查。
 
 [华蓝海角](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_25)的海湾、单池塘、[阿露福遗迹](https://bulbapedia.bulbagarden.net/wiki/Ruins_of_Alph)石坪和[自然公园](https://bulbapedia.bulbagarden.net/wiki/National_Park)树列为 HGSS 示意绘制。岸线侵蚀范围、潮旋位置、码头接续与石板尺寸均由项目设计。建筑归 #39。详见下方 v17 验收说明。

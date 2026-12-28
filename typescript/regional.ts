@@ -125,6 +125,20 @@ function prepareBridge(bridge: typeof riverBridges[number], points: readonly Poi
       ctx.scale(CELL_PIXELS, CELL_PIXELS);
       ctx.setLineDash([]);
       ctx.beginPath();
+      const [x,y] = points[0], [u,v] = points.at(-1)!;
+      ctx.rotate(Math.atan2(v-y,u-x) - Math.PI/2);
+      ctx.fillStyle = rail;
+      ctx.fillRect(-.94,-.56,1.88,.95);
+      ctx.fillStyle = top;
+      ctx.fillRect(-.86,-.48,1.72,.77);
+      ctx.fillStyle = edge;
+      ctx.fillRect(-.86,.18,1.72,.08);
+      for (const side of [-.71,.71]) {
+        ctx.fillStyle = '#493e34';
+        ctx.fillRect(side-.1,-.31,.2,.36);
+        ctx.fillStyle = '#fff3c6';
+        ctx.fillRect(side-.1,-.31,.2,.1);
+      }
       ctx.arc(0, 0, .44, 0, 2 * Math.PI);
       ctx.fillStyle = '#205671';
       ctx.fill();
