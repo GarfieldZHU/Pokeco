@@ -42,7 +42,7 @@ const pad = 16;
 const browser = await chromium.launch({ executablePath: process.env.POKECO_CHROMIUM });
 try {
   const page = await browser.newPage({ viewport: { width: 1560, height: 850 } });
-  for (const file of ['typescript/map-lines.ts', 'scripts/hoenn-terrain.ts', 'scripts/hgss-art.ts']) {
+  for (const file of ['typescript/map-lines.ts', 'scripts/hoenn-terrain.ts', 'scripts/inland-water.ts', 'scripts/hgss-art.ts']) {
     const content = stripTypeScriptTypes(await read(file)).replace(/^import .*$/gm, '').replace(/^export /gm, '');
     await page.addScriptTag({ content });
   }

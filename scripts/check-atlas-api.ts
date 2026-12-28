@@ -1,3 +1,4 @@
+import { checkInlandWater } from './inland-water.ts';
 import { landingDecks, riverBridges } from '../typescript/map-lines.ts';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -414,7 +415,19 @@ try {
     assert.ok(['cliff', 'mountain'].includes(terrainAt(hgss, [x, 162.5])), 'Gap east of the summit cave at ' + x);
   }
   assert.equal(terrainAt(hgss, [515.5, 156.5]), 'mountain');
+  const rage = hgss.places.find(place => place.id === 'johto/lake-of-rage')!;
+  const approach43 = hgss.segments.find(s => s.feature === 'johto/route-43' && s.mode === 'walk')!;
+  assert.deepEqual(approach43.points.at(-1), rage.cell);
+  checkCells(approach43.points, cell => !isWater(hgss, cell), approach43.feature);
+  assert.equal(terrainAt(hgss, [rage.cell[0] + .5, rage.cell[1] - 4]), 'lake');
   const sinnoh = worldSheets.find(item => item.id === 'platinum')!.sheet;
+  // Preserve channels on both sides of the Route 114 bridge and Route 218 Surf path.
+  for (const [sheet, x, y, r] of [[hoenn, 180, 123, 3], [sinnoh, 188, 349, 5]] as const) {
+    assert.equal(terrainAt(sheet, [x, y]), 'land');
+    for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]]) {
+      assert.ok(isWater(sheet, [x + dx, y + dy]), 'Missing channel at ' + [x + dx, y + dy]);
+    }
+  }
   // Keep every authored water polygon visible after compositing, even at the
   // far end of the layer stack. A highland viaduct need not cross a river.
   const anchors: [RegionalSheet, Point[]][] = [
@@ -423,6 +436,7 @@ try {
     [sinnoh, [[158,473]]],
   ];
   for (const [sheet, ponds] of anchors) {
+    checkInlandWater(sheet, 1, (x, y) => isWater(sheet, [x + .5, y + .5]));
     for (const p of ponds) assert.equal(terrainAt(sheet, p), 'lake', 'Missing pond at ' + p);
     for (const { terrain, polygon } of sheet.layers) {
       if (!['water', 'lake', 'waterfall', 'lagoon'].includes(terrain)) continue;

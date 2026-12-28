@@ -61,6 +61,12 @@ The v17 atlas preserves Vermilion Bay and the Route 12 bridgeheads. [Route 41](h
 
 The [cape and pond](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_25), [Alph court](https://bulbapedia.bulbagarden.net/wiki/Ruins_of_Alph) and [park grove](https://bulbapedia.bulbagarden.net/wiki/National_Park) interpret HGSS landmarks. Local erosion, whirlpool positions, shore handoffs and pavers are schematic. Buildings remain under #39. See the v17 release checks below.
 
+### v18 inland waters · #164, #165, #166
+
+In HeartGold/SoulSilver, [Route 43](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_43) reaches the south shore of the [Lake of Rage](https://bulbapedia.bulbagarden.net/wiki/Lake_of_Rage). The walk ends at (254, 96). The northeast bank and the snowy northwest rim of Platinum’s [Lake Acuity](https://bulbapedia.bulbagarden.net/wiki/Lake_Acuity) now separate lake water from the sea. The islands on [Emerald Route 114](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_114) and [Platinum Route 218](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_218) leave the bridge and Surf passage clear. Coordinates and contours are schematic.
+
+The API test floods water from a two-cell margin around each lake. The baker repeats the test on the eroded eight-pixel mask before encoding. Any four-connected leak to the margin or completely dry basin fails. Open rivers and sea channels are excluded. [Browser samples](assets/isles-v18.png) show the lakes above the two islands.
+
 ### v17 water and bridges · #162
 
 HGSS adds the western lake in Violet, the southwest pond in Viridian and the central pond in Celadon. Emerald adds both Petalburg ponds. Route 120 branches to Surf on the north bank before the westbound crossing. The waterway to Scorched Slab passes beneath the bridge without a junction. Platinum keeps a dry strip south of Twinleaf’s pond and ends Canalave’s bridge at the street.

@@ -31,6 +31,8 @@ Open `/?closeup=1#map` for close-ups and omit the flag for L8. Back up staging b
 
 ## Local archive rehearsal · #154
 
+The v18 candidate replaces the five v17 packages for the [inland water review](terrain-texture-plan.md#v18-inland-waters--164-165-166). Restore all five from the same archive directory before checking the 826 files. During draft review use local archives. Public restore requires publication. To roll back to v17, pair the source and manifest from `9e15892` with the corresponding restored tiles.
+
 Five v17 archives and three retained v15 scenes cover 826 files. Sinnoh contributes 176 base files and 181 close-up files. Both workflows cache, restore and verify terrain by manifest. Builds no longer bake Sinnoh. Close-ups remain opt-in in the browser. The v17 manifest references these five archives and the retained pilot scenes.
 
 In a disposable repository copy, copy staged hgss, emerald and platinum directories into an empty data/terrain/ with both tracked JSON files. Packing rewrites the copy’s manifest. Transfer that manifest to a second copy without tiles, unset staging, restore the five local packages individually and fetch the retained scenes from their original URLs.
