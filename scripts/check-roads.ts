@@ -224,7 +224,9 @@ try {
           await map.setRoadStyle({ mode });
           const times: number[] = [];
           const memory = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory;
-          let heapBytes = 0;
+          const canvas = document.querySelector<HTMLCanvasElement>('#atlas-canvas')!;
+          let minWidth = canvas.width, heapBytes = 0;
+          let checkedHit = false;
           let last = await frame();
           for (let n = 0; n < 100; n++) {
             map.setCamera(
@@ -236,11 +238,17 @@ try {
             );
             const now = await frame();
             if (n >= 20) times.push(now - last);
+            minWidth = Math.min(minWidth, canvas.width);
+            if (!checkedHit && n >= 5) {
+              const hits = map.queryRenderedFeatures(map.project(center));
+              if (!hits.some((f) => f.id === 'johto/route-29')) throw Error('Lost road hit during motion');
+              checkedHit = true;
+            }
             heapBytes = Math.max(heapBytes, memory?.usedJSHeapSize ?? 0);
             last = now;
           }
           times.sort((a, b) => a - b);
-          return { heapBytes, p50: times[39], p95: times[75], slow: times.filter((ms) => ms > 25).length };
+          return { minWidth, heapBytes, p50: times[39], p95: times[75], slow: times.filter((ms) => ms > 25).length };
         };
         const timing = { legacy: await measure('legacy'), surface: await measure('surface') };
         map.setCamera({ center, scale }, { animate: false });
@@ -272,7 +280,19 @@ try {
         if (hit()) throw Error('Wide road hit survived restoration');
         return timing;
       });
-      console.log(JSON.stringify({ width, dpr, cold, stats }));
+      const camera = await page.evaluate(() => window.pokecoTestMap!()!.getState().camera);
+      await terrainFrame(page);
+      const nativeWidth = await page.locator('#atlas-canvas').evaluate((el) => {
+        const expected = Math.round(el.getBoundingClientRect().width * devicePixelRatio);
+        if ((el as HTMLCanvasElement).width !== expected) throw Error('Native resolution did not return');
+        return expected;
+      });
+      assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.getState().camera), camera);
+      for (const sample of Object.values(stats)) {
+        if (width === 1366 && dpr === 2) assert.ok(sample.minWidth < nativeWidth);
+        else assert.equal(sample.minWidth, nativeWidth);
+      }
+      console.log(JSON.stringify({ width, dpr, cold, nativeWidth, stats }));
 
       if (width === 1366 && dpr === 1) {
         await page.evaluate(async (journeys) => {

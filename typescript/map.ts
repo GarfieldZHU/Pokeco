@@ -343,6 +343,8 @@ export class AtlasMap {
   private readonly zoomOut = new OverviewZoom();
   private readonly reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   private transition: { from: Camera; to: Camera; start: number } | undefined;
+  private previousView?: { x: number; y: number; scale: number; moved: number };
+  private sharpen?: number;
   private pendingFrame: number | undefined;
   private readonly minimap = new MinimapRenderer();
   private selected: PlottedRegion | undefined;
@@ -362,7 +364,7 @@ export class AtlasMap {
     return {
       worldSheets: this.worldSheets.map(sheet => ({ id: sheet.id, cell: sheet.cell, project: sheet.project,
         sheet: sheet.sheet, texture: sheet.texture?.diagnostics() })),
-      busy: () => this.pendingArt.size > 0 || this.pendingFrame !== undefined || Boolean(this.transition)
+      busy: () => this.sharpen !== undefined || this.pendingArt.size > 0 || this.pendingFrame !== undefined || Boolean(this.transition)
         || this.worldSheets.some(sheet => (sheet.texture?.pendingCount ?? 0) !== 0),
       gpu: () => this.gpu?.diagnostics(),
       paintedPatches: () => [...this.diagnosedPatches!],
@@ -525,6 +527,7 @@ export class AtlasMap {
   destroy(): void {
     this.pendingArt.clear();
     this.lifecycle.abort();
+    clearTimeout(this.sharpen);
     this.observer.disconnect();
     this.gpu?.destroy();
     if (this.pendingFrame !== undefined) cancelAnimationFrame(this.pendingFrame);
@@ -1278,9 +1281,35 @@ export class AtlasMap {
       sheet.end[1] <= other.origin[1] || other.end[1] <= sheet.origin[1]));
   }
 
+  // Limit fill rate only during sustained motion on large HiDPI canvases.
+  // Camera, labels and hit testing stay in CSS pixels. Tile arrivals and
+  // hover redraws must neither start nor prolong the low-resolution pass.
+  private frameDensity(width: number, height: number): number {
+    const native = Math.min(window.devicePixelRatio || 1, 3);
+    if (this.gpu || this.detail || native <= 1.25 || width * height * native ** 2 <= 2500000) {
+      this.previousView = undefined;
+      clearTimeout(this.sharpen);
+      this.sharpen = undefined;
+      return native;
+    }
+    const [x, y] = this.focus, scale = this.scale, last = this.previousView;
+    if (!last || x !== last.x || y !== last.y || scale !== last.scale) {
+      const now = performance.now();
+      this.previousView = { x, y, scale, moved: last ? now : -Infinity };
+      if (last && (this.sharpen !== undefined || now - last.moved < 80)) {
+        clearTimeout(this.sharpen);
+        this.sharpen = window.setTimeout(() => {
+          this.sharpen = undefined;
+          this.requestDraw();
+        }, 100);
+      }
+    }
+    return this.sharpen === undefined ? native : 1.25;
+  }
+
   private draw(): void {
     const [width, height] = this.viewport;
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const dpr = this.frameDensity(width, height);
     const bufferWidth = Math.round(width * dpr);
     const bufferHeight = Math.round(height * dpr);
     if (this.canvas.width !== bufferWidth) this.canvas.width = bufferWidth;

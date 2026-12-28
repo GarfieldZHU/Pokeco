@@ -12,7 +12,7 @@ The build joins edition records to layout anchors in `roads.json`. Logical edges
 |---|---:|---:|---:|---:|
 | black-white |72|110|3|15|
 | emerald |116|123|3|0|
-| hgss |190|265|14|0|
+| hgss |190|264|13|0|
 | platinum |97|183|13|0|
 | scarlet-violet |66|142|3|12|
 | sun-moon |93|153|3|9|
@@ -23,15 +23,17 @@ The build joins edition records to layout anchors in `roads.json`. Logical edges
 
 Row order from left to right is Johto 29, Kanto 1, Hoenn 113, Sinnoh 216, Skyarrow Bridge, Kalos 1, Alola 1, Galar 1, Poco–Mesagoza, Hoenn 119 bridge, Sinnoh 217 and Kanto 17.
 
-After building, run `node scripts/check-roads.ts --matrix`. Local Chromium sampled 80 frames after 20 warm-up frames while panning and zooming Route 29. The table reports classic → surface P95 intervals in ms. Both modes at 1366 DPR 2 had 66 frames over 25 ms and P50 of 33.3 ms. Other cases had zero slow frames and P50 of 16.7 ms. Initial map readiness took 166–266 ms. Coarse JS heap samples measured 10.6–23.1 MB excluding GPU. CI checks geometry and restoration and logs timings for comparison.
+Run `node scripts/check-roads.ts --matrix` after building. Local Chromium on Route 29 sampled 80 frames after 20 warm-up frames. The table gives classic → surface P95 frame intervals in ms. At 1366 × 820 DPR 2, both were 33.8 ms before [#169](https://github.com/GarfieldZHU/Pokeco/issues/169). Frames over 25 ms fell from 62 and 61 to zero. These are desktop measurements with emulated viewports.
+
+On Canvas2D world maps above 2.5 million backing pixels, two successive camera changes less than 80 ms apart temporarily cap density at 1.25. After 100 ms without camera changes the renderer restores the original density. Isolated jumps, small screens, detail scenes and the GPU compositor retain their usual density. CI verifies picking during movement, idle resolution, camera stability and layer restoration.
 
 | CSS px | DPR 1 | DPR 2 |
 |---|---|---|
-| 1366 | 18.4 → 18.4 | 35.0 → 34.1 |
-| 360 | 17.3 → 18.1 | 18.1 → 17.0 |
-| 320 | 17.4 → 17.2 | 17.4 → 17.2 |
+| 1366 | 17.5 → 17.1 | 17.4 → 17.5 |
+| 360 | 17.5 → 17.5 | 17.5 → 17.5 |
+| 320 | 17.5 → 17.5 | 17.7 → 17.6 |
 
-This pilot checks 14 approaches across five HGSS settlements. Remaining exteriors, 42 edges with fallback spans including bridges, landmark treatments and post-deployment mobile verification remain open under #160.
+This pilot checks 14 approaches across five HGSS settlements. Remaining exteriors, 41 edges with fallback spans including bridges, landmark treatments and post-deployment mobile verification remain open under #160.
 
 ## Design targets and remaining acceptance
 
