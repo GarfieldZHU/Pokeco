@@ -16,7 +16,6 @@ The v17 atlas covers [#157, 86 Sinnoh exteriors](town-buildings.md) and [#158 Wh
 | P1 | [#162](https://github.com/GarfieldZHU/Pokeco/issues/162) | [Water and bridge audit](terrain-texture-plan.md) |
 | P1 | [#160](https://github.com/GarfieldZHU/Pokeco/issues/160) | [Road system](road-system.md) · Road widths, regional materials, entrance alignment and acceptance plan |
 | P1 | [#2](https://github.com/GarfieldZHU/Pokeco/issues/2) | [Atlas API](api.md) and [map implementation plan](map-design.md) for hosts, Wasm and advanced map functions |
-| P1 | [#160](https://github.com/GarfieldZHU/Pokeco/issues/160) | [Road system](road-system.md) · Road widths, regional materials, entrance alignment and acceptance plan |
 | P2 | [#143](https://github.com/GarfieldZHU/Pokeco/issues/143) | [GPU terrain compositor and staged rendering modernization](gpu-terrain.md) |
 | P2 | [#149](https://github.com/GarfieldZHU/Pokeco/issues/149) | [Packed spatial query index and benchmark](spatial-index.md) |
 | P1 | [#31](https://github.com/GarfieldZHU/Pokeco/issues/31) | Versioned ESM, Wasm geometry, controller, overlays and events |
