@@ -158,6 +158,13 @@
               <ul id="terrain-legend" class="map-legend terrain-legend" aria-label="地形图例" hidden data-map-aria="地形图例"></ul>
               <details class="map-key-settings">
                 <summary data-map-text="图层设置">图层设置</summary>
+                <label class="road-choice"><span data-map-text="道路样式">道路样式</span>
+                  <select id="road-style">
+                    <option value="legacy" data-map-text="经典线条">经典线条</option>
+                    <option value="surface" data-map-text="地表铺装">地表铺装</option>
+                    <option value="schematic" data-map-text="材质简图">材质简图</option>
+                  </select>
+                </label>
                 <fieldset id="view-layers" class="view-layers" aria-label="图层" data-map-aria="图层"><legend class="screen-reader-only" data-map-text="选择可见图层">选择可见图层</legend></fieldset>
               </details>
               <details class="map-key-settings">

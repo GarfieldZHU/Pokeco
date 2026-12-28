@@ -67,7 +67,7 @@ try {
   };
   const client = await createAtlasClient({ manifestUrl, manifest });
   const world: ViewRef = { kind: 'world' };
-  assert.equal(manifest.apiVersion, '1.12.0');
+  assert.equal(manifest.apiVersion, '1.13.0');
   assert.ok(manifest.capabilities.includes('gpu-terrain.v1'));
   assert.ok(manifest.capabilities.includes('terrain-effects.v1') && manifest.capabilities.includes('time-of-day.v1'));
   assert.equal(manifest.data, 'map-data/index.json');
@@ -107,7 +107,7 @@ try {
   assert.deepEqual(marine.views, []);
   assert.ok(provenance.some(item => item.id === 'za-coulant-distortion' && item.status === 'mapped'));
   assert.ok(provenance.some(item => item.id === 'za-repeatable-distortions' && item.status === 'dynamic'));
-  for (const capability of ['continuous-world.v1', 'world-ocean.v1', 'renderer-bootstrap.v1', 'registered-layers.v1', 'map-locales.v1', 'surface-details.v1', 'town-buildings.v1', 'atlas-data.v1']) {
+  for (const capability of ['road-style.v1','continuous-world.v1', 'world-ocean.v1', 'renderer-bootstrap.v1', 'registered-layers.v1', 'map-locales.v1', 'surface-details.v1', 'town-buildings.v1', 'atlas-data.v1']) {
     assert.ok(manifest.capabilities.includes(capability));
   }
   const bundled = await createAtlasClient({ manifestUrl });

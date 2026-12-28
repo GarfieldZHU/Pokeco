@@ -921,6 +921,23 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
         terrainCloseup: params.get('closeup') === '1', renderer: useGpu ? 'webgl2' : 'canvas2d',
         terrainEffects: effectsRequested ? { water: params.get('water') === '1', semanticFields: params.get('fields') === '1', instances: params.get('instances') === '1' } : undefined,
         timeOfDay: isTimeMode(light) ? light : undefined, lightingEnabled: effectsRequested ? isTimeMode(light) : undefined });
+      const roads = byId<HTMLSelectElement>('road-style');
+      let current = 'legacy';
+      const applyRoads = async () => {
+        const mode = roads.value as 'surface' | 'schematic' | 'legacy';
+        try {
+          await map!.setRoadStyle({mode});
+          if (roads.value === mode) current = mode;
+        } catch {
+          if (roads.value === mode) roads.value = current;
+        }
+      };
+      roads.addEventListener('change', applyRoads);
+      const requested = params.get('roads');
+      if (requested === 'surface' || requested === 'schematic') {
+        roads.value = requested;
+        await applyRoads();
+      }
       if (effectsRequested) {
         const controls = byId('terrain-effects-controls');
         const water = byId<HTMLInputElement>('water-effect-toggle');

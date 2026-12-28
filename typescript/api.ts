@@ -5,6 +5,7 @@ export { attachAtlasFrame } from './atlas-frame.js';
 export type { AtlasFrame } from './atlas-frame.js';
 export { createAtlasClient, loadGeometry } from './atlas-client.js';
 export type { AtlasClient } from './atlas-client.js';
+export type { RoadStyle, RoadFinish, RoadMaterial } from './road-model.js';
 export type { MountOptions } from './atlas-controller.js';
 export type { TimeMode, TimeState, TimePeriod } from './time-of-day.js';
 export type { TerrainEffectsOptions } from './terrain-effects.js';

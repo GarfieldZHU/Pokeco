@@ -1,3 +1,4 @@
+import { writeRoads } from './build-roads.ts';
 import { transform } from 'esbuild';
 import { writeTerrainFields } from './build-terrain-fields.ts';
 import { execFile, execFileSync } from 'node:child_process';
@@ -77,6 +78,7 @@ try {
   const applyOverrides = process.argv.includes('--overrides') || process.env.POKECO_OVERRIDES === '1';
   await buildAtlasCatalog(assets, atlasData, scenes, new URL('data/world/', root), terrainDirectory, { applyOverrides });
   await writeTerrainFields(assets);
+  await writeRoads(assets);
   await Promise.all([
     writeEncounters(snapshot, assets, atlasData),
     writeMapData(assets, new URL('data/world/', root), atlasData),

@@ -254,7 +254,7 @@ const moonGarden: readonly (readonly Point[])[] = [
 ];
 
 export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExterior, origin: Point,
-  cell: number, opacity: number, selection?: string, exteriors?: readonly Exterior[], resolveCave?: CaveResolver): void {
+  cell: number, opacity: number, selection?: string, exteriors?: readonly Exterior[], resolveCave?: CaveResolver, streetsEnabled = true): void {
   ctx.save();
   ctx.globalAlpha *= opacity;
   ctx.translate(...origin);
@@ -265,7 +265,7 @@ export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExter
   // The summit has a private shop spur, unlike shared town streets.
   const showStreets = town.townId !== 'kanto/mt-moon-square' || !exteriors
     || exteriors.some(item => item.ref.id === 'kanto/mt-moon-square-shop');
-  if (showStreets) {
+  if (streetsEnabled && showStreets) {
     let streets = streetPaths.get(town);
     if (!streets) {
       streets = new Path2D();

@@ -12,7 +12,7 @@ import type { WorldSheetData } from './world-sheets.js';
 import type { RouteGraph, RouteRequest, RouteResult, RoutingEdition } from './route-planning.js';
 
 type PublishedView = ViewMetadata & { sheet?: string; tiles?: string };
-type RendererBootstrap = {
+export type RendererBootstrap = {
   atlas: Atlas;
   terrain: Terrain;
   scenes: readonly TileScene[];
