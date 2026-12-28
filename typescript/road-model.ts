@@ -2,8 +2,17 @@ import type { Point } from './atlas-types.js';
 import type { TownExterior } from './town-buildings.js';
 import type { RegionalSheet } from './regional.js';
 
-export const materials = ['earth', 'gravel', 'stone', 'wood', 'ash', 'sand', 'snow', 'grass', 'cycle'] as const;
+export const materials = ['earth', 'gravel', 'stone', 'wood', 'steel', 'ash', 'sand', 'snow', 'grass', 'cycle'] as const;
 export type RoadMaterial = (typeof materials)[number];
+// Geometry comes from the edition segment. Widths and paint are atlas styling.
+export const bridgeDesigns = {
+  'unova/skyarrow-bridge': { structure: 'suspension', material: 'steel', width: 1.42, color: '#bcc8ca' },
+  'unova/driftveil-drawbridge': { structure: 'lift', material: 'steel', width: 1.28, color: '#d78a71' },
+  'unova/tubeline-bridge': { structure: 'tube', material: 'steel', width: 1.18, color: '#92a9b0' },
+  'unova/village-bridge': { structure: 'masonry', material: 'stone', width: 1.48, color: '#d7bd91' },
+  'unova/marvelous-bridge': { structure: 'arch', material: 'steel', width: 1.32, color: '#c2d1de' },
+} as const;
+export type BridgeDesign = (typeof bridgeDesigns)[keyof typeof bridgeDesigns];
 export type RoadFinish = {
   material?: RoadMaterial;
   width?: number;
@@ -82,6 +91,7 @@ export function inside([x, y]: Point, ring: readonly Point[]): boolean {
 }
 
 export type Run = {
+  structure?: BridgeDesign['structure'];
   start: number;
   end: number;
   points: Point[];
@@ -151,6 +161,8 @@ export function survey(sheet: RegionalSheet, exteriors: readonly TownExterior[] 
   // Distance on the rounded centerline, in sheet cells. Never introduce routing nodes.
   function runs(s: Segment, finish: RoadFinish = {}): Run[] {
     const result: Run[] = [];
+    const bridge = Object.hasOwn(bridgeDesigns, s.feature)
+      ? bridgeDesigns[s.feature as keyof typeof bridgeDesigns] : undefined;
     const access = publicAccess.get(s.feature);
     if (access) s = { ...s, points: access };
     // Route 36's last straight crosses the Violet Gym roof. Preserve both
@@ -181,7 +193,7 @@ export function survey(sheet: RegionalSheet, exteriors: readonly TownExterior[] 
         count = Math.ceil(length);
       for (let k = 0; k < count; k++) {
         const t = (k + 0.5) / count;
-        const [base, size] = classify(s, x + (u - x) * t, y + (v - y) * t);
+        const [base, size] = bridge ? [bridge.material, bridge.width] : classify(s, x + (u - x) * t, y + (v - y) * t);
         const cx = x + (u - x) * t + 0.5,
           cy = y + (v - y) * t + 0.5;
         // Schematic coastlines sometimes cross a route. Never invent a bridge.
@@ -189,7 +201,7 @@ export function survey(sheet: RegionalSheet, exteriors: readonly TownExterior[] 
           ['ocean', 'water', 'lake', 'lagoon', 'deep_sea', 'shallows', 'waterfall'].includes(
             ground(x, y) ?? 'ocean',
           );
-        const deck = base === 'wood' || s.feature === 'kanto/route-17';
+        const deck = !!bridge || base === 'wood' || s.feature === 'kanto/route-17';
         const fallback = !deck && wet(cx, cy);
         const material = finish.material ?? (access ? 'stone' : base);
         let width = fallback ? 0.45 : access ? 0.62 : (finish.width ?? size);
@@ -226,7 +238,8 @@ export function survey(sheet: RegionalSheet, exteriors: readonly TownExterior[] 
             shoulder,
             fallback,
             density: finish.density ?? 1,
-            color: finish.color,
+            structure: bridge?.structure,
+            color: finish.color ?? (finish.material ? undefined : bridge?.color),
             points: [[x + ((u - x) * k) / count, y + ((v - y) * k) / count], next],
           });
         start = end;

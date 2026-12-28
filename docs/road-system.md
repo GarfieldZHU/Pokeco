@@ -35,6 +35,17 @@ On Canvas2D world maps above 2.5 million backing pixels, two successive camera c
 
 This pilot checks 14 approaches across five HGSS settlements. Remaining exteriors, 41 edges with fallback spans including bridges, landmark treatments and post-deployment mobile verification remain open under #160.
 
+## Landmark bridges and ferry berths · #168 and #170
+
+The Black/White bridge profiles in `typescript/road-model.ts` use the route centerline. Surface mode adds original vector details at 8 CSS pixels per cell and finer ribs at 12. Schematic mode retains the deck colors. Classic retains its existing route symbols. Widths, spacing, tower positions, palette and projected elevations are schematic. No new water geometry or travel permissions are inferred.
+
+- [Skyarrow](https://bulbapedia.bulbagarden.net/wiki/Skyarrow_Bridge) uses suspension cables and tower pairs. [Driftveil](https://bulbapedia.bulbagarden.net/wiki/Driftveil_Drawbridge) uses a red lifting span with a transverse joint.
+- [Tubeline](https://bulbapedia.bulbagarden.net/wiki/Tubeline_Bridge) uses short steel trusses. [Village](https://bulbapedia.bulbagarden.net/wiki/Village_Bridge) has repeated masonry arches. [Marvelous](https://bulbapedia.bulbagarden.net/wiki/Marvelous_Bridge) has long through arches.
+
+The HeartGold/SoulSilver [Olivine](https://bulbapedia.bulbagarden.net/wiki/Olivine_City) and [Vermilion](https://bulbapedia.bulbagarden.net/wiki/Vermilion_City) berths connect the endpoints of the S.S. Aqua segment to its adjacent offshore waypoints. The berth shape and mooring rings are atlas symbols. The ferry visibility switch controls drawing and picking independently of buildings. It does not extend the sailing line across land or add a walk edge.
+
+[Local crossing samples](assets/roads/crossings.png) include the five bridges, Route 119 as a wooden control and both ports.
+
 ## Design targets and remaining acceptance
 
 The design covers nine core regions on eight edition sheets. Follow Route 29 from New Bark to Cherrygrove at world, district and doorstep scales and in schematic mode. Players should recognize the main road, private lanes, grass verges and entrances while the pavement remains anchored during zoom.

@@ -35,6 +35,17 @@ Canvas2D 世界地图的画布超过 250 万像素时，连续两次相机变化
 
 本次只核验 HGSS 五个城镇的 14 条入户线。其余外景、41 条包含回退的路段（含桥梁）、特殊地标和上线后移动端复验仍由 #160 追踪。
 
+## 地标桥梁与水流号栈桥 · #168 和 #170
+
+《黑／白》桥型配置位于 `typescript/road-model.ts`，几何沿用道路中心线。铺装模式每格达到 8 CSS 像素时显示原创矢量结构，达到 12 时显示细肋。简图保留桥面配色，经典模式沿用路线符号。桥宽、跨距、塔位、配色和投影视角均为示意，不推断新水域或新增通行条件。
+
+- [天箭桥](https://bulbapedia.bulbagarden.net/wiki/Skyarrow_Bridge)采用悬索和成对塔柱，[帆巴吊桥](https://bulbapedia.bulbagarden.net/wiki/Driftveil_Drawbridge)使用红色开启跨及横向接缝。
+- [圆筒桥](https://bulbapedia.bulbagarden.net/wiki/Tubeline_Bridge)采用短跨钢架，[村庄桥](https://bulbapedia.bulbagarden.net/wiki/Village_Bridge)采用连续石拱，[奇幻桥](https://bulbapedia.bulbagarden.net/wiki/Marvelous_Bridge)采用长跨贯通拱。
+
+《心金／魂银》的[浅葱港](https://bulbapedia.bulbagarden.net/wiki/Olivine_City)和[枯叶港](https://bulbapedia.bulbagarden.net/wiki/Vermilion_City)使用水流号航段两端的港口点及相邻海上点生成栈桥。栈桥形状和系泊环为图集符号。渡船图层独立控制绘制和拾取，关闭建筑不影响登船提示。海上虚线仍止于水上，不增加步行边。
+
+[本地实拍](../../docs/assets/roads/crossings.png)包含五座桥、作为对照的 119 号道路木桥以及两处港口。
+
 ## 目标与后续验收
 
 覆盖九个核心地区的八张版本底图。先从若叶镇沿 29 号道路至吉花市，在世界图、中景、门前近景和简图中比较同一段路。沿途应能认出主路、住宅支路、路边草丛和入口，放大时路面纹理始终跟随地面。

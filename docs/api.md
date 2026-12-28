@@ -25,7 +25,7 @@ await map.setRoadStyle({ mode: 'schematic' });
 await map.setRoadStyle({ mode: 'legacy' });
 ```
 
-Overrides apply per field in global, sheet, feature and segment order. Only the top level accepts a mode. Core `width` is 0.45–2 cells, each `shoulder` 0–0.25 cells, `density` 0.25–3 and `color` a `#RRGGBB` string. Clearance may reduce actual width. Materials are `earth gravel stone wood ash sand snow grass cycle`. Read `sheets[].segments[].key` from `roads.json` under the manifest's `assetBase` for land segment overrides. See the [road system](road-system.md).
+Overrides apply per field in global, sheet, feature and segment order. Only the top level accepts a mode. Core `width` is 0.45–2 cells, each `shoulder` 0–0.25 cells, `density` 0.25–3 and `color` a `#RRGGBB` string. Clearance may reduce actual width. Materials are `earth gravel stone wood steel ash sand snow grass cycle`. Read `sheets[].segments[].key` from `roads.json` under the manifest's `assetBase` for land segment overrides. See the [road system](road-system.md).
 
 ## Discovery and compatibility
 

@@ -1,3 +1,4 @@
+import { prepareTruss } from './bridge-art.js';
 import {
   approaches,
   approach,
@@ -19,12 +20,13 @@ const colors: Record<RoadMaterial, string> = {
   gravel: '#beaa90',
   grass: '#c6b979',
   wood: '#bb8c5f',
+  steel: '#a7b8c0',
   sand: '#eed299',
   ash: '#b5aba7',
   snow: '#e1edf2',
   cycle: '#d19983',
 };
-type Part = Run & { path: Path2D; mode: string; feature: string; bounds: number[] };
+type Part = Run & { truss?: ReturnType<typeof prepareTruss>; path: Path2D; mode: string; feature: string; bounds: number[] };
 const between = (v: number) => Math.max(0, Math.min(1, v));
 const unit = 16;
 function tile(material: RoadMaterial, color: string, size: number) {
@@ -169,6 +171,7 @@ export function createRoads(
         }
         result.push({
           ...run,
+          truss: run.structure && prepareTruss(run.points, run.structure, run.width, unit),
           path,
           mode: segment.mode,
           feature: segment.feature,
@@ -220,7 +223,7 @@ export function createRoads(
     for (const run of visible) {
       ctx.lineCap = Object.hasOwn(approaches, run.feature) ? 'butt' : 'round';
       ctx.lineWidth = (width(run, pixels) + 2 * Math.max(1 / pixels, run.shoulder)) * unit;
-      ctx.strokeStyle = run.fallback ? '#274849b0' : run.material === 'snow' ? '#70879b' : '#78654b';
+      ctx.strokeStyle = run.fallback ? '#274849b0' : run.material === 'steel' ? '#415764' : run.material === 'snow' ? '#70879b' : '#78654b';
       ctx.stroke(run.path);
     }
     for (const run of visible) {
@@ -247,6 +250,10 @@ export function createRoads(
     ctx.lineCap = 'butt';
     for (const run of visible) {
       if (run.fallback || (!level && run.mode !== 'bike')) continue;
+      if (run.truss) {
+        if (pixels >= 8) run.truss(ctx, pixels);
+        continue;
+      }
       const deck = run.material === 'wood',
         bike = run.mode === 'bike';
       const spacing = ((deck ? 0.5 : bike ? 1.15 : 0.82) * unit) / run.density;

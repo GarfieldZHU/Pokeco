@@ -15,7 +15,7 @@ import { RegionalTerrain } from './regional-terrain.js';
 import { createRegionalPainter, regionalRoutes, regionalRouteWidth, sheetPoint, type RegionalSheet } from './regional.js';
 import { fieldViewScale, interpolateCamera, MapGestures, OverviewZoom, zoomCamera, type GestureCamera as Camera, type Point } from './map-gestures.js';
 import { prepareWorldSheet, type WorldSheetData } from './world-sheets.js';
-import { caveFace, type CaveFace, traceContour } from './map-lines.js';
+import { distanceToLineSquared, ferryLandings, caveFace, type CaveFace, traceContour } from './map-lines.js';
 import { encodeRouteLines, jsRenderGeometry, type LabelAnchor, type RenderGeometry, type RouteLines, type ScreenBox as Bounds } from './render-geometry.js';
 import { worldRegionOutlineOpacity, worldTownMarkerOpacity } from './map-display.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
@@ -313,7 +313,9 @@ export class AtlasMap {
     this.requestDraw();
   }
 
-  private readonly routeLines = new WeakMap<RegionalSheet['segments'], RouteLines>();
+  private readonly routeLines = new WeakMap<RegionalSheet['segments'], {
+    lines: RouteLines; berths: ReturnType<typeof ferryLandings>;
+  }>();
   private readonly placeText = new WeakMap<PlottedLocation, { language: string | undefined; font: string; name: string; width: number }>();
   private readonly links: Atlas['links'];
   private readonly worldSheets: (ReturnType<typeof prepareWorldSheet> & { locations: PlottedLocation[] })[];
@@ -996,10 +998,16 @@ export class AtlasMap {
   }
 
   private hitRoutes(source: {id:string; sheet:RegionalSheet}, segments: RegionalSheet['segments'], point: Point, cellPixels: number, result: Set<string>): void {
-    let lines = this.routeLines.get(segments);
-    if (!lines) {
-      lines = encodeRouteLines(segments);
-      this.routeLines.set(segments, lines);
+    let cached = this.routeLines.get(segments);
+    if (!cached) {
+      cached = { lines: encodeRouteLines(segments), berths: ferryLandings(source.sheet) };
+      this.routeLines.set(segments, cached);
+    }
+    const { lines, berths } = cached;
+    if (berths.length && this.shows('route:ferry')) {
+      for (const { feature, points: [shore, sea] } of berths) {
+        if (distanceToLineSquared(point, shore, sea) <= Math.max(4 / cellPixels, .54) ** 2) result.add(feature);
+      }
     }
     this.roads?.hit(source.id,source.sheet,segments,point,cellPixels,id => this.shows(id),result);
     const tolerances = lines.modes.map(mode => this.shows('route:' + mode)

@@ -110,6 +110,33 @@ try {
           await map.setRoadStyle({ mode });
           document.getElementById('review-roads')?.remove();
         }, mode);
+        if (dpr === 1 && width !== 360) {
+          await page.evaluate(() => {
+            const map = window.pokecoTestMap!()!, r = map.renderer;
+            const sheets = r.diagnostics().worldSheets;
+            for (const [id, feature, x, y] of [
+              ['hgss', 'johto/ss-aqua', 77.9, 204.5],
+              ['hgss', 'johto/ss-aqua', 616.9, 318],
+              ['black-white', 'unova/skyarrow-bridge', 484.5, 337.5],
+              ['black-white', 'unova/driftveil-drawbridge', 348.5, 242.5],
+              ['black-white', 'unova/tubeline-bridge', 357.5, 90.5],
+              ['black-white', 'unova/village-bridge', 540.5, 103.5],
+              ['black-white', 'unova/marvelous-bridge', 554.5, 269.5],
+            ] as const) {
+              const s = sheets.find((entry) => entry.id === id)!;
+              const center = s.project([x, y]);
+              const layer = id === 'hgss' ? 'route:ferry' : 'route:walk';
+              for (const pixels of [6, 24]) {
+                map.setCamera({ center, scale: Math.min(pixels / (s.cell * r.fitScale), r.maxCameraScale) }, { animate: false });
+                const hit = () => map.queryRenderedFeatures(map.project(center)).some((f) => f.id === feature);
+                if (!hit()) throw Error('Missing crossing ' + feature);
+                map.setLayerVisibility(layer, false);
+                if (hit()) throw Error('Hidden crossing still active ' + feature);
+                map.setLayerVisibility(layer, true);
+              }
+            }
+          });
+        }
         for (const [i, feature] of samples.entries()) {
           await page.evaluate(
             ({ feature, i }) => {

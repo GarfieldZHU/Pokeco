@@ -166,3 +166,13 @@ export function sinnohEntrances(sheet: import('./regional.js').RegionalSheet): P
   }
   return [...new Map(endpoints.map(point => [point.join(','), point])).values()];
 }
+
+// HGSS shore approaches are presentation geometry only. Keep graph permissions
+// and the offshore clip of the S.S. Aqua route intact, including on edited sheets.
+export function ferryLandings(sheet: import('./regional.js').RegionalSheet) {
+  return sheet.segments.flatMap(({ feature, mode, points, offshore_only }) => {
+    if (feature !== 'johto/ss-aqua' || mode !== 'ferry' || !offshore_only || points.length < 4) return [];
+    return [[points[0], points[1]], [points.at(-1)!, points.at(-2)!]].map(([shore, sea]) =>
+      ({ feature, mode, points: [shore, sea] as const }));
+  });
+}

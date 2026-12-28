@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
+import { ferryLandings } from '../typescript/map-lines.ts';
 import { approach, roadId, survey, validateRoadStyle, type RoadStyle } from '../typescript/road-model.ts';
 import type { RegionalSheet } from '../typescript/regional.ts';
 import type { TownExterior } from '../typescript/town-buildings.ts';
@@ -130,4 +131,35 @@ test('reviewed HGSS spurs end at front doors and never enter other footprints', 
       }
     }
   assert.equal(count, 14);
+});
+
+test('Unova bridge structure and wet deck width survive road generation and customization', () => {
+  const { runs } = survey({ ...sheet, layers: [] });
+  for (const [feature, structure] of [
+    ['skyarrow-bridge', 'suspension'], ['driftveil-drawbridge', 'lift'],
+    ['tubeline-bridge', 'tube'], ['village-bridge', 'masonry'], ['marvelous-bridge', 'arch'],
+  ]) {
+    const route = { feature: 'unova/' + feature, mode: 'walk', points: [[11, 9], [21, 9]] } as const;
+    for (const points of [route.points, [...route.points].reverse()]) {
+      const [part] = runs({ ...route, points });
+      assert.equal(part.structure, structure);
+      assert.equal(part.material, structure === 'masonry' ? 'stone' : 'steel');
+      assert.equal(part.fallback, false);
+      assert.ok(part.width > 1);
+      assert.equal(runs({ ...route, points }, { color: '#123456' })[0].color, '#123456');
+    }
+  }
+  assert.equal(runs({ feature: 'hoenn/route-119-bridge', mode: 'walk', points: [[1, 1], [9, 1]] })[0].material, 'wood');
+});
+
+test('S.S. Aqua berths follow the two clipped ends without changing the ferry path', () => {
+  const points = [[77,201], [77,207], [82,207], [82,466], [616,466], [616,319], [616,316]] as const;
+  const ferry = { feature: 'johto/ss-aqua', mode: 'ferry', offshore_only: true, points } as const;
+  const landings = (segment: RegionalSheet['segments'][number]) =>
+    ferryLandings({ ...sheet, segments: [segment] }).map((s) => s.points);
+  assert.deepEqual(landings(ferry), [[points[0], points[1]], [points[6], points[5]]]);
+  assert.deepEqual(landings({ ...ferry, points: [...points].reverse() }), [[points[6], points[5]], [points[0], points[1]]]);
+  assert.deepEqual(landings({ ...ferry, offshore_only: false }), []);
+  assert.deepEqual(landings({ ...ferry, feature: 'other/ferry' }), []);
+  assert.deepEqual(landings({ ...ferry, mode: 'walk' }), []);
 });
