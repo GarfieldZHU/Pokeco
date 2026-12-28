@@ -4,11 +4,17 @@
 
 [神奥校对](sinnoh-survey.md) · 瓦片、近景、洞窟楼层与建筑 · [#154](https://github.com/GarfieldZHU/Pokeco/issues/154) · [#155](https://github.com/GarfieldZHU/Pokeco/issues/155) · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156) · [#157](https://github.com/GarfieldZHU/Pokeco/issues/157)
 
+[v17 地形清单](terrain-assets.md) 共 8 包 826 个文件。
+
+v17 覆盖 [#157 神奥 86 栋外景](town-buildings.md) 和 [#158 漩涡列岛、#159 丰缘西向水流](terrain-texture-plan.md)。上线验收前保持开放。
+
 [图鉴与生态分布交付排期](pokedex-ecology.md)
 
 | 优先级 | 进度入口 | 交付目标 |
 | --- | --- | --- |
 | P0 | [#8](https://github.com/GarfieldZHU/Pokeco/issues/8) | 首次快照推送和 GitHub Actions 验证 |
+| P1 | [#162](https://github.com/GarfieldZHU/Pokeco/issues/162) | [河湖与桥梁复核](terrain-texture-plan.md) |
+| P1 | [#160](https://github.com/GarfieldZHU/Pokeco/issues/160) | [全国道路系统](road-system.md) · 分级路宽、地区材质、建筑与洞口衔接及验收计划 |
 | P1 | [#2](https://github.com/GarfieldZHU/Pokeco/issues/2) | [图集 API](api.md)与[地图实施计划](map-design.md)，覆盖宿主、Wasm 和高阶功能 |
 | P2 | [#143](https://github.com/GarfieldZHU/Pokeco/issues/143) | [GPU 地形合成器与渲染分期优化](gpu-terrain.md) |
 | P2 | [#149](https://github.com/GarfieldZHU/Pokeco/issues/149) | [紧凑空间查询索引与基准](spatial-index.md) |
@@ -46,7 +52,7 @@
 | P1 | [#63](https://github.com/GarfieldZHU/Pokeco/issues/63) | 地图索引、版本和缩放体验 |
 | P1 | [#96](https://github.com/GarfieldZHU/Pokeco/issues/96) | HGSS 纹理接入、切片接缝和性能验收 |
 | P2 | [#138](https://github.com/GarfieldZHU/Pokeco/issues/138) | [ORAS 丰缘地理校准](hoenn-surface-plan.md)，v16 线上及路线验收 |
-| P2 | [#140](https://github.com/GarfieldZHU/Pokeco/issues/140) | [HGSS 海岸与地标](terrain-texture-plan.md#hgss-海岸与地标复核--140)，优先处理漩涡列岛、47–48 号道路 |
+| P2 | [#140](https://github.com/GarfieldZHU/Pokeco/issues/140) | [HGSS 海岸与地标](terrain-texture-plan.md#hgss-海岸与地标复核--140)，四岛、山崖与地标已在本地重烘，待发布及线上验收 |
 | P2 | [#141](https://github.com/GarfieldZHU/Pokeco/issues/141) | [瀑布材质](terrain-material-guide.md)，v16 线上验收 |
 | P2 | [#142](https://github.com/GarfieldZHU/Pokeco/issues/142) | [连通水系](terrain-material-guide.md)，v16 线上验收 |
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | 逐版本地区及 DLC 覆盖 |

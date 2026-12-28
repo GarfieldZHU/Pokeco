@@ -3,7 +3,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
-import { bakedSheetIds, sheetInput } from './sheet-input.ts';
+import { bakedSheetIds, sheetInput, terrainRoot } from './sheet-input.ts';
 import type { makeArt } from './hgss-art.ts';
 
 declare global {
@@ -81,6 +81,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { assets } = JSON.parse(await read('dist/release.json'));
   const data = JSON.parse(await read('dist/' + assets + '/renderer.json'));
   const input = sheetInput(data.worldSheets, data.terrainStyle, data.townBuildings, sheetId);
-  const output = new URL('data/terrain/' + sheetId + '/', root);
+  const output = new URL(sheetId + '/', terrainRoot);
   await bakeSheet(sheetId, input, output);
 }

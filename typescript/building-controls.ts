@@ -38,10 +38,10 @@ function validNames(names: unknown): names is AtlasNames {
     && (record.ja === undefined || (typeof record.ja === 'string' && record.ja.trim().length > 0));
 }
 
-function validStyle(style: unknown): style is ExteriorStyle {
+function validStyle(style: unknown, assets: ReadonlySet<string>): style is ExteriorStyle {
   if (!style || typeof style !== 'object') return false;
   const record = style as Record<string, unknown>;
-  if (record.assetId !== undefined && (typeof record.assetId !== 'string' || !ASSET_SET.has(record.assetId))) return false;
+  if (record.assetId !== undefined && (typeof record.assetId !== 'string' || !assets.has(record.assetId))) return false;
   if (record.roofColor !== undefined && (typeof record.roofColor !== 'string' || !HEX_COLOR.test(record.roofColor))) return false;
   return true;
 }
@@ -70,14 +70,18 @@ function cloneExterior(item: Exterior): Exterior {
 }
 
 function builtInCategory(id: string, kind: RoofKind): BuildingCategoryId {
+  if (id === 'kanto/soul-house' || id === 'kanto/pokemon-tower') return 'cemetery';
+  if (id === 'hoenn/sky-pillar-exterior' || id.includes('lighthouse')) return 'tower';
   if (id.includes('tower')) return 'tower';
-  if (id.includes('department')) return 'department-store';
+  if (id.includes('department') || id === 'sinnoh/veilstone-store') return 'department-store';
   if (id.includes('station')) return 'station';
   if (id.includes('gate')) return 'gate';
+  if (kind === 'lab' && !id.endsWith('-lab')) return 'other';
   return kind;
 }
 
 export class BuildingRegistry {
+  private readonly assets = new Set([...ASSET_SET, 'kanto/pokemon-tower']);
   private readonly sheetBounds: ReadonlyMap<string, Point>;
   private readonly invalidError: (message: string) => Error;
   private readonly builtIns = new Map<string, Exterior>();
@@ -94,6 +98,7 @@ export class BuildingRegistry {
     this.invalidError = invalidError;
     for (const town of towns) {
       for (const building of town.buildings) {
+        if (building.assetId) this.assets.add(building.assetId);
         const record: Exterior = {
           sheetId: town.sheetId,
           ref: { namespace: 'pokeco', id: building.id },
@@ -102,7 +107,7 @@ export class BuildingRegistry {
           center: [town.center[0] + building.center[0], town.center[1] + building.center[1]],
           size: [building.size[0], building.size[1]],
           entrances: [[0, building.size[1] / 2]],
-          style: { assetId: building.kind, ...(building.roofColor ? { roofColor: building.roofColor } : {}) },
+          style: { assetId: building.assetId ?? building.kind, ...(building.roofColor ? { roofColor: building.roofColor } : {}) },
           visible: true,
         };
         this.builtIns.set(keyString(record), record);
@@ -197,7 +202,7 @@ export class BuildingRegistry {
     if (!Array.isArray(item.entrances) || item.entrances.some(entry => !validPoint(entry))) {
       throw this.invalidError('Invalid building entrances');
     }
-    if (item.style !== undefined && !validStyle(item.style)) {
+    if (item.style !== undefined && !validStyle(item.style, this.assets)) {
       throw this.invalidError('Invalid building style');
     }
     if (item.visible !== undefined && typeof item.visible !== 'boolean') {

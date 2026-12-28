@@ -75,3 +75,7 @@ if (manifest.capabilities.includes('building-controls.v1')) {
 ## Acceptance
 
 Check layer and category preferences in world, regional and scene views. Hide houses and cycle the master switch. Houses must stay hidden. Verify moves, removal, reset, invalid batch rollback and isolation between two maps. Inspect previews, detail tiles and vector fallback for residual artwork. Filtering and recoloring must reuse terrain. Check vegetation overlap when moving beyond the original clearance.
+
+## Landmark artwork
+
+Use a registered design ID in `style.assetId`, for example `johto/bell-tower`, `johto/slowpoke-well` or `kanto/celadon-department-store`. Earlier Kanto maps can request `kanto/pokemon-tower`. Changing the drawing preserves category, footprint and entrance coordinates.

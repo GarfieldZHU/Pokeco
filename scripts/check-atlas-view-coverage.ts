@@ -16,12 +16,20 @@ const address = server?.address();
 const base = new URL(published ?? `http://127.0.0.1:${typeof address === 'object' && address?.port}/`);
 const browser = await chromium.launch({ executablePath: process.env.POKECO_CHROMIUM });
 try {
-  for (const width of [1366, 360]) {
+  for (const width of [1366, 360, 320]) {
     const page = await browser.newPage({
       viewport: { width, height: width > 760 ? 900 : 800 },
       hasTouch: width < 760, isMobile: width < 760, reducedMotion: 'reduce',
     });
     const errors: string[] = [];
+    const illustrations = new Set<string>();
+    page.on('response', response => {
+      const url = new URL(response.url());
+      if (!url.pathname.includes('/buildings/')) return;
+      if (response.ok() && response.headers()['content-type']?.startsWith('image/webp')) {
+        illustrations.add(url.pathname.split('/').at(-1)!);
+      } else errors.push('Missing illustration ' + url.pathname);
+    });
     page.on('pageerror', error => errors.push(error.message));
     try {
       await page.goto(new URL('?lang=en#map', base).href);
@@ -109,15 +117,66 @@ try {
             failures.push(patch.sceneId + ' · ' + String(error));
           }
         }
+        // Compare the whole canvas with the same camera, terrain and clock.
+        // Hide text so a label cannot stand in for a missing roof.
+        map.setLayerVisibility('places', false);
+        const ink = canvas.getContext('2d')!;
+        const settle = async () => {
+          for (let i = 0; i < 240; i++) {
+            await frame();
+            if (!map.renderer.diagnostics().busy()) {
+              await frame();
+              if (!map.renderer.diagnostics().busy()) return;
+            }
+          }
+          throw new Error('Timed out waiting for town tiles');
+        };
+        const pixels = () => new Uint32Array(ink.getImageData(0, 0, canvas.width, canvas.height).data.buffer);
         for (const town of map.data.townBuildings ?? []) {
           try {
             map.focusTownExterior(town.townId, { animate: false });
-            await frame();
-            if (!equal(map.getState().view, world) || !town.buildings.every(building => map.renderer.featurePoint(building.id))) {
-              throw new Error('town or roof anchors missing');
+            await settle();
+            const platinum = town.sheetId === 'platinum';
+            if (platinum && map.renderer.focusedTownExterior() !== town.townId)
+              throw new Error('Town did not retain focus');
+            const shown = pixels();
+            const roofs = town.buildings.map(building => {
+              const point = map.renderer.featurePoint(building.id);
+              if (!point || !equal(map.getState().view, world)) throw new Error('Missing ' + building.id);
+              const [x, y] = map.project(point);
+              if (platinum && !map.queryRenderedFeatures([x, y]).some(hit => hit.id === building.id))
+                throw new Error('Missing hit ' + building.id);
+              const scale = map.project([point[0] + town.cell, point[1]])[0] - x;
+              const [w, h] = building.size.map(size => size * scale / 2);
+              if (x-w < 0 || y-h < 0 || x+w > canvas.clientWidth || y+h > canvas.clientHeight)
+                throw new Error('Clipped ' + building.id);
+              return { id: building.id, x, y, w, h };
+            });
+            map.setLayerVisibility('buildings', false);
+            await settle();
+            if (platinum) for (const { id, x, y } of roofs) {
+              if (map.queryRenderedFeatures([x, y]).some(hit => hit.id === id))
+                throw new Error('Hidden exterior still selectable ' + id);
+            }
+            const hidden = pixels();
+            map.setLayerVisibility('buildings', true);
+            await settle();
+            const restored = pixels();
+            const ratio = canvas.width / canvas.clientWidth;
+            for (const { id, x, y, w, h } of roofs) {
+              let changed = 0;
+              for (let j = Math.ceil((y-h)*ratio); j < (y+h)*ratio; j++) {
+                for (let i = Math.ceil((x-w)*ratio); i < (x+w)*ratio; i++) {
+                  const p = j*canvas.width+i;
+                  if (shown[p] !== hidden[p]) changed++;
+                  if (shown[p] !== restored[p]) throw new Error('Unstable roof ' + id);
+                }
+              }
+              if (changed < 5) throw new Error('No painted exterior ' + id);
             }
             exteriors++;
           } catch (error) {
+            map.setLayerVisibility('buildings', true);
             failures.push(town.townId + ' · ' + String(error));
           }
         }
@@ -128,6 +187,9 @@ try {
       assert.deepEqual(result.failures, [], `${width}px map coverage`);
       assert.ok(!result.overflows, `${width}px viewport overflow`);
       assert.ok(result.rendered >= 81 && result.transfers >= 183 && result.crops >= 17 && result.exteriors >= 4, 'Published view coverage fell below the audit baseline');
+      for (const file of ['bell.webp', 'ruin.webp', 'well.webp', 'goldenrod.webp', 'celadon.webp', 'tree.webp', 'raft.webp', 'space.webp', 'tent.webp', 'gondola.webp', 'temple.webp', 'library.webp', 'tv.webp', 'beacon.webp', 'villa.webp']) {
+        assert.ok(illustrations.has(file), 'No image request for ' + file);
+      }
       console.log(JSON.stringify({ width, ...result }));
     } finally {
       await page.close();

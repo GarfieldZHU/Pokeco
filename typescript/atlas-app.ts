@@ -509,6 +509,7 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
     if (!map) return;
     encounterFocus = undefined;
     cancelRegionalRequest();
+    map.setLayerVisibility('buildings', true);
     map.focusTownExterior(townId);
     canvas.focus({ preventScroll: true });
     if (narrowLayout.matches) canvas.scrollIntoView({ block: 'nearest' });

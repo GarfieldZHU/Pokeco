@@ -4,7 +4,7 @@ import type { TerrainEffectsOptions } from './terrain-effects.js';
 import { MinimapRenderer } from './map-minimap.js';
 import { cameraFit, constrainCamera, projectPoint, unprojectPoint } from './map-camera.js';
 import { containsPoint, isTown, nearestPlace, type PlaceHit } from './map-hit-testing.js';
-import { paintTownLights, paintTownExterior, townBuildingOpacity, type CaveResolver, type TownExterior } from './town-buildings.js';
+import { loadElevation, paintTownLights, paintTownExterior, townBuildingOpacity, type CaveResolver, type TownExterior } from './town-buildings.js';
 import { projectSurfacePatch, surfacePatchOpacity, type SurfacePatch } from './surface-detail.js';
 import { SurfacePatchImages } from './surface-detail-painter.js';
 import type { GpuTerrain, TerrainCompositorFactory } from './gpu-terrain.js';
@@ -86,7 +86,13 @@ interface PlottedLocation {
   layers?: readonly string[];
 }
 
-type PlottedTown = { resolveCave: CaveResolver; town: TownExterior; origin: Point; unit: number; locations: PlottedLocation[] };
+const approachPads = new Set([
+  'johto/goldenrod-gym', 'johto/goldenrod-radio-tower', 'johto/goldenrod-department-store',
+  'johto/global-terminal', 'johto/goldenrod-tunnel', 'johto/goldenrod-station',
+  'johto/bell-tower', 'johto/burned-tower', 'johto/dance-theater', 'johto/ecruteak-gym',
+]);
+
+type PlottedTown = { offset: Point; span: Point; radius: number; resolveCave: CaveResolver; town: TownExterior; origin: Point; unit: number; locations: PlottedLocation[] };
 
 type PlottedPatch = { patch: SurfacePatch; scene: TileScene; places: PlottedLocation[] };
 
@@ -306,6 +312,7 @@ export class AtlasMap {
   private readonly patchImages: SurfacePatchImages;
   private readonly worldTowns: PlottedTown[] = [];
   private readonly regionalTowns = new Map<string, PlottedTown[]>();
+  private readonly pendingArt = new Set<Promise<void>>();
   private readonly buildingIds = new Set<string>();
   private readonly detailedRegions: ReadonlySet<string>;
   private readonly smallestWorldCell: number;
@@ -346,7 +353,7 @@ export class AtlasMap {
     return {
       worldSheets: this.worldSheets.map(sheet => ({ id: sheet.id, cell: sheet.cell, project: sheet.project,
         sheet: sheet.sheet, texture: sheet.texture?.diagnostics() })),
-      busy: () => this.pendingFrame !== undefined || Boolean(this.transition)
+      busy: () => this.pendingArt.size > 0 || this.pendingFrame !== undefined || Boolean(this.transition)
         || this.worldSheets.some(sheet => (sheet.texture?.pendingCount ?? 0) !== 0),
       gpu: () => this.gpu?.diagnostics(),
       paintedPatches: () => [...this.diagnosedPatches!],
@@ -401,18 +408,28 @@ export class AtlasMap {
     this.patchImages = new SurfacePatchImages(layer => this.shows(layer), hooks.terrainStyle);
     for (const town of hooks.townBuildings ?? []) {
       const sheet = worldSheets.find(item => item.id === town.sheetId)?.sheet;
-      const radius = terrainProfile(hooks.terrainStyle, 'sheet:' + town.sheetId).contour;
+      const contour = terrainProfile(hooks.terrainStyle, 'sheet:' + town.sheetId).contour;
       const faces = new Map<string, CaveFace | undefined>();
       const resolveCave: CaveResolver = ([x, y], [w, h]) => {
         if (!sheet) return;
         const key = [x, y, w, h].join(',');
         if (!faces.has(key)) {
           if (faces.size >= 64) faces.clear();
-          faces.set(key, caveFace(sheet.layers, radius, [town.center[0] + x, town.center[1] + y + h / 2], w));
+          faces.set(key, caveFace(sheet.layers, contour, [town.center[0] + x, town.center[1] + y + h / 2], w));
         }
         return faces.get(key);
       };
-      const plot = (origin: Point, unit: number): PlottedTown => ({ resolveCave, town, origin, unit, locations: town.buildings.map(building => ({
+      const radius = Math.max(16, ...town.buildings.flatMap(b =>
+        b.center.map((v, i) => Math.abs(v) + b.size[i] / 2 + 1)));
+      const offset: [number, number] = [0, 0];
+      const span: [number, number] = [15, 15];
+      for (const axis of [0, 1]) {
+        const low = Math.min(0, ...town.buildings.map(b => b.center[axis] - b.size[axis] / 2));
+        const high = Math.max(0, ...town.buildings.map(b => b.center[axis] + b.size[axis] / 2));
+        if (radius > 16) offset[axis] = (low + high) / 2;
+        span[axis] = radius > 16 ? high - low + 3 : Math.max(15, 2 * Math.max(-low, high) + 1);
+      }
+      const plot = (origin: Point, unit: number): PlottedTown => ({ offset, span, radius, resolveCave, town, origin, unit, locations: town.buildings.map(building => ({
         key: building.id,
         record: { name: building.names.zh, en: building.names.en, kind: 'building' },
         point: [origin[0] + building.center[0] * unit, origin[1] + building.center[1] * unit],
@@ -497,6 +514,7 @@ export class AtlasMap {
   }
 
   destroy(): void {
+    this.pendingArt.clear();
     this.lifecycle.abort();
     this.observer.disconnect();
     this.gpu?.destroy();
@@ -719,8 +737,11 @@ export class AtlasMap {
   focusTownExterior(townId: string, animate = true, source: EventSource = 'api'): boolean {
     const town = this.currentTowns().find(item => item.town.townId === townId);
     if (!town) return false;
-    const view = Math.min(...this.viewport);
-    this.updateCamera({ focus: town.origin, scale: view / (15 * town.unit * this.fit) }, animate, source);
+    const focus: Point = [town.origin[0] + town.offset[0] * town.unit, town.origin[1] + town.offset[1] * town.unit];
+    const scale = (town.radius > 16
+      ? Math.min(...this.viewport.map((pixels, axis) => pixels / town.span[axis]))
+      : Math.min(...this.viewport) / Math.max(...town.span)) / (town.unit * this.fit);
+    this.updateCamera({ focus, scale }, animate, source);
     return true;
   }
 
@@ -729,17 +750,20 @@ export class AtlasMap {
     const zoom = this.pixelsPerUnit;
     return this.currentTowns().flatMap(plot => {
       const cell = zoom * plot.unit;
-      const opacity = townBuildingOpacity(cell);
+      // Fit outlying landmarks (e.g. Snowpoint Temple) on short phone canvases.
+      // Keep the same fade and hit thresholds for every town at this viewport.
+      const opacity = townBuildingOpacity(cell * Math.min(1.5, Math.max(1, 390 / Math.min(...this.viewport))));
       if (!opacity) return [];
       const screen = this.toScreen(plot.origin);
-      return this.visible(screen, cell * 16) ? [{ plot, screen, cell, opacity }] : [];
+      return this.visible(screen, cell * plot.radius) ? [{ plot, screen, cell, opacity }] : [];
     });
   }
 
   focusedTownExterior(): string | undefined {
     const [width, height] = this.viewport;
-    return this.visibleTowns().find(({ screen: [x, y], cell, opacity }) => opacity >= .45
-      && Math.abs(x - width / 2) < cell * 7 && Math.abs(y - height / 2) < cell * 7)?.plot.town.townId;
+    return this.visibleTowns().find(({ plot, screen: [x, y], cell, opacity }) => opacity >= .45
+      && Math.abs(x + plot.offset[0] * cell - width / 2) < cell * 7
+      && Math.abs(y + plot.offset[1] * cell - height / 2) < cell * 7)?.plot.town.townId;
   }
 
   private effectiveTownBuildings({ town, resolveCave }: PlottedTown): readonly Exterior[] | undefined {
@@ -1279,14 +1303,62 @@ export class AtlasMap {
     const towns = this.visibleTowns().map(town => {
       const { plot } = town;
       const exteriors = this.effectiveTownBuildings(plot);
+      for (const building of exteriors ?? plot.town.buildings) {
+        const id = 'ref' in building ? building.style?.assetId : building.assetId ?? building.kind;
+        const pending = id && loadElevation(id);
+        if (pending && !this.pendingArt.has(pending)) {
+          this.pendingArt.add(pending);
+          void pending.then(() => {
+            if (this.pendingArt.delete(pending)) this.requestDraw();
+          });
+        }
+      }
       const locations = exteriors ? exteriors.map(item => this.exteriorLocation(plot, item)) : plot.locations;
       return { ...town, exteriors, locations };
-    });
+    }).filter(town => town.locations.length > 0);
     const roofMarkers = towns.length ? new Set(towns.filter(town => town.opacity >= .45)
-      .flatMap(({ locations }) => locations.map(item => item.key))) : undefined;
+      .flatMap(({ locations, plot }) => locations.flatMap(({ key }) =>
+        key === plot.town.townId + '-exterior' ? [key, plot.town.townId] : [key]))) : undefined;
+    const roofBounds: Bounds[] = [];
+    for (const { plot, screen, cell, opacity, exteriors } of towns) {
+      if (opacity < .45) continue;
+      for (const { center, size } of exteriors ?? plot.town.buildings) {
+        const dx = center[0] - (exteriors ? plot.town.center[0] : 0);
+        const dy = center[1] - (exteriors ? plot.town.center[1] : 0);
+        roofBounds.push({
+          x: screen[0] + (dx - size[0] / 2) * cell,
+          y: screen[1] + (dy - size[1] / 2) * cell,
+          width: size[0] * cell, height: size[1] * cell,
+        });
+      }
+    }
     const townLabels = () => towns.filter(town => town.opacity >= .72).flatMap(({ locations }) => locations);
     const hud = { x: width - 62, y: height - 136, width: 62, height: 136 };
     const paintTowns = () => {
+      // Regional facility approaches remain navigable with roofs hidden.
+      if (!this.shows('buildings') && this.shows('routes') && this.shows('route:walk')) {
+        ctx.save();
+        for (const { town, origin, unit } of this.currentTowns()) {
+          const cell = unit * zoom;
+          if (cell <= 6 || town.sheetId !== 'hgss') continue;
+          const [x, y] = this.toScreen(origin);
+          ctx.globalAlpha = townBuildingOpacity(cell);
+          for (const building of town.buildings) {
+            if (!approachPads.has(building.id)) continue;
+            const cx = x + building.center[0] * cell, cy = y + building.center[1] * cell;
+            if (!this.visible([cx, cy], cell)) continue;
+            ctx.fillStyle = '#aa956c';
+            ctx.beginPath();
+            ctx.roundRect(cx - cell * .82, cy - cell * .65, cell * 1.64, cell * 1.3, cell * .25);
+            ctx.fill();
+            ctx.fillStyle = '#e9d5a3';
+            ctx.beginPath();
+            ctx.roundRect(cx - cell * .74, cy - cell * .57, cell * 1.48, cell * 1.14, cell * .18);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
       for (const { plot, screen, cell, opacity, exteriors } of towns) {
         if (period) {
           ctx.save();
@@ -1323,7 +1395,7 @@ export class AtlasMap {
         && (!regional || this.scale >= 1.75 || place.record.kind === 'town' || place.key === this.selectedPlace));
       if (this.shows('places')) {
         for (const place of shown) this.drawPlace(ctx, place, 3);
-        this.drawLocationLabels(ctx, towns.length ? [...townLabels(), ...shown] : shown, towns.length ? [hud] : []);
+        this.drawLocationLabels(ctx, towns.length ? [...townLabels(), ...shown] : shown, towns.length ? [hud, ...roofBounds] : []);
       }
       this.hooks.draw?.(ctx);
       ctx.restore();
@@ -1412,7 +1484,7 @@ export class AtlasMap {
       this.drawRegionLabels(ctx);
       const labels = [...this.labels.values()];
       if (towns.length) {
-        labels.push(hud);
+        labels.push(hud, ...roofBounds);
         this.drawLocationLabels(ctx, townLabels(), labels);
       }
       for (const sheet of visible) {

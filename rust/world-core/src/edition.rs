@@ -166,7 +166,11 @@ fn labeled(en: &str, name: &str) -> bool {
 impl RegionalEdition {
     pub(crate) fn contains_exterior_host(&self, id: &str) -> bool {
         self.places.iter().any(|place| {
-            place.id == id && matches!(place.kind, PlaceKind::Settlement | PlaceKind::Landmark)
+            place.id == id
+                && matches!(
+                    place.kind,
+                    PlaceKind::Settlement | PlaceKind::Landmark | PlaceKind::Facility
+                )
         })
     }
 

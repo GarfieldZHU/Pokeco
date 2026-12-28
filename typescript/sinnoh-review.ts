@@ -1,6 +1,8 @@
 import type { Point } from './atlas-types.js';
 import type { RegionalSheet } from './regional.js';
 
+type Deck = { points: Point[] };
+
 interface Reservation {
   townId: string;
   source: string;
@@ -9,7 +11,7 @@ interface Reservation {
   buildings: { label: string; center: Point; size: Point; door: Point; id: string }[];
 }
 
-const data: RegionalSheet & { towns: Reservation[]; entrances: Point[]; bridges: { points: Point[] }[] } =
+const data: RegionalSheet & { towns: Reservation[]; entrances: Point[]; bridges: Deck[]; landings: Deck[] } =
   await (await fetch(new URL('platinum-review.json', import.meta.url))).json();
 const canvas = document.querySelector('canvas')!;
 const select = document.querySelector('select')!;
@@ -24,6 +26,7 @@ let revision = 0;
 async function render() {
   const current = ++revision;
   const place = places[select.selectedIndex];
+  document.querySelector<HTMLElement>('#paradise')!.hidden = place.id !== 'sinnoh/white-rock';
   const town = data.towns.find(t => t.townId === place.id);
   const source = document.querySelector<HTMLAnchorElement>('#source')!;
   source.href = town?.source ?? place.url;
@@ -78,7 +81,7 @@ async function render() {
       line(segment.points, ['ferry','surf'].includes(segment.mode) ? '#79efff' : '#fff1b8', .46);
     }
     ctx.setLineDash([]);
-    for (const bridge of data.bridges) line(bridge.points, '#bc7135', 1);
+    for (const bridge of [...data.bridges, ...data.landings]) line(bridge.points, '#bc7135', 1);
   }
   if (checked('roads')) for (const [x,y] of data.entrances) {
     ctx.fillStyle = '#392f37';
@@ -120,7 +123,7 @@ async function render() {
     ctx.arc(0,0,1.7,0,Math.PI*2);
     ctx.stroke();
   }
-  status.textContent = place.name + ' · ' + place.cell.join(', ') + (town ? ' · ' + town.buildings.length + ' 处预留 · ' + town.conflicts.length + ' 项冲突' : '');
+  status.textContent = place.name + ' · ' + place.cell.join(', ') + (town ? ' · ' + town.buildings.length + ' 栋建筑 · ' + town.conflicts.length + ' 项冲突' : '');
 }
 function refresh() {
   void render().catch(() => { status.textContent = '瓦片加载失败，请重新选择地点。'; });

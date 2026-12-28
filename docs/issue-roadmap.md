@@ -4,11 +4,17 @@ English | [中文](../zh_CN/docs/issue-roadmap.md)
 
 [Sinnoh survey](sinnoh-survey.md) · Tiles, close-ups, cave floors and buildings · [#154](https://github.com/GarfieldZHU/Pokeco/issues/154) · [#155](https://github.com/GarfieldZHU/Pokeco/issues/155) · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156) · [#157](https://github.com/GarfieldZHU/Pokeco/issues/157)
 
+The [v17 terrain manifest](terrain-assets.md) covers 826 files in eight packages.
+
+The v17 atlas covers [#157, 86 Sinnoh exteriors](town-buildings.md) and [#158 Whirl Islands and #159 Hoenn currents](terrain-texture-plan.md). Keep open until deployment verification.
+
 [Pokédex and encounter rollout schedule](pokedex-ecology.md)
 
 | Priority | Tracking issue | Deliverable |
 | --- | --- | --- |
 | P0 | [#8](https://github.com/GarfieldZHU/Pokeco/issues/8) | Initial snapshot and GitHub Actions verification |
+| P1 | [#162](https://github.com/GarfieldZHU/Pokeco/issues/162) | [Water and bridge audit](terrain-texture-plan.md) |
+| P1 | [#160](https://github.com/GarfieldZHU/Pokeco/issues/160) | [Road system](road-system.md) · Road widths, regional materials, entrance alignment and acceptance plan |
 | P1 | [#2](https://github.com/GarfieldZHU/Pokeco/issues/2) | [Atlas API](api.md) and [map implementation plan](map-design.md) for hosts, Wasm and advanced map functions |
 | P2 | [#143](https://github.com/GarfieldZHU/Pokeco/issues/143) | [GPU terrain compositor and staged rendering modernization](gpu-terrain.md) |
 | P2 | [#149](https://github.com/GarfieldZHU/Pokeco/issues/149) | [Packed spatial query index and benchmark](spatial-index.md) |
@@ -46,7 +52,7 @@ The live release `56a680a` passed 83-view, 189-transfer verification. The option
 | P1 | [#63](https://github.com/GarfieldZHU/Pokeco/issues/63) | Atlas navigation, edition context and zoom |
 | P1 | [#96](https://github.com/GarfieldZHU/Pokeco/issues/96) | HGSS texture integration, seam checks and performance gates |
 | P2 | [#138](https://github.com/GarfieldZHU/Pokeco/issues/138) | [ORAS Hoenn geography](hoenn-surface-plan.md), v16 deployment and route verification |
-| P2 | [#140](https://github.com/GarfieldZHU/Pokeco/issues/140) | [HGSS coast and landmark audit](terrain-texture-plan.md#hgss-coastal-and-landmark-audit--140), Whirl Islands and Routes 47–48 first |
+| P2 | [#140](https://github.com/GarfieldZHU/Pokeco/issues/140) | [HGSS coast and landmark audit](terrain-texture-plan.md#hgss-coastal-and-landmark-audit--140), islands, cliffs and landmarks rebaked locally. Publication and live verification pending |
 | P2 | [#141](https://github.com/GarfieldZHU/Pokeco/issues/141) | [Waterfall material](terrain-material-guide.md), v16 deployment verification |
 | P2 | [#142](https://github.com/GarfieldZHU/Pokeco/issues/142) | [Connected waterways](terrain-material-guide.md), v16 deployment verification |
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | Edition coverage |

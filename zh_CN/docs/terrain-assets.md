@@ -2,6 +2,57 @@
 
 [English](../../docs/terrain-assets.md) | 中文 · [地形纹理升级计划](terrain-texture-plan.md) · [低分场与实时程序化合成](procedural-terrain-architecture.md) · [跟踪 Issue #105](https://github.com/GarfieldZHU/Pokeco/issues/105)
 
+## 本地累计资产 · #151 和 #155
+
+`POKECO_TERRAIN_STAGE=1` 将地区底图的读写限定在 `target/terrain-stage/`。正式清单的恢复与哈希验证仍读取 `data/terrain/`。首次构建可能提示缺少或过期的地形并生成矢量底图，用来获取最新的 renderer.json。烘焙后再构建一次，确认没有回退提示。已有匹配的暂存瓦片时仅需导出环境变量，再构建与预览。这里的 `--publish` 只写本机近景文件。
+
+```sh
+export POKECO_TERRAIN_STAGE=1
+pnpm run build
+for sheet in hgss emerald platinum
+do
+  node scripts/bake-hgss.ts --sheet "$sheet" || exit 1
+done
+node scripts/bake-hgss-closeup.ts --publish
+node scripts/bake-hgss-closeup.ts --publish --platinum
+pnpm run build
+node scripts/check-atlas-api.ts
+node scripts/check-hgss.ts
+node scripts/check-terrain-seams.ts
+node scripts/check-hgss-closeup.ts target/review151
+node scripts/check-terrain-effects.ts
+node scripts/check-atlas-browser.ts
+node scripts/check-atlas-view-coverage.ts
+node scripts/check-platinum-review.ts
+pnpm run preview
+```
+
+打开 `/?closeup=1#map` 测试近景，关闭参数可对照 L8。保留暂存目录备份，cargo clean 会删除 target。取消环境变量后重新构建可退出暂存流程。旧发布资产与新地形哈希不匹配时会回退为矢量。发布前仍须按下文流程打包、验证并更新清单，单独推送这批地形源码会导致 CI 的旧资源校验失败。
+
+## 本地归档演练 · #154
+
+v17 五个新归档与 v15 的三个独立场景合计 826 个文件。神奥基础包 176 个，近景包 181 个。两个工作流按清单缓存、恢复并校验地形，构建不再临时烘焙神奥。近景在客户端仍按需开启。v17 清单引用五个新归档和三个保留场景。
+
+在独立的临时仓库副本中，将暂存的 hgss、emerald、platinum 三个目录复制到空的 data/terrain/，保留两个受版本控制的 JSON。以下命令改写副本的清单。将候选清单复制到第二个无瓦片的副本，取消暂存环境变量，按包指定本地归档路径恢复五个新包，再按原 URL 恢复其余场景。
+
+```sh
+for id in sinnoh-base sinnoh-closeup hgss-base hgss-closeup hoenn-base
+do
+  node scripts/sync-terrain.ts --pack "$ARCHIVES" --tag "$TAG" --package "$id" || exit 1
+done
+# In the clean copy with the candidate manifest
+unset POKECO_TERRAIN_STAGE
+for id in sinnoh-closeup sinnoh-base hgss-base hgss-closeup hoenn-base
+do
+  node scripts/sync-terrain.ts --restore --archive-dir "$ARCHIVES" --package "$id" || exit 1
+done
+node scripts/sync-terrain.ts --restore
+node scripts/sync-terrain.ts --check
+CI=1 pnpm run build
+```
+
+ARCHIVES 须为绝对路径，TAG 仅为候选标签。发布前重新检查配额及远端摘要。回滚时将源码、工作流与清单一同恢复到 `ea97c88`，重新恢复并校验 v16 的 469 个文件，沿用该版本神奥构建流程。
+
 ## 1. 区分构建资产与运行时分发
 
 ```mermaid
@@ -29,7 +80,8 @@ flowchart LR
 | `scene-hgss-safari-coast` | `data/terrain/hgss-safari-coast/` | 湛蓝市断崖海岸独立场景试作 |
 | `scene-hgss-route-29-towns` | `data/terrain/hgss-route-29-towns/` | 29 号道路独立场景试作 |
 | `hoenn-base` | `data/terrain/emerald/` | 丰缘《绿宝石》L1–L8 连续底图与预览图 |
-| `sinnoh-base` | `data/terrain/platinum/` | [白金 L1–L8](terrain-texture-plan.md#神奥地表--白金)，CI 构建时生成，独立归档见 [#154](https://github.com/GarfieldZHU/Pokeco/issues/154) |
+| `sinnoh-base` | `data/terrain/platinum/` | 白金预览与 L1–L8，排除 closeup |
+| `sinnoh-closeup` | `data/terrain/platinum/closeup/` | 白金稀疏 L16/L32，独立恢复 |
 
 每个归档文件名包含 8 位 SHA-256 哈希前缀（如 `hgss-base-7b931f88.tar.gz`），确保内容不可变与可追溯。
 

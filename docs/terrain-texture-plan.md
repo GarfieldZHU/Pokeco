@@ -57,22 +57,31 @@ The preview and L1, L2, L4 and L8 cover the surface. Routes, buildings and Dive 
 
 ### HGSS coastal and landmark audit · #140
 
-Reviewed the verified v16 L8 tiles and the authored [HGSS layout](../data/world/regional-layouts/hgss.json) on 22 December. [#140](https://github.com/GarfieldZHU/Pokeco/issues/140) remains open.
+The v17 atlas preserves Vermilion Bay and the Route 12 bridgeheads. [Route 41](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_41) now has four separate rocky islands with gated cave approaches. The main Surf lane turns west south of the islands and ends at a walk into Cianwood. The [Route 47](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_47) cliff corridor joins the upper cave to the Safari Zone approach. S.S. Aqua uses the eastern channel. Vector tests check each water ring and the baker floods the final L8 mask.
 
-| Scope | v16 status | Remaining work |
-| --- | --- | --- |
-| P1 · Vermilion Bay and Route 12 | Implemented in the assets and map data. The port at [616, 316] adjoins the new inlet, the S.S. Aqua offshore waypoint is [616, 319], and Route 12 has visible bridge spans over water. | Confirm on the deployed v16 candidate, including dry bridge ends, port approach and ferry navigation. |
-| P1 · Whirl Islands | Incomplete. L8 shows two small northern islands and a large connected southern landmass touching the mainland. The old enclosing land polygon remains. | Remove the enclosing polygon, adjust the nearby mainland shore if needed, and check four separate dry islands, all four entry anchors and the surrounding Surf/Whirlpool lanes. |
-| P1 · Routes 47–48 / Safari Zone | Partial. Two Route 47 waterfalls are present, but a wide water gap remains north of Cianwood; the junction [37, 245] lies in it. | Add a grounded cliff corridor to the Safari Zone Gate [40, 232], keep the distinct cave levels, and preserve the waterfall approaches and Surf routes. Refine Cianwood's coast. |
-| P2 · Local shore contours | Partial. Existing contour smoothing rounds some edges; the sub-cell erosion pass is currently Hoenn-only. | Refine the southern boundary coast and western inlets with shared-coordinate, route-safe erosion or hand-authored geometry. |
-| P2 · Route 25 / Sea Cottage | Incomplete. The northern coast is still nearly straight near [677, 113]. | Sculpt a natural headland and keep the dry Route 25 approach and cottage anchor. |
-| P2 · Ruins of Alph and National Park | Partial. National Park has a small forest patch; the Ruins of Alph remain ordinary grass. | Add a recognizable stone ground/ruins precinct and park woodland outline, reserving structures and fences for their independent layer where applicable. |
+The [cape and pond](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_25), [Alph court](https://bulbapedia.bulbagarden.net/wiki/Ruins_of_Alph) and [park grove](https://bulbapedia.bulbagarden.net/wiki/National_Park) interpret HGSS landmarks. Local erosion, whirlpool positions, shore handoffs and pavers are schematic. Buildings remain under #39. See the v17 release checks below.
 
-Complete the remaining P1 topology first, then P2 landmarks. Batch the rebake for the next permitted asset publication; check base and sparse close-up manifests, all affected L1–L8 seams, route and entrance validity, texture fallback, desktop and mobile browser views, and the actual Pages release. Keep the building exterior programme under #39.
+### v17 water and bridges · #162
+
+HGSS adds the western lake in Violet, the southwest pond in Viridian and the central pond in Celadon. Emerald adds both Petalburg ponds. Route 120 branches to Surf on the north bank before the westbound crossing. The waterway to Scorched Slab passes beneath the bridge without a junction. Platinum keeps a dry strip south of Twinleaf’s pond and ends Canalave’s bridge at the street.
+
+Edition references establish relative locations and travel modes. Shorelines, widths, colors and rails are atlas estimates. The API check scans 62 water, waterfall, lake and lagoon layers across three sheets and checks each cell of 21 bridge spans and five landings against walking geometry. Sinnoh 215 and 222 are elevated and need no water below. Zoom reveals railings and board or metal joints. Broken pale ribbons surround dark whirlpool eyes. Westbound crests fade toward the east.
+
+[Local browser samples](assets/water-v17.png) · [Archive and verification](terrain-assets.md)
+
+[Violet City](https://bulbapedia.bulbagarden.net/wiki/Violet_City) · [Viridian City](https://bulbapedia.bulbagarden.net/wiki/Viridian_City) · [Celadon City](https://bulbapedia.bulbagarden.net/wiki/Celadon_City) · [Petalburg City](https://bulbapedia.bulbagarden.net/wiki/Petalburg_City) · [Twinleaf Town](https://bulbapedia.bulbagarden.net/wiki/Twinleaf_Town) · [Hoenn Route 120](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_120) · [Kanto Route 24](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_24) · [Johto Route 32](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_32) · [Sinnoh Route 210](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_210)
+
+### HGSS and Emerald currents · #158 / #159
+
+Each [Route 41](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_41) whirlpool lies on a distinct Whirlpool-gated cave branch. The southwest branch leaves the main channel at an explicit bend. The northeast vortex uses 65% width for the two-cell clearance. Surf alone permits travel in both directions to the Cianwood shore. The ferry checks the Aqua Ticket independently. Inspect all four with routes on, then hide routes to check the intervening water.
+
+The westbound [Route 134](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_134) current continues from Routes 132 and 133. Coordinate-seeded foam and fading wakes are baked into the tiles. Their tips point toward Slateport, leaving the Dive site and northern turn open. Hide routes with textures enabled to inspect direction. Foam spacing, vortex centers and bends are schematic. Edition data governs traversal.
+
+`check-terrain-seams.ts` decodes L4 and L8 tiles to sample four vortices, three wakes and two calm deep-water sites. `check-atlas-api.ts` independently verifies Whirlpool, ferry access, one-way travel and Dive entry.
 
 ### Waterfall and river-system batch · #141 / #142
 
-[terrain-assets-v16](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v16) contains the updated HGSS base, HGSS close-up and Hoenn base archives (431 files); a full manifest restore includes three unchanged v15 pilot-scene archives, for 469 files across six packages. Nine surface waterfall polygons, wet-mask connectivity, bridge approaches and river mouths are now represented in the candidate. See the [material recipe and water-system rules](terrain-material-guide.md#waterfalls--141). #138, #141 and #142 remain open pending deployed visual and route verification. The Pages release checked on 22 December is `6a439e00`; the runtime integration and asset manifest for v16 are still awaiting deployment. [Live release record](https://garfieldzhu.github.io/Pokeco/release.json)
+[terrain-assets-v16](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v16) contains the updated HGSS base, HGSS close-up and Hoenn base archives (431 files); a full manifest restore includes three unchanged v15 pilot-scene archives, for 469 files across six packages.
 
 ### Stage 1 and 2 checks
 
@@ -178,4 +187,8 @@ The world and regional views use the same 896 × 576 cell sheet. The preview is 
 
 Edit coverage and route bends in `data/world/regional-layouts/platinum.json`. The edition graph in `data/world/editions/platinum.json` supplies connections and sources. Heights, lake depths suggested by color, shorelines, harbor approaches and vegetation placements are schematic artist choices in `scripts/hgss-art.ts`. The painter checks straight and rounded paths after erosion, with up to five cells for landings and stricter all-water ferry tracks. Walking markers for Valor, Acuity and Sendoff Spring sit on their banks. Underground and Distortion World transfers retain their feature IDs.
 
-With the standard data restored and Playwright Chromium installed, run `POKECO_BAKE_SINNOH=1 pnpm run build`. Both CI workflows use the current build inputs directly. For reusable local files, run `node scripts/bake-hgss.ts --sheet platinum` after a build and rebuild normally. Run `node scripts/check-atlas-api.ts`, `node scripts/check-terrain-seams.ts` and `node scripts/check-hgss.ts` for terrain anchors, gutter pixels, summit snow, preview transfers and the shared 40 MiB cache. Track [archive publication #154](https://github.com/GarfieldZHU/Pokeco/issues/154) and [close-ups and transfers #155](https://github.com/GarfieldZHU/Pokeco/issues/155).
+Follow the [archive rehearsal](terrain-assets.md) and run `pnpm run build`. Run `node scripts/check-atlas-api.ts`, `node scripts/check-terrain-seams.ts` and `node scripts/check-hgss.ts` for terrain anchors, gutter pixels, summit snow, preview transfers and the shared 40 MiB cache. Track [archive publication #154](https://github.com/GarfieldZHU/Pokeco/issues/154) and [close-ups and transfers #155](https://github.com/GarfieldZHU/Pokeco/issues/155).
+
+## Local river and waterfall pass · #151
+
+Use [local staging](terrain-assets.md). The Route 32 bends and estuary, Route 47 outlets and outer bay between Vermilion and Route 12 are schematic. The edition graph retains bridge heads and ports. The baker verifies connectivity after erosion. Meteor Falls and Route 119 use bank shadows, eroded curtains, impact spray and two ripple bands. Flow direction is illustrative. See the [Sinnoh survey](sinnoh-survey.md) for the close-ups.

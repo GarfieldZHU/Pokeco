@@ -32,6 +32,7 @@ jobs:
           path: |
             data/terrain/hgss
             data/terrain/emerald
+            data/terrain/platinum
             data/terrain/johto-kanto-border
             data/terrain/hgss-safari-coast
             data/terrain/hgss-route-29-towns
@@ -56,7 +57,7 @@ jobs:
         run: pnpm exec playwright install chromium
       - name: Build and verify the frontend API
         run: |
-          POKECO_BAKE_SINNOH=1 pnpm run build
+          pnpm run build
           node scripts/check-render-geometry.ts
           node scripts/check-spatial-index.ts
           node scripts/check-terrain-pmtiles.ts

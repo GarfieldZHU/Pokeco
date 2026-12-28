@@ -1,3 +1,4 @@
+import { landingDecks, riverBridges } from '../typescript/map-lines.ts';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { readTable } from './pokeapi-csv.ts';
@@ -230,8 +231,18 @@ try {
   const townCoverage = JSON.parse(await readFile(new URL('town-building-coverage.json', releaseDir), 'utf8')) as
     { townId: string; mappedExteriors: number }[];
   assert.equal(townCoverage.length, 116);
-  assert.equal(townCoverage.filter(item => item.mappedExteriors > 0).length, 4);
-  assert.equal(townCoverage.reduce((total, row) => total + row.mappedExteriors, 0), 13);
+  const buildingInventory = JSON.parse(await readFile(new URL('../data/world/town-buildings.json', import.meta.url), 'utf8')) as
+    { towns: { townId: string; buildings: { id: string }[] }[] };
+  for (const row of townCoverage) {
+    const town = buildingInventory.towns.find(t => t.townId === row.townId);
+    if (/^(johto|kanto|hoenn|sinnoh)\//.test(row.townId)) assert.ok(town, row.townId);
+    assert.equal(row.mappedExteriors, town?.buildings.length ?? 0, row.townId);
+  }
+  for (const { id } of buildingInventory.towns.flatMap(t => t.buildings)) {
+    const place = await client.getFeature({ namespace: 'pokeco', id });
+    for (const kind of ['world', 'region']) assert.ok(place?.placements.some(p =>
+      p.view.kind === kind && p.layers?.includes('buildings')), id + ' ' + kind);
+  }
   for (const id of ['kanto/mt-moon-square-shop', 'kanto/mt-moon-northeast-cave-entrance', 'kanto/mt-moon-southeast-cave-entrance']) {
     const building = await client.getFeature({ namespace: 'pokeco', id });
     assert.equal(building?.kind, 'building', id);
@@ -287,6 +298,40 @@ try {
     }
   }
   const hgss = worldSheets.find(item => item.id === 'hgss')!.sheet;
+  // The whirlpools sit on four distinct gated legs, clear of the Surf-only channel.
+  const approaches = hgss.segments.filter(segment => segment.feature === 'johto/route-41' && segment.mode === 'surf');
+  for (const [x, y, caveX, caveY] of [[94,264,90,270], [101,261,104,267], [95,282,92,288], [105,283,111,283]]) {
+    assert.ok(isWater(hgss, [x + .5, y + .5]));
+    const branches = approaches.filter(({ points }) => points.slice(1).some(([u, v], i) => {
+      const [a, b] = points[i];
+      return x >= Math.min(a, u) && x <= Math.max(a, u) && y >= Math.min(b, v) && y <= Math.max(b, v);
+    }));
+    assert.equal(branches.length, 1, 'Whirlpool must gate exactly one branch at ' + [x, y]);
+    assert.deepEqual(branches[0].points.at(-1), [caveX, caveY]);
+  }
+  // Each entrance needs its own enclosing water ring in the vector fallback.
+  for (const [x, y] of [[90,270], [104,267], [92,288], [111,283]]) {
+    assert.ok(!isWater(hgss, [x + .5, y + .5]));
+    const east = x === 111 ? 113 : x + 5;
+    checkCells([[x-5,y-5], [east,y-5], [east,y+5], [x-5,y+5], [x-5,y-5]],
+      cell => isWater(hgss, cell), 'Whirl Islands ' + [x, y]);
+  }
+  for (const { feature, points, mode } of hgss.segments) {
+    if (feature === 'johto/ss-aqua' && mode === 'ferry') checkCells(points.slice(1,-1), cell => isWater(hgss, cell), feature);
+    if (['johto/route-48', 'kanto/route-25', 'johto/route-41', 'johto/route-47'].includes(feature) &&
+        ['walk', 'trail'].includes(mode) && points[0][1] < 285)
+      checkCells(points, cell => !isWater(hgss, cell), feature);
+  }
+  assert.equal(terrainAt(hgss, [669,120]), 'lake');
+  assert.ok(!isWater(hgss, [677,92]));
+  // Lock the two bends, dry bridge heads, flared mouth and open tidal outlets.
+  for (const [x, y] of [[210,236], [198,270], [207,315], [185,353], [218,353],
+    [16,301], [49,312], [644,339], [657,383], [689,361]]) {
+    assert.ok(isWater(hgss, [x + .5, y + .5]), 'Missing water at ' + [x, y]);
+  }
+  for (const [x, y] of [[198,236], [192,265], [190,290], [616,316], [637,369], [704,302]]) {
+    assert.ok(!isWater(hgss, [x + .5, y + .5]), 'Lost landing at ' + [x, y]);
+  }
   const onLand = (point: Point) => hgss.layers.some(layer => layer.terrain === 'land' && insidePolygon(point, layer.polygon));
   assert.ok(!onLand([538.5, 424.5]), 'Seafoam Islands must have a water gap');
   for (const y of [272.5, 308.5, 345.5, 373.5]) assert.ok(!onLand([518.5, y]), 'Cycling Road must span an open inlet');
@@ -370,9 +415,60 @@ try {
   }
   assert.equal(terrainAt(hgss, [515.5, 156.5]), 'mountain');
   const sinnoh = worldSheets.find(item => item.id === 'platinum')!.sheet;
+  // Keep every authored water polygon visible after compositing, even at the
+  // far end of the layer stack. A highland viaduct need not cross a river.
+  const anchors: [RegionalSheet, Point[]][] = [
+    [hgss, [[176,205], [471,281], [542,234]]],
+    [hoenn, [[161,339], [137,352]]],
+    [sinnoh, [[158,473]]],
+  ];
+  for (const [sheet, ponds] of anchors) {
+    for (const p of ponds) assert.equal(terrainAt(sheet, p), 'lake', 'Missing pond at ' + p);
+    for (const { terrain, polygon } of sheet.layers) {
+      if (!['water', 'lake', 'waterfall', 'lagoon'].includes(terrain)) continue;
+      const xs = polygon.map(p => p[0]), ys = polygon.map(p => p[1]);
+      const right = Math.max(...xs), bottom = Math.max(...ys);
+      let visible = false;
+      for (let y = Math.min(...ys) + .5; !visible && y < bottom; y++) {
+        for (let x = Math.min(...xs) + .5; x < right; x++) {
+          if (insidePolygon([x, y], polygon) && terrainAt(sheet, [x, y]) === terrain) {
+            visible = true;
+            break;
+          }
+        }
+      }
+      assert.ok(visible, 'Occluded ' + terrain + ' near ' + polygon[0]);
+    }
+  }
+  for (const deck of [...riverBridges, ...landingDecks]) {
+    const { feature, points } = deck;
+    const [sheet] = anchors.find(([s]) => s.segments.some(r => r.feature === feature))!;
+    const roads = sheet.segments.filter(r => r.feature === feature && r.mode === 'walk');
+    const wet = ([x, y]: Point) => isWater(sheet, [x + .5, y + .5]);
+    assert.ok(!wet(points[0]), 'Wet approach ' + feature);
+    assert.equal(wet(points.at(-1)!), landingDecks.includes(deck), 'Wrong landing ' + feature);
+    let crossesWater = false;
+    checkCells(points, cell => {
+      crossesWater ||= isWater(sheet, cell);
+      return roads.some(road => road.points.slice(1).some(([x, y], i) => {
+        const [u, v] = road.points[i];
+        const between = (n: number, a: number, b: number) => n >= Math.min(a,b) && n <= Math.max(a,b);
+        return between(cell[0] - .5, x, u) && between(cell[1] - .5, y, v);
+      }));
+    }, feature);
+    if (!['sinnoh/route-215', 'sinnoh/route-222'].includes(feature)) assert.ok(crossesWater, feature);
+  }
   const review = JSON.parse(await readFile(new URL('platinum-review.json', releaseDir), 'utf8'));
   assert.equal(review.towns.length, 17);
-  assert.equal(review.entrances.length, 17);
+  assert.equal(review.entrances.length, 18);
+  assert.equal(review.landings.length, 5);
+  for (const { points } of review.landings as { points: Point[] }[]) {
+    const [x, y] = points[0], [u, v] = points.at(-1)!;
+    assert.ok(!isWater(sinnoh, [x + .5, y + .5]), 'Pier must start on land');
+    assert.ok(isWater(sinnoh, [u + .5, v + .5]), 'Pier must reach water');
+    assert.ok(sinnoh.segments.some(s => ['surf', 'ferry'].includes(s.mode) &&
+      [s.points[0], s.points.at(-1)!].some(p => p[0] === u && p[1] === v)));
+  }
   assert.equal(review.places.length, sinnoh.places.length);
   assert.deepEqual(review.segments, sinnoh.segments);
   const terrainChecks = [
@@ -384,6 +480,25 @@ try {
   for (const [x, y, surface] of terrainChecks) {
     assert.equal(terrainAt(sinnoh, [x + .5, y + .5]), surface, 'Platinum survey ' + [x, y]);
   }
+  for (const [id, x, y, arrival] of [
+    ['fuego-ironworks', 226, 196, 206], ['iron-island', 95, 244, 253],
+  ] as const) {
+    const feature = 'sinnoh/' + id;
+    assert.deepEqual(sinnoh.places.find(place => place.id === feature)?.cell, [x, y]);
+    assert.ok(['land', 'cliff'].includes(terrainAt(sinnoh, [x + .5, y + .5])), feature);
+    assert.equal(terrainAt(sinnoh, [x + .5, arrival + .5]), 'water');
+    const walk = sinnoh.segments.find(s => s.feature === feature && s.mode === 'walk')!;
+    assert.deepEqual(walk.points, [[x, arrival], [x, y]]);
+    assert.ok(sinnoh.segments.some(s => ['surf', 'ferry'].includes(s.mode) &&
+      s.points.at(-1)?.join() === walk.points[0].join()));
+  }
+  for (const [x, y, kind] of [[380,514,'land'], [390,510,'lake'], [767,99,'land'],
+    [747,161,'land'], [521,219,'land'], [463,429,'land']] as const) {
+    assert.equal(terrainAt(sinnoh, [x + .5, y + .5]), kind, 'Sinnoh habitat at ' + [x, y]);
+  }
+  const snowRoad = sinnoh.segments.find(s => s.feature === 'sinnoh/route-217')!;
+  assert.deepEqual(snowRoad.points[0], [353, 162]);
+  assert.equal(snowRoad.points[1][0], 353, 'Route 217 should leave north without retracing Route 216');
   const wayward = sinnoh.segments.filter(s => s.feature === 'sinnoh/route-206');
   assert.ok(wayward.some(s => s.mode === 'bike'));
   for (const id of ['wayward-hidden', 'wayward-cave']) {
@@ -832,6 +947,34 @@ try {
   assert.equal((await client.planRoute({
     edition: 'hgss', from: 'kanto/mt-moon/square-southeast-mouth', to: 'kanto/route-4-west-junction',
   })).status, 'verified');
+  const channel = { edition: 'hgss', from: 'johto/route-40-41-junction', to: 'johto/cianwood-shore',
+    prerequisites: ['surf'], modes: ['surf'] as const };
+  for (const route of [channel, { ...channel, from: channel.to, to: channel.from }]) {
+    const result = await client.planRoute(route);
+    assert.equal(result.status, 'verified');
+    assert.deepEqual(result.legs.map(leg => leg.featureId), ['johto/route-41', 'johto/route-41']);
+  }
+  for (const corner of ['nw', 'ne', 'sw', 'se']) {
+    const branch = { ...channel, from: 'johto/route-41-island-junction', to: 'johto/whirl-islands/' + corner };
+    assert.deepEqual((await client.planRoute(branch)).missing, ['whirlpool']);
+    const entry = await client.planRoute({ ...branch, prerequisites: ['surf', 'whirlpool'] });
+    assert.equal(entry.status, 'verified');
+    assert.equal(entry.legs.length, 1);
+  }
+  const ferry = await client.planRoute({ edition: 'hgss', from: 'johto/olivine-port', to: 'kanto/vermilion-port',
+    prerequisites: ['aqua-ticket'], modes: ['ferry'] });
+  assert.equal(ferry.status, 'verified');
+  assert.deepEqual(ferry.legs.map(leg => leg.featureId), ['johto/ss-aqua']);
+  const currentRoute = { edition: 'emerald', from: 'hoenn/pacifidlog-town', to: 'hoenn/r109-slateport-shore',
+    modes: ['surf'] as const, prerequisites: ['surf'] };
+  const downstream = await client.planRoute(currentRoute);
+  assert.equal(downstream.status, 'verified');
+  assert.deepEqual(downstream.legs.map(leg => leg.to),
+    ['hoenn/r132-133', 'hoenn/r133-134', 'hoenn/route-134/dive-entry', currentRoute.to]);
+  for (const leg of downstream.legs) {
+    const upstream = await client.planRoute({ ...currentRoute, from: leg.to, to: leg.from });
+    assert.ok(!upstream.legs.some(other => other.featureId === leg.featureId && other.to === leg.from));
+  }
   const climb = { edition: 'emerald', from: 'hoenn/ever-grande-waterfall-base', to: 'hoenn/ever-grande-waterfall-top' };
   const blockedClimb = await client.planRoute({ ...climb, prerequisites: ['surf'] });
   assert.equal(blockedClimb.status, 'blocked');
@@ -901,6 +1044,7 @@ try {
   assert.equal(preloads.length, new Set(preloads).size);
   for (const preload of preloads) {
     assert.ok(preload.startsWith(release.assets + '/'), preload);
+    assert.doesNotMatch(preload, /\/(?:gpu-terrain|gpu-sprites|terrain-effects|pokedex-app|encounters|route-planning)\.js$/);
     await readFile(new URL(preload, base));
   }
   client.dispose();

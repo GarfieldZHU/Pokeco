@@ -104,8 +104,16 @@ const PACKAGE_SPECS = [
     quality: 83,
   },
   {
+    id: 'sinnoh-closeup',
+    target: 'platinum/closeup',
+    generator: 'scripts/bake-hgss-closeup.ts --platinum',
+    format: 'webp',
+    quality: 83,
+  },
+  {
     id: 'sinnoh-base',
     target: 'platinum',
+    exclude: ['closeup'],
     generator: 'scripts/bake-hgss.ts --sheet platinum',
     format: 'webp',
     quality: 83,
@@ -397,6 +405,18 @@ async function restorePackages(onlyId?: string, archiveDir?: string): Promise<vo
   }
 }
 
+export async function checkPackageInput(directory: string, pkg: TerrainPackage): Promise<void> {
+  const scene = pkg.id.startsWith('scene-');
+  const source = JSON.parse(await readFile(join(directory, scene ? '' : pkg.target, 'manifest.json'), 'utf8'));
+  const sourceHash = scene ? source.scenes[pkg.target] : source.hash;
+  const { bakeConfig } = pkg;
+  const digest = createHash('sha256').update(JSON.stringify({ sourceHash, bakeConfig })).digest('hex');
+  if (!sourceHash || digest !== pkg.inputHash || source.tile !== bakeConfig.tile || source.pad !== bakeConfig.pad ||
+      (!scene && JSON.stringify(source.levels) !== JSON.stringify(bakeConfig.levels))) {
+    throw new Error('Terrain input mismatch for ' + pkg.id);
+  }
+}
+
 async function checkPackages(onlyId?: string): Promise<void> {
   const manifest: TerrainAssetsManifest = JSON.parse(await readFile(MANIFEST_PATH, 'utf8'));
   const selected = onlyId ? manifest.packages.filter(pkg => pkg.id === onlyId) : manifest.packages;
@@ -408,6 +428,7 @@ async function checkPackages(onlyId?: string): Promise<void> {
     const result = await verifyPackageFiles(TERRAIN_DIR, pkg);
     totalFiles += Object.keys(pkg.files).length;
     if (!result.ok) allErrors.push(...result.errors);
+    else await checkPackageInput(TERRAIN_DIR, pkg);
   }
   if (allErrors.length) {
     throw new Error(`Terrain asset verification failed (${allErrors.length} issues):\n${allErrors.slice(0, 20).join('\n')}`);
