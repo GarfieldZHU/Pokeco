@@ -1,4 +1,3 @@
-import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import type { TerrainAssetsManifest } from './sync-terrain.ts';
 import { buildTownBuildings } from './build-town-buildings.ts';
@@ -95,14 +94,6 @@ async function publishSheetPyramid(
       ...input.review, places, segments, layers, size,
     }));
   }
-  // Until the first Sinnoh archive is published, CI bakes from this build's
-  // exact renderer inputs into its private staging directory.
-  if (sheetId === 'platinum' && process.env.POKECO_BAKE_SINNOH === '1') {
-    const { bakeSheet } = await import('./bake-hgss.ts');
-    const destination = pathToFileURL(join(assets, 'terrain', sheetId) + '/');
-    worldSheets.find(item => item.id === sheetId)!.pyramid = await bakeSheet(sheetId, input, destination);
-    return;
-  }
   const manifestText = await readFile(new URL('manifest.json', pyramid), 'utf8')
     .catch(error => { if (!hasErrorCode(error, 'ENOENT')) throw error; });
   if (!manifestText) {
@@ -136,10 +127,13 @@ async function publishSheetPyramid(
   sheet.pyramid = { version, tile, pad, levels };
   const destination = join(assets, 'terrain', sheetId);
   await cp(pyramid, destination, { recursive: true, filter: source => basename(source) !== 'closeup' });
-  if (sheetId !== 'hgss') return;
+  if (sheetId !== 'hgss' && sheetId !== 'platinum') return;
   const closeup = await readFile(new URL('closeup/manifest.json', pyramid), 'utf8')
     .catch(error => { if (!hasErrorCode(error, 'ENOENT')) throw error; });
-  if (!closeup) return;
+  if (!closeup) {
+    if (process.env.CI) throw new Error('Missing ' + sheetId + ' close-up package');
+    return;
+  }
   const coverage = closeupCoverage(JSON.parse(closeup), sheet.sheet.size, input.hash);
   if (!coverage) {
     const message = `Stale or invalid ${sheetId} close-up coverage.`;
@@ -620,11 +614,11 @@ function cellCenter([x, y]: Point): Point { return [x + 0.5, y + 0.5]; }
 
 export async function writeAtlasDiscovery(directory: string, assetRoot: string): Promise<void> {
   const manifest: AtlasManifestV1 = {
-    apiVersion: '1.12.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
+    apiVersion: '1.13.0', schemaVersion: 1, geometryAbi: 1, releaseId: assetRoot.split('/').at(-1)!,
     assetBase: '../../' + assetRoot + '/', entry: 'api.js', types: 'types/api.d.ts', wasm: 'world.wasm',
     catalog: 'catalog.json', views: 'views.json', data: 'map-data/index.json', capabilities: ['overlays.v1', 'geometry.v1', 'layers.v1', 'spatial.v1',
       'transfers.v1', 'iframe.v1', 'continuous-world.v1', 'terrain-style.v1', 'world-ocean.v1', 'renderer-bootstrap.v1',
-      'registered-layers.v1', 'directed-layer-transfers.v1', 'route-planning.v1', 'map-locales.v1', 'surface-details.v1', 'town-buildings.v1', 'building-controls.v1', 'atlas-data.v1', 'gpu-terrain.v1', 'terrain-effects.v1', 'time-of-day.v1'],
+      'registered-layers.v1', 'directed-layer-transfers.v1', 'route-planning.v1', 'map-locales.v1', 'surface-details.v1', 'town-buildings.v1', 'building-controls.v1', 'atlas-data.v1', 'gpu-terrain.v1', 'terrain-effects.v1', 'time-of-day.v1', 'road-style.v1'],
   };
   const destination = join(directory, 'api', 'v1');
   await mkdir(destination, { recursive: true });

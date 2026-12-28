@@ -2,6 +2,19 @@
 
 English | [中文](../zh_CN/docs/gpu-terrain.md)
 
+## Semantic scale and shared geometry (#148)
+
+`build-atlas` derives optional `contours` from the authoritative regional rings. Each entry identifies a `layer`. The `regional` and `world` arrays list successive removals by original vertex index. World rendering applies both lists. Missing entries use the full polygon. Rust checks every original vertex spanned by a replacement chord against a one-cell regional or four-cell world limit. A swept triangle touching another ring, retired edge, route, place or region cut blocks removal. Each island retains its own ring. Queries, editing, baking and routes use the source coordinates.
+
+| Scale | Vector rendering and visibility |
+| --- | --- |
+| World | Try world contours up to 0.5 CSS pixels per cell. Region names and major landforms remain visible. |
+| Regional | Try regional contours up to 2 CSS pixels per cell. Existing town, route and label collision rules apply. |
+| Local | Use full contours at closer scales. Streets and bridges follow existing visibility rules. Buildings fade in over 6–10 CSS pixels per cell with a [short-screen adjustment](town-buildings.md). |
+| Scene | Registered scenes supply entrances and traversal mechanics in original cell coordinates. |
+
+The browser retains the original corner handles. The maximum distance from skipped Bézier controls to the replacement chord bounds screen error. Above 0.5 CSS pixels, the painter tries the next finer level. Texture selection stays with the tile scheduler. At world scale, consecutive forests with disjoint bounds share a draw path. Settlement markers represent building groups until exterior detail becomes visible. The browser regression sweeps 13 scales in both directions at Cinnabar and its eastern channel and checks Seafoam and ferry access.
+
 ## Architecture and rollout
 
 The existing `SheetTexture` scheduler is the authority for terrain requests, source rectangles, fallback crops, shared decoded memory (40 MiB), and LOD. The first iteration adds an opt-in WebGL2 tile sink to this pipeline. Each tile is uploaded once per GPU residency and drawn as a textured quad at the exact device-pixel destination calculated by the scheduler. The shared CPU cache retains its existing behavior. Native WebGL2 has no external runtime dependency and the module is loaded only on request.
@@ -70,9 +83,9 @@ The clock and atmosphere palette reuse the #125 implementations. `timeOfDay`, `l
 
 **PMTiles.** The development-only `check-terrain-pmtiles.ts [output-directory]` builds v3 archives of each textured sheet from immutable padded L2–L32 WebPs, mapping planar density and tile column/row to Z/X/Y. Metadata identifies the original release, sheet, padding and planar coordinates; longitude/latitude header values are placeholders, not geographical claims. The official PMTiles JS reader retrieves every archived tile over a local HTTP 206 range server, and SHA-256 equality, missing tile behavior, cold/warm response bytes and exact stored tile count are checked. HGSS: 251 tiles, 8,804,864 → 8,790,449 bytes; Hoenn: 173 tiles, 7,511,508 → 7,497,948 bytes. Platinum adds 173 tiles (7,781,544 → 7,761,342 bytes), bringing the verified total to 597. Cold 16-tile reads used 17 range requests (16 KiB directory overhead), warm used 16 and transferred the same tile bytes as individual files. This verifies interoperability and modest deduplication; CDN range request aggregation and cross-origin header exposure remain a deployment gate. The existing loose-tile delivery is unchanged. [PMTiles v3 specification](https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md)
 
-**Shell and spatial index.** Build-only esbuild transforms individual ESM modules and preserves names, with no runtime dependency or bundling. The existing brand mark has a lossless WebP derivative verified pixel-for-pixel. The default shell measured 232,695 B in Chromium; the enabled effect shell was 244,393 B on Metal. New field files are optional, lazy terrain payloads. [esbuild transform](https://esbuild.github.io/api/#transform) · [Spatial index design and benchmark](spatial-index.md)
+**Shell and spatial index.** The demo and SDK share ESM chunks built by esbuild. Preload only static dependencies of the main entry. Pokédex, GPU and terrain effects remain on demand. Direct module URLs stay stable. Local Chromium (SwiftShader) measured 245,716 B by default, 248,651 B with GPU and 254,957 B with GPU plus effects on the Sinnoh candidate. The gzip budget counts terrain previews and fields separately. Only 1,043 B remain under the 250 KiB ceiling in the last case. [Spatial index design and benchmark](spatial-index.md)
 
-**Platinum integration (API 1.12).** Build with `POKECO_BAKE_SINNOH=1 pnpm run build`. On Chromium SwiftShader, mean absolute GPU vs Canvas2D channel differences at Spear Pillar L8 were 0.87/255 on desktop and 0.58/255 on narrow screens. Unova's vector fallback matched exactly. The effects test toggles water on both Lake Verity and Unova. Compressed shell sizes were 235,676 B by default, 238,714 B with GPU and 245,204 B with effects, all below 250 KiB.
+**Platinum integration (API 1.12).** Build with `pnpm run build`. On Chromium SwiftShader, mean absolute GPU vs Canvas2D channel differences at Spear Pillar L8 were 0.87/255 on desktop and 0.58/255 on narrow screens. Unova's vector fallback matched exactly. The effects test toggles water on both Lake Verity and Unova. Compressed shell sizes were 235,676 B by default, 238,714 B with GPU and 245,204 B with effects, all below 250 KiB.
 
 ### Verification
 

@@ -19,12 +19,13 @@ export type MountOptions = RequestOptions & {
   layerLocales?: AtlasLocaleOptions['layerLocales'];
   activation?: 'navigate' | 'notify';
   renderer?: 'canvas2d' | 'webgl2';
+  roads?: import('./road-model.js').RoadStyle;
   terrainEffects?: TerrainEffectsOptions;
   timeOfDay?: TimeMode;
   lightingEnabled?: boolean;
 };
 
-type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation' | 'locale' | 'viewLocales' | 'layerLocales' | 'renderer' | 'terrainEffects' | 'timeOfDay' | 'lightingEnabled'> & {
+type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation' | 'locale' | 'viewLocales' | 'layerLocales' | 'renderer' | 'roads' | 'terrainEffects' | 'timeOfDay' | 'lightingEnabled'> & {
   target?: (target: AtlasSelection, open: boolean) => void;
   back?: () => void;
   controls?: HTMLElement;
@@ -81,7 +82,11 @@ export async function attachAtlas(canvas: HTMLCanvasElement, options: DemoOption
   checkAbort(signal);
   if (japanese && !data.japanese) data.japanese = japanese;
   const factory = effects?.createTerrainEffects(options.terrainEffects ?? {});
-  return new MapController(canvas, { ...options, spriteFactory: sprites?.createGpuSprites, terrainCompositor: gpu ? (canvas, redraw) => gpu.createGpuTerrain(canvas, redraw, factory) : undefined }, data, data.views);
+  const roads = options.roads === undefined ? undefined : await prepareRoads(options.roads, data);
+  checkAbort(signal);
+  const controller = new MapController(canvas, { ...options, spriteFactory: sprites?.createGpuSprites, terrainCompositor: gpu ? (canvas, redraw) => gpu.createGpuTerrain(canvas, redraw, factory) : undefined }, data, data.views);
+  if (roads) controller.renderer.setRoadRenderer(roads);
+  return controller;
 }
 
 function toRef(target: MapTarget): FeatureRef {
@@ -89,6 +94,21 @@ function toRef(target: MapTarget): FeatureRef {
     namespace: 'pokeco',
     id: target.placeId ? target.regionId + '/' + target.placeId : target.regionId,
   };
+}
+
+async function prepareRoads(style: import('./road-model.js').RoadStyle, data: RendererAssets) {
+  let snapshot;
+  try { snapshot = structuredClone(style); }
+  catch { throw new AtlasError('INVALID_ARGUMENT', 'Invalid road style'); }
+  const { createRoads } = await import('./roads.js').catch(() => {
+    throw new AtlasError('ASSET_UNAVAILABLE', 'Road renderer unavailable');
+  });
+  try {
+    const renderer = createRoads(snapshot, data.worldSheets,data.townBuildings);
+    return snapshot.mode === 'legacy' ? undefined : renderer;
+  } catch (error) {
+    throw new AtlasError('INVALID_ARGUMENT', String(error));
+  }
 }
 
 export class MapController implements AtlasController {
@@ -189,6 +209,15 @@ export class MapController implements AtlasController {
     if (typeof enabled !== 'boolean') throw new AtlasError('INVALID_ARGUMENT', 'Invalid lighting switch');
     this.change(() => this.clock.set(this.clock.get().mode, enabled));
   }
+  private roadRevision = 0;
+  async setRoadStyle(style: import('./road-model.js').RoadStyle): Promise<void> {
+    this.assertLive();
+    const revision = ++this.roadRevision;
+    const renderer = await prepareRoads(style,this.data);
+    this.assertLive();
+    if (revision === this.roadRevision) this.renderer.setRoadRenderer(renderer);
+  }
+
   getTerrainEffects(): TerrainEffectsOptions { this.assertLive(); return structuredClone(this.effects); }
   setTerrainEffects(options: TerrainEffectsOptions): void {
     this.assertLive();
@@ -470,7 +499,11 @@ export class MapController implements AtlasController {
       if (choices.length === 1) void this.followTransfer(choices[0].id, {}, source).catch(error => this.backgroundError(error, source));
       return;
     }
-    if (ref.namespace === 'pokeco' && this.renderer.focusTownExterior(ref.id, true, source)) return;
+    // A single clinic on Cinnabar must not capture the existing island
+    // activation. Its roof and the explicit town index remain addressable.
+    const exterior = this.data.townBuildings?.find(town => town.townId === ref.id);
+    if (ref.namespace === 'pokeco' && this.shows('buildings') && exterior && exterior.buildings.length > 1
+      && this.renderer.focusTownExterior(ref.id, true, source)) return;
     const [region] = ref.id.split('/');
     const scene = this.data.scenes.find(item => !item.layer && (ref.id.includes('/')
       ? item.places.some(place => place.location === ref.id) : item.regions.includes(ref.id)));
@@ -480,6 +513,8 @@ export class MapController implements AtlasController {
       && worldSheet && this.renderer.focusWorldSheet(worldSheet.id)) return;
     if (ref.namespace === 'pokeco' && scene && this.view.kind === 'world'
       && this.renderer.focusSurfaceDetail(scene.id, true, source)) return;
+    if (!scene && exterior && ref.namespace === 'pokeco' && this.shows('buildings')
+      && this.renderer.focusTownExterior(ref.id, true, source)) return;
     const next = ref.namespace === 'pokeco' && (scene && this.view.kind !== 'scene'
       ? { kind: 'scene' as const, sceneId: scene.id }
       : this.view.kind === 'world' && !worldSheet ? regional?.view : undefined);
@@ -837,7 +872,8 @@ export class MapController implements AtlasController {
     const knownBuildings = new Set(features.map(item => item.ref.id));
     if (this.shows('buildings') && this.shows('places')) for (const town of this.data.townBuildings ?? []) {
       if (view.kind === 'world' || (view.kind === 'region' && view.sheetId === town.sheetId)) {
-        for (const building of town.buildings) if (!knownBuildings.has(building.id)) {
+        for (const building of town.buildings) if (!knownBuildings.has(building.id)
+          && this.buildings.isBuildingVisible({ namespace: 'pokeco', id: building.id }, viewKey(view), [town.sheetId])) {
           add(building.id, this.name(building.id, building.names, 'buildings'));
         }
       }

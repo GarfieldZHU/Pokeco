@@ -10,10 +10,12 @@ const manifest: AtlasManifestV1 = JSON.parse(await readFile(new URL('api/v1/mani
 const manifestUrl = new URL('https://atlas.test/Pokeco/api/v1/manifest.json');
 const remote = new URL(manifest.assetBase, manifestUrl);
 const assets = new URL('assets/' + manifest.releaseId + '/', root);
-const { createAtlasClient, mountAtlas, attachAtlasFrame } = await import(new URL(manifest.entry, assets).href) as typeof Api;
+const { createAtlasClient, mountAtlas, attachAtlasFrame, AtlasError } = await import(new URL(manifest.entry, assets).href) as typeof Api;
 const { atlasFrameMessage, exactFrameOrigin, exposeAtlasFrame } = await import(new URL('atlas-frame.js', assets).href);
 const { attachAtlas } = await import(new URL('atlas-controller.js', assets).href) as typeof Controller;
 const { worldSheetTransform } = await import(new URL('world-projection.js', assets).href) as typeof Projection;
+assert.equal(AtlasError, (await import(new URL('atlas-types.js', assets).href)).AtlasError,
+  'The frame bridge and the SDK must recognize the same errors');
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async url => {
   const href = String(url);
@@ -474,6 +476,9 @@ try {
     await assert.rejects(frame.request('followTransfer', 'not-a-transfer'), { code: 'NOT_FOUND' });
     await frame.request('followTransfer', 'route-126-up');
     assert.deepEqual((await frame.request('getState')).view, surface);
+    await frame.request('setRoadStyle', {mode:'surface',sheets:{hgss:{material:'stone'}}});
+    await assert.rejects(frame.request('setRoadStyle',{width:-1}),{code:'INVALID_ARGUMENT'});
+    await frame.request('setRoadStyle', {mode:'legacy'});
     await frame.request('setLocale', 'ja');
     assert.equal((await frame.request('getLocale')).locale, 'ja');
     const categories = await frame.request('listBuildingCategories');

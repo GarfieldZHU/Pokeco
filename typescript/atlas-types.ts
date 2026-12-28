@@ -157,6 +157,7 @@ export interface AtlasController {
   setTimeOfDay(mode: TimeMode): void;
   setLightingEnabled(enabled: boolean): void;
   getTerrainEffects(): TerrainEffectsOptions;
+  setRoadStyle(style: import('./road-model.js').RoadStyle): Promise<void>;
   setTerrainEffects(options: TerrainEffectsOptions): void;
   getLocale(): AtlasLocaleOptions;
   setLocale(locale: AtlasLocaleInput | AtlasLocaleOptions): void;

@@ -5,7 +5,6 @@ import type { Atlas, AtlasSelection, Region } from './map.js';
 import type { AtlasClient } from './atlas-client.js';
 import { attachAtlas, type MapController } from './atlas-controller.js';
 import { AtlasError, viewKey, type AtlasLocale, type AtlasNames, type AtlasTransfer } from './atlas-types.js';
-import { exposeAtlasFrame } from './atlas-frame.js';
 import { sceneTerrainMaterial, type TileScene } from './scene.js';
 import { surfaceColor } from './regional-terrain.js';
 import { terrainProfile } from './terrain-appearance.js';
@@ -509,6 +508,7 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
     if (!map) return;
     encounterFocus = undefined;
     cancelRegionalRequest();
+    map.setLayerVisibility('buildings', true);
     map.focusTownExterior(townId);
     canvas.focus({ preventScroll: true });
     if (narrowLayout.matches) canvas.scrollIntoView({ block: 'nearest' });
@@ -921,6 +921,23 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
         terrainCloseup: params.get('closeup') === '1', renderer: useGpu ? 'webgl2' : 'canvas2d',
         terrainEffects: effectsRequested ? { water: params.get('water') === '1', semanticFields: params.get('fields') === '1', instances: params.get('instances') === '1' } : undefined,
         timeOfDay: isTimeMode(light) ? light : undefined, lightingEnabled: effectsRequested ? isTimeMode(light) : undefined });
+      const roads = byId<HTMLSelectElement>('road-style');
+      let current = 'legacy';
+      const applyRoads = async () => {
+        const mode = roads.value as 'surface' | 'schematic' | 'legacy';
+        try {
+          await map!.setRoadStyle({mode});
+          if (roads.value === mode) current = mode;
+        } catch {
+          if (roads.value === mode) roads.value = current;
+        }
+      };
+      roads.addEventListener('change', applyRoads);
+      const requested = params.get('roads');
+      if (requested === 'surface' || requested === 'schematic') {
+        roads.value = requested;
+        await applyRoads();
+      }
       if (effectsRequested) {
         const controls = byId('terrain-effects-controls');
         const water = byId<HTMLInputElement>('water-effect-toggle');
@@ -968,9 +985,10 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
       map.on('selectionchange', renderMapCoverage);
       map.on('layerchange', () => updateMapLegend(true));
       new ResizeObserver(renderScaleBar).observe(canvas);
-      const parentOrigin = new URLSearchParams(location.search).get('parentOrigin');
+      const parentOrigin = params.get('parentOrigin');
       if (parentOrigin && window.parent !== window) {
         try {
+          const { exposeAtlasFrame } = await import('./atlas-frame.js');
           const closeBridge = exposeAtlasFrame(map, parentOrigin);
           window.addEventListener('pagehide', event => { if (!event.persisted) closeBridge(); });
         } catch (error) { console.error(error); }

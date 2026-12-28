@@ -1,4 +1,6 @@
-import { transform } from 'esbuild';
+import { writeRoads } from './build-roads.ts';
+import { build, transform } from 'esbuild';
+import { terrainRoot } from './sheet-input.ts';
 import { writeTerrainFields } from './build-terrain-fields.ts';
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -8,7 +10,7 @@ import type { TileScene } from '../typescript/scene.ts';
 import { copyFile, cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createRequire, stripTypeScriptTypes } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildAtlasCatalog, writeAtlasDiscovery } from './build-atlas-api.ts';
 import { writeMapInventory } from './build-map-inventory.ts';
@@ -39,7 +41,7 @@ try {
     ], { cwd }),
   ]);
   for (const [source, output] of [
-    ['web/style.css', 'style.css'], ['web/pokeco-mark.webp', 'pokeco-mark.webp'],
+    ['web/pokeco-mark.webp', 'pokeco-mark.webp'],
     ['web/pokeco-favicon.png', 'pokeco-favicon.png'],
     ['data/world/terrain.json', 'terrain.json'],
     ['data/world/scenes.json', 'scenes.json'],
@@ -47,6 +49,8 @@ try {
   ]) {
     await copyFile(new URL(source, root), join(assets, output));
   }
+  const css = await readFile(new URL('web/style.css', root), 'utf8');
+  await writeFile(join(assets, 'style.css'), (await transform(css, { loader: 'css', minify: true })).code);
   await writeFile(join(assets, 'atlas.json'), atlas);
   const scenes: TileScene[] = JSON.parse(await readFile(join(assets, 'scenes.json'), 'utf8'));
   const style = JSON.parse(await readFile(new URL('data/world/terrain-style.json', root), 'utf8'));
@@ -73,10 +77,12 @@ try {
       console.warn(message + ' Using vectors locally.');
     }
   }
-  const terrainDirectory = new URL('data/terrain/', root);
+  const terrainDirectory = terrainRoot;
   const applyOverrides = process.argv.includes('--overrides') || process.env.POKECO_OVERRIDES === '1';
   await buildAtlasCatalog(assets, atlasData, scenes, new URL('data/world/', root), terrainDirectory, { applyOverrides });
+  await cp(new URL('data/buildings/', root), join(assets, 'buildings'), { recursive: true });
   await writeTerrainFields(assets);
+  await writeRoads(assets);
   await Promise.all([
     writeEncounters(snapshot, assets, atlasData),
     writeMapData(assets, new URL('data/world/', root), atlasData),
@@ -86,21 +92,27 @@ try {
     '--target', 'ES2022', '--module', 'ESNext', '--moduleResolution', 'Bundler',
     '--lib', 'ES2024,DOM,DOM.Iterable', '--rootDir', 'typescript', '--outDir', join(assets, 'types'), 'typescript/api.ts',
   ], { cwd, stdio: 'inherit' });
-  const ts = require('typescript') as typeof import('typescript');
-  const imports = new Map<string, string[]>();
+  // Share the atlas engine across the demo and SDK. Preserve named entry URLs
+  // for opt-in renderers and keep dynamic imports out of the first paint.
+  // Direct module imports and the SDK must share the same AtlasError constructor.
+  const entries = new Set(['main', 'api', 'atlas-types', 'atlas-frame', 'gpu-terrain', 'terrain-effects', 'gpu-sprites',
+    'pokedex-app', 'pokedex-detail', 'dex-narration', 'roads', 'encounters', 'route-planning']);
+  const { metafile } = await build({
+    absWorkingDir: cwd, entryPoints: [...entries].map(name => 'typescript/' + name + '.ts'),
+    outdir: assets, bundle: true, splitting: true, metafile: true,
+    format: 'esm', target: 'esnext', minify: true,
+  });
+  const imports = new Map(Object.entries(metafile.outputs).map(([file, record]) => [
+    basename(file), record.imports.filter(edge => edge.kind === 'import-statement').map(edge => basename(edge.path)),
+  ]));
+  // The editor, review tools and direct module consumers still use stable filenames.
   for (const file of (await readdir(new URL('typescript/', root))).filter(name => name.endsWith('.ts')).sort()) {
     const module = file.slice(0, -3);
+    if (entries.has(module)) continue;
     const source = await readFile(new URL(`typescript/${file}`, root), 'utf8');
     const stripped = stripTypeScriptTypes(source, { mode: 'strip' });
-    const filename = module + '.js';
-    const moduleSource = ts.createSourceFile(filename, stripped, ts.ScriptTarget.ESNext, false, ts.ScriptKind.JS);
-    const { code: output } = await transform(stripped, { format: 'esm', target: 'esnext', minify: true, keepNames: true });
-    imports.set(filename, moduleSource.statements.flatMap(statement => {
-      const specifier = ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement) ? statement.moduleSpecifier : undefined;
-      return specifier && ts.isStringLiteral(specifier) && /^\.\/[\w-]+\.js$/.test(specifier.text)
-        ? [specifier.text.slice(2)] : [];
-    }));
-    await writeFile(join(assets, filename), output);
+    const { code } = await transform(stripped, { format: 'esm', target: 'esnext', minify: true, keepNames: true });
+    await writeFile(join(assets, module + '.js'), code);
   }
   const preload = new Set(['main.js']);
   for (const filename of preload) {

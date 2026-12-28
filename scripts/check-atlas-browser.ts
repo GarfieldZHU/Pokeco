@@ -46,6 +46,22 @@ async function checkSouthKantoCoast(page: Page) {
     for (const id of layers) map.setLayerVisibility(id, false);
     const samples: { name: string; expected: string; actual: string }[] = [];
     const frame = () => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    // Sweep through the vector thresholds in both directions. Sample the
+    // island interior and its open channel in the same frame, in CSS units.
+    const anchor = world.project([478, 420]);
+    const unit = map.renderer.fitScale * world.cell;
+    const steps = [.4, .48, .5, .52, .65, .8, 1, 1.25, 1.5, 1.9, 2, 2.1, 2.5];
+    for (const pixels of [...steps, ...steps.reverse()]) {
+      map.setCamera({ center: anchor, scale: pixels / unit }, { animate: false });
+      await frame();
+      for (const [x, expected] of [[478, 'land'], [511, 'water']] as const) {
+        const [sx, sy] = map.project(world.project([x, 420]));
+        const [r, g, b] = ink.getImageData(Math.round(sx * canvas.width / canvas.clientWidth),
+          Math.round(sy * canvas.height / canvas.clientHeight), 1, 1).data;
+        const actual = r > 125 && b < r - 10 ? 'land' : r < g - 10 && b > r + 8 ? 'water' : [r,g,b].join('/');
+        samples.push({ name: 'Cinnabar at ' + pixels + ' px/cell, x=' + x, expected, actual });
+      }
+    }
     for (const scale of [6, 12, 20]) {
       for (const [name, [x, y], expected] of [
         ['Pallet mainland', [477.5, 348.5], 'land'],
@@ -250,13 +266,17 @@ async function checkDemo(browser: Browser, base: string) {
       assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.getState().view), { kind: 'world' });
       const pilot = [
         ['johto/new-bark-town', 'johto/elm-lab', 4, true],
-        ['johto/cherrygrove-city', 'johto/cherrygrove-center', 3, false],
-        ['johto/violet-city', 'johto/violet-center', 4, false],
-        ['johto/azalea-town', 'johto/azalea-gym', 2, true],
+        ['johto/cherrygrove-city', 'johto/cherrygrove-center', 5, false],
+        ['johto/violet-city', 'johto/violet-center', 7, false],
+        ['johto/azalea-town', 'johto/azalea-gym', 5, true],
+        ['sinnoh/snowpoint-city', 'sinnoh/snowpoint-temple-exterior', 5, false],
       ] as const;
       for (const [index, [townId, feature, count, hasBaseMarker]] of pilot.entries()) {
-        if (index >= 2) await page.locator('#region-choices [data-region="johto"]').click();
-        await page.locator(`[data-town-exterior="${townId}"]`).click();
+        if (index >= 2) await page.locator(`#region-choices [data-region="${townId.split("/")[0]}"]`).click();
+        if (index === 0) await page.evaluate(() => window.pokecoTestMap!()!.setLayerVisibility('buildings', false));
+        const choice = page.locator(`[data-town-exterior="${townId}"]`);
+        if (townId.startsWith('sinnoh/')) await choice.press('Enter');
+        else await choice.click();
         await nextDraw(page);
         const current = await page.evaluate(({ townId, feature }) => {
           const map = window.pokecoTestMap!()!;

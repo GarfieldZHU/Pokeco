@@ -1,25 +1,12 @@
-import { readFileSync } from 'node:fs';
 import type { RegionalSheet } from '../typescript/regional.ts';
 import type { Point } from '../typescript/atlas-types.ts';
-import type { RoofKind } from '../typescript/town-buildings.ts';
+import type { TownExterior } from '../typescript/town-buildings.ts';
 import type { TerrainStyle } from '../typescript/terrain-style.ts';
 import { validateTownExterior } from './validate-town-exterior.ts';
-import { caveFace, riverBridges, roundRoute, sinnohEntrances } from '../typescript/map-lines.ts';
+import { caveFace, landingDecks, riverBridges, roundRoute, sinnohEntrances } from '../typescript/map-lines.ts';
 import { terrainProfile } from '../typescript/terrain-style.ts';
 
-interface Site {
-  id: string;
-  label: string;
-  kind: RoofKind;
-  center: Point;
-  size: Point;
-  approach?: Point[];
-}
-
-const plans: Record<string, { source: string; sites: Site[] }> =
-  JSON.parse(readFileSync(new URL('../data/world/platinum-reservations.json', import.meta.url), 'utf8'));
-
-export function platinumReview(sheet: RegionalSheet, style: TerrainStyle) {
+export function platinumReview(sheet: RegionalSheet, style: TerrainStyle, inventory: readonly TownExterior[]) {
   const errors: string[] = [];
   const { route: radius, contour } = terrainProfile(style, 'sheet:platinum');
   const entrances = sinnohEntrances(sheet);
@@ -28,7 +15,7 @@ export function platinumReview(sheet: RegionalSheet, style: TerrainStyle) {
   }
   const settlements = sheet.places.filter(p => p.kind === 'settlement');
   const bridges = riverBridges.filter(b => b.feature.startsWith('sinnoh/'));
-  for (const bridge of bridges) {
+  for (const bridge of [...bridges, ...landingDecks]) {
     const segments = sheet.segments.filter(s => s.feature === bridge.feature && s.mode === 'walk');
     for (const [x, y] of bridge.points) {
       const attached = segments.some(s => s.points.slice(1).some(([a, b], i) => {
@@ -45,26 +32,24 @@ export function platinumReview(sheet: RegionalSheet, style: TerrainStyle) {
   }
   const routes = sheet.segments.map(segment => roundRoute(segment.points, radius, anchors));
   const towns = settlements.map(({ id: townId, cell, name }) => {
-    const plan = plans[townId];
+    const plan = inventory.find(item => item.townId === townId);
     const before = errors.length;
-    if (!plan?.sites.length || !plan.source.startsWith('https://')) throw Error('Missing survey ' + townId);
+    if (!plan?.buildings.length) throw Error('Missing survey ' + townId);
     const center: Point = [cell[0] + .5, cell[1] + .5];
-    const paths: Point[][] = [];
-    const buildings = plan.sites.map(({ id, label, kind, center: offset, size, approach }) => {
+    const paths = plan.paths;
+    const buildings = plan.buildings.map(({ id, names, kind, center: offset, size }) => {
       const [x, y] = offset;
       const door: Point = [x, y + size[1] / 2];
       const street = door[1] + 1;
-      const access = ({ temple: 'snowpoint-temple', headquarters: 'galactic-hq', frontier: 'battle-frontier' } as Record<string, string>)[id];
+      const access = ({ 'sinnoh/snowpoint-temple-exterior': 'snowpoint-temple', 'sinnoh/veilstone-headquarters': 'galactic-hq', 'sinnoh/fight-frontier': 'battle-frontier' } as Record<string, string>)[id];
       if (access) {
         const marker = sheet.places.find(p => p.id === 'sinnoh/' + access);
         if (!marker || x + cell[0] !== marker.cell[0] || street + cell[1] !== marker.cell[1])
           errors.push('Unregistered entrance ' + id);
       }
-      const path: Point[] = [door, [x, street], ...(approach ?? [[0, street] as Point, [0, 0] as Point])];
-      paths.push(path.filter(([a, b], i) => !i || a !== path[i-1][0] || b !== path[i-1][1]));
-      return { id: townId + '/' + id, center: offset, size, kind, door, label };
+      return { id, center: offset, size, kind, door, label: names.zh };
     });
-    const town = { sheetId: 'platinum', townId, name, source: plan.source, center, buildings, paths };
+    const town = { sheetId: 'platinum', townId, name, source: plan.buildings[0].source, center, buildings, paths };
     try {
       validateTownExterior(town, center, sheet, style, true);
     } catch (error) { errors.push(String(error)); }
@@ -82,15 +67,15 @@ export function platinumReview(sheet: RegionalSheet, style: TerrainStyle) {
         return Math.max(a,u) > dx - w / 2 - .4 && Math.min(a,u) < dx + w / 2 + .4 &&
           Math.max(b,v) > dy - h / 2 - .4 && Math.min(b,v) < dy + h / 2 + .4;
       });
-      if (paths.some((line, j) => crosses(j === index ? line.slice(1) : line, x, y)) ||
+      if (paths.some(line => !line.some(p => p[0] === building.door[0] && p[1] === building.door[1]) && crosses(line, x, y)) ||
           routes.some(line => crosses(line, x + cell[0], y + cell[1]))) errors.push('Road through ' + building.id);
     }
     return { ...town, conflicts: errors.slice(before) };
   });
-  for (const key of Object.keys(plans)) if (!towns.some(t => t.townId === key)) errors.push('Orphan town ' + key);
+  for (const { townId: key } of inventory) if (!towns.some(t => t.townId === key)) errors.push('Orphan town ' + key);
   if (errors.length) {
     if (process.env.CI || process.env.POKECO_REVIEW_DRAFT !== '1') throw Error(errors.join('\n'));
     console.warn(errors.join('\n'));
   }
-  return { towns, bridges, entrances };
+  return { towns, bridges, entrances, landings: landingDecks };
 }

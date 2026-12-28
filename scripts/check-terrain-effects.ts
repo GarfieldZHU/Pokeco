@@ -222,12 +222,35 @@ try {
                     await terrainFrame(page);
                 }
             }
-            await page.evaluate(() => window.pokecoTestMap!()!.setView({ kind: 'scene', sceneId: 'hoenn-route-124-seabed' }));
+            await camera(page, 'platinum', [452, 311], 40);
+            const summit = await snap(page);
+            await page.evaluate(() => {
+                const map = window.pokecoTestMap!()!;
+                map.setTimeOfDay('night');
+                map.setLightingEnabled(true);
+            });
             await terrainFrame(page);
-            const independent = await snap(page);
-            await page.evaluate(() => window.pokecoTestMap!()!.setLightingEnabled(true));
+            assert.ok((await diff(page, summit, await snap(page))).mean > 1, 'Summit must receive night lighting');
+            await page.evaluate(() => window.pokecoTestMap!()!.setLightingEnabled(false));
             await terrainFrame(page);
-            assert.ok((await diff(page, independent, await snap(page))).mean < .1, 'Independent seabed lighting remains untouched');
+            assert.ok((await diff(page, summit, await snap(page))).mean < .1, 'Summit must recover daylight');
+            for (const sceneId of ['platinum-underground-southeast', 'platinum-distortion-story', 'hoenn-route-124-seabed']) {
+                await page.evaluate(id => window.pokecoTestMap!()!.setView({ kind: 'scene', sceneId: id }), sceneId);
+                await terrainFrame(page);
+                const independent = await snap(page);
+                await page.evaluate(() => {
+                    const map = window.pokecoTestMap!()!;
+                    map.setLightingEnabled(true);
+                    map.setTerrainEffects({ water: true });
+                });
+                await terrainFrame(page);
+                assert.ok((await diff(page, independent, await snap(page))).mean < .1, sceneId + ' inherits surface effects');
+                await page.evaluate(() => {
+                    const map = window.pokecoTestMap!()!;
+                    map.setLightingEnabled(false);
+                    map.setTerrainEffects({ water: false });
+                });
+            }
             assert.ok(!fieldRequests.some(path => path.includes('emerald-water')));
             assert.deepEqual(errors, []);
             console.log(JSON.stringify({ engine, mobile, bytes, wetDiff, lightDiff, fieldDiff, replay, animatedCpuMeanMs: (animated.effects.animatedCpuMs - warm.effects.animatedCpuMs) / replay, rafP95Ms: frameTimes[Math.floor(frameTimes.length * .95)], residentFieldBytes: final.effects.fieldBytes, fieldRequests }));

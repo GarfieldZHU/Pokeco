@@ -2,6 +2,8 @@
 
 English | [中文](../zh_CN/docs/map-design.md) · [Public API design](api.md) · [Atlas expansion](atlas-expansion-plan.md)
 
+[Road system](road-system.md) · Road widths, regional materials, entrance alignment and acceptance plan · [#160](https://github.com/GarfieldZHU/Pokeco/issues/160)
+
 Use the [Atlas and field Pokédex experience design](atlas-dex-experience.md) for the current UI audit, map scale and edition interaction, and shared verification tasks.
 
 ## Runtime boundaries

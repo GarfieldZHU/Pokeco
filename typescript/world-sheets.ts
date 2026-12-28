@@ -15,7 +15,7 @@ export interface WorldSheetData {
 }
 
 export function prepareWorldSheet(data: WorldSheetData, regions: readonly Region[], show: (layer: string) => boolean, style?: TerrainStyle,
-  texture?: SheetTexture, canvas?: HTMLCanvasElement) {
+  texture?: SheetTexture, canvas?: HTMLCanvasElement, roads?: () => import('./roads.js').RoadRenderer | undefined) {
   const { sheet, cuts } = data;
   const { project, cell } = worldSheetTransform(sheet, regions);
   const origin = project([0, 0]);
@@ -31,7 +31,7 @@ export function prepareWorldSheet(data: WorldSheetData, regions: readonly Region
   }
   let segments: RegionalSheet['segments'] | undefined;
   const getSegments = () => segments ??= regionalRoutes(sheet, profile.route);
-  const painter = createRegionalPainter(sheet, getSegments, undefined, show, style, data.id, texture, canvas);
+  const painter = createRegionalPainter(sheet, getSegments, undefined, show, style, data.id, texture, canvas, roads);
   const borders = new Map(sheet.regions.map((id, index) => {
     const west = cuts[index - 1];
     const east = cuts[index];

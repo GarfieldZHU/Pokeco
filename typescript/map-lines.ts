@@ -119,7 +119,7 @@ export function caveFace(layers: readonly { terrain: string; polygon: readonly P
 export const riverBridges: readonly { feature: string; points: readonly Point[]; solar?: boolean }[] = [
   { feature: 'sinnoh/route-215', points: [[602, 264], [620, 264]] },
   { feature: 'sinnoh/route-222', points: [[793, 419], [793, 406]], solar: true },
-  { feature: 'sinnoh/canalave-port', points: [[111, 345], [99, 345]] },
+  { feature: 'sinnoh/canalave-port', points: [[109, 345], [100, 345]] },
   { feature: 'sinnoh/route-205', points: [[256, 252], [256, 267]] },
   { feature: 'sinnoh/route-205', points: [[273, 254], [273, 270]] },
   { feature: 'sinnoh/route-205', points: [[312, 239], [322, 239], [322, 241], [347, 241]] },
@@ -135,8 +135,19 @@ export const riverBridges: readonly { feature: string; points: readonly Point[];
   { feature: 'kanto/route-15', points: [[603, 369], [637, 369]] },
   { feature: 'hoenn/route-104', points: [[116, 272], [116, 263]] },
   { feature: 'hoenn/route-114', points: [[175, 112], [175, 134]] },
+  { feature: 'hoenn/route-120', points: [[577, 164], [541, 164]] },
   { feature: 'hoenn/route-119-bridge', points: [[433, 157], [450, 157]] },
   { feature: 'hoenn/route-119-bridge', points: [[456, 196], [433, 196]] },
+];
+
+// Live approach decks have one dry end and one travel handoff. Unlike
+// through bridges they do not grant a crossing exemption to the baker.
+export const landingDecks: typeof riverBridges = [
+  { feature: 'sinnoh/fuego-ironworks', points: [[226, 201], [226, 206]] },
+  { feature: 'sinnoh/iron-island', points: [[95, 248], [95, 253]] },
+  { feature: 'sinnoh/canalave-port', points: [[102, 354], [102, 359]] },
+  { feature: 'sinnoh/snowpoint-port', points: [[418, 111], [425, 111]] },
+  { feature: 'sinnoh/fight-area-port', points: [[677, 161], [677, 166], [676, 166]] },
 ];
 
 export function sinnohEntrances(sheet: import('./regional.js').RegionalSheet): Point[] {
@@ -150,7 +161,7 @@ export function sinnohEntrances(sheet: import('./regional.js').RegionalSheet): P
   }
   for (const place of sheet.places) {
     if (['sinnoh/wayward-cave', 'sinnoh/wayward-hidden', 'sinnoh/oreburgh-mine',
-      'sinnoh/solaceon-ruins', 'sinnoh/turnback-cave', 'sinnoh/ruin-maniac-cave'].includes(place.id))
+      'sinnoh/iron-island', 'sinnoh/solaceon-ruins', 'sinnoh/turnback-cave', 'sinnoh/ruin-maniac-cave'].includes(place.id))
       endpoints.push(place.cell);
   }
   return [...new Map(endpoints.map(point => [point.join(','), point])).values()];

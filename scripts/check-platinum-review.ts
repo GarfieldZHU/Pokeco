@@ -51,7 +51,7 @@ try {
       count += buildings;
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
-    assert.equal(count, 76);
+    assert.equal(count, 86);
     await page.locator('#next').press('Enter');
     await settle();
     assert.equal(await select.inputValue(), ids[17]);
@@ -62,11 +62,12 @@ try {
     for (const id of ids.slice(17)) {
       await select.selectOption(id);
       await settle();
+      assert.equal(await page.locator('#paradise').isVisible(), id === 'sinnoh/white-rock');
       assert.equal(await page.evaluate(() => location.hash), '#' + id);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id);
     }
     assert.deepEqual(errors, []);
-    console.log({ width, places: ids.length, reservations: count });
+    console.log({ width, places: ids.length, exteriors: count });
     await page.close();
   }
 } finally {

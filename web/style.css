@@ -673,3 +673,6 @@ input[type='search'] { padding-inline-start: 36px; }
 .terrain-effects-controls { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding: .55rem .75rem; font-size: .85rem; color: var(--ink); border-bottom: 1px solid var(--line); }
 .terrain-effects-controls[hidden] { display: none; }
 .terrain-effects-controls label { display: inline-flex; align-items: center; gap: .35rem; }
+
+.road-choice { display:flex; align-items:center; justify-content:space-between; gap:.5rem; font-size:.8rem; padding:.4rem 0; }
+.road-choice select { color:inherit; background:var(--paper, #fff); border:1px solid var(--line); border-radius:6px; padding:.35rem; max-width:65%; font:inherit; }
