@@ -55,7 +55,8 @@ function isAxisAlignedRect(polygon: readonly Point[]): boolean {
 }
 
 export function createScenePainter(scene: TileScene, show: (layer: string) => boolean, style?: TerrainStyle,
-  paintTexture?: (ctx: CanvasRenderingContext2D) => boolean) {
+  paintTexture?: (ctx: CanvasRenderingContext2D) => boolean,
+  roads?: () => import('./roads.js').RoadRenderer | undefined) {
   const profile = terrainProfile(style, 'scene:' + scene.id);
   const brush = new TerrainBrush(style, profile.grain);
   const ocean = new Path2D();
@@ -116,6 +117,11 @@ export function createScenePainter(scene: TileScene, show: (layer: string) => bo
       const width = route.width * CELL_PIXELS;
       const solid = kind === 'land' || kind === 'trail';
       ctx.setLineDash([]);
+      const road = solid && roads?.();
+      if (road) {
+        road.scene(ctx,path,kind==='trail',width,show('terrain:textures'));
+        continue;
+      }
       ctx.strokeStyle = caseColor;
       ctx.lineWidth = solid ? width : Math.max(5, 1.6 / appearanceZoom);
       ctx.stroke(path);

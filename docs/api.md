@@ -6,6 +6,27 @@ English | [中文](../zh_CN/docs/api.md) · [Map design](map-design.md) · [Trac
 
 Use the [integration guide](integration.md) for iframe, browser SDK, headless JavaScript, and standalone Wasm setup. Use the [customization guide](customization.md) for overlays, events, filters, and controlled iframe examples. This page documents the API contracts and versioned capabilities.
 
+## Road styles (1.13)
+
+Check for `road-style.v1`. Omit `roads` for the classic map. The SDK and controlled iframe accept `setRoadStyle` as a full replacement. Await it before picking. Unknown targets and invalid values reject with `INVALID_ARGUMENT` and leave the current rendering intact. A missing renderer reports `ASSET_UNAVAILABLE`.
+
+```ts
+const map = await mountAtlas(container, {
+  client,
+  roads: {
+    mode: 'surface',
+    width: 1.08,
+    sheets: { platinum: { density: 1.2 } },
+    features: { 'hoenn/route-113': { material: 'ash' } },
+    segments: { 'johto/route-29:walk:258,334>289,334': { color: '#d9b579' } }
+  }
+});
+await map.setRoadStyle({ mode: 'schematic' });
+await map.setRoadStyle({ mode: 'legacy' });
+```
+
+Overrides apply per field in global, sheet, feature and segment order. Only the top level accepts a mode. Core `width` is 0.45–2 cells, each `shoulder` 0–0.25 cells, `density` 0.25–3 and `color` a `#RRGGBB` string. Clearance may reduce actual width. Materials are `earth gravel stone wood ash sand snow grass cycle`. Read `sheets[].segments[].key` from `roads.json` under the manifest's `assetBase` for land segment overrides. See the [road system](road-system.md).
+
 ## Discovery and compatibility
 
 Publish `api/v1/manifest.json` at the deployment base. It identifies one release and carries `apiVersion` (SemVer), `schemaVersion` (compiled data), `geometryAbi` (numeric Wasm ABI), `releaseId`, `assetBase`, and relative paths `entry`, `types`, `wasm`, `catalog`, and `views`, plus a list of versioned `capabilities`. Resolve `assetBase` against the manifest URL and all asset paths against that base. Resolve and validate paths before use. All files of one session come from the resolved release base. A self-hosted release keeps its own pinned copy. If a hosted update removes an older asset before a running session can fetch it, report `ASSET_UNAVAILABLE` and let the host restart from fresh discovery.

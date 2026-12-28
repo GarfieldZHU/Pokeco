@@ -304,6 +304,15 @@ export class AtlasMap {
   private readonly sheetImages = new Map<string, { canvas: HTMLCanvasElement; textures: boolean }>();
   private readonly textWidths = new Map<string, number>();
   private readonly geometryRender: RenderGeometry;
+  private roads?: import('./roads.js').RoadRenderer;
+
+  setRoadRenderer(roads?: import('./roads.js').RoadRenderer): void {
+    this.roads = roads;
+    this.patchImages.clear();
+    this.minimap.invalidate();
+    this.requestDraw();
+  }
+
   private readonly routeLines = new WeakMap<RegionalSheet['segments'], RouteLines>();
   private readonly placeText = new WeakMap<PlottedLocation, { language: string | undefined; font: string; name: string; width: number }>();
   private readonly links: Atlas['links'];
@@ -391,7 +400,7 @@ export class AtlasMap {
           }
           this.requestDraw();
         }, hooks.terrainCloseup) : undefined;
-      return prepareWorldSheet(data, atlas.regions, layer => this.shows(layer), hooks.terrainStyle, texture, canvas);
+      return prepareWorldSheet(data, atlas.regions, layer => this.shows(layer), hooks.terrainStyle, texture, canvas, () => this.roads);
     });
     const detailedRegions = new Set(worldSheets.flatMap(({ sheet }) => [...sheet.regions]));
     this.detailedRegions = detailedRegions;
@@ -405,7 +414,7 @@ export class AtlasMap {
     this.selectTarget = selectTarget;
     this.overview = overview;
     this.hooks = hooks;
-    this.patchImages = new SurfacePatchImages(layer => this.shows(layer), hooks.terrainStyle);
+    this.patchImages = new SurfacePatchImages(layer => this.shows(layer), hooks.terrainStyle, () => this.roads);
     for (const town of hooks.townBuildings ?? []) {
       const sheet = worldSheets.find(item => item.id === town.sheetId)?.sheet;
       const contour = terrainProfile(hooks.terrainStyle, 'sheet:' + town.sheetId).contour;
@@ -615,7 +624,7 @@ export class AtlasMap {
         size: [scene.size[0] * CELL_PIXELS, scene.size[1] * CELL_PIXELS],
         coordinates,
         locations,
-        paint: createScenePainter(scene, show, this.hooks.terrainStyle, texture?.paint),
+        paint: createScenePainter(scene, show, this.hooks.terrainStyle, texture?.paint, () => this.roads),
         close: texture?.close,
       } };
     }
@@ -657,7 +666,7 @@ export class AtlasMap {
       const segments = regionalRoutes(sheet, terrainProfile(this.hooks.terrainStyle, 'sheet:' + id).route);
       const world = this.worldSheets.find(item => item.id === id);
       const painter = createRegionalPainter(sheet, () => segments, tiles, layer => this.shows(layer),
-        this.hooks.terrainStyle, id, world?.texture, this.canvas);
+        this.hooks.terrainStyle, id, world?.texture, this.canvas, () => this.roads);
       this.cachedSheet = { id, sheet, segments, detail: {
         size: [sheet.size[0] * CELL_PIXELS, sheet.size[1] * CELL_PIXELS],
         locations,
@@ -967,14 +976,14 @@ export class AtlasMap {
     const zoom = this.pixelsPerUnit;
     if (this.shows('routes')) {
       const segments = this.detail?.regional ? this.cachedSheet?.segments : undefined;
-      if (segments) this.hitRoutes(segments, [worldPoint[0] / CELL_PIXELS - 0.5, worldPoint[1] / CELL_PIXELS - 0.5], CELL_PIXELS * zoom, result);
+      if (segments && this.cachedSheet) this.hitRoutes(this.cachedSheet, segments, [worldPoint[0] / CELL_PIXELS - 0.5, worldPoint[1] / CELL_PIXELS - 0.5], CELL_PIXELS * zoom, result);
       if (!this.detail) for (const world of this.worldSheets) {
         if (world.routeOpacity(this.scale) < 0.5) continue;
         const [x, y] = worldPoint;
         const margin = 8 / zoom + world.cell;
         if (x < world.origin[0] - margin || y < world.origin[1] - margin
           || x > world.end[0] + margin || y > world.end[1] + margin) continue;
-        this.hitRoutes(world.getSegments(), [(x - world.origin[0]) / world.cell - 0.5, (y - world.origin[1]) / world.cell - 0.5],
+        this.hitRoutes(world, world.getSegments(), [(x - world.origin[0]) / world.cell - 0.5, (y - world.origin[1]) / world.cell - 0.5],
           world.cell * zoom, result);
       }
     }
@@ -983,13 +992,15 @@ export class AtlasMap {
     return [...result];
   }
 
-  private hitRoutes(segments: RegionalSheet['segments'], point: Point, cellPixels: number, result: Set<string>): void {
+  private hitRoutes(source: {id:string; sheet:RegionalSheet}, segments: RegionalSheet['segments'], point: Point, cellPixels: number, result: Set<string>): void {
     let lines = this.routeLines.get(segments);
     if (!lines) {
       lines = encodeRouteLines(segments);
       this.routeLines.set(segments, lines);
     }
+    this.roads?.hit(source.id,source.sheet,segments,point,cellPixels,id => this.shows(id),result);
     const tolerances = lines.modes.map(mode => this.shows('route:' + mode)
+      && !(this.roads && cellPixels >= 3 && ['walk','bike','trail'].includes(mode))
       ? Math.max(4, regionalRouteWidth(mode, cellPixels) / 2 + 1) / cellPixels : 0);
     this.geometryRender.hitRoutes(lines, tolerances, point, result);
   }
@@ -1230,7 +1241,7 @@ export class AtlasMap {
       const at: Point = [origin[0] + sheet.origin[0] * zoom, origin[1] + sheet.origin[1] * zoom];
       if (at[0] > viewport[0] || at[1] > viewport[1]
         || origin[0] + sheet.end[0] * zoom < 0 || origin[1] + sheet.end[1] * zoom < 0) continue;
-      sheet.paint(base, at, zoom, viewport, 0.72);
+      sheet.paint(base, at, zoom, viewport, 0.72, true, true);
     }
   }
   if (!this.detail && this.shows('terrain')) {
@@ -1364,7 +1375,12 @@ export class AtlasMap {
           ctx.save();
           ctx.filter = `brightness(${period === 'night' ? .53 : period === 'dusk' ? .8 : .95})`;
         }
-        paintTownExterior(ctx, plot.town, screen, cell, opacity, this.selectedPlace, exteriors, plot.resolveCave);
+        const lanes = this.roads && plot.town.sheetId === 'hgss' && ['johto/new-bark-town','johto/cherrygrove-city',
+          'johto/violet-city','johto/azalea-town','kanto/mt-moon-square'].includes(plot.town.townId);
+        if (lanes && this.shows('routes') && this.shows('route:walk')) {
+          this.roads!.lanes(ctx,plot.town,screen,cell,opacity,exteriors);
+        }
+        paintTownExterior(ctx, plot.town, screen, cell, opacity, this.selectedPlace, exteriors, plot.resolveCave, !lanes);
         if (period) ctx.restore();
         if (period && lightStrength(period)) paintTownLights(ctx, plot.town, screen, cell, opacity * lightStrength(period), paintBeacon, exteriors);
       }

@@ -1,3 +1,4 @@
+import { writeRoads } from './build-roads.ts';
 import { build, transform } from 'esbuild';
 import { terrainRoot } from './sheet-input.ts';
 import { writeTerrainFields } from './build-terrain-fields.ts';
@@ -81,6 +82,7 @@ try {
   await buildAtlasCatalog(assets, atlasData, scenes, new URL('data/world/', root), terrainDirectory, { applyOverrides });
   await cp(new URL('data/buildings/', root), join(assets, 'buildings'), { recursive: true });
   await writeTerrainFields(assets);
+  await writeRoads(assets);
   await Promise.all([
     writeEncounters(snapshot, assets, atlasData),
     writeMapData(assets, new URL('data/world/', root), atlasData),
@@ -93,8 +95,8 @@ try {
   // Share the atlas engine across the demo and SDK. Preserve named entry URLs
   // for opt-in renderers and keep dynamic imports out of the first paint.
   // Direct module imports and the SDK must share the same AtlasError constructor.
-  const entries = new Set(['main', 'api', 'atlas-types', 'gpu-terrain', 'terrain-effects', 'gpu-sprites',
-    'pokedex-app', 'pokedex-detail', 'dex-narration', 'encounters', 'route-planning']);
+  const entries = new Set(['main', 'api', 'atlas-types', 'atlas-frame', 'gpu-terrain', 'terrain-effects', 'gpu-sprites',
+    'pokedex-app', 'pokedex-detail', 'dex-narration', 'roads', 'encounters', 'route-planning']);
   const { metafile } = await build({
     absWorkingDir: cwd, entryPoints: [...entries].map(name => 'typescript/' + name + '.ts'),
     outdir: assets, bundle: true, splitting: true, metafile: true,

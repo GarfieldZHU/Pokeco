@@ -1,6 +1,10 @@
 import type { AtlasLocale } from './atlas-types.js';
 
 const copy: Record<string, readonly [string, string]> = {
+  '道路样式': ['Road style','道路の表示'],
+  '经典线条': ['Classic lines','従来の線'],
+  '地表铺装': ['Road surfaces','路面の質感'],
+  '材质简图': ['Flat colors','簡略表示'],
   '生态标记实例化': ['Batched encounter markers', '生息マーカーの一括描画'],
   '动态水流': ['Moving water', '水面の動き'],
   '若叶镇语义地形试点': ['New Bark terrain field pilot', 'ワカバタウン地形フィールド試験'],

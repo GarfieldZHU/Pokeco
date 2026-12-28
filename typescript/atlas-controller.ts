@@ -19,12 +19,13 @@ export type MountOptions = RequestOptions & {
   layerLocales?: AtlasLocaleOptions['layerLocales'];
   activation?: 'navigate' | 'notify';
   renderer?: 'canvas2d' | 'webgl2';
+  roads?: import('./road-model.js').RoadStyle;
   terrainEffects?: TerrainEffectsOptions;
   timeOfDay?: TimeMode;
   lightingEnabled?: boolean;
 };
 
-type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation' | 'locale' | 'viewLocales' | 'layerLocales' | 'renderer' | 'terrainEffects' | 'timeOfDay' | 'lightingEnabled'> & {
+type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation' | 'locale' | 'viewLocales' | 'layerLocales' | 'renderer' | 'roads' | 'terrainEffects' | 'timeOfDay' | 'lightingEnabled'> & {
   target?: (target: AtlasSelection, open: boolean) => void;
   back?: () => void;
   controls?: HTMLElement;
@@ -81,7 +82,11 @@ export async function attachAtlas(canvas: HTMLCanvasElement, options: DemoOption
   checkAbort(signal);
   if (japanese && !data.japanese) data.japanese = japanese;
   const factory = effects?.createTerrainEffects(options.terrainEffects ?? {});
-  return new MapController(canvas, { ...options, spriteFactory: sprites?.createGpuSprites, terrainCompositor: gpu ? (canvas, redraw) => gpu.createGpuTerrain(canvas, redraw, factory) : undefined }, data, data.views);
+  const roads = options.roads === undefined ? undefined : await prepareRoads(options.roads, data);
+  checkAbort(signal);
+  const controller = new MapController(canvas, { ...options, spriteFactory: sprites?.createGpuSprites, terrainCompositor: gpu ? (canvas, redraw) => gpu.createGpuTerrain(canvas, redraw, factory) : undefined }, data, data.views);
+  if (roads) controller.renderer.setRoadRenderer(roads);
+  return controller;
 }
 
 function toRef(target: MapTarget): FeatureRef {
@@ -89,6 +94,21 @@ function toRef(target: MapTarget): FeatureRef {
     namespace: 'pokeco',
     id: target.placeId ? target.regionId + '/' + target.placeId : target.regionId,
   };
+}
+
+async function prepareRoads(style: import('./road-model.js').RoadStyle, data: RendererAssets) {
+  let snapshot;
+  try { snapshot = structuredClone(style); }
+  catch { throw new AtlasError('INVALID_ARGUMENT', 'Invalid road style'); }
+  const { createRoads } = await import('./roads.js').catch(() => {
+    throw new AtlasError('ASSET_UNAVAILABLE', 'Road renderer unavailable');
+  });
+  try {
+    const renderer = createRoads(snapshot, data.worldSheets,data.townBuildings);
+    return snapshot.mode === 'legacy' ? undefined : renderer;
+  } catch (error) {
+    throw new AtlasError('INVALID_ARGUMENT', String(error));
+  }
 }
 
 export class MapController implements AtlasController {
@@ -189,6 +209,15 @@ export class MapController implements AtlasController {
     if (typeof enabled !== 'boolean') throw new AtlasError('INVALID_ARGUMENT', 'Invalid lighting switch');
     this.change(() => this.clock.set(this.clock.get().mode, enabled));
   }
+  private roadRevision = 0;
+  async setRoadStyle(style: import('./road-model.js').RoadStyle): Promise<void> {
+    this.assertLive();
+    const revision = ++this.roadRevision;
+    const renderer = await prepareRoads(style,this.data);
+    this.assertLive();
+    if (revision === this.roadRevision) this.renderer.setRoadRenderer(renderer);
+  }
+
   getTerrainEffects(): TerrainEffectsOptions { this.assertLive(); return structuredClone(this.effects); }
   setTerrainEffects(options: TerrainEffectsOptions): void {
     this.assertLive();

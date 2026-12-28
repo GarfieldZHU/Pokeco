@@ -170,7 +170,7 @@ function contourPaths(polygon: readonly Point[], radius: number,
 
 export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => RegionalSheet['segments'], tiles: RegionalTerrain | undefined,
   show: (layer: string) => boolean, style: TerrainStyle | undefined, id: string,
-  pyramid?: SheetTexture, canvas?: HTMLCanvasElement):
+  pyramid?: SheetTexture, canvas?: HTMLCanvasElement, roads?: () => import('./roads.js').RoadRenderer | undefined):
   (ctx: CanvasRenderingContext2D, origin: Point, zoom: number, viewport: Point,
     options?: { ocean: boolean; routes: number; terrain?: boolean; overview?: boolean; sink?: TileSink; foreground?: CanvasRenderingContext2D }) => void {
   const profile = terrainProfile(style, 'sheet:' + id);
@@ -306,7 +306,9 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     ctx.globalAlpha = opacity;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    const paved = !overview && roads?.()?.draw(ctx,id,sheet,getSegments(),CELL_PIXELS*zoom,origin,viewport,show,texture);
     for (const [mode, path] of routes) {
+      if (paved && (mode === 'walk' || mode === 'bike' || mode === 'trail')) continue;
       if (!show('route:' + mode)) continue;
       const { ink, dash } = TRAIL[mode];
       const width = regionalRouteWidth(mode, CELL_PIXELS * zoom) / zoom;

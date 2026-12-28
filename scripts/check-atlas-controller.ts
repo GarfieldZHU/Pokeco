@@ -476,6 +476,9 @@ try {
     await assert.rejects(frame.request('followTransfer', 'not-a-transfer'), { code: 'NOT_FOUND' });
     await frame.request('followTransfer', 'route-126-up');
     assert.deepEqual((await frame.request('getState')).view, surface);
+    await frame.request('setRoadStyle', {mode:'surface',sheets:{hgss:{material:'stone'}}});
+    await assert.rejects(frame.request('setRoadStyle',{width:-1}),{code:'INVALID_ARGUMENT'});
+    await frame.request('setRoadStyle', {mode:'legacy'});
     await frame.request('setLocale', 'ja');
     assert.equal((await frame.request('getLocale')).locale, 'ja');
     const categories = await frame.request('listBuildingCategories');

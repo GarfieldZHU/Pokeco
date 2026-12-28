@@ -6,6 +6,27 @@
 
 [接入指南](integration.md)介绍 iframe、浏览器 SDK、无界面 JavaScript 与独立 Wasm。[自定义指南](customization.md)包含覆盖层、事件、图层和 iframe 消息桥示例。本页为 API 契约与版本化能力参考。
 
+## 道路样式（1.13）
+
+检查能力 `road-style.v1`。省略 `roads` 保持经典模式。SDK 和受控 iframe 均可调用 `setRoadStyle`，每次替换整份配置。等待完成后再拾取。非法值或未知目标返回 `INVALID_ARGUMENT`，保留当前图面。道路模块加载失败返回 `ASSET_UNAVAILABLE`。
+
+```ts
+const map = await mountAtlas(container, {
+  client,
+  roads: {
+    mode: 'surface',
+    width: 1.08,
+    sheets: { platinum: { density: 1.2 } },
+    features: { 'hoenn/route-113': { material: 'ash' } },
+    segments: { 'johto/route-29:walk:258,334>289,334': { color: '#d9b579' } }
+  }
+});
+await map.setRoadStyle({ mode: 'schematic' });
+await map.setRoadStyle({ mode: 'legacy' });
+```
+
+按全局、版本图、要素、路段逐字段覆盖。仅顶层接受模式。以格为单位的芯宽 `width` 为 0.45–2，单侧路肩 `shoulder` 为 0–0.25，纹理密度 `density` 为 0.25–3，颜色为 `#RRGGBB`。净空可限制实际宽度。材质支持 `earth gravel stone wood ash sand snow grass cycle`。从清单的 `assetBase` 读取 `roads.json` 的 `sheets[].segments[].key`，仅陆路支持样式覆盖。详见[道路系统](road-system.md)。
+
 ## 发现与版本兼容
 
 在部署根目录发布 `api/v1/manifest.json`。清单描述一个发布版本，包含 `apiVersion`（SemVer）、`schemaVersion`（编译数据）、`geometryAbi`（Wasm 数值 ABI）、`releaseId`、`assetBase`、相对路径 `entry`、`types`、`wasm`、`catalog` 和 `views`，以及带版本的 `capabilities` 列表。以清单 URL 解析 `assetBase`，再以该根路径解析各资源。使用前校验解析结果。每个会话的文件来自同一发布根路径。自托管可固定一套完整发布版。若托管站更新后移除了会话尚未请求的旧文件，返回 `ASSET_UNAVAILABLE`，让宿主重新发现和启动。
