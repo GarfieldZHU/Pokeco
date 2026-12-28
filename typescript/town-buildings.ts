@@ -207,7 +207,8 @@ const moonGarden: readonly (readonly Point[])[] = [
 
 // Local landing details, measured from the lagoon anchor. These short
 // illustrative steps do not imply a walkable crossing of Route 126.
-const landings = new Map<string, Point>([
+export const landings = new Map<string, Point>([
+  ['hoenn/lavaridge-spa', [2, -5.3]],
   ['hoenn/sootopolis-gym', [0, -3.8]],
   ['hoenn/sootopolis-villa-4', [-12.2, -6]],
   ['hoenn/sootopolis-villa-5', [11.2, -7.6]],
@@ -239,7 +240,7 @@ export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExter
     const visible = (id: string) => !exteriors || exteriors.some(item => item.ref.id === id
       && town.buildings.some(b => b.id === id && b.center.every((number, i) => number + town.center[i] === item.center[i])));
     if (town.townId === 'hoenn/lavaridge-town') {
-      if (visible('hoenn/lavaridge-spa') && visible('hoenn/lavaridge-center')) paintSteps(ctx, [2, -6.5], [2, -5.3]);
+      if (visible('hoenn/lavaridge-spa') && visible('hoenn/lavaridge-center')) paintSteps(ctx, [2, -6.3], landings.get('hoenn/lavaridge-spa')!);
     } else {
       for (const { id, center, size } of town.buildings) {
         const landing = landings.get(id);

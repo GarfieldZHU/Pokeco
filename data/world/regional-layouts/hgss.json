@@ -109,7 +109,7 @@
     "johto/route-36-shortcut": [132, 189],
     "johto/route-36-sudowoodo": [166, 187],
     "johto/route-47-west-beach": [26, 300],
-    "johto/route-47-surf-bank": [44, 309],
+    "johto/route-47-surf-bank": [44, 305],
     "johto/route-47-east-falls": [51, 295],
     "johto/route-47-west-falls": [24, 278],
     "johto/whirl-islands/nw": [90, 270],
@@ -170,7 +170,7 @@
     "johto/route-34-day-care-fork": [115, 274],
     "johto/route-39-farm-fork": [84, 153],
     "johto/route-35-park-gate": [115, 201],
-    "johto/route-40-shore": [80, 213],
+    "johto/route-40-shore": [80, 205],
     "kanto/mt-moon/square-fork": [536, 179],
     "kanto/mt-moon/square-northeast-mouth": [543, 155],
     "kanto/mt-moon/square-southeast-mouth": [548, 166]
@@ -249,11 +249,14 @@
     {"terrain":"lake","polygon":[[539,234],[541,233],[543,233],[544,235],[541,235],[539,235]]}
   ],
   "overrides": [
+    {"feature":"johto/route-40","from":"johto/route-40-shore","to":"johto/route-40-41-junction","via":[[80,213],[91,213],[91,231]]},
+    {"feature":"johto/route-36","from":"johto/route-36-sudowoodo","to":"johto/violet-city","via":[[171,187],[171,211]]},
+    {"feature":"kanto/route-14","from":"kanto/route-13-14-junction","to":"kanto/route-14-15-junction","via":[[667,332],[667,365],[663,365]]},
     {"feature":"johto/route-41","from":"johto/route-41-island-junction","to":"johto/cianwood-shore","via":[[99,298],[81,298],[81,284]]},
     {"feature":"johto/route-41","from":"johto/route-41-island-junction","to":"johto/whirl-islands/sw","via":[[99,278],[95,278],[95,288]]},
     {"feature":"johto/route-41","from":"johto/route-41-island-junction","to":"johto/whirl-islands/se","via":[[99,283]]},
     {"feature":"kanto/tohjo-passage","from":"kanto/tohjo-falls/west","to":"kanto/tohjo-falls/east","via":[[365,316],[377,316]]},
-    {"feature":"johto/route-47","from":"johto/route-47-surf-bank","to":"johto/route-47-east-falls","via":[[51,309]]},
+    {"feature":"johto/route-47","from":"johto/route-47-surf-bank","to":"johto/route-47-east-falls","via":[[44,309],[51,309]]},
     {"feature":"johto/route-47","from":"johto/route-47-west-beach","to":"johto/route-47-west-falls","via":[[24,300]]},
     {"feature":"kanto/route-10","from":"kanto/route-9-10-junction","to":"kanto/route-10-river","via":[[693,171]]},
     {"feature":"kanto/route-10","from":"kanto/route-10-river","to":"kanto/plant-landing","via":[[713,171],[713,180]]},
@@ -281,7 +284,7 @@
     {"feature":"johto/route-32","from":"johto/route-32-ruins-junction","to":"johto/route-32-cave-junction","via":[[192,265],[198,265],[198,290],[190,290]]},
     {"feature":"johto/mt-mortar","from":"johto/route-42-west-bank","to":"johto/route-42-middle-bank","via":[[200,117],[218,117]]},
     {"feature":"johto/mt-mortar","from":"johto/route-42-middle-bank","to":"johto/route-42-east-bank","via":[[218,117],[239,117]]},
-    {"feature":"johto/route-47","from":"johto/route-47-surf-bank","to":"johto/route-47-west-beach","via":[[26,309]]},
+    {"feature":"johto/route-47","from":"johto/route-47-surf-bank","to":"johto/route-47-west-beach","via":[[44,309],[26,309]]},
     {"feature":"johto/ss-aqua","from":"johto/olivine-port","to":"kanto/vermilion-port",
       "via":[[77,207],[82,207],[82,466],[616,466],[616,319]],"offshore_only":true}
   ]

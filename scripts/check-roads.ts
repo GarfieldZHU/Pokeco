@@ -11,7 +11,7 @@ type IndexSheet = {
   id: string;
   unverified: string[];
   segments: { key: string; runs: { points: number[][]; width: number; shoulder: number }[] }[];
-  entrances: { approach: number[][]; door: number[] }[];
+  entrances: { id: string; kind: string; approach: number[][]; door: number[] }[];
 };
 const index: { sheets: IndexSheet[] } = JSON.parse(
   await readFile('dist/' + release.assets + '/roads.json', 'utf8'),
@@ -27,8 +27,14 @@ for (const sheet of index.sheets) {
     }
 }
 const hgss = index.sheets.find((s) => s.id === 'hgss')!;
-const doors = hgss.entrances.filter((e) => e.approach.length);
-assert.ok(doors.length >= 14);
+const entrances = index.sheets.flatMap(s => s.entrances);
+const doors = entrances.filter(e => e.approach.length);
+assert.ok(doors.length >= 317);
+assert.deepEqual(entrances.filter(e => !e.approach.length).map(e => [e.kind,e.id]).sort(), [
+  ['cave','hoenn/pokemon-league-exterior'],
+  ['cave','kanto/mt-moon-northeast-cave-entrance'],
+  ['cave','kanto/mt-moon-southeast-cave-entrance'],
+]);
 for (const door of doors) {
   const [x, y] = door.approach.at(-1)!;
   assert.ok(Math.hypot(x - door.door[0], y - door.door[1]) < 1e-9, 'Detached entrance');
@@ -41,9 +47,32 @@ for (let i = 1; i < forecourt.length; i++)
   assert.ok(forecourt[i][0] >= forecourt[i - 1][0], 'Route 36 doubles back');
 
 // A world transfer can enter a separate scene or focus an inset in place.
-const { views }: RendererBootstrap = JSON.parse(
+const { views, townBuildings }: RendererBootstrap = JSON.parse(
   await readFile('dist/' + release.assets + '/renderer.json', 'utf8'),
 );
+// Check the emitted paths independently of the detour solver. Clip each
+// centerline against the open interior, allowing exact door contacts.
+for (const town of townBuildings ?? []) {
+  const sheet = index.sheets.find(s => s.id === town.sheetId)!;
+  for (const b of town.buildings) {
+    const center = b.center.map((v,i) => v + town.center[i] - .5);
+    for (const {key,runs} of sheet.segments) for (const {points} of runs)
+      for (let j = 1; j < points.length; j++) {
+        let lo = 0, hi = 1;
+        for (const axis of [0,1]) {
+          const p = points[j-1][axis] - center[axis], d = points[j][axis] - points[j-1][axis];
+          const h = b.size[axis]/2 - 1e-5;
+          if (!d) {
+            if (Math.abs(p) >= h) hi = 0;
+          } else {
+            lo = Math.max(lo, (-h*Math.sign(d)-p)/d);
+            hi = Math.min(hi, (h*Math.sign(d)-p)/d);
+          }
+        }
+        assert.ok(lo >= hi, key + ' crosses ' + b.id);
+      }
+  }
+}
 const insets = new Set(
   views.flatMap((v) => (v.surfaceDetail?.kind === 'inset' && v.view.kind === 'scene' ? [v.view.sceneId] : [])),
 );

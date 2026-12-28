@@ -759,8 +759,8 @@ export class AtlasMap {
     return true;
   }
 
-  private visibleTowns() {
-    if (!this.shows('buildings')) return [];
+  private visibleTowns(includeHidden = false) {
+    if (!includeHidden && !this.shows('buildings')) return [];
     const zoom = this.pixelsPerUnit;
     return this.currentTowns().flatMap(plot => {
       const cell = zoom * plot.unit;
@@ -1385,6 +1385,11 @@ export class AtlasMap {
     const paintTowns = () => {
       // Regional facility approaches remain navigable with roofs hidden.
       if (!this.shows('buildings') && this.shows('routes') && this.shows('route:walk')) {
+        if (this.roads) {
+          for (const {plot,screen,cell,opacity} of this.visibleTowns(true))
+            this.roads.lanes(ctx,plot.town,screen,cell,opacity,undefined);
+          return;
+        }
         ctx.save();
         for (const { town, origin, unit } of this.currentTowns()) {
           const cell = unit * zoom;
@@ -1412,8 +1417,7 @@ export class AtlasMap {
           ctx.save();
           ctx.filter = `brightness(${period === 'night' ? .53 : period === 'dusk' ? .8 : .95})`;
         }
-        const lanes = this.roads && plot.town.sheetId === 'hgss' && ['johto/new-bark-town','johto/cherrygrove-city',
-          'johto/violet-city','johto/azalea-town','kanto/mt-moon-square'].includes(plot.town.townId);
+        const lanes = this.roads;
         if (lanes && this.shows('routes') && this.shows('route:walk')) {
           this.roads!.lanes(ctx,plot.town,screen,cell,opacity,exteriors);
         }

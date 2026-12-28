@@ -1,7 +1,8 @@
+import { riverBridges, landingDecks } from './map-lines.js';
 import { prepareTruss } from './bridge-art.js';
 import {
   approaches,
-  approach,
+  streetAccess,
   landMode,
   roadId,
   survey,
@@ -87,16 +88,21 @@ export function createRoads(
       lanes.moveTo(x, y);
       for (const point of path.slice(1)) lanes.lineTo(...point);
     }
-    const items = buildings ?? [];
+    const items = buildings ?? town.buildings.map(b => ({
+      ref: { id: b.id, namespace: 'pokeco' }, size: b.size,
+      center: [b.center[0]+town.center[0], b.center[1]+town.center[1]],
+      entrances: [[0,b.size[1]/2]],
+    }));
     for (const b of items) {
       if (b.ref.namespace !== 'pokeco' || !b.entrances.length) continue;
       const [dx, dy] = b.entrances[0];
       if (dy !== b.size[1] / 2 || Math.abs(dx) > b.size[0] / 2) continue;
       const door: Point = [b.center[0] - town.center[0] + dx, b.center[1] - town.center[1] + dy];
       const id = b.ref.id;
-      const points = approach(id, door);
+      const { kind, path: points } = streetAccess(town, id, door);
+      if (kind === 'street') continue;
       if (!points.length) continue;
-      const blocked = points.slice(1).some(([x, y], i) => {
+      const blocked = kind !== 'spur' && points.slice(1).some(([x, y], i) => {
         const [a, b] = points[i];
         return items.some((item) => {
           const u = item.center[0] - town.center[0],
@@ -110,10 +116,10 @@ export function createRoads(
       });
       if (blocked) continue;
       doors.push(door);
-      if (publicFeatures.has(id)) continue;
+      if (kind === 'axis' && publicFeatures.has(id)) continue;
       const [[x, y], [u, v]] = points;
       const length = Math.hypot(u - x, v - y);
-      const t = Math.min(0.45, 0.56 / length);
+      const t = kind === 'spur' ? 0 : Math.min(0.45, 0.56 / length);
       lanes.moveTo(x + (u - x) * t, y + (v - y) * t);
       for (const p of points.slice(1)) lanes.lineTo(...p);
     }
@@ -127,7 +133,7 @@ export function createRoads(
     ctx.strokeStyle = '#81664c';
     ctx.stroke(lanes);
     ctx.lineWidth = 0.62;
-    ctx.strokeStyle = '#e4cc9f';
+    ctx.strokeStyle = town.townId === 'hoenn/pacifidlog-town' ? '#cda56e' : '#e4cc9f';
     ctx.stroke(lanes);
     for (const [x, y] of doors) {
       ctx.fillStyle = '#927659';
@@ -149,6 +155,7 @@ export function createRoads(
     const { runs } = survey(
       sheet,
       towns.filter((t) => t.sheetId === id),
+      [...riverBridges, ...landingDecks],
     );
     for (const segment of segments) {
       const key = roadId(segment);
