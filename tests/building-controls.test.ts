@@ -76,3 +76,32 @@ test('BuildingRegistry supports category toggles, patch/add/remove/reset, atomic
   assert.equal(regA.listBuildings('hgss').length, 2);
   assert.equal(regA.listBuildings('hgss').find(b => b.ref.id === 'johto/elm-lab')!.style?.roofColor, undefined);
 });
+
+test('HGSS artwork has independent IDs and style swaps preserve geometry and category', async () => {
+  const { hasLandmark } = await import('../typescript/town-buildings.ts');
+  const { readFile } = await import('node:fs/promises');
+  const inventory = JSON.parse(await readFile(new URL('../data/world/town-buildings.json', import.meta.url), 'utf8')) as {
+    towns: TownExterior[]; sources: Record<string, string>;
+  };
+  const buildings = inventory.towns.filter(t => t.sheetId === 'hgss').flatMap(t => t.buildings);
+  const ids = new Set(buildings.map(b => b.id));
+  assert.equal(ids.size, buildings.length);
+  assert.equal(ids.has('kanto/pokemon-tower'), false);
+  assert.ok(hasLandmark('kanto/pokemon-tower'));
+  for (const b of buildings) {
+    assert.ok(inventory.sources[b.source], b.id);
+    if (b.kind === 'gym') assert.ok(hasLandmark(b.id), b.id);
+  }
+  for (const id of ['johto/bell-tower', 'johto/burned-tower', 'johto/slowpoke-well', 'johto/sprout-tower',
+    'kanto/lavender-radio-tower', 'kanto/soul-house', 'johto/goldenrod-department-store', 'kanto/celadon-department-store']) {
+    assert.ok(ids.has(id) && hasLandmark(id), id);
+  }
+  const town = sampleTowns[0];
+  const registry = new BuildingRegistry([{ id: 'hgss', size: [768, 512] }], [{
+    ...town, buildings: [{ ...town.buildings[0], assetId: 'johto/elm-lab' }],
+  }]);
+  const [before] = registry.listBuildings('hgss');
+  const style = { assetId: 'kanto/pokemon-tower' };
+  registry.updateBuildings([{ op: 'patch', key: { sheetId: 'hgss', ref: before.ref }, changes: { style } }]);
+  assert.deepEqual(registry.listBuildings('hgss'), [{ ...before, style }]);
+});

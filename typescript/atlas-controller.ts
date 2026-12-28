@@ -499,7 +499,11 @@ export class MapController implements AtlasController {
       if (choices.length === 1) void this.followTransfer(choices[0].id, {}, source).catch(error => this.backgroundError(error, source));
       return;
     }
-    if (ref.namespace === 'pokeco' && this.renderer.focusTownExterior(ref.id, true, source)) return;
+    // A single clinic on Cinnabar must not capture the existing island
+    // activation. Its roof and the explicit town index remain addressable.
+    const exterior = this.data.townBuildings?.find(town => town.townId === ref.id);
+    if (ref.namespace === 'pokeco' && this.shows('buildings') && exterior && exterior.buildings.length > 1
+      && this.renderer.focusTownExterior(ref.id, true, source)) return;
     const [region] = ref.id.split('/');
     const scene = this.data.scenes.find(item => !item.layer && (ref.id.includes('/')
       ? item.places.some(place => place.location === ref.id) : item.regions.includes(ref.id)));
@@ -509,6 +513,8 @@ export class MapController implements AtlasController {
       && worldSheet && this.renderer.focusWorldSheet(worldSheet.id)) return;
     if (ref.namespace === 'pokeco' && scene && this.view.kind === 'world'
       && this.renderer.focusSurfaceDetail(scene.id, true, source)) return;
+    if (!scene && exterior && ref.namespace === 'pokeco' && this.shows('buildings')
+      && this.renderer.focusTownExterior(ref.id, true, source)) return;
     const next = ref.namespace === 'pokeco' && (scene && this.view.kind !== 'scene'
       ? { kind: 'scene' as const, sceneId: scene.id }
       : this.view.kind === 'world' && !worldSheet ? regional?.view : undefined);
@@ -866,7 +872,8 @@ export class MapController implements AtlasController {
     const knownBuildings = new Set(features.map(item => item.ref.id));
     if (this.shows('buildings') && this.shows('places')) for (const town of this.data.townBuildings ?? []) {
       if (view.kind === 'world' || (view.kind === 'region' && view.sheetId === town.sheetId)) {
-        for (const building of town.buildings) if (!knownBuildings.has(building.id)) {
+        for (const building of town.buildings) if (!knownBuildings.has(building.id)
+          && this.buildings.isBuildingVisible({ namespace: 'pokeco', id: building.id }, viewKey(view), [town.sheetId])) {
           add(building.id, this.name(building.id, building.names, 'buildings'));
         }
       }

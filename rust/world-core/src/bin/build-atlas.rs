@@ -22,6 +22,16 @@ fn main() -> Result<(), Box<dyn Error>> {
         &read_json(&directory.join("geography.json"))?,
     )?;
     let scenes: Vec<TileScene> = read_json(&directory.join("scenes.json"))?;
+    #[derive(serde::Deserialize)]
+    struct Registration {
+        cuts: Vec<u16>,
+    }
+    let registration = directory.join("world-sheets.json");
+    let sheets: BTreeMap<String, Registration> = if registration.is_file() {
+        read_json(&registration)?
+    } else {
+        BTreeMap::new()
+    };
     let mut editions = Vec::new();
     for file in fs::read_dir(directory.join("editions"))? {
         let path = file?.path();
@@ -39,10 +49,13 @@ fn main() -> Result<(), Box<dyn Error>> {
             let layout_path = layout_dir.join(format!("{}.json", edition.id));
             if layout_path.is_file() {
                 let layout: RegionalLayout = read_json(&layout_path)?;
-                let sheet = layout
+                let mut sheet = layout
                     .compile(&edition)
                     .map_err(|error| format!("{}: {error}", layout_path.display()))?;
                 if let Some(output) = &assets {
+                    if let Some(config) = sheets.get(&edition.id) {
+                        sheet.derive_contours(&config.cuts);
+                    }
                     fs::create_dir_all(output)?;
                     fs::write(
                         output.join(format!("{}.json", edition.id)),

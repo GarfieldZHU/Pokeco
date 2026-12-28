@@ -11,9 +11,9 @@ The build joins edition records to layout anchors in `roads.json`. Logical edges
 | Sheet | Edges | Runs | Edges with fallback | Settlements without exteriors |
 |---|---:|---:|---:|---:|
 | black-white |72|110|3|15|
-| emerald |116|121|2|16|
-| hgss |188|255|16|16|
-| platinum |95|175|11|17|
+| emerald |116|123|3|0|
+| hgss |190|265|14|0|
+| platinum |97|183|13|0|
 | scarlet-violet |66|142|3|12|
 | sun-moon |93|153|3|9|
 | sword-shield |68|113|0|11|
@@ -23,15 +23,15 @@ The build joins edition records to layout anchors in `roads.json`. Logical edges
 
 Row order from left to right is Johto 29, Kanto 1, Hoenn 113, Sinnoh 216, Skyarrow Bridge, Kalos 1, Alola 1, Galar 1, Poco–Mesagoza, Hoenn 119 bridge, Sinnoh 217 and Kanto 17.
 
-After building, run `node scripts/check-roads.ts --matrix`. Local Chromium sampled 80 frames after 20 warm-up frames while panning and zooming Route 29. The table reports classic → surface P95 intervals in ms. Both modes at 1366 DPR 2 had 62 frames over 25 ms and P50 of 33.3 ms. Other cases had zero slow frames and P50 of 16.7 ms. Initial map readiness took 182–258 ms. Coarse JS heap samples measured 10–13.4 MB excluding GPU. CI checks geometry and restoration and logs timings for comparison.
+After building, run `node scripts/check-roads.ts --matrix`. Local Chromium sampled 80 frames after 20 warm-up frames while panning and zooming Route 29. The table reports classic → surface P95 intervals in ms. Both modes at 1366 DPR 2 had 66 frames over 25 ms and P50 of 33.3 ms. Other cases had zero slow frames and P50 of 16.7 ms. Initial map readiness took 166–266 ms. Coarse JS heap samples measured 10.6–23.1 MB excluding GPU. CI checks geometry and restoration and logs timings for comparison.
 
 | CSS px | DPR 1 | DPR 2 |
 |---|---|---|
-| 1366 | 17.6 → 17.6 | 34.4 → 34.3 |
-| 360 | 17.7 → 18.0 | 17.7 → 17.7 |
-| 320 | 17.9 → 17.7 | 17.8 → 17.7 |
+| 1366 | 18.4 → 18.4 | 35.0 → 34.1 |
+| 360 | 17.3 → 18.1 | 18.1 → 17.0 |
+| 320 | 17.4 → 17.2 | 17.4 → 17.2 |
 
-This pilot checks 14 approaches across five HGSS settlements. Remaining exteriors, 41 edges with fallback spans including bridges, landmark treatments and post-deployment mobile verification remain open under #160.
+This pilot checks 14 approaches across five HGSS settlements. Remaining exteriors, 42 edges with fallback spans including bridges, landmark treatments and post-deployment mobile verification remain open under #160.
 
 ## Design targets and remaining acceptance
 

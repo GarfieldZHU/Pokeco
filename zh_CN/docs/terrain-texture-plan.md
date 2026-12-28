@@ -57,22 +57,31 @@
 
 ### HGSS 海岸与地标复核 · #140
 
-2026 年 12 月 22 日复核 v16 的实际 L8 瓦片和 [HGSS 版图](../../data/world/regional-layouts/hgss.json)。[#140](https://github.com/GarfieldZHU/Pokeco/issues/140) 继续开放。
+v17 保留枯叶湾和 12 号道路桥头。按[41 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_41)拆开四个洞口的岩岛，保留潮旋要求。主航道从南侧折向湛蓝市，上岸改为步行。按[47 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_47)连接悬崖、上层洞口与狩猎地带，水流号经东侧水道绕行。矢量检查验证各岛水环，烘焙后对 L8 掩膜做连通域检查。
 
-| 范围 | v16 状态 | 剩余工作 |
-| --- | --- | --- |
-| P1 · 枯叶湾与 12 号道路 | 资产及地图数据已实现。枯叶港 [616, 316] 紧贴新海湾，水流号近岸航点为 [616, 319]，12 号道路已有跨水桥面。 | v16 部署后复验桥头、港口接驳及渡轮通行。 |
-| P1 · 漩涡列岛 | 未完成。L8 实图北侧有两座小岛，南侧仍与大片陆地及主岛相连，旧包围陆地多边形仍在。 | 移除包围多边形，必要时回收主岛近岸，检查四座独立岛、四个洞口锚点及冲浪／漩涡通道。 |
-| P1 · 47–48 号道路及狩猎地带 | 部分完成。47 号道路双瀑已绘制，湛蓝岛北面仍有较宽水面断口，路口 [37, 245] 位于其间。 | 衔接通往狩猎地带关口 [40, 232] 的悬崖陆路，保留洞窟分层、瀑布入口及冲浪线路，细化湛蓝岛海岸。 |
-| P2 · 局部海岸自然化 | 部分完成。已有轮廓平滑，子格侵蚀目前仅用于丰缘。 | 优化边界南岸及西岸峡湾，通过共享坐标侵蚀或地形多边形确保路线和锚点不受影响。 |
-| P2 · 25 号道路与正辉小屋 | 未完成。[677, 113] 附近北岸仍较平直。 | 绘制自然凸出的华蓝海角，保留陆路及小屋锚点。 |
-| P2 · 阿露福遗迹与自然公园 | 部分完成。自然公园已有小片树林，阿露福遗迹仍近似普通草地。 | 增加有辨识度的石质遗迹地表与公园林荫轮廓；建筑和适用的篱笆留给独立图层。 |
+[华蓝海角](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_25)的海湾、单池塘、[阿露福遗迹](https://bulbapedia.bulbagarden.net/wiki/Ruins_of_Alph)石坪和[自然公园](https://bulbapedia.bulbagarden.net/wiki/National_Park)树列为 HGSS 示意绘制。岸线侵蚀范围、潮旋位置、码头接续与石板尺寸均由项目设计。建筑归 #39。详见下方 v17 验收说明。
 
-优先完成 P1 水陆拓扑，再处理 P2 地貌。改动集中至下一次允许的资产发布，检查基础及稀疏近景清单、受影响 L1–L8 档接缝、路线与洞口、纹理回退、桌面和移动浏览器、实际 Pages 发布版本。建筑补完继续由 #39 追踪。
+### v17 水系与桥梁 · #162
+
+《心金／魂银》补入桔梗西湖、常磐西南池和玉虹市中心池。《绿宝石》补入橙华东北与西南两座池塘。120 号道路先分出北岸冲浪支路，再向西跨湖，桥下到天旱洞窟的水路不新增路口。《白金》双叶镇南池与海岸之间保留陆地，水脉市桥面收至街口。
+
+按版本资料确认相对方位和通行方式。岸线、宽度、颜色和护栏均为图集推绘。API 检查遍历三张版本图的 62 个水面、瀑布和潟湖图层，检查 21 段桥梁与 5 个码头逐格贴合步行线。神奥 215、222 为高架，允许下方没有水面。桥面随地图缩放加入护栏、木板或金属分缝。漩涡保留深色水眼和断续浅浪，西向洋流采用西亮东淡的弧形浪头。
+
+[本地浏览器对照图](../../docs/assets/water-v17.png) · [地形归档与校验](terrain-assets.md)
+
+[Violet City](https://bulbapedia.bulbagarden.net/wiki/Violet_City) · [Viridian City](https://bulbapedia.bulbagarden.net/wiki/Viridian_City) · [Celadon City](https://bulbapedia.bulbagarden.net/wiki/Celadon_City) · [Petalburg City](https://bulbapedia.bulbagarden.net/wiki/Petalburg_City) · [Twinleaf Town](https://bulbapedia.bulbagarden.net/wiki/Twinleaf_Town) · [Hoenn Route 120](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_120) · [Kanto Route 24](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_24) · [Johto Route 32](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_32) · [Sinnoh Route 210](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_210)
+
+### HGSS 和绿宝石水流 · #158 / #159
+
+[41 号水道](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_41)的四个漩涡分别落在四条需要潮旋的洞口支线上。西南支线通过显式转折离开主航道。东北支线距主航道只有两格，漩涡横向缩至 65%。冲浪可双向绕行至湛蓝市岸边，水流号独立检查船票。核对时打开路线查看各支线，再关闭路线查看四岛间的水面。
+
+[丰缘 134 号水道](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_134)向西的急流连接 132、133 号水道。在烘焙时按坐标生成渐淡尾迹和泡沫，尖端指向凯那市，潜水点和西侧北转弯留空。纹理开启时可隐藏路线观察方向。水纹间距、漩涡中心和航线转折均为示意坐标，通行要求由版本数据维护。
+
+`check-terrain-seams.ts` 在 L4 和 L8 解码实际瓦片，检测四个漩涡、三段水纹与两处深水留白。`check-atlas-api.ts` 独立验证潮旋门槛、船票、单向水路和潜水入口。
 
 ### 瀑布与水系资产批次 · #141 / #142
 
-[terrain-assets-v16](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v16) 包含更新后的 HGSS 基础包、HGSS 近景包和丰缘基础包（431 个文件）。完整清单还引用三个未变更的 v15 独立场景包，共六包 469 个文件。候选版本包含九个瀑布地块、水系连通性校验、桥梁和入海口修正，参见[材质与水系规则](terrain-material-guide.md)。#138、#141、#142 待线上绘制和路线验收后再关闭。12 月 22 日检查时，Pages 仍为 `6a439e00`，v16 代码和资产清单尚待部署。[线上发布清单](https://garfieldzhu.github.io/Pokeco/release.json)
+[terrain-assets-v16](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v16) 包含更新后的 HGSS 基础包、HGSS 近景包和丰缘基础包（431 个文件）。完整清单还引用三个未变更的 v15 独立场景包，共六包 469 个文件。
 
 ### 阶段 1、2 验收记录
 
@@ -178,4 +187,8 @@
 
 地貌范围和路线转折在 `data/world/regional-layouts/platinum.json` 调整。版本连接与来源见 `data/world/editions/platinum.json`。高度、湖水色阶所暗示的深度、岸线、进港路径与植被位置均为项目示意，材质算法在 `scripts/hgss-art.ts`。烘焙时在侵蚀后的地表同时验证折线和圆角路线，交接处保留最多五格余量，渡船全程检查水面。立志湖、睿智湖与送行之泉的步行标记落在岸边。地下与反转世界继续通过原有地点 ID 转场。
 
-恢复标准数据并安装 Playwright Chromium 后运行 `POKECO_BAKE_SINNOH=1 pnpm run build`。两个 CI 工作流直接使用当次构建输入。若需本机复用，构建后执行 `node scripts/bake-hgss.ts --sheet platinum`，再常规构建。用 `node scripts/check-atlas-api.ts`、`node scripts/check-terrain-seams.ts` 与 `node scripts/check-hgss.ts` 检查地形锚点、瓦片交界、雪峰、预览传输及共享 40 MiB 缓存。后续追踪[独立归档 #154](https://github.com/GarfieldZHU/Pokeco/issues/154) 与[近景及转场 #155](https://github.com/GarfieldZHU/Pokeco/issues/155)。
+[归档演练](terrain-assets.md)后运行 `pnpm run build`。用 `node scripts/check-atlas-api.ts`、`node scripts/check-terrain-seams.ts` 与 `node scripts/check-hgss.ts` 检查地形锚点、瓦片交界、雪峰、预览传输及共享 40 MiB 缓存。后续追踪[独立归档 #154](https://github.com/GarfieldZHU/Pokeco/issues/154) 与[近景及转场 #155](https://github.com/GarfieldZHU/Pokeco/issues/155)。
+
+## 河道与瀑布本地精修 · #151
+
+按[本地暂存流程](terrain-assets.md)构建。城都 32 号道路的双弯与河口、47 号道路双瀑通海口、枯叶湾与 12 号道路之间的外湾均为项目推算轮廓。按原有版本路网保留桥头和港口。烘焙时在侵蚀后的水域逐段验证连通性。丰缘流星瀑布和 119 号道路水帘通过岸影、噪声、扇形水雾及双层波纹衔接上下游。水流方向仅为美术表现。神奥部分见[校对表](sinnoh-survey.md)。

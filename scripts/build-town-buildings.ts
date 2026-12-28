@@ -1,3 +1,4 @@
+import { hasLandmark } from '../typescript/town-buildings.ts';
 import { hasErrorCode } from './node-error.ts';
 import { readFile } from 'node:fs/promises';
 import type { Atlas } from '../typescript/map.ts';
@@ -20,7 +21,7 @@ export async function buildTownBuildings(world: URL, atlas: Atlas, sheets: reado
   };
   const towns: TownExterior[] = data.towns.map(town => {
     const sheet = sheets.find(item => item.id === town.sheetId)?.sheet;
-    const host = sheet?.places.find(item => (item.kind === 'settlement' || item.kind === 'landmark') && item.id === town.townId);
+    const host = sheet?.places.find(item => (item.kind === 'settlement' || item.kind === 'landmark' || item.kind === 'facility') && item.id === town.townId);
     if (!sheet || !host) throw new Error('Unmapped town exterior: ' + town.townId);
     const center: Point = [host.cell[0] + .5, host.cell[1] + .5];
     const worldGrid = worldSheetTransform(sheet, atlas.regions);
@@ -36,7 +37,7 @@ export async function buildTownBuildings(world: URL, atlas: Atlas, sheets: reado
       if (feature && (feature.cell[0] + .5 !== x || feature.cell[1] + .5 !== y)) {
         throw new Error('Building must keep its existing atlas anchor: ' + building.id);
       }
-      return { ...building, source: data.sources[building.source] };
+      return { ...building, ...(hasLandmark(building.id) ? { assetId: building.id } : {}), source: data.sources[building.source] };
     });
     return { ...town, buildings, center, world: worldGrid.project(center), cell: worldGrid.cell };
   });

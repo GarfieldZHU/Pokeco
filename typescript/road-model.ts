@@ -253,8 +253,8 @@ export const approaches: Record<string, readonly Point[]> = {
   'johto/cherrygrove-center': [[2.6, 0]],
   'johto/cherrygrove-poke-mart': [[-4, 0]],
   'johto/cherrygrove-guide-house': [
-    [4.8, 0],
-    [4.8, 5.5],
+    [0, 0],
+    [0, 5.5],
   ],
   'johto/sprout-tower': [[-1, 0]],
   'johto/violet-gym': [[-4, 1.55]],

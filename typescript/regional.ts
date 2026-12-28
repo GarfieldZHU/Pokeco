@@ -1,6 +1,6 @@
 import { paintCaveExterior, townBuildingOpacity } from './town-buildings.js';
 import type { SheetTexture, TileSink } from './sheet-texture.js';
-import { sinnohEntrances, caveFace, type CaveFace, riverBridges, roundRoute, traceContour, traceLine } from './map-lines.js';
+import { landingDecks, sinnohEntrances, caveFace, type CaveFace, riverBridges, roundRoute, contourCorners, traceLine } from './map-lines.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { Point } from './map-gestures.js';
 import { CELL_PIXELS } from './scene.js';
@@ -24,6 +24,7 @@ export interface RegionalSheet {
   regions: readonly string[];
   edition: string;
   layers: ReadonlyArray<{ terrain: Surface; polygon: readonly Point[] }>;
+  contours?: readonly { layer: number; regional: number[]; world: number[] }[];
   places: readonly RegionalPlace[];
   segments: ReadonlyArray<{ feature: string; mode: Mode; points: readonly Point[]; offshore_only?: boolean }>;
   dive_points: readonly Point[];
@@ -74,6 +75,99 @@ function paintCaveMouth(ctx: CanvasRenderingContext2D, cell: Point, opacity: num
   ctx.restore();
 }
 
+// Compile deck geometry once per sheet. Rail posts follow the same rounded
+// centerline as the boards, including bends on Route 32 and Route 205.
+function prepareBridge(bridge: typeof riverBridges[number], points: readonly Point[]) {
+  const path = new Path2D();
+  traceLine(path, points);
+  const port = bridge.feature === 'sinnoh/canalave-port' && !landingDecks.includes(bridge);
+  const gold = bridge.feature === 'kanto/route-24';
+  const steel = bridge.solar || port;
+  const wood = bridge.feature.startsWith('hoenn/');
+  const span = landingDecks.includes(bridge) ? 1.08 : gold || steel ? 1.58 : 1.34;
+  const rail = steel ? '#465965' : wood ? '#654c39' : '#674735';
+  const top = bridge.solar ? '#4887a3' : port ? '#a6b1b4' : gold ? '#e6b267' : wood ? '#b98e61' : '#cba373';
+  const edge = steel ? '#c3dae1' : gold ? '#ffe5a0' : '#f0ce98';
+  return (ctx: CanvasRenderingContext2D, zoom: number) => {
+    const pixels = CELL_PIXELS * zoom;
+    const width = Math.max(3 / zoom, CELL_PIXELS * span);
+    ctx.save();
+    ctx.lineCap = 'butt';
+    function band(color: string, scale: number, dash = 0, gap = 0) {
+      ctx.lineWidth = width * scale;
+      ctx.strokeStyle = color;
+      ctx.setLineDash(dash ? [CELL_PIXELS * dash, CELL_PIXELS * gap] : []);
+      ctx.stroke(path);
+    }
+    if (pixels >= 5) {
+      ctx.save();
+      ctx.translate(.08 * CELL_PIXELS, .22 * CELL_PIXELS);
+      band('#17374459', 1.08);
+      ctx.restore();
+    }
+    band(rail, 1);
+    if (pixels >= 5) {
+      band(edge, .89);
+      band(rail, .8);
+      band(rail, 1.11, .18, 1.52);
+      band(edge, 1.02, .1, 1.6);
+    }
+    band(top, .72);
+    if (pixels >= 5) {
+      band(bridge.solar ? '#bdedf7' : steel ? '#596d799e' : '#62422a82', .72, .065, steel ? .86 : .37);
+      if (pixels >= 12) band('#fff6d354', .66, .04, steel ? .885 : .395);
+      if (bridge.solar) band('#c6edf2', .045);
+    }
+    ctx.restore();
+  };
+}
+
+// Keep the original Bézier handles at retained vertices. The convex hull
+// of each omitted curve bounds its distance to the replacement chord.
+function contourPaths(polygon: readonly Point[], radius: number,
+  lod?: NonNullable<RegionalSheet['contours']>[number]) {
+  const corners = contourCorners(polygon, radius);
+  const omitted = new Set<number>();
+  function build() {
+    const path = new Path2D();
+    let error = 0;
+    let previous = 0;
+    for (let i = 0; i <= corners.length; i++) {
+      if (omitted.has(i)) continue;
+      const [enter, vertex, exit] = corners[i % corners.length];
+      if (i > previous + 1) {
+        const [x, y] = corners[previous][2];
+        const dx = enter[0] - x, dy = enter[1] - y;
+        const lengthSquared = dx * dx + dy * dy;
+        for (let j = previous + 1; j < i; j++) {
+          for (const [u, v] of corners[j]) {
+            const t = lengthSquared ? Math.max(0, Math.min(1, ((u-x)*dx + (v-y)*dy) / lengthSquared)) : 0;
+            error = Math.max(error, Math.hypot(u-x-t*dx, v-y-t*dy));
+          }
+        }
+      }
+      if (i === corners.length) break;
+      if (i === 0) path.moveTo(enter[0] * CELL_PIXELS, enter[1] * CELL_PIXELS);
+      else path.lineTo(enter[0] * CELL_PIXELS, enter[1] * CELL_PIXELS);
+      path.quadraticCurveTo(vertex[0] * CELL_PIXELS, vertex[1] * CELL_PIXELS, exit[0] * CELL_PIXELS, exit[1] * CELL_PIXELS);
+      previous = i;
+    }
+    path.closePath();
+    return { path, error };
+  }
+  const full = build();
+  if (!lod) return () => full.path;
+  for (const index of lod.regional) omitted.add(index);
+  const regional = omitted.size ? build() : full;
+  for (const index of lod.world) omitted.add(index);
+  const world = lod.world.length ? build() : regional;
+  return (pixels: number) => {
+    if (pixels <= .5 && pixels * world.error <= .5) return world.path;
+    if (pixels <= 2 && pixels * regional.error <= .5) return regional.path;
+    return full.path;
+  };
+}
+
 export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => RegionalSheet['segments'], tiles: RegionalTerrain | undefined,
   show: (layer: string) => boolean, style: TerrainStyle | undefined, id: string,
   pyramid?: SheetTexture, canvas?: HTMLCanvasElement, roads?: () => import('./roads.js').RoadRenderer | undefined):
@@ -83,15 +177,34 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
   const brush = new TerrainBrush(style, profile.grain);
   const oceanPath = new Path2D();
   oceanPath.rect(0, 0, sheet.size[0] * CELL_PIXELS, sheet.size[1] * CELL_PIXELS);
-  const terrain = sheet.layers.map(({ terrain, polygon }) => {
-    const path = new Path2D();
-    traceContour(path, polygon.map(([x, y]) => [x * CELL_PIXELS, y * CELL_PIXELS]),
-      CELL_PIXELS * (isShore(terrain) ? profile.coast : profile.contour));
+  const levels = new Map(sheet.contours?.map(record => [record.layer, record]));
+  const terrain = sheet.layers.map(({ terrain, polygon }, index) => {
+    const pathAt = contourPaths(polygon, isShore(terrain) ? profile.coast : profile.contour, levels.get(index));
     const xs = polygon.map(([x]) => x);
     const ys = polygon.map(([, y]) => y);
-    return { path, surface: terrain, minX: Math.min(...xs), minY: Math.min(...ys),
+    return { pathAt, surface: terrain, minX: Math.min(...xs), minY: Math.min(...ys),
       maxX: Math.max(...xs), maxY: Math.max(...ys) };
   });
+  // Batch consecutive, disjoint forests at the coarsest scale. Testing
+  // at the upper scale limit keeps every component within its error budget.
+  const overviewTerrain: typeof terrain = [];
+  for (const layer of terrain) {
+    const last = overviewTerrain.at(-1);
+    if (layer.surface !== 'forest' || last?.surface !== 'forest' ||
+        (last.minX <= layer.maxX && last.maxX >= layer.minX &&
+         last.minY <= layer.maxY && last.maxY >= layer.minY)) {
+      overviewTerrain.push(layer);
+      continue;
+    }
+    const group = new Path2D();
+    group.addPath(last.pathAt(.5));
+    group.addPath(layer.pathAt(.5));
+    overviewTerrain[overviewTerrain.length - 1] = {
+      surface: 'forest', pathAt: () => group,
+      minX: Math.min(last.minX, layer.minX), minY: Math.min(last.minY, layer.minY),
+      maxX: Math.max(last.maxX, layer.maxX), maxY: Math.max(last.maxY, layer.maxY),
+    };
+  }
   const endpoints = sheet.segments.filter(segment =>
     ['kanto/seafoam-passage', 'kanto/tohjo-passage', 'hoenn/meteor-falls'].includes(segment.feature))
     .flatMap(segment => [segment.points[0], segment.points.at(-1)!]);
@@ -105,13 +218,25 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
   for (const place of sheet.places) {
     if (['hoenn/island-cave', 'hoenn/shoal-cave', 'hoenn/granite-cave'].includes(place.id)) endpoints.push(place.cell);
   }
+  if (sheet.regions.includes('johto')) {
+    // Only physical passages. Route 20 also has mode=cave at Cinnabar,
+    // and Mt. Moon's summit pair belongs to the editable building layer.
+    const caves = new Set(['kanto/digletts-cave', 'kanto/rock-tunnel', 'kanto/victory-road',
+      'johto/cliff-cave-passage', 'johto/dark-cave', 'johto/mt-mortar', 'johto/union-cave']);
+    for (const segment of sheet.segments) {
+      if (segment.mode === 'cave' && caves.has(segment.feature)) endpoints.push(segment.points[0], segment.points.at(-1)!);
+    }
+    for (const place of sheet.places) {
+      if (['johto/mt-silver-cave', 'johto/dragons-den', 'kanto/cerulean-cave'].includes(place.id)) endpoints.push(place.cell);
+    }
+  }
   if (sheet.regions.includes('sinnoh')) endpoints.push(...sinnohEntrances(sheet));
-  const mouths = endpoints.flatMap(cell => {
+  const mouths = [...new Map(endpoints.map(cell => [cell.join(','), cell])).values()].flatMap(cell => {
     const face = caveFace(sheet.layers, profile.contour, [cell[0] + .5, cell[1] + .5], 2.5);
     return face ? [{ cell, face }] : [];
   });
-  const bridgeDecks = riverBridges.filter(bridge => sheet.segments.some(s => s.feature === bridge.feature))
-    .map(({ points, solar }) => ({ points: roundRoute(points, profile.route).map(sheetPoint), solar }));
+  const bridgeDecks = [...riverBridges, ...landingDecks].filter(bridge => sheet.segments.some(s => s.feature === bridge.feature))
+    .map(bridge => prepareBridge(bridge, roundRoute(bridge.points, profile.route).map(sheetPoint)));
   let routes: Map<Mode, Path2D> | undefined;
   const divePoints = (sheet.dive_points ?? []).map(sheetPoint);
 
@@ -133,8 +258,9 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
       const cell = CELL_PIXELS * zoom;
       const [x, y] = origin;
       const [width, height] = viewport;
-      for (const { path, surface, minX, minY, maxX, maxY } of terrain) {
+      for (const { pathAt, surface, minX, minY, maxX, maxY } of cell <= .5 ? overviewTerrain : terrain) {
         if (x + maxX * cell < -4 || y + maxY * cell < -4 || x + minX * cell > width + 4 || y + minY * cell > height + 4) continue;
+        const path = pathAt(cell);
         if (surface === 'shallows') {
           ctx.lineJoin = 'round';
           ctx.lineWidth = 3 / zoom;
@@ -195,23 +321,7 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
       ctx.stroke(path);
     }
     ctx.setLineDash([]);
-    if (show('route:walk')) for (const { points, solar } of bridgeDecks) {
-      const deck = new Path2D();
-      traceLine(deck, points);
-      ctx.lineCap = 'butt';
-      ctx.strokeStyle = '#5d5042';
-      ctx.lineWidth = Math.max(3 / zoom, CELL_PIXELS * .95);
-      ctx.stroke(deck);
-      ctx.strokeStyle = solar ? '#386486' : '#caa276';
-      ctx.lineWidth *= .69;
-      ctx.stroke(deck);
-      if (CELL_PIXELS * zoom >= 3) {
-        ctx.strokeStyle = solar ? '#c1f2ff' : '#75533791';
-        ctx.setLineDash([CELL_PIXELS * .09, CELL_PIXELS * .44]);
-        ctx.stroke(deck);
-        ctx.setLineDash([]);
-      }
-    }
+    if (show('route:walk')) for (const paint of bridgeDecks) paint(ctx, zoom);
     if (showMouths) for (const { cell, face } of mouths) paintCaveMouth(ctx, cell, mouthOpacity, face);
     ctx.fillStyle = '#234169';
     ctx.strokeStyle = '#d3ecff';

@@ -2,7 +2,7 @@
 // Small local placement adjustments are checked against the composed terrain
 // and every visible surface route during baking. Values are original atlas
 // approximations based on the ORAS geographic relationships.
-export const hoennTerrainRevision = 3;
+export const hoennTerrainRevision = 7;
 
 export type ReefGuide = readonly [x: number, y: number, radius: number];
 

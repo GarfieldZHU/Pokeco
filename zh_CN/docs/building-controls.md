@@ -75,3 +75,7 @@ if (manifest.capabilities.includes('building-controls.v1')) {
 ## 验收
 
 分别在世界图、版本图和详图检查总开关与分类偏好。隐藏民居后关闭再开启总层，民居仍应隐藏。验证移动、删除、重置、非法批次回滚及两个地图实例隔离。检查预览、高清与矢量回退无建筑残影，切换分类或换色不重新请求地形。移动超出原植被留白时检查遮挡。
+
+## 专属外观
+
+内置建筑的 `style.assetId` 可直接使用已登记的专属 ID，如 `johto/bell-tower`、`johto/slowpoke-well` 和 `kanto/celadon-department-store`。早期关都墓塔另用 `kanto/pokemon-tower`。外观、功能分类和占地独立，变化外观不会移动入口。

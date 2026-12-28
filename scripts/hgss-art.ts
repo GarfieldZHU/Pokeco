@@ -372,12 +372,14 @@ function checkRiverSystems(scene: RegionalSheet, mask: Uint8Array, w: number, ho
     weather: [[442, 136], [443, 157], [448, 182], [435, 335], [435, 350]],
     petalburg: [[134, 260], [116, 268], [80, 272], [70, 272]],
   } : {
-    violet: [[198, 206], [198, 268], [198, 308], [198, 364]],
+    violet: [[198, 206], [210, 236], [198, 268], [198, 290], [207, 315], [185, 353], [218, 353], [198, 364]],
+    westFalls: [[25, 274], [24, 285], [21, 297], [13, 301]],
+    eastFalls: [[53, 290], [51, 302], [49, 311], [45, 315]],
     mortar: [[218, 108], [208, 130], [232, 110], [230, 130], [221, 151], [200, 165]],
     tohjo: [[368, 290], [365, 322], [377, 322], [365, 344], [365, 355]],
     cerulean: [[585, 157], [601, 138], [600, 94], [598, 84]],
     power: [[698, 157], [712, 171], [735, 181], [746, 181]],
-    vermilion: [[616, 319], [616, 369], [616, 396], [704, 280], [704, 320]],
+    vermilion: [[616, 319], [616, 369], [644, 339], [616, 396], [657, 383], [689, 361], [704, 280], [704, 320]],
   };
   const wet = (x: number, y: number) => mask[(y * unit + unit / 2) * w + x * unit + unit / 2] < 3;
   for (const [name, samples] of Object.entries(rivers)) {
@@ -448,7 +450,7 @@ function checkSinnohLandings(scene: RegionalSheet, mask: Uint8Array, w: number, 
 
 function checkWaterRoutes(scene: RegionalSheet, mask: Uint8Array, w: number, radius: number) {
   for (const route of scene.segments.filter(({ mode }) => mode === 'surf' || mode === 'ferry')) {
-    if (!scene.regions.includes('hoenn') && !scene.regions.includes('sinnoh') && !['johto/ss-aqua', 'johto/route-42', 'kanto/route-27',
+    if (!scene.regions.includes('hoenn') && !scene.regions.includes('sinnoh') && !['johto/ss-aqua', 'johto/route-41', 'johto/route-42', 'kanto/route-27',
       'kanto/route-10', 'kanto/cerulean-cave-access'].includes(route.feature)) continue;
     // Check both the authored cell-centre path and the visible rounded line.
     for (const rounding of [0, radius]) {
@@ -693,7 +695,10 @@ function paintFalls(scene: RegionalSheet, image: ImageData, mask: Uint8Array, de
           for (let k = 0; k < 3; k++) data[p + k] = mix(old[k], data[p + k], fade * (.32 + .61 * bank));
           continue;
         }
-        const across = smooth(clamp((1.07 - edge) * 4.4));
+        // Broken margins expose the recessed bank instead of a straight white edge.
+        const wall = edge + .13 * noise(lane * .67, y * .36) + .045 * grit;
+        const across = smooth(clamp((1.12 - wall) / .53));
+        const shadow = smooth(clamp((wall - .53) / .54)) * Math.exp(-Math.abs(wall - 1) * 1.7);
         const crest = Math.exp(-lip * lip * 2.8);
         const plunge = smooth(clamp((lip + 1.6) / 2.3)) * smooth(clamp((1.4 - foot) / 2.2));
         const flow = lane + .075 * noise(x * 2, y * .83) + .06 * Math.sin(1.8 * y + groove);
@@ -701,16 +706,17 @@ function paintFalls(scene: RegionalSheet, image: ImageData, mask: Uint8Array, de
         const run = smooth(clamp((lip + 4) / 4)) * smooth(clamp((2 - foot) / 2));
         const light = clamp(.36 + .23 * groove + .26 * ribbon + .055 * grit
           + .41 * crest + .21 * t * t - .24 * edge ** 4);
-        const radius = Math.hypot(u, (y - bottom) / 2.65) + .11 * noise(x * 1.4, y * 2) + .04 * grit;
-        const spray = Math.exp(-foot * foot * .83) * across * (.76 + .27 * grit);
-        const froth = clamp((1.35 - radius) * .62) * (.78 + .32 * grit);
-        const ripple = Math.exp(-((radius - 1.05) ** 2) * 130) * clamp(foot) * (.37 + .29 * grit);
-        const shade = fade * smooth(clamp((bottom + 4 - y) / 5)) * (.11 + .36 * plunge);
+        const radius = Math.hypot(u * .78, (y - bottom) / 4.6) + .07 * noise(x * .8, y * 1.2) + .025 * grit;
+        const spray = Math.exp(-foot * foot * .41) * across * (.67 + .27 * grit);
+        const froth = clamp((1.65 - radius) * .52) * (.73 + .32 * grit) * smooth(clamp((foot + 2) / 2));
+        const ripple = (Math.exp(-((radius - .97) ** 2) * 170) + .62 * Math.exp(-((radius - 1.42) ** 2) * 210))
+          * clamp(foot) * (.39 + .23 * grit);
+        const shade = fade * smooth(clamp((bottom + 4 - y) / 5)) * (.08 + (.23 + .49 * shadow) * plunge);
         for (let k = 0; k < 3; k++) {
           const pool = mix(data[p + k], [12, 80, 109][k], shade);
           const stream = mix([14, 115, 142][k], [236, 255, 249][k], light);
           const current = mix(pool, stream, across * run * (.38 + .62 * plunge));
-          data[p + k] = mix(current, [242, 255, 248][k], clamp(spray + froth + ripple));
+          data[p + k] = mix(current, [242, 255, 248][k], clamp(spray + froth + ripple) * smooth(clamp(fade * 3)));
         }
       }
     }
@@ -733,6 +739,9 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
   const hoenn = scene.regions.includes('hoenn');
   const sinnoh = scene.regions.includes('sinnoh');
   const hgss = scene.regions.includes('johto');
+  const islandBluff = (x: number, y: number) => hgss && (
+    (x >= 538 * unit && x < 561 * unit && y >= 409 * unit && y < 426 * unit) ||
+    (x >= 86 * unit && x < 114 * unit && y >= 263 * unit && y < 292 * unit));
   const pyrePlace = hoenn ? scene.places.find(place => place.id === 'hoenn/mt-pyre') : undefined;
   const pyreSummit: Point | undefined = pyrePlace ? [pyrePlace.cell[0] + .5, pyrePlace.cell[1] + .5] : undefined;
   const pyreTrail = scene.segments.find(segment => segment.feature === 'hoenn/route-122' && segment.mode === 'trail');
@@ -740,10 +749,14 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
   if (hoenn && patch) throw new Error('Emerald supports base levels only');
   // Break straight survey edges with sub-cell erosion. Leave route corridors and place clearances
   // unchanged, and sample the same offset for every layer at a given pixel.
-  if (hoenn || sinnoh) {
+  if (hoenn || sinnoh || hgss) {
     const source = mask.slice();
     for (let y = 8; y < h - 8; y++) for (let x = 8; x < w - 8; x++) {
       const i = y * w + x;
+      // Restrict the HGSS pass to the surveyed western inlets, border and cape.
+      if (hgss && !((x < 115 * unit && y > 215 * unit) ||
+          (x > 265 * unit && x < 445 * unit && y > 321 * unit) ||
+          (x > 614 * unit && y < 112 * unit))) continue;
       if (clear[i] || (source[i] === source[i - 8] && source[i] === source[i + 8] &&
           source[i] === source[i - 8 * w] && source[i] === source[i + 8 * w])) continue;
       const dx = Math.round(5 * noise(x / 42, y / 41) + 2 * noise(x / 9, y / 8));
@@ -759,6 +772,24 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
       if (mask[i] === 12) mask[i] = 3;
       else if (mask[i] >= 10) mask[i] = 2;
       if (mask[i] === 9) mask[i] = 7;
+    }
+  }
+  if (hgss && !patch) {
+    // Flood at native L8 after smoothing and erosion. A single pixel neck
+    // between entrances or to either coast must fail the bake.
+    const visited = new Set<number>();
+    for (const [x, y] of [[90,270], [104,267], [92,288], [111,283]]) {
+      const seed = (y * unit + 4) * w + x * unit + 4;
+      if (visited.has(seed) || mask[seed] < 3) throw Error('Merged or submerged Whirl Island at ' + [x, y]);
+      const stack = [seed];
+      while (stack.length) {
+        const p = stack.pop()!;
+        if (visited.has(p) || mask[p] < 3) continue;
+        if (p % w < 85 * unit || p % w >= 114 * unit || p < 261 * unit * w || p >= 294 * unit * w)
+          throw Error('Whirl Island touches mainland at ' + [x, y]);
+        visited.add(p);
+        stack.push(p - w, p + w, p - 1, p + 1);
+      }
     }
   }
   if (sinnoh) checkSinnohLandings(scene, mask, w, style.route ?? 4);
@@ -801,8 +832,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
         height[i] = coronetHeight(x, y, relief[i], ridge);
         continue;
       }
-      const seafoam = hgss && x >= 538 * unit && x < 561 * unit && y >= 409 * unit && y < 426 * unit;
-      if (seafoam) {
+      if (islandBluff(x, y)) {
         // Scale the shared ridges down to the short, deeply incised island bluffs.
         const t = smooth(clamp(relief[i] / 17));
         height[i] = t * (10 + 13 * ridge(26) + 6 * ridge(10) + 2.6 * ridge(4))
@@ -917,10 +947,18 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
       } else if (volcano && x > islandX && x < islandEndX && y > islandY && y < islandEndY) {
         volcano((x - islandX) * cinnabar.units / unit, (y - islandY) * cinnabar.units / unit, rgba, p, grain);
       } else if (sinnoh && k === 13) {
-        const pools = noise(x / 51, y / 30) + .45 * wash + .15 * fine;
+        // Six reed basins flank the Great Marsh tram corridor. Keep the
+        // boardwalks in the material field, outside the navigable route graph.
+        const u = x / unit, v = y / unit;
+        const basin = u > 542 && v < 441;
+        const lane = Math.min(Math.abs(u - 575), Math.abs(v - 410), Math.abs(v - 424));
+        const berm = basin ? smooth(clamp((1.4 + wash - lane) * .96)) : 0;
+        const pools = noise(x / 51, y / 30) + .45 * wash + .15 * fine + .8 * berm;
         ramp(peatInk, .45 + .46 * pools, rgba, p, grain + (pools < -.43 ? 7 * noise(x / 16, y / 2) : 0));
       } else if (sinnoh && k === 12) {
-        const dune = Math.sin(y / 7 + x / 26 + 4 * noise(x / 84, y / 73));
+        const dune = x > 790 * unit
+          ? .82 * Math.sin(y / 5 - x / 19 + 3 * wash) + .32 * noise(x / 57, y / 2)
+          : Math.sin(y / 7 + x / 26 + 4 * noise(x / 84, y / 73));
         ramp(bankInk, .78 + .15 * dune + .24 * wash, rgba, p, grain);
       } else if (sinnoh && k === 9) {
         const u = (x / unit - 781) / 24, v = (y / unit - 59) / 18;
@@ -945,24 +983,27 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
           ? k >= 7 && (snowLimit > -10 || sample(height) + 30 * wash + 9 * fine > 139)
           : !hoenn && k >= 7 && snowLimit > -17;
         if (sinnoh && k === 8 && y < 183 * unit) {
-          const drift = noise(x / 77, y / 15) + .3 * fine;
-          ramp(iceInk, .72 + light * .28 + drift * .10 + .19 * wash, rgba, p, grain * .66);
+          const wind = y + x * .22 + 13 * noise(x / 100, y / 42);
+          const drift = noise(x / 77, wind / 15) + .3 * fine + .25 * noise(x / 21, wind / 1.6);
+          // Packed snow on the cleared approach with a windward lip.
+          const packed = output.clear[i] && y > 122 * unit ? .045 + .03 * noise(x / 6, y / 4) : 0;
+          ramp(iceInk, .72 - packed + light * .28 + drift * .10 + .19 * wash, rgba, p, grain * .66);
         } else if (k === 5) {
           ramp(grassInk, 0.39 + light * 0.6 + wash * 0.19, rgba, p, grain - 11);
           rgba[p] += 8;
           rgba[p + 1] -= 8;
         } else {
-          const smallBluff = (hgss && x >= 538 * unit && x < 561 * unit && y >= 409 * unit && y < 426 * unit)
+          const smallBluff = islandBluff(x, y)
             || (hoenn && (pyreArea(x, y) || hoennCompactIsland(x, y)));
           const lunarMassif = k >= 6 && k <= 7 && moon?.covers(x, y);
-          if (smallBluff || lunarMassif) {
+          if (smallBluff || lunarMassif || (sinnoh && (k === 6 || k === 7))) {
             // Weathered seams and small angular outcrops at the native output density.
             const u = x + .56 * y + 4 * noise(x / 11, y / 14);
             const v = y - .25 * x + 3 * noise(x / 9, y / 7);
             const fracture = (a: number, b: number) =>
               Math.abs(noise(a / 6, b / 10)) + .38 * Math.abs(noise(a / 2.8, b / 3.6));
             const facets = fracture(u - .8, v - .5) - fracture(u + .8, v + .5);
-            value += .43 * facets + .06 * noise(u / 1.6, v / 2.4);
+            value += (sinnoh ? .22 : .43) * facets + .06 * noise(u / 1.6, v / 2.4);
           }
           const outcrop = smallBluff || lunarMassif ? clamp(.52 + sample(relief) / 38 + wash * .48 + fine * .15)
             : clamp((sample(relief) + wash * 24 + fine * 7) / 50);
@@ -1069,10 +1110,23 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
           for (let c = 0; c < 3; c++) rgba[p + c] = mix(rgba[p + c], [208, 182, 138][c] + 17 * wash + grain, wear);
         }
       }
+      // Feather snow and scree around the summit instead of switching
+      // abruptly at the snow mask or a single elevation threshold.
+      if (sinnoh && (k === 6 || k === 7 || k === 8) && y >= 183 * unit) {
+        const edge = sample(snowOrTrench);
+        const blend = smooth(clamp((15 - edge + 4 * fine) / 15));
+        const stria = noise(x / 4 + y / 6, y / 12) * 18 + 32 * wash + grain;
+        for (let c = 0; c < 3; c++)
+          rgba[p + c] = mix(rgba[p + c], [174, 177, 169][c] + stria, blend * .71);
+      }
       if (sinnoh && k === 8 && Math.abs(x / unit - 452) < 7 && Math.abs(y / unit - 311) < 7) {
         const terrace = Math.hypot((x / unit - 452) / 5, (y / unit - 311) / 3.5);
         const stone = smooth(clamp((1 - terrace + .04 * fine) * 6));
-        const slab = noise(Math.floor(x / 11), Math.floor(y / 8)) * 11 + grain;
+        const row = Math.floor(y / 8);
+        const joint = (x + 5 * (row % 2)) % 11;
+        const bevel = Math.min(joint, y % 8);
+        const slab = noise(Math.floor((x + 5 * (row % 2)) / 11), row) * 14 + grain
+          - 41 * clamp(1 - bevel / .8) + 16 * clamp(1 - Math.abs(bevel - 1) * 2);
         for (let c = 0; c < 3; c++) rgba[p + c] = mix(rgba[p + c], [196, 200, 202][c] + slab, stone);
       }
       if (sinnoh && k >= 3 && x > 515 * unit && x < 582 * unit && y > 190 * unit && y < 260 * unit) {
@@ -1121,7 +1175,51 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
   }
   paintFalls(scene, result, output.mask, density, originX, originY);
   ctx.putImageData(result, 0, 0);
-  if (water) paintHoennReefs(ctx, scene, water, w, h, style.route ?? 4);
+  if (water) {
+    // Routes 132–134. The tapered foam tips point west. Leave the calm
+    // water above Sealed Chamber and the northern approach to Slateport open.
+    ctx.save();
+    ctx.setTransform(density, 0, 0, density, -originX, -originY);
+    ctx.lineCap = 'round';
+    for (const [start, end, latitude] of [[530, 494, 446], [488, 435, 446], [428, 414, 444], [409, 396, 439], [380, 369, 439]]) {
+      for (let x = start; x >= end; x -= 6) {
+        for (const bank of [-1, 1]) {
+          // Anchor variation to the sheet so adjacent tiles share the same wake.
+          const rand = rng(159 + x * 8191 + bank * 9176);
+          const cx = x + (rand() - .5) * 1.3;
+          const y = latitude + bank * (4.5 + .7 * Math.sin(x / 6) + (rand() - .5) * .8);
+          const index = Math.floor(y * unit) * w + Math.floor(cx * unit);
+          if (water[index] >= 3 || coast[index] < 3 * unit || Math.abs(cx - 389.5) < 9) continue;
+          // A crescent of breaking water, followed by two trailing streaks.
+          // The bright western nose leads the fading eastern tail.
+          const reach = 1.95 + rand() * .7, spread = .65 + .36 * rand();
+          const crest = ctx.createLinearGradient(cx - 1.5, y, cx + reach, y);
+          crest.addColorStop(0, '#e3fff5');
+          crest.addColorStop(.42, '#9aede9da');
+          crest.addColorStop(1, '#81dada00');
+          ctx.beginPath();
+          ctx.moveTo(cx + reach, y - spread);
+          ctx.bezierCurveTo(cx - .8, y - spread, cx - 1.25, y - .45, cx - 1.55, y);
+          ctx.bezierCurveTo(cx - 1, y + .74, cx + .8, y + spread, cx + reach, y + spread * .8);
+          ctx.strokeStyle = '#11798758';
+          ctx.lineWidth = .54;
+          ctx.stroke();
+          ctx.strokeStyle = crest;
+          ctx.lineWidth = .32;
+          ctx.stroke();
+          ctx.lineWidth = .15;
+          for (const side of [-1, 1]) {
+            ctx.beginPath();
+            ctx.moveTo(cx - .72 + rand() * .5, y + side * .18);
+            ctx.quadraticCurveTo(cx + .22, y + side * .48, cx + reach, y + side * .3);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+    ctx.restore();
+    paintHoennReefs(ctx, scene, water, w, h, style.route ?? 4);
+  }
   if (pyreSummit) paintPyreOrbs(ctx, pyreSummit);
   return art;
 }
@@ -1306,6 +1404,48 @@ function decorate(hoenn: boolean, sinnoh: boolean, ctx: CanvasRenderingContext2D
   // Mt. Moon pond. Leave the eastern approach and southern gate clear.
   const blossom = ['#ee827d', '#fff6cb', '#ffc456'];
   if (sinnoh) {
+    // Keep supplementary details deterministic at every density and origin.
+    for (const side of [-1, 1]) {
+      for (const dy of [-1.85, 0, 1.85]) {
+        const x = (452 + side * 3) * unit, y = (311 + dy) * unit;
+        const rise = side * dy > 0 ? 6 : 12;
+        oval(x + 3, y + 1, 6, 2.4, '#35496466', .25);
+        oval(x, y, 4, 2, '#6a7887');
+        stroke(x, y - 1, x, y - rise, '#667985', 5);
+        stroke(x - 1, y - 1, x - 1, y - rise, '#c7d5da', 2.6);
+        oval(x, y - rise, 3.3, 1.65, '#f1f6e5');
+      }
+    }
+    // Ash scree on Stark Mountain, meadow plots at the mansion and
+    // low brush along Route 229. Never place clumps in a road clearance.
+    for (const [cx, cy, rx, ry, count] of [[781, 68, 31, 28, 900], [463, 429, 12, 6, 220],
+      [813, 135, 18, 7, 380], [761, 295, 30, 21, 720]]) {
+      for (let n = 1; n <= count; n++) {
+        const a = n * 2.399963 + noise(n * .34, cy) * .18;
+        const r = Math.sqrt(n / count) * (.89 + .19 * noise(n * .46, cx));
+        const x = Math.floor((cx + rx * r * Math.cos(a)) * unit);
+        const y = Math.floor((cy + ry * r * Math.sin(a)) * unit);
+        const i = y * w + x;
+        if (clear[i] || coast[i] < 9) continue;
+        if (mask[i] === 9 || (cx === 761 && mask[i] === 6)) {
+          if (noise(x / 33, y / 44) + .32 * noise(x, y) < -.17) continue;
+          const s = 1 + Math.abs(noise(x / 4, y / 5)) * 4;
+          oval(x, y, s, s * .65, '#4a41499c');
+          oval(x - .6, y - .8, s * .82, s * .46, '#c6b69cbb', -.3);
+        } else if (cx === 463 && mask[i] === 3) {
+          flowerBed(x / unit, y / unit, n % 3 ? '#fff1b4' : '#e594a5', n + 2100);
+        } else if (cx === 813 && mask[i] === 3) {
+          for (let b = -1; b <= 1; b++) stroke(x, y, x + b * 3, y - 4 + b, b ? '#487144' : '#bbcd71', 1.6);
+        }
+      }
+    }
+    // Broken plank walks divide the six wetland sectors. Stop at dry ground.
+    for (let y = 395; y < 438; y += .625) {
+      const x = 575 * unit, v = y * unit;
+      if (mask[v * w + x] !== 13 || clear[v * w + x]) continue;
+      stroke(x - 4, v + 1, x + 4, v + 1, '#594532a6', 4);
+      stroke(x - 4, v, x + 4, v, noise(x, v) > 0 ? '#ceb686' : '#b49a73', 3.5);
+    }
     // Seeded meadow clusters, wetland reeds and wind-loaded conifers.
     for (let n = 0; n < 1500; n++) {
       const x = 208 + 25 * (rand() * 2 - 1), y = 238 + 17 * (rand() * 2 - 1);
@@ -1325,14 +1465,19 @@ function decorate(hoenn: boolean, sinnoh: boolean, ctx: CanvasRenderingContext2D
       } else if (mask[i] === 8 && noise(x / 92, y / 68) > .32) {
         oval(x + 2, y + 1, 7, 3, '#567a9259');
         for (let j = 0; j < 3; j++) {
-          const r = 7 - j * 1.6, base = y - j * 5;
+          const r = (7 - j * 1.6) * (1 + .25 * noise(x, y)), base = y - j * 5;
           ctx.beginPath();
           ctx.moveTo(x - r, base);
-          ctx.lineTo(x, base - 12);
+          ctx.lineTo(x - .8, base - 12);
           ctx.lineTo(x + r, base);
+          ctx.quadraticCurveTo(x, base + 2, x - r, base);
           ctx.fillStyle = '#305865';
           ctx.fill();
-          oval(x - 1, base - 4, r * .72, 2.5, '#d9eeee');
+          for (const side of [-1, 1]) {
+            stroke(x, base - 8, x + side * r * .73, base - 2.6, side < 0 ? '#ecf6f4' : '#90b5c2', 2.6);
+            oval(x + side * r * .42, base - 3.3, r * .45, 1.6, '#def0ed', side * .36);
+          }
+          oval(x - 1, base - 7, r * .43, 2.2, '#ffffff');
         }
       }
     }
@@ -1363,6 +1508,57 @@ function decorate(hoenn: boolean, sinnoh: boolean, ctx: CanvasRenderingContext2D
       else trees.push([u, v, s, type < -0.14 ? 1 : type < 0.29 ? 3 : type < 0.69 ? 0 : 2]);
     }
   }
+  if (hgss) {
+    ctx.save();
+    ctx.scale(unit, unit);
+    // Broken arcs leave open water visible between the four cave approaches.
+    // The northeast leg is only two cells east of the open channel.
+    for (const [x, y, width] of [[94.5,264.5,1], [101.5,261.5,.65], [95.5,282.5,1], [105.5,283.5,1]]) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(width, .76);
+      const bowl = ctx.createRadialGradient(0, 0, .12, 0, 0, 2.4);
+      bowl.addColorStop(0, '#114e68ef');
+      bowl.addColorStop(.56, '#117b92a6');
+      bowl.addColorStop(1, '#45cfc400');
+      ctx.fillStyle = bowl;
+      ctx.fillRect(-2.4, -2.4, 4.8, 4.8);
+      ctx.lineCap = 'round';
+      // Two broken ribbons wind into a dark eye. No hard outline.
+      for (const [phase, start, end] of [[0, 0, 1], [3.14, .15, .85], [3.14, .93, 1.04]]) {
+        ctx.beginPath();
+        for (let i = 0; i <= 48; i++) {
+          const t = mix(start, end, i / 48);
+          const a = phase + t * 4.55 + x * .6;
+          const r = .38 + t * 1.64;
+          ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.strokeStyle = '#68ddd8a8';
+        ctx.lineWidth = .45;
+        ctx.stroke();
+        ctx.strokeStyle = '#dcfff4ed';
+        ctx.lineWidth = .21;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // Weathered, staggered flagstones around the open Alph court.
+    for (let row = -6; row <= 6; row++) for (let col = -5; col <= 5; col++) {
+      const n = noise(col * 3.7, row * 2.3);
+      if (row * row + col * col > 30 + 9 * n || n < -.52) continue;
+      const x = 176 + col * 1.44 + (row & 1) * .72, y = 246 + row * .96;
+      ctx.fillStyle = '#555d4966';
+      ctx.fillRect(x, y, 1.35, .9);
+      ctx.fillStyle = n > .1 ? '#c5ba91cc' : '#a99f80cc';
+      ctx.fillRect(x, y, 1.29, .72);
+    }
+    ctx.strokeStyle = '#eed69a';
+    ctx.lineWidth = .85;
+    ctx.beginPath();
+    ctx.ellipse(116.5, 195, 6, 5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
   if (hgss) for (const [x, y, radius, variant] of seafoamReefs) {
     const r = radius * unit;
     if (visible(x * unit, y * unit, 2 * r)) {
@@ -1371,6 +1567,11 @@ function decorate(hoenn: boolean, sinnoh: boolean, ctx: CanvasRenderingContext2D
   }
   // Sort planted groves with the wild canopy so nearer crowns overlap distant ones.
   if (hgss) for (const [x, y, size, tone] of [
+    // National Park, leave both path entrances clear.
+    [109,193,10,0], [110,191,10,1], [112,190,11,3], [114,189,10,2],
+    [117,189,11,0], [120,190,10,3], [122,191,11,1], [124,193,9,0],
+    [109,196,10,1], [110,198,10,0], [112,200,10,3], [119,201,10,0],
+    [121,200,10,2], [123,198,9,3],
     [549.9,410.9,9,2], [552.5,411.2,11,1], [555,412,10,0], [557.4,413.3,9,3],
     [540.8,419.9,8,3], [543.6,421.4,7,2], [546.7,423.4,9,0], [548.1,425,7,1],
     [527,424.5,8,2], [532,424.4,7,0], [518,428.4,6,2], [528,433.3,6,3], [534,433.7,6,2],

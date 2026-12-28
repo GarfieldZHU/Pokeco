@@ -76,6 +76,15 @@ export function createRoads(
   ) {
     const lanes = new Path2D();
     const doors: Point[] = [];
+    // Keep the surveyed shared streets and house spurs introduced with v17.
+    // Only the reviewed doors below have a replacement approach.
+    for (const path of town.paths) {
+      const [x, y] = path[0];
+      if (town.buildings.some(b => Object.hasOwn(approaches, b.id)
+        && Math.hypot(x - b.center[0], y - b.center[1] - b.size[1] / 2) < .001)) continue;
+      lanes.moveTo(x, y);
+      for (const point of path.slice(1)) lanes.lineTo(...point);
+    }
     const items = buildings ?? [];
     for (const b of items) {
       if (b.ref.namespace !== 'pokeco' || !b.entrances.length) continue;

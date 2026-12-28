@@ -28,7 +28,7 @@ const output = process.argv[2];
 if (output) await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.POKECO_CHROMIUM });
 
-async function open(width: number, optIn: boolean, failure?: 'manifest' | '32' | '16-and-32' | 'one') {
+async function open(width: number, optIn: boolean, failure?: 'manifest' | '32' | '16-and-32' | 'one', sheetId = 'hgss') {
   const page = await browser.newPage({ viewport: { width, height: width < 760 ? 800 : 920 },
     deviceScaleFactor: width < 760 ? 2 : 1, hasTouch: width < 760, reducedMotion: 'reduce' });
   const paths: string[] = [];
@@ -36,12 +36,12 @@ async function open(width: number, optIn: boolean, failure?: 'manifest' | '32' |
   const transfers: Promise<number>[] = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', response => {
-    const path = new URL(response.url()).pathname.split('/terrain/hgss/')[1];
+    const path = new URL(response.url()).pathname.split('/terrain/' + sheetId + '/')[1];
     if (!path) return;
     paths.push(path);
     if (path.startsWith('closeup/') && response.ok()) transfers.push(response.body().then(bytes => bytes.length));
   });
-  if (failure) await page.route('**/terrain/hgss/closeup/**', route => {
+  if (failure) await page.route('**/terrain/' + sheetId + '/closeup/**', route => {
     const path = new URL(route.request().url()).pathname;
     const missing = failure === 'manifest' ? path.endsWith('/manifest.json') :
       failure === 'one' ? path.endsWith('/32/10240-10752.webp') :
@@ -50,9 +50,9 @@ async function open(width: number, optIn: boolean, failure?: 'manifest' | '32' |
   });
   await page.goto(base + '?lang=zh' + (optIn ? '&closeup=1' : '') + '#map', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !!window.pokecoTestMap?.());
-  await page.evaluate(() => {
+  await page.evaluate(id => {
     const w = window;
-    const sheet = w.pokecoTestMap!()!.renderer.diagnostics().worldSheets.find(item => item.id === 'hgss')!;
+    const sheet = w.pokecoTestMap!()!.renderer.diagnostics().worldSheets.find(item => item.id === id)!;
     w.pilotSheet = { ...sheet, texture: sheet.texture! };
     w.pilotDraws = [];
     const draw = CanvasRenderingContext2D.prototype.drawImage;
@@ -63,7 +63,7 @@ async function open(width: number, optIn: boolean, failure?: 'manifest' | '32' |
       // Browser overloads are preserved by applying the original argument list.
       Reflect.apply(draw, this, [source, ...args]);
     };
-  });
+  }, sheetId);
   await terrainFrame(page);
   assert.deepEqual(paths, ['preview.webp']);
   return { page, paths, errors, transfers };
@@ -101,7 +101,54 @@ async function screenshot(page: Page, name: string) {
   const png = await page.evaluate(() => document.querySelector<HTMLCanvasElement>('#atlas-canvas')!.toDataURL().split(',')[1]);
   await writeFile(resolve(output, name + '.png'), Buffer.from(png, 'base64'));
 }
+async function measureMotion(page: Page, center: Point) {
+  return page.evaluate(async ([cx, cy]) => {
+    const w = window;
+    const map = w.pokecoTestMap!()!;
+    let last = 0, cache = 0, pending = 0;
+    const intervals: number[] = [];
+    for (let i = 0; i < 110; i++) {
+      const now = await new Promise<number>(done => requestAnimationFrame(done));
+      if (i >= 10) intervals.push(now - last);
+      last = now;
+      cache = Math.max(cache, w.pilotSheet.texture.used);
+      pending = Math.max(pending, w.pilotSheet.texture.pending.size);
+      map.setCamera({ center: w.pilotSheet.project([cx + Math.sin(i / 18) * 8, cy + Math.cos(i / 15) * 5]),
+        scale: map.renderer.maxCameraScale * (0.86 + 0.12 * Math.sin(i / 21)) }, { animate: false });
+    }
+    return { p95: intervals.sort((a,b) => a-b)[94], cache, pending };
+  }, center);
+}
 try {
+  {
+    for (const width of [1366, 320]) {
+      const pilot = await open(width, true, undefined, 'platinum');
+      const middle = await camera(pilot.page, 452, 311, 12);
+      assert.ok(middle.drawn.some(k => densityOf(k) === 16), JSON.stringify(middle));
+      for (const [x, y] of [[452,311], [425,361], [459,362], [420,238], [462,229],
+        [410,178], [353,162], [353,124], [430,288], [410,192], [416,180]]) {
+        const frame = await camera(pilot.page, x, y, 38);
+        assert.ok(frame.drawn.some(k => densityOf(k) === 32), JSON.stringify({ x, y, frame }));
+        assert.ok(!frame.failed.length && !frame.pending && frame.used <= 40 * 1024 * 1024);
+        await screenshot(pilot.page, width + '-platinum-' + x + '-' + y);
+      }
+      await pilot.page.evaluate(() => window.pokecoTestMap!()!.setLayerVisibility('terrain:textures', false));
+      const plain = await camera(pilot.page, 452, 311, 38);
+      assert.deepEqual(plain.drawn, []);
+      await pilot.page.evaluate(() => window.pokecoTestMap!()!.setLayerVisibility('terrain:textures', true));
+      const restored = await camera(pilot.page, 452, 311, 38);
+      assert.ok(restored.drawn.some(k => densityOf(k) === 32));
+      const motion = await measureMotion(pilot.page, [430, 288]);
+      assert.ok(motion.cache <= 40 * 1024 * 1024 && motion.pending <= 4);
+      console.log({ sheet: 'platinum', width, ...motion });
+      assert.deepEqual(pilot.errors, []);
+      await pilot.page.close();
+    }
+    const fallback = await open(360, true, '32', 'platinum');
+    const frame = await camera(fallback.page, 452, 311, 38);
+    assert.ok(frame.failed.length && frame.drawn.some(k => densityOf(k) === 16));
+    await fallback.page.close();
+  }
   for (const width of [1366, 360, 320]) {
     const ordinary = await open(width, false);
     const initial = await camera(ordinary.page, 316, 334);
@@ -111,6 +158,22 @@ try {
     await camera(ordinary.page, 306, 300, 40);
     await screenshot(ordinary.page, width + '-forest-8');
 
+    // The western coast, cape and landmarks must remain usable without
+    // sparse patches. Exercise each native tier and the vector fallback.
+    if (width !== 360) {
+      for (const [x, y] of [[99,278], [40,251], [675,108], [176,246], [115,195], [616,319]]) {
+        for (const density of [1, 2, 4, 8, undefined]) {
+          const frame = await camera(ordinary.page, x, y, density);
+          assert.ok(frame.drawn.length && !frame.failed.length && !frame.pending &&
+            frame.used <= 40 * 1024 * 1024, JSON.stringify({ x, y, density, frame }));
+          if (!density) await screenshot(ordinary.page, width + '-coast-' + x + '-' + y);
+        }
+        await ordinary.page.evaluate(() => window.pokecoTestMap!()!.setLayerVisibility('terrain:textures', false));
+        assert.deepEqual((await camera(ordinary.page, x, y, 8)).drawn, []);
+        await ordinary.page.evaluate(() => window.pokecoTestMap!()!.setLayerVisibility('terrain:textures', true));
+      }
+      assert.deepEqual(ordinary.errors, []);
+    }
     await ordinary.page.close();
     const pilot = await open(width, true);
     const outside = await camera(pilot.page, 384, 214);
@@ -149,22 +212,7 @@ try {
     assert.ok(edge.used <= 40 * 1024 * 1024);
     const outer = await camera(pilot.page, 352, 334);
     assert.ok(outer.drawn.some(k => densityOf(k) === 8) && outer.drawn.some(k => densityOf(k) === 32), JSON.stringify(outer));
-    const motion = await pilot.page.evaluate(async () => {
-      const w = window;
-      const map = w.pokecoTestMap!()!;
-      let last = 0, cache = 0, pending = 0;
-      const intervals: number[] = [];
-      for (let i = 0; i < 110; i++) {
-        const now = await new Promise<number>(done => requestAnimationFrame(done));
-        if (i >= 10) intervals.push(now - last);
-        last = now;
-        cache = Math.max(cache, w.pilotSheet.texture.used);
-        pending = Math.max(pending, w.pilotSheet.texture.pending.size);
-        map.setCamera({ center: w.pilotSheet.project([316 + Math.sin(i / 18) * 8, 334 + Math.cos(i / 15) * 5]),
-          scale: map.renderer.maxCameraScale * (0.86 + 0.12 * Math.sin(i / 21)) }, { animate: false });
-      }
-      return { p95: intervals.sort((a,b) => a-b)[94], cache, pending };
-    });
+    const motion = await measureMotion(pilot.page, [316, 334]);
     await terrainFrame(pilot.page);
     assert.ok(motion.cache <= 40 * 1024 * 1024 && motion.pending <= 4);
     console.log(JSON.stringify({ width, devicePxPerCell: close.density, actualLevels: close.drawn.map(densityOf),
