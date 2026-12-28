@@ -22,7 +22,7 @@ This register lists the features and connections in the [edition graph](../data/
 | Mt. Silver · `mt-silver` | `mt-silver` (368, 245) | [johto-index](https://bulbapedia.bulbagarden.net/wiki/Johto#Locations) |
 | Ruins of Alph · `ruins-of-alph` | `ruins-of-alph` (176, 246) | [johto-index](https://bulbapedia.bulbagarden.net/wiki/Johto#Locations) |
 | National Park · `national-park` | `national-park` (115, 195) | [johto-index](https://bulbapedia.bulbagarden.net/wiki/Johto#Locations) |
-| Lake of Rage · `lake-of-rage` | `lake-of-rage` (254, 77) | [johto-index](https://bulbapedia.bulbagarden.net/wiki/Johto#Locations) |
+| Lake of Rage · `lake-of-rage` | `lake-of-rage` (254, 96) | [johto-index](https://bulbapedia.bulbagarden.net/wiki/Johto#Locations) |
 | Whirl Islands · `whirl-islands` | `whirl-islands` (99, 277)<br>`whirl-islands/nw` (90, 270)<br>`whirl-islands/ne` (104, 267)<br>`whirl-islands/sw` (92, 288)<br>`whirl-islands/se` (111, 283) | [johto-index](https://bulbapedia.bulbagarden.net/wiki/Johto#Locations) |
 | Safari Zone Gate · `safari-zone-gate` | `safari-zone-gate` (40, 232) | [safari-zone](https://bulbapedia.bulbagarden.net/wiki/Safari_Zone_Gate) |
 | Johto Safari Zone · `safari-zone` | `safari-zone` (29, 203) | [game-edition](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_HeartGold_and_SoulSilver_Versions) |

@@ -31,6 +31,8 @@ Open `/?closeup=1#map` for close-ups and omit the flag for L8. Back up staging b
 
 ## Local archive rehearsal · #154
 
+[v18](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v18) replaces the five v17 regional packages for the [inland water review](terrain-texture-plan.md). The maintainer authorized one extra publication on 28 December 2026. The cadence checker still counts both v17 and v18 toward the weekly total. To roll back to v17, restore the source and manifest from `6ae294a` and its matching tiles.
+
 Five v17 archives and three retained v15 scenes cover 826 files. Sinnoh contributes 176 base files and 181 close-up files. Both workflows cache, restore and verify terrain by manifest. Builds no longer bake Sinnoh. Close-ups remain opt-in in the browser. The v17 manifest references these five archives and the retained pilot scenes.
 
 In a disposable repository copy, copy staged hgss, emerald and platinum directories into an empty data/terrain/ with both tracked JSON files. Packing rewrites the copy’s manifest. Transfer that manifest to a second copy without tiles, unset staging, restore the five local packages individually and fetch the retained scenes from their original URLs.

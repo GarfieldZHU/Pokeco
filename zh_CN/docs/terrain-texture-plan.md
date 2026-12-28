@@ -61,6 +61,12 @@ v17 保留枯叶湾和 12 号道路桥头。按[41 号道路](https://bulbapedia
 
 [华蓝海角](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_25)的海湾、单池塘、[阿露福遗迹](https://bulbapedia.bulbagarden.net/wiki/Ruins_of_Alph)石坪和[自然公园](https://bulbapedia.bulbagarden.net/wiki/National_Park)树列为 HGSS 示意绘制。岸线侵蚀范围、潮旋位置、码头接续与石板尺寸均由项目设计。建筑归 #39。详见下方 v17 验收说明。
 
+### v18 内陆水域 · #164、#165、#166
+
+《心金／魂银》的 [43 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_43)通往[愤怒之湖](https://bulbapedia.bulbagarden.net/wiki/Lake_of_Rage)南岸，步行终点设为 (254, 96)。补齐该湖东北岸和《白金》[睿智湖](https://bulbapedia.bulbagarden.net/wiki/Lake_Acuity)西北雪岸，隔开湖水与外海。补上[《绿宝石》114 号道路](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_114)和[《白金》218 号道路](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_218)的水中小岛，保留桥面和冲浪通道。坐标与轮廓均为图集示意。
+
+API 测试从每个湖泊外扩两格的边框向内搜索相连的水格。烘焙器在编码前对侵蚀后的每格 8 像素掩码重复检查。湖水沿上下左右任一方向连通边框、或湖泊完全干涸时，检查失败。开放河道和海峡不参与闭合检查。[浏览器实拍](../../docs/assets/isles-v18.png)上排为两湖，下排为两岛。
+
 ### v17 水系与桥梁 · #162
 
 《心金／魂银》补入桔梗西湖、常磐西南池和玉虹市中心池。《绿宝石》补入橙华东北与西南两座池塘。120 号道路先分出北岸冲浪支路，再向西跨湖，桥下到天旱洞窟的水路不新增路口。《白金》双叶镇南池与海岸之间保留陆地，水脉市桥面收至街口。

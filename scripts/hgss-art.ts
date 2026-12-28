@@ -1,3 +1,4 @@
+import { checkInlandWater } from './inland-water.ts';
 // All positions are in the authored scene plane. Generate art before slicing.
 import type { RegionalSheet } from '../typescript/regional.ts';
 import type { TownExterior } from '../typescript/town-buildings.ts';
@@ -774,6 +775,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
       if (mask[i] === 9) mask[i] = 7;
     }
   }
+  if (!patch) checkInlandWater(scene, unit, (x, y) => mask[y * w + x] < 3);
   if (hgss && !patch) {
     // Flood at native L8 after smoothing and erosion. A single pixel neck
     // between entrances or to either coast must fail the bake.

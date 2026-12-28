@@ -22,7 +22,7 @@
 | 白银山 · `mt-silver` | `mt-silver` (368, 245) | [johto-index](https://bulbapedia.bulbagarden.net/wiki/Johto#Locations) |
 | 阿露福遗迹 · `ruins-of-alph` | `ruins-of-alph` (176, 246) | [johto-index](https://bulbapedia.bulbagarden.net/wiki/Johto#Locations) |
 | 自然公园 · `national-park` | `national-park` (115, 195) | [johto-index](https://bulbapedia.bulbagarden.net/wiki/Johto#Locations) |
-| 愤怒之湖 · `lake-of-rage` | `lake-of-rage` (254, 77) | [johto-index](https://bulbapedia.bulbagarden.net/wiki/Johto#Locations) |
+| 愤怒之湖 · `lake-of-rage` | `lake-of-rage` (254, 96) | [johto-index](https://bulbapedia.bulbagarden.net/wiki/Johto#Locations) |
 | 漩涡列岛 · `whirl-islands` | `whirl-islands` (99, 277)<br>`whirl-islands/nw` (90, 270)<br>`whirl-islands/ne` (104, 267)<br>`whirl-islands/sw` (92, 288)<br>`whirl-islands/se` (111, 283) | [johto-index](https://bulbapedia.bulbagarden.net/wiki/Johto#Locations) |
 | 狩猎地带关口 · `safari-zone-gate` | `safari-zone-gate` (40, 232) | [safari-zone](https://bulbapedia.bulbagarden.net/wiki/Safari_Zone_Gate) |
 | 狩猎地带 · `safari-zone` | `safari-zone` (29, 203) | [game-edition](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_HeartGold_and_SoulSilver_Versions) |
