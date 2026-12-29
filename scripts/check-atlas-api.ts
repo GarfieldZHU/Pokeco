@@ -16,7 +16,7 @@ const manifestUrl = new URL('api/v1/manifest.json', origin);
 const assets = new URL(manifest.assetBase, manifestUrl);
 assert.equal(assets.pathname, '/Pokeco/' + release.assets + '/');
 const releaseDir = new URL(release.assets + '/', base);
-const { createAtlasClient, loadGeometry } = await import(new URL(manifest.entry, releaseDir).href) as typeof Api;
+const { createAtlasClient, loadGeometry, encounterTimeConditions, encounterTime, periodMask } = await import(new URL(manifest.entry, releaseDir).href) as typeof Api;
 const original = globalThis.fetch;
 let delayedCatalog: (() => void) | undefined;
 const requests: string[] = [];
@@ -69,7 +69,19 @@ try {
   };
   const client = await createAtlasClient({ manifestUrl, manifest });
   const world: ViewRef = { kind: 'world' };
-  assert.equal(manifest.apiVersion, '1.13.0');
+  assert.equal(manifest.apiVersion, '1.14.0');
+  const timeIndex = JSON.parse(await readFile(new URL('encounters/index.json', releaseDir),'utf8')) as Api.EncounterIndex;
+  const ids = encounterTimeConditions(timeIndex.conditions);
+  const route29 = JSON.parse(await readFile(new URL('encounters/places/108.json',releaseDir),'utf8')) as Api.Encounter[];
+  assert.ok(timeIndex.dayFallbackVersions?.includes(15));
+  assert.ok(!timeIndex.timedVersions?.includes(1));
+  for (const species of [163,16]) {
+    const rows = route29.filter(row => row[3] === 15 && row[4] === species && row[6] === 1);
+    assert.ok(rows.length);
+    const available = rows.reduce((mask,row) => mask | encounterTime(row,ids).mask,0);
+    assert.equal(Boolean(available & periodMask('night')),species === 163);
+    assert.equal(Boolean(available & periodMask('dusk')),species === 16);
+  }
   assert.ok(manifest.capabilities.includes('gpu-terrain.v1'));
   assert.ok(manifest.capabilities.includes('terrain-effects.v1') && manifest.capabilities.includes('time-of-day.v1'));
   assert.equal(manifest.data, 'map-data/index.json');
@@ -109,7 +121,7 @@ try {
   assert.deepEqual(marine.views, []);
   assert.ok(provenance.some(item => item.id === 'za-coulant-distortion' && item.status === 'mapped'));
   assert.ok(provenance.some(item => item.id === 'za-repeatable-distortions' && item.status === 'dynamic'));
-  for (const capability of ['road-style.v1','continuous-world.v1', 'world-ocean.v1', 'renderer-bootstrap.v1', 'registered-layers.v1', 'map-locales.v1', 'surface-details.v1', 'town-buildings.v1', 'atlas-data.v1']) {
+  for (const capability of ['encounter-time.v1', 'exterior-lights.v1', 'road-style.v1','continuous-world.v1', 'world-ocean.v1', 'renderer-bootstrap.v1', 'registered-layers.v1', 'map-locales.v1', 'surface-details.v1', 'town-buildings.v1', 'atlas-data.v1']) {
     assert.ok(manifest.capabilities.includes(capability));
   }
   const bundled = await createAtlasClient({ manifestUrl });

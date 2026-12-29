@@ -41,6 +41,12 @@ function validNames(names: unknown): names is AtlasNames {
 function validStyle(style: unknown, assets: ReadonlySet<string>): style is ExteriorStyle {
   if (!style || typeof style !== 'object') return false;
   const record = style as Record<string, unknown>;
+  const lights = record.lights;
+  if (lights != null && (!Array.isArray(lights) || lights.length > 8 ||
+      Array.from(lights).some(light => !light || !Array.isArray(light.at) || light.at.length !== 2 ||
+        ![light.at[0],light.at[1]].every(n => Number.isFinite(n) && n >= 0 && n <= 1) ||
+        (light.kind !== undefined && !['warm','lighthouse','portal'].includes(light.kind)) ||
+        (light.radius !== undefined && !(Number.isFinite(light.radius) && light.radius > 0 && light.radius <= 1))))) return false;
   if (record.assetId !== undefined && (typeof record.assetId !== 'string' || !assets.has(record.assetId))) return false;
   if (record.roofColor !== undefined && (typeof record.roofColor !== 'string' || !HEX_COLOR.test(record.roofColor))) return false;
   return true;
@@ -64,7 +70,7 @@ function cloneExterior(item: Exterior): Exterior {
     center: [item.center[0], item.center[1]],
     size: [item.size[0], item.size[1]],
     entrances: item.entrances.map(([x, y]) => [x, y] as const),
-    ...(item.style ? { style: { ...item.style } } : {}),
+    ...(item.style ? { style: item.style.lights ? structuredClone(item.style) : { ...item.style } } : {}),
     visible: item.visible ?? true,
   };
 }
@@ -249,6 +255,7 @@ export class BuildingRegistry {
         const mergedStyle = patch.style !== undefined
           ? { ...(current.style ?? {}), ...patch.style }
           : current.style;
+        if (mergedStyle && !validStyle(mergedStyle, this.assets)) throw this.invalidError('Invalid building style');
         const merged: Exterior = cloneExterior({
           ...current,
           ...(patch.category !== undefined ? { category: patch.category } : {}),

@@ -6,6 +6,44 @@
 
 [接入指南](integration.md)介绍 iframe、浏览器 SDK、无界面 JavaScript 与独立 Wasm。[自定义指南](customization.md)包含覆盖层、事件、图层和 iframe 消息桥示例。本页为 API 契约与版本化能力参考。
 
+## 昼夜与建筑光照（1.14）
+
+检查 `time-of-day.v1`、`exterior-lights.v1` 和 `encounter-time.v1`。详见[时段、显示与证据规则](day-night-lighting.md)。
+
+```ts
+const map = await mountAtlas(container, { client, timeOfDay: 'auto', lightingEnabled: true });
+const unsubscribe = map.on('timechange', ({ payload }) => {
+  console.log(payload.mode, payload.previousResolved, payload.resolved, payload.enabled);
+});
+map.setTimeOfDay('dusk', true);
+map.setLightingEnabled(false);
+const { resolved } = map.getTimeOfDay();
+unsubscribe();
+```
+
+默认 `day` 且关闭光照。时段允许 `auto | morning | day | dusk | night`。单参数调用保留开关。1.14 可在一次调用中同时设置时段与开关，最多发送一个事件。无效参数返回 `INVALID_ARGUMENT`，状态保持原样。受控 iframe 同样支持 `await frame.request('setTimeOfDay', 'dusk', true)`。与 1.13 交互时分别设置时段与开关。
+
+```ts
+const key = { sheetId: 'hgss', ref: { namespace: 'pokeco', id: 'johto/elm-lab' } };
+map.updateBuildings([{ op: 'patch', key, changes: {
+  style: { lights: [
+    { at: [0.26, 0.78], radius: 0.22 },
+    { at: [0.74, 0.78], kind: 'warm' },
+  ] },
+} }]);
+map.setTimeOfDay('night', true);
+```
+
+`ExteriorStyle.lights` 最多 8 个灯位。`at` 是外景等比缩放后矩形内的归一化坐标，左上角为原点，两轴均为 [0,1]。半径按短边比例计算，范围 (0,1]，默认 0.21。类型为 `warm`（默认）、`lighthouse` 或 `portal`。空数组熄灯，`null` 恢复默认布灯，省略时保留原值。洞口始终不发光。修改通过现有建筑批处理接口原子校验。
+
+```ts
+const conditions = encounterTimeConditions(index.conditions);
+const { mask, evidence } = encounterTime(row, conditions, index.duskVersions?.includes(row[3]));
+const visible = (mask & periodMask(map.getTimeOfDay().resolved)) !== 0;
+```
+
+从同一版 SDK 导入上面三个函数。`index` 对应资源目录下的 `encounters/index.json`，`row` 是地点或物种记录。清晨、白天、黄昏、夜晚分别占 1、2、4、8。地点级 `timeByVersion` 是按版本取并集的预筛选索引。区分时段限制、未限定、精细时刻与未知条件（`restricted | unrestricted | detailed | unknown`）。如版本不在 `timedVersions` 中，应标明无时段资料。`dayFallbackVersions` 列出黄昏沿用白天条件的版本。旧索引缺少时段字段时保留原始记录。
+
 ## 道路样式（1.13）
 
 检查能力 `road-style.v1`。省略 `roads` 保持经典模式。SDK 和受控 iframe 均可调用 `setRoadStyle`，每次替换整份配置。等待完成后再拾取。非法值或未知目标返回 `INVALID_ARGUMENT`，保留当前图面。道路模块加载失败返回 `ASSET_UNAVAILABLE`。
@@ -116,7 +154,7 @@ type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds };
 
 API 1.11 通过 `gpu-terrain.v1` 声明可选地形渲染器配置能力。设置 `renderer: 'webgl2'` 可启用实验性 [GPU 地形合成器](gpu-terrain.md)，默认 `canvas2d`。上下文不可用、丢失或视图不满足分层绘制条件时自动回退，相机、图层、选中要素、事件和叠加层保持现有控制器契约。Demo 对应 `?gpu=1#map`。启用 GPU 时原画布为交互层，截图应捕获地图容器以包含所有合成图层。
 
-API 1.12 提供 `terrain-effects.v1` 与 `time-of-day.v1`。`mountAtlas(container, { client, renderer: 'webgl2', terrainEffects: { water: true, semanticFields: true, instances: true }, timeOfDay: 'night', lightingEnabled: true })` 启用可选着色器试点。`getTimeOfDay()`、`setTimeOfDay('auto' | 'morning' | 'day' | 'dusk' | 'night')`、`setLightingEnabled(boolean)` 沿用 #125 的独立时钟，发布 `timechange`；独立子地图保留自身光照。时间遭遇筛选 UI 仍单独追踪。`getTerrainEffects()` 和 `setTerrainEffects({ water?, semanticFields?, instances?, palette? })` 无需切换视图即可更新已配置的合成器。`palette` 可配置 `grassInk`、`seaInk`、`rockInk` 的 `#RRGGBB`，`{ palette: {} }` 重置色板。若之后需要切换实例化，在挂载时传入 `terrainEffects: { instances: false }` 预备模块。WebGL2 不可用、语义字段缺失、覆盖层次序混合或上下文丢失时沿用静态/Canvas2D 呈现。受控 iframe 支持相同命令。Demo 对应 `?gpu=1&effects=1&water=1&light=night&fields=1&instances=1#map`。[GPU 设计与验收](gpu-terrain.md) · [空间索引](spatial-index.md)
+API 1.12 提供 `terrain-effects.v1` 与 `time-of-day.v1`。`mountAtlas(container, { client, renderer: 'webgl2', terrainEffects: { water: true, semanticFields: true, instances: true }, timeOfDay: 'night', lightingEnabled: true })` 启用可选着色器试点。`getTimeOfDay()`、`setTimeOfDay('auto' | 'morning' | 'day' | 'dusk' | 'night')`、`setLightingEnabled(boolean)` 沿用 #125 的独立时钟，发布 `timechange`；独立子地图保留自身光照。`getTerrainEffects()` 和 `setTerrainEffects({ water?, semanticFields?, instances?, palette? })` 无需切换视图即可更新已配置的合成器。`palette` 可配置 `grassInk`、`seaInk`、`rockInk` 的 `#RRGGBB`，`{ palette: {} }` 重置色板。若之后需要切换实例化，在挂载时传入 `terrainEffects: { instances: false }` 预备模块。WebGL2 不可用、语义字段缺失、覆盖层次序混合或上下文丢失时沿用静态/Canvas2D 呈现。受控 iframe 支持相同命令。Demo 对应 `?gpu=1&effects=1&water=1&light=night&fields=1&instances=1#map`。[GPU 设计与验收](gpu-terrain.md) · [空间索引](spatial-index.md)
 
 | 控制器方法 | 契约 |
 | --- | --- |

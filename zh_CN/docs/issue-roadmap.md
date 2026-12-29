@@ -16,6 +16,7 @@ v17 覆盖 [#157 神奥 86 栋外景](town-buildings.md) 和 [#158 漩涡列岛�
 | P1 | [#162](https://github.com/GarfieldZHU/Pokeco/issues/162) | [河湖与桥梁复核](terrain-texture-plan.md) |
 | P1 | [#160](https://github.com/GarfieldZHU/Pokeco/issues/160) | [全国道路系统](road-system.md) · 分级路宽、地区材质、建筑与洞口衔接及验收计划 |
 | P1 | [#2](https://github.com/GarfieldZHU/Pokeco/issues/2) | [图集 API](api.md)与[地图实施计划](map-design.md)，覆盖宿主、Wasm 和高阶功能 |
+| P2 | [#125](https://github.com/GarfieldZHU/Pokeco/issues/125) | [昼夜系统](day-night-lighting.md) · 本地 1.14 候选，待发布验收 |
 | P2 | [#143](https://github.com/GarfieldZHU/Pokeco/issues/143) | [GPU 地形合成器与渲染分期优化](gpu-terrain.md) |
 | P2 | [#149](https://github.com/GarfieldZHU/Pokeco/issues/149) | [紧凑空间查询索引与基准](spatial-index.md) |
 | P1 | [#31](https://github.com/GarfieldZHU/Pokeco/issues/31) | 版本化 ESM、Wasm 几何、地图控制器、覆盖层和事件 |

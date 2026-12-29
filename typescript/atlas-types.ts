@@ -113,7 +113,14 @@ export type BuildingCategoryId =
   | 'gate' | 'station' | 'cave-entrance' | 'other';
 export type BuildingCategory = { id: BuildingCategoryId; names: AtlasNames; visible: boolean };
 export type BuildingKey = { sheetId: string; ref: FeatureRef };
-export type ExteriorStyle = { assetId?: string; roofColor?: string };
+export type ExteriorLight = {
+  /** Fractions of the fitted facade, measured from its upper left. */
+  at: Point;
+  /** Radius as a fraction of the shorter facade side. */
+  radius?: number;
+  kind?: 'warm' | 'lighthouse' | 'portal';
+};
+export type ExteriorStyle = { assetId?: string; roofColor?: string; lights?: readonly ExteriorLight[] | null };
 export type Exterior = BuildingKey & {
   category: BuildingCategoryId;
   names: AtlasNames;
@@ -154,7 +161,7 @@ export type AtlasState = { view: ViewRef; camera: Camera; selection: FeatureRef 
 export interface AtlasController {
   getState(): AtlasState;
   getTimeOfDay(): TimeState;
-  setTimeOfDay(mode: TimeMode): void;
+  setTimeOfDay(mode: TimeMode, enabled?: boolean): void;
   setLightingEnabled(enabled: boolean): void;
   getTerrainEffects(): TerrainEffectsOptions;
   setRoadStyle(style: import('./road-model.js').RoadStyle): Promise<void>;

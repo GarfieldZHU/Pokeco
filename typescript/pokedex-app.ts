@@ -5,6 +5,7 @@ import { element } from './dom.js';
 import { dexHref, speciesIdFromHash, type MoveCatalog, type Pokedex, type Species, type SpeciesDetail, type Variety } from './pokedex-data.js';
 import type * as PokedexDetailModule from './pokedex-detail.js';
 import type * as DexNarrationModule from './dex-narration.js';
+import { demoClock, restoringTime } from './demo-clock.js';
 import { dexResearchLink, encounterHref, type EncounterLink } from './encounter-data.js';
 import type { EncounterPanel } from './encounters.js';
 
@@ -208,8 +209,8 @@ export function createPokedexApp(atlasClient: AtlasClient, language: AtlasLocale
         const { EncounterPanel } = await import('./encounters.js');
         if (revision !== distributionRevision || !distribution.isConnected || distribution.hidden || dexView.hidden) return;
         dexDistribution ??= new EncounterPanel(distribution, atlasClient, 'dex', undefined, undefined, language, undefined, next => {
-          if (selectedTab === 'distribution') saveResearch(next);
-        });
+          if (!restoringTime && selectedTab === 'distribution' && location.hash.startsWith('#pokedex/')) saveResearch(next);
+        }, demoClock);
         await dexDistribution.show({ ...next, species: currentSpecies.id });
       } catch {
         if (revision === distributionRevision && distribution.isConnected) {

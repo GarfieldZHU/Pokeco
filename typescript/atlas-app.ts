@@ -1,3 +1,5 @@
+import { demoClock, restoringTime } from './demo-clock.js';
+import { createTimeControls, timeLabel } from './time-controls.js';
 import { isTimeMode } from './time-of-day.js';
 import { canonicalLocale, localeTags, localizedName, normalizeMapSearch } from './map-locale.js';
 import { mapCopy } from './map-copy.js';
@@ -13,7 +15,7 @@ import type { RegionalSheet } from './regional.js';
 
 import { element } from './dom.js';
 import { byId, sourceLink, onDetailActivation, loadingError as showLoadingError } from './app-dom.js';
-import { encounterLink, type EncounterLink } from './encounter-data.js';
+import { encounterHref, encounterLink, type EncounterLink } from './encounter-data.js';
 import type { EncounterFocus, EncounterPanel } from './encounters.js';
 
 const REGION_ORDER = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola', 'galar', 'paldea'];
@@ -93,7 +95,15 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
     map?.name(id, names, layer) ?? localizedName(names, language);
   const regionName = (region: Region) => mapName(region.id, region, 'regions');
 
+  const timeControls = createTimeControls(byId('map-lighting-controls'), (mode,enabled) => demoClock.set(mode,enabled));
+  function syncTimeControls() {
+    const state = demoClock.get();
+    timeControls.refresh(state,t);
+    byId('map-lighting-status').textContent = ' · ' + (state.enabled ? timeLabel(state.resolved,t) : t('关闭'));
+  }
+  demoClock.subscribe(syncTimeControls);
   function applyMapLanguage(): void {
+    syncTimeControls();
     const locale = map?.language() ?? language;
     languageInput.value = language;
     document.documentElement.lang = localeTags[locale];
@@ -914,13 +924,12 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
     try {
       const initialLanguage = language;
       const params = new URLSearchParams(location.search);
-      const light = params.get('light');
       const effectsRequested = params.get('effects') === '1' || params.has('water') || params.has('fields') || params.has('light') || params.has('instances');
       const useGpu = params.get('gpu') === '1';
       map = await attachAtlas(canvas, { client: atlasClient, target: selectMapTarget, back: returnFromMap, minimap, locale: language,
         terrainCloseup: params.get('closeup') === '1', renderer: useGpu ? 'webgl2' : 'canvas2d',
         terrainEffects: effectsRequested ? { water: params.get('water') === '1', semanticFields: params.get('fields') === '1', instances: params.get('instances') === '1' } : undefined,
-        timeOfDay: isTimeMode(light) ? light : undefined, lightingEnabled: effectsRequested ? isTimeMode(light) : undefined });
+        sharedClock: demoClock });
       const roads = byId<HTMLSelectElement>('road-style');
       let current = 'legacy';
       const applyRoads = async () => {
@@ -948,12 +957,14 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
         water.checked = params.get('water') === '1'; fields.checked = params.get('fields') === '1';
         instances.checked = params.get('instances') === '1';
         water.disabled = fields.disabled = instances.disabled = !useGpu;
-        lighting.value = isTimeMode(light) ? light : 'off';
+        const syncLight = () => { const s = demoClock.get(); lighting.value = s.enabled ? s.mode : 'off'; };
+        syncLight();
+        demoClock.subscribe(syncLight);
         water.addEventListener('change', () => map?.setTerrainEffects({ water: water.checked }));
         fields.addEventListener('change', () => map?.setTerrainEffects({ semanticFields: fields.checked }));
         instances.addEventListener('change', () => map?.setTerrainEffects({ instances: instances.checked }));
         lighting.addEventListener('change', () => {
-          if (isTimeMode(lighting.value)) { map?.setTimeOfDay(lighting.value); map?.setLightingEnabled(true); }
+          if (isTimeMode(lighting.value)) { map?.setTimeOfDay(lighting.value, true); }
           else map?.setLightingEnabled(false);
         });
       }
@@ -1054,7 +1065,10 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
     try {
       const { EncounterPanel } = await import('./encounters.js');
       if (revision !== ecologyRevision || !map) return;
-      ecologyPanel ??= new EncounterPanel(mapEcology, atlasClient, 'map', map, canvas.parentElement ?? undefined, undefined, showEncounterLocation);
+      ecologyPanel ??= new EncounterPanel(mapEcology, atlasClient, 'map', map, canvas.parentElement ?? undefined, undefined, showEncounterLocation, next => {
+        if (!restoringTime && ecologyOpen && location.hash.startsWith('#map') && (next.time || next.matchTime || next.lighting !== undefined))
+          history.replaceState(history.state, '', encounterHref('map', next));
+      }, demoClock);
       await ecologyPanel.show(next);
       if (revision === ecologyRevision) updateEcologyVisibility();
       if (revision === ecologyRevision && !next.location && selectedRegion && selectedPlaceId) {
