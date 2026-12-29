@@ -13,7 +13,7 @@ const address = server?.address();
 const base = published ?? 'http://127.0.0.1:' + (typeof address === 'object' && address?.port) + '/';
 const browser = await chromium.launch();
 try {
-  for (const width of [1366, 320]) {
+  for (const width of [1366, 360, 320]) {
     const page = await browser.newPage({ viewport: { width, height: 850 } });
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -26,6 +26,8 @@ try {
         const end = matrix.transformPoint({ x: x + w, y: y + h });
         if (start.x < 0 || start.y < 0 || end.x > this.canvas.width || end.y > this.canvas.height)
           this.canvas.dataset.clipped = location.hash;
+        if (this.canvas === document.querySelector('canvas') && !document.querySelector<HTMLInputElement>('#plans')!.checked)
+          this.canvas.dataset.outline = [(start.x+end.x)/2,(start.y+end.y)/2].join(',');
         draw.call(this, x, y, w, h);
       };
     });
@@ -42,6 +44,16 @@ try {
     assert.equal(ids.length, new Set(ids).size);
     assert.equal(ids.length, 89);
     assert.equal(ids.filter(id => /route-2\d\d$/.test(id)).length, 30);
+    const mode = (value: string) => page.waitForFunction(value =>
+      document.querySelector('canvas')!.dataset.mode === value, value);
+    const raster = () => page.evaluate(() => {
+      const canvas = document.querySelector('canvas')!;
+      const pixels = canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data;
+      let sum = 0;
+      for (let i = 0; i < pixels.length; i += 4) sum += pixels[i]+pixels[i+1]+pixels[i+2];
+      return sum;
+    });
+    const inspect = !published || await page.locator('#facades').count() > 0;
     let count = 0;
     for (const id of ids.slice(0, 17)) {
       await select.selectOption(id);
@@ -49,6 +61,43 @@ try {
       const buildings = await page.locator('li').count();
       assert.ok(buildings > 0, id);
       count += buildings;
+      if (inspect) {
+        const canvas = page.locator('canvas');
+        const plans = await raster();
+        await page.locator('#facades').check();
+        await mode('110');
+        await page.locator('#plans').uncheck();
+        await mode('010');
+        const day = await raster();
+        assert.notEqual(day,plans,id);
+        await page.locator('#night').check();
+        await mode('011');
+        assert.ok(await raster() < day,id);
+        for (let i = 0; i < buildings; i++) {
+          const button = page.locator('li button').nth(i);
+          const name = await button.textContent();
+          await button.press('Enter');
+          await page.waitForFunction(i => document.querySelectorAll('li button')[i].getAttribute('aria-pressed') === 'true',i);
+          const lot = await page.locator('#lot').textContent();
+          assert.ok(lot?.startsWith(name+' · ') && lot.includes('中心 (') && lot.includes('入口 (') && lot.includes('sinnoh/'),id);
+          assert.equal(await button.evaluate(el => document.activeElement === el),true);
+          assert.match(await page.locator('#source').getAttribute('href') ?? '',/^https:\/\//);
+          // A selected-only outline provides an independent screen-space hit target.
+          const center = await canvas.evaluate(element => {
+            const c = element as HTMLCanvasElement;
+            const xy = c.dataset.outline!.split(',').map(Number);
+            return {x:xy[0]*c.clientWidth/c.width,y:xy[1]*c.clientHeight/c.height};
+          });
+          await button.press('Enter');
+          await page.waitForFunction(() => document.querySelector<HTMLElement>('#lot')!.hidden);
+          await canvas.click({position:center});
+          await page.waitForFunction(i => document.querySelectorAll('li button')[i].getAttribute('aria-pressed') === 'true',i);
+        }
+        await page.locator('#night').uncheck();
+        await page.locator('#plans').check();
+        await page.locator('#facades').uncheck();
+        await mode('100');
+      }
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
     assert.equal(count, 86);

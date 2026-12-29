@@ -78,3 +78,9 @@ Sixteen aligned diagrams cover selected passages at seven Platinum sites. Coordi
 - [Solaceon Ruins](https://bulbapedia.bulbagarden.net/wiki/Solaceon_Ruins) follows six stair choices to HM05. The seven chambers use puzzle order and schematic stair spacing.
 
 Each of the eight survey records in `coverage-evidence.json` states its limits. Only edition paths and transfers carry machine-readable gates. Remaining work includes northern and summit floors, the mine exit, Victory Road’s main passage, ruin dead ends and one-way ledges. Turnback Cave keeps its portal approach without inventing a fixed room sequence.
+
+## Inspect individual exteriors · #157
+
+Select a town in the [review](https://garfieldzhu.github.io/Pokeco/sinnoh-review.html). Toggle **实际外景** for production elevations and **夜间灯光** for the night pass. Leave **建筑占地** on to compare footprints or turn it off to isolate the selected door. Click a lot or activate its list button with Enter. The readout gives three names, the stable ID and separate center and south threshold in sheet coordinates. **核对来源** follows the selected record. These offsets are schematic, including the light positions.
+
+The review uses the same town records, facade painter and light profiles as the atlas. The API check compares every reviewed facade with the renderer and every projected door with the exterior audit. The browser check exercises selection, clear, canvas hit, night and footprint toggles at 1366, 360 and 320 CSS pixels. The review only loads elevations for the current town on demand. It keeps up to 32 decoded terrain tiles.

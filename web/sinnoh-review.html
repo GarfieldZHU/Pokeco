@@ -15,6 +15,9 @@
   canvas{width:100%;height:clamp(310px,64vh,690px);display:block;background:#164761;margin:14px 0;border-radius:10px}
   p{margin:.5rem 0;color:#cedfde}
   ol{display:flex;gap:8px 26px;flex-wrap:wrap;list-style-position:inside;padding:0}
+  button[aria-pressed=true]{background:#ffdb7c;color:#15343b}
+  button:focus-visible,select:focus-visible{outline:3px solid #fff3a1;outline-offset:3px}
+  #lot{padding:10px 14px;border-left:3px solid #ffdb7c;background:#173e48;overflow-wrap:anywhere}
   li::marker{color:#ffdb7c;font-weight:bold}
 </style>
 <main>
@@ -23,13 +26,16 @@
     <select aria-label="地点"></select>
     <button id="prev">上一个</button><button id="next">下一个</button>
     <label><input type="checkbox" id="plans" checked> 建筑占地</label>
+    <label><input type="checkbox" id="facades"> 实际外景</label>
+    <label><input type="checkbox" id="night"> 夜间灯光</label>
     <label><input type="checkbox" id="roads" checked> 线路与桥梁</label>
     <label><input type="checkbox" id="edges"> 地貌边界</label>
   </nav>
   <canvas aria-label="规划审核底图"></canvas>
   <header><strong role="status">正在加载地形…</strong><a id="source" target="_blank" rel="noopener">核对来源 ↗</a></header>
-  <p>金框为建筑占地，白点为入口，浅色线为街道。设施有资料依据，占地和入口为示意。红框表示冲突。</p>
-  <ol></ol>
+  <p>金框为建筑占地，白点为入口，浅色线为街道。设施有资料依据，占地和入口为示意。红框表示冲突。可点选建筑核对三语名称、位置和出处。</p>
+  <p id="lot" aria-live="polite" hidden></p>
+  <ol aria-label="选择建筑核对入口和资料"></ol>
   <section id="paradise" hidden>
     <h2>大木博士的信 · 事件地形</h2>
     <p>白色岩石 → 海割之路 → <a href="https://bulbapedia.bulbagarden.net/wiki/Flower_Paradise" target="_blank" rel="noopener">花之乐园 ↗</a>。下图独立示意，长度与方位未经配准，仅在事件中开放。</p>
