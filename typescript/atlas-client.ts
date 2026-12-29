@@ -21,6 +21,7 @@ export type RendererBootstrap = {
   surfacePatches?: readonly SurfacePatch[];
   townBuildings?: readonly TownExterior[];
   terrainStyle?: TerrainStyle;
+  regionNamesJa?: Readonly<Record<string, string>>;
   japanese?: Readonly<Record<string, string>>;
   views: readonly PublishedView[];
 };

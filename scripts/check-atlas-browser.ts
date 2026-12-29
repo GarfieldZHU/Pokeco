@@ -148,6 +148,11 @@ async function checkDemo(browser: Browser, base: string) {
       let resume!: () => void;
       const requestSeen = new Promise<void>(resolve => { seen = resolve; });
       const allowRenderer = new Promise<void>(resolve => { resume = resolve; });
+      const dictionary = Promise.withResolvers<void>();
+      if (!live) await page.route('**/japanese.json', async route => {
+        await dictionary.promise;
+        await route.continue();
+      });
       await page.route('**/renderer.json', async route => { seen(); await allowRenderer; await route.continue(); }, { times: 1 });
       await page.goto(base + '#map', { waitUntil: 'domcontentloaded' });
       const timeout = setTimeout(resume, 10_000);
@@ -182,6 +187,7 @@ async function checkDemo(browser: Browser, base: string) {
         assert.ok(labels.includes(kanto));
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       }
+      dictionary.resolve();
       for (const id of towns) {
         for (const [scale, expected] of [[1.55, false], [1.76, true], [4, true], [13, true], [15, false]] as const) {
           const actual = await page.evaluate(async ({ id, scale }) => {
