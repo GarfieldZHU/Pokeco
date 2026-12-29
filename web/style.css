@@ -696,6 +696,12 @@ input[type='search'] { padding-inline-start: 36px; }
     height: auto;
   }
   :root:not([data-embed]) .map-viewport > * { grid-row: 2; grid-column: 1; }
+  /* Row 2 already follows the caption. Override the compositor's parent-relative
+     offsets so the planes track the row even when the caption wraps. */
+  :root:not([data-embed]) .map-viewport > [data-terrain-plane] {
+    top: 0 !important;
+    left: 0 !important;
+  }
   :root:not([data-embed]) .map-viewport > .map-caption {
     position: static;
     grid-row: 1;

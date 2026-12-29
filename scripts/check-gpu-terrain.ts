@@ -256,7 +256,16 @@ try {
           const stats = await gpuStats(gpu.page);
           const expected = available && !view.vector;
           assert.equal(stats.active, expected, `${view.name}: unexpected renderer (${JSON.stringify(stats)})`);
-          if (expected) assert.ok(stats.draws > 0);
+          if (expected) {
+            assert.ok(stats.draws > 0);
+            const bounds = await gpu.page.locator('#atlas-canvas').boundingBox();
+            assert.ok(bounds);
+            for (const plane of await gpu.page.locator('[data-terrain-plane]:visible').all()) {
+              const box = await plane.boundingBox();
+              assert.ok(box && Math.abs(box.y - bounds.y) < 1 && Math.abs(box.x - bounds.x) < 1,
+                `${view.name}: compositor offset ${JSON.stringify({box, bounds})}`);
+            }
+          }
         }
         const reference = await screenshot(cpu.page);
         parity.push({ view: view.name, ...(await compare(cpu.page, reference, await screenshot(gpu?.page ?? cpu.page))) });
