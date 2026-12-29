@@ -7,12 +7,15 @@ export { createAtlasClient, loadGeometry } from './atlas-client.js';
 export type { AtlasClient } from './atlas-client.js';
 export type { RoadStyle, RoadFinish, RoadMaterial } from './road-model.js';
 export type { MountOptions } from './atlas-controller.js';
+export { encounterTime, encounterTimeConditions, periodMask } from './encounter-time.js';
+export type { Encounter, EncounterIndex, EncounterOption, EncounterLocation } from './encounter-data.js';
+export type { EncounterTime, EncounterTimeEvidence } from './encounter-time.js';
 export type { TimeMode, TimeState, TimePeriod } from './time-of-day.js';
 export type { TerrainEffectsOptions } from './terrain-effects.js';
 export type { RouteRequest, RouteResult, RouteLeg, RouteMode, RoutingEdition } from './route-planning.js';
 export { AtlasError } from './atlas-types.js';
 export type { AtlasController, AtlasErrorCode, AtlasEvent, AtlasEventPayloads, AtlasFeature, AtlasLayer, AtlasLocale, AtlasLocaleInput, AtlasLocaleOptions, AtlasNames, AtlasManifestV1, AtlasState, AtlasTransfer,
-  Bounds, BuildingCategory, BuildingCategoryId, BuildingChange, BuildingKey, Camera, EventSource, Exterior, ExteriorStyle,
+  Bounds, BuildingCategory, BuildingCategoryId, BuildingChange, BuildingKey, Camera, EventSource, Exterior, ExteriorStyle, ExteriorLight,
   FeaturePlacement, FeatureRef, Overlay, OverlayFeature, OverlayGeometry,
   OverlayPatch, Point, RequestOptions, SpatialQuery, SpatialResult, SurfaceCoordinates, SurfaceDetail, ViewMetadata, ViewRef } from './atlas-types.js';
 

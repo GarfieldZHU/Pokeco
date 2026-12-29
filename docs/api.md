@@ -6,6 +6,44 @@ English | [中文](../zh_CN/docs/api.md) · [Map design](map-design.md) · [Trac
 
 Use the [integration guide](integration.md) for iframe, browser SDK, headless JavaScript, and standalone Wasm setup. Use the [customization guide](customization.md) for overlays, events, filters, and controlled iframe examples. This page documents the API contracts and versioned capabilities.
 
+## Day, night and building lights (1.14)
+
+Check for `time-of-day.v1`, `exterior-lights.v1` and `encounter-time.v1`. See [periods, rendering and evidence](day-night-lighting.md).
+
+```ts
+const map = await mountAtlas(container, { client, timeOfDay: 'auto', lightingEnabled: true });
+const unsubscribe = map.on('timechange', ({ payload }) => {
+  console.log(payload.mode, payload.previousResolved, payload.resolved, payload.enabled);
+});
+map.setTimeOfDay('dusk', true);
+map.setLightingEnabled(false);
+const { resolved } = map.getTimeOfDay();
+unsubscribe();
+```
+
+A new map defaults to day with lighting off. Modes are `auto | morning | day | dusk | night`. The one-argument setter preserves the switch. With 1.14 a second argument updates both fields atomically and emits at most one event. Invalid inputs return `INVALID_ARGUMENT` without changing state. The controlled iframe accepts `await frame.request('setTimeOfDay', 'dusk', true)`. With 1.13 set mode and switch separately.
+
+```ts
+const key = { sheetId: 'hgss', ref: { namespace: 'pokeco', id: 'johto/elm-lab' } };
+map.updateBuildings([{ op: 'patch', key, changes: {
+  style: { lights: [
+    { at: [0.26, 0.78], radius: 0.22 },
+    { at: [0.74, 0.78], kind: 'warm' },
+  ] },
+} }]);
+map.setTimeOfDay('night', true);
+```
+
+`ExteriorStyle.lights` takes up to eight emitters. Coordinates in `at` are fractions of the fitted image rectangle from its upper left, both in [0,1]. Radius is a fraction of its shorter side in (0,1], default 0.21. Kinds are `warm` (default), `lighthouse` and `portal`. An empty array turns the lights off. Pass `null` to reset the profile or omit the property to preserve it. Cave mouths never glow. The existing building batch validates all updates atomically.
+
+```ts
+const conditions = encounterTimeConditions(index.conditions);
+const { mask, evidence } = encounterTime(row, conditions, index.duskVersions?.includes(row[3]));
+const visible = (mask & periodMask(map.getTimeOfDay().resolved)) !== 0;
+```
+
+Import these three helpers from the same SDK release. Use `encounters/index.json` under the asset base for `index` and an encounter row from a location or species file. Morning, day, dusk and night use bits 1, 2, 4 and 8. Location `timeByVersion` stores the union per version for prefiltering. Evidence is `restricted | unrestricted | detailed | unknown`. If the version is absent from `timedVersions`, indicate missing time data. `dayFallbackVersions` lists editions that share the day condition at dusk. Retain records for legacy indexes without time fields.
+
 ## Road styles (1.13)
 
 Check for `road-style.v1`. Omit `roads` for the classic map. The SDK and controlled iframe accept `setRoadStyle` as a full replacement. Await it before picking. Unknown targets and invalid values reject with `INVALID_ARGUMENT` and leave the current rendering intact. A missing renderer reports `ASSET_UNAVAILABLE`.
@@ -116,7 +154,7 @@ Synchronous commands throw and promises reject with `AtlasError` containing a st
 
 API 1.11 advertises `gpu-terrain.v1` for the optional terrain renderer configuration. Set `renderer: 'webgl2'` to opt into the experimental [GPU terrain compositor](gpu-terrain.md). The default is `canvas2d`. The GPU path automatically falls back on unsupported contexts, context loss or ineligible views. Camera, layers, selection, feature events and overlays keep the same controller contract. The demo equivalent is `?gpu=1#map`. The returned foreground canvas represents the interaction plane during GPU rendering, so capture a screenshot of the map container to include all composited layers.
 
-API 1.12 exposes `terrain-effects.v1` and `time-of-day.v1`. Use `mountAtlas(container, { client, renderer: 'webgl2', terrainEffects: { water: true, semanticFields: true, instances: true }, timeOfDay: 'night', lightingEnabled: true })` for the opt-in effects pilot. `getTimeOfDay()`, `setTimeOfDay('auto' | 'morning' | 'day' | 'dusk' | 'night')` and `setLightingEnabled(boolean)` share #125's isolated clock and emit `timechange`. Independent scenes have their own lighting. Time-conditioned encounter UI remains tracked separately. `getTerrainEffects()` and `setTerrainEffects({ water?, semanticFields?, instances?, palette? })` update the prepared compositor without navigation. `palette` accepts optional `grassInk`, `seaInk`, `rockInk` as `#RRGGBB`; `{ palette: {} }` restores the field palette. Pass `terrainEffects: { instances: false }` when mounting if instance opt-in will be switched on later. Missing WebGL2, missing field data, mixed overlay ordering and lost contexts retain the appropriate static/Canvas2D presentation. The controlled iframe bridge supports the same commands. Demo: `?gpu=1&effects=1&water=1&light=night&fields=1&instances=1#map`. [GPU design and verification](gpu-terrain.md) · [Spatial indexes](spatial-index.md)
+API 1.12 exposes `terrain-effects.v1` and `time-of-day.v1`. Use `mountAtlas(container, { client, renderer: 'webgl2', terrainEffects: { water: true, semanticFields: true, instances: true }, timeOfDay: 'night', lightingEnabled: true })` for the opt-in effects pilot. `getTimeOfDay()`, `setTimeOfDay('auto' | 'morning' | 'day' | 'dusk' | 'night')` and `setLightingEnabled(boolean)` share #125's isolated clock and emit `timechange`. Independent scenes have their own lighting. `getTerrainEffects()` and `setTerrainEffects({ water?, semanticFields?, instances?, palette? })` update the prepared compositor without navigation. `palette` accepts optional `grassInk`, `seaInk`, `rockInk` as `#RRGGBB`; `{ palette: {} }` restores the field palette. Pass `terrainEffects: { instances: false }` when mounting if instance opt-in will be switched on later. Missing WebGL2, missing field data, mixed overlay ordering and lost contexts retain the appropriate static/Canvas2D presentation. The controlled iframe bridge supports the same commands. Demo: `?gpu=1&effects=1&water=1&light=night&fields=1&instances=1#map`. [GPU design and verification](gpu-terrain.md) · [Spatial indexes](spatial-index.md)
 
 | Controller method | Contract |
 | --- | --- |

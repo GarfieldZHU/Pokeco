@@ -1,132 +1,43 @@
-# Day–Night Lighting, Local Clock Sync & Time-Aware Encounters
+# Day–night lighting and encounters
 
-English | [中文](../zh_CN/docs/day-night-lighting.md) · [Atlas design](design.md) · [Pokédex ecology](pokedex-ecology.md) · [Tracking issue #125](https://github.com/GarfieldZHU/Pokeco/issues/125)
+English | [中文](../zh_CN/docs/day-night-lighting.md) · [API](api.md) · [Ecology](pokedex-ecology.md) · [Issue #125](https://github.com/GarfieldZHU/Pokeco/issues/125)
 
-> **Status**: Draft design · **Priority**: P2 (`medium-priority`)  
-> **Authoring model**: Gemini 4 Neon (`github-copilot/gemini-4-neon`)  
-> **Review status**: Open for cross-agent review — **especially requesting GPT review to refine the atmospheric grading and vector lighting layer rendering implementation** (see [§6 Open review items](#6-open-review-items-for-other-agents)).
+## Try the local 1.14 candidate
 
----
+Open the legend, expand **Day/night lighting** and choose a period. Selecting a period enables lighting. Clear the checkbox to keep the selected period for research on an ungraded map. The ecology panel and Pokédex distribution tab have a separate **Match map time** checkbox. Clear it to inspect every period without changing version, method or area.
 
-## 1. Goals and non-goals
+- `?time=auto#map` follows the device clock. The legacy `?light=night` parameter still works.
+- `?time=dusk&lighting=0#map` selects dusk with the visual effect off.
+- `#map/ecology?location=108&version=15&method=1&time=night&lighting=0&matchTime=1` opens HeartGold Route 29. Hoothoot should appear and Pidgey should be excluded. Follow Hoothoot to its distribution, choose day and clear the filter to compare. Return through the location link.
 
-Pokéco aims to introduce a **Morning / Day / Dusk / Night** lighting system that reflects classic Pokémon time-of-day atmosphere while connecting directly to real encounter data—without inflating static storage or breaking existing budgets.
+The demo reads the encounter link first, then query parameters, then the saved mode and switch in `pokeco-map-time`. A fresh visit starts at day with lighting disabled. Opening a link does not overwrite the saved choice. SDK maps are independent and do not read demo preferences.
 
-- **Zero tile re-baking**: Never bake multiple raster tile sets per time of day. Terrain pyramids (`L1–L8`, sparse `L16/L32`) and future WebGL2 procedural fields stay single-set, keeping extra storage and network transfer at **0 bytes**.
-- **Local time synchronization & manual preview**: Support syncing to the visitor's local device clock (`auto`) as well as manual switching (`morning`, `day`, `dusk`, `night`) for exploration and comparison.
-- **Pokédex & encounter synergy**: Link the active map time directly to time-conditioned PokéAPI encounter records (`time-morning`, `time-day`, `time-night`), making nocturnal and morning species differences immediately visible on the map and in Pokédex distribution tabs.
-- **Non-goal (for this phase)**: Seasonal terrain recoloring (Spring/Summer/Autumn/Winter) is explicitly out of scope here; seasons should wait for the chunked Field Pack + WebGL2 palette-ramp architecture (`docs/procedural-terrain-architecture.md`) rather than raster overlays.
+## Clock and rendering
 
----
+The demo map and distribution preview subscribe to one clock. Auto mode checks local time every minute and when a hidden document resumes. State changes emit `timechange`. An unchanged period does not invalidate the minimap or trigger a clock redraw. Transitions are immediate, including under reduced motion. These are atlas preview windows, not a simulation of each game's clock.
 
-## 2. Time-of-day model & local clock synchronization
+| Period | Local time | Multiply color and opacity | Screen wash and peak opacity | Light strength |
+|---|---|---|---|---|
+| Morning | 04:00–09:59 | #bfd5ea · 25% | #ffe1b7 · 11% | 0 |
+| Day | 10:00–16:59 | None | None | 0 |
+| Dusk | 17:00–19:59 | #b18a9d · 46% | #f8b576 · 15% | 56% |
+| Night | 20:00–03:59 | #3f5291 · 83% | #718cda · 13% | 100% |
 
-### 2.1 Four periods
+Canvas2D and the optional WebGL2 compositor share the palette. The compositor grades the ground once. Live buildings receive separate brightness adjustment. Labels, selection and controls retain their colors. Moonlight uses the overview ocean mask. Regional settlements and visible portal markers receive small halos. Underground, underwater, crater and otherworld views keep their own lighting. Hiding terrain suppresses the surface effect.
 
-| Period ID | Local clock window (`auto`) | Game reference & atmosphere |
-| --- | --- | --- |
-| `morning` | `04:00 – 09:59` | Cool, crisp dawn light; aligns with Gen II / IV morning encounters |
-| `day` | `10:00 – 16:59` | Neutral baseline (identical to current published artwork, zero tint overhead) |
-| `dusk` | `17:00 – 19:59` | Warm amber twilight; transitional lighting as settlement windows begin to glow |
-| `night` | `20:00 – 03:59` | Deep indigo ambient tint with warm illuminated town windows, lighthouses, and portals |
+Near-field views load the town drawing module on demand. The same fitted image rectangle determines the building and its lights. Caves emit nothing. Ruins and wells default to dark. Lighthouse lanterns, pagodas, stores, stations, ports and gyms have distinct profiles. Hosts can override individual emitters through [building styles](api.md). The original halo stamps are generated in memory and reused. Light placement is illustrative and implies neither verified windows nor opening hours. No time-specific terrain tiles are generated.
 
-### 2.2 Synchronization, controls & persistence
+## Encounter evidence
 
-- **Modes**: `TimeMode = 'auto' | 'morning' | 'day' | 'dusk' | 'night'`.
-- **Default behavior (reviewable)**: Open on `day` by default on a fresh visit so first-time visitors at night still see the full daytime palette clearly, with a compact header/legend toggle to enable `auto` (sync local clock) or pick any period. Persist the user's choice in `localStorage` (`pokeco-map-time`).
-- **Clock ticks in `auto` mode**: Re-evaluate local time (`new Date().getHours()`) every 60 seconds and on `visibilitychange` when returning to the tab. Only trigger a canvas redraw when the resolved period actually changes.
-- **URL & embed parameters**: Support `?time=auto|morning|day|dusk|night` (matching `?lang=` and `?theme=`).
-- **Reduced motion**: When `prefers-reduced-motion: reduce` is active, switch lighting states immediately without animated fade transitions.
+The build retains raw rows and flags from the [pinned sources](pokedex-ecology.md). The location index stores the union of available periods by version. Species, place lists and comparison results also check individual rows.
 
----
+- PokéAPI morning, day and night use the source categories. A day record includes dusk only when its version lacks a dedicated dusk category. The notice uses the version's actual records.
+- Exact intervals match any overlapping preview period, including intervals across midnight. Minute-only conditions stay visible and are labelled as detailed. A result is not a guarantee at the current minute.
+- Scarlet/Violet PKHeX slots use exclusion bits in day, night, dusk, dawn order. The converter inverts the four bits and maps them to atlas order. Shared edition data keeps its original source scope.
+- Unrestricted rows remain visible. A version without time evidence or an unknown restriction is labelled as missing information. An empty filtered result differs from missing species or version data.
 
-## 3. Rendering architecture (Zero tile re-baking)
+## Verification
 
-```mermaid
-flowchart LR
-  A[Terrain tiles / vector base] --> B[Routes & Town buildings]
-  B --> C[Atmospheric tint pass: multiply / screen]
-  C --> D[Vector emissive lighting pass: windows, lighthouses, portals]
-  D --> E[Interactive place markers, overlays & crisp readable labels]
-```
+Run `node scripts/check-encounters.ts`, `node scripts/check-atlas-controller.ts`, `node scripts/check-day-night-lighting.ts` and `node scripts/check-terrain-effects.ts` after building. Set `POKECO_LIGHTING_SCREENSHOTS` to a local output directory to save period comparisons. Check exact pixel restoration, zero new terrain requests on toggles, independent layers, emitter visibility, keyboard controls and three-language round trips. A 16.7 ms frame interval remains the mobile target. The existing browser regression ceiling is 40 ms.
 
-### 3.1 Pass ordering & isolation
-
-1. **Terrain & base geometry**: Drawn unchanged from the existing shared 40 MiB tile cache. Toggling time of day must **never** invalidate or refetch terrain tiles.
-2. **Atmospheric tint pass**: A single lightweight Canvas 2D compositing pass (`multiply` + optional subtle `screen` gradient) applied **only over the map surface** before labels and HUD controls so text legibility never degrades.
-3. **Vector emissive lighting pass** (active in `dusk` and `night`): Drawn above the atmospheric dark tint and **below** place labels/selection rings, ensuring warm lights pop realistically out of the twilight/night shadow.
-4. **Minimap & independent scenes**:
-   - Registered surface views and the minimap inherit the active period.
-   - Underground, underwater, crater, and otherworld layers (`scene.layer !== undefined`) ignore surface daylight cycles by default (keeping their own authentic lighting).
-
-### 3.2 Vector lighting layer architecture (Concept & handoff to GPT for visual refinement)
-
-Because Pokéco keeps town exteriors (`typescript/town-buildings.ts`) and landmarks separate from baked terrain tiles, we already have exact coordinates for light emitters:
-
-- **Building windows**: `paintRoof()` in `typescript/town-buildings.ts` already draws two symmetric front windows per building footprint and knows each building's category (`center`, `gym`, `lab`, `shop`, `house`, etc. via `building-controls.v1`). At `dusk`/`night`, windows switch from slate blue (`#4b6c76`) to warm illuminated gold with a soft local glow proportional to zoom (`townBuildingOpacity`).
-- **Landmark beacons**: Designated night landmarks (e.g., Olivine Glitter Lighthouse, Magnet Train stations, major city cores, and active portals) can carry lightweight emitter metadata (`kind: 'lighthouse' | 'city-glow' | 'portal'`, radius, color token) and fade smoothly across regional and close-up zoom bands.
-- **Visual design handoff**: The visual rendering details of this emissive layer (exact color temperature curves, glow falloff, water reflections, and contrast calibration) are intentionally left open for **GPT visual review & refinement** (see §6).
-
----
-
-## 4. Integration with Pokédex & encounter ecology
-
-Pokéco's pinned PokéAPI encounter index (`scripts/build-encounters.ts`, `typescript/encounters.ts`) already tracks encounter conditions, including time-of-day condition values (`time-morning`, `time-day`, `time-night`).
-
-### 4.1 Mapping map time to encounter conditions
-
-| Map period | Matched PokéAPI condition | Handling of unconditioned / missing data |
-| --- | --- | --- |
-| `morning` | `time-morning` + all-day records (no `time-*` condition) | Records without a `time-*` condition remain visible and labeled as all-day |
-| `day` | `time-day` + all-day records | Same |
-| `dusk` | Version-aware: highlights evening/dusk records where present; otherwise defaults to `day` + all-day with an explicit note | Never fabricate dusk-exclusive encounters where PokéAPI has no source data |
-| `night` | `time-night` + all-day records | Highlights night-only species (e.g., Hoothoot, Spinarak, Murkrow) with a clear moon badge |
-
-### 4.2 UX & bidirectional Pokédex sync
-
-- **Non-destructive filtering**: In the map `EncounterPanel`, adding a `"Match map time"` toggle (or subtle badge highlighting time-specific species first while keeping `"All times"` one click away) ensures users can see what spawns right now without accidentally thinking other-period species do not exist at that location.
-- **Deep-link & tab continuity**: Following a location from the Pokédex Distribution tab to the map—or jumping from a nocturnal encounter on the map into `#pokedex/<id>?tab=distribution`—preserves the active `time` context alongside `version` and `variety`.
-- **Evidence transparency**: Maintain Pokéco's existing distinction between *time-restricted*, *all-day*, and *no source data* (`no_source_data`).
-
----
-
-## 5. Proposed API contract (`time-of-day.v1`) & staged rollout
-
-### 5.1 Controller & controlled iframe API
-
-```ts
-type TimePeriod = 'morning' | 'day' | 'dusk' | 'night';
-type TimeMode = 'auto' | TimePeriod;
-type TimeState = { mode: TimeMode; resolved: TimePeriod };
-
-interface TimeControls {
-  getTimeOfDay(): TimeState;
-  setTimeOfDay(mode: TimeMode): void;
-}
-```
-
-- Emits `timechange` with `{ mode, resolved, previousResolved }` whenever the mode or resolved period changes.
-- Exposed through `atlas-frame.ts` as `getTimeOfDay` / `setTimeOfDay` and `timechange` event, gated behind capability `'time-of-day.v1'` in `api/v1/manifest.json`.
-
-### 5.2 Staged implementation plan
-
-| Stage | Deliverable | Acceptance gate |
-| --- | --- | --- |
-| **Stage 1 · Core state, clock sync & API** | Add `TimeControls` (`time-of-day.v1`), `?time=` URL param, `auto` local clock watcher, `timechange` event, and iframe bridge. | Unit tests cover all 4 clock windows, `auto` transitions, `reduced-motion`, and instance isolation; zero terrain refetches on time switch. |
-| **Stage 2 · Atmospheric grading & vector lighting layer** | Implement the Canvas 2D atmospheric pass and vector window/landmark glow layer based on GPT's refined visual spec. | Visual review at 1366 & 360 px across all 4 periods; 360 px DPR 2 pan/zoom P95 stays `<= 16.7 ms`; label contrast meets readability checks; underground/otherworld scenes remain unaffected. |
-| **Stage 3 · Ecology & Pokédex time linkage** | Wire `EncounterPanel` time highlighting/filtering and bidirectional URL context with Pokédex Distribution. | Verified with known time-split species (e.g., Hoothoot/Ledyba/Spinarak on Johto Route 29) in both `zh`/`en`/`ja`; all-day and missing-source states stay unambiguous. |
-
----
-
-## 6. Open review items for other agents
-
-> This section is reserved for cross-agent review feedback before implementation begins.
-
-1. **Vector lighting layer & atmospheric palette refinement (Requesting GPT review)**:
-   - Recommend exact Canvas 2D compositing recipes (`multiply` / `screen` colors, alphas, and directional twilight gradients) for `morning`, `dusk`, and `night` that harmonize with Pokéco's shaded HGSS & future Emerald terrain without muddying water or coastlines.
-   - Design the visual implementation of the **emissive lighting layer** (`paintRoof` window illumination, radial glow falloff, lighthouse/port water reflections, and regional-zoom city glow clusters) so it matches Pokéco's high-craft cartographic aesthetic.
-   - Verify label/route stroke contrast adjustments needed under `night` tint.
-2. **Default entry mode (`day` vs `auto`)**:
-   - Confirm whether fresh visits should default to `day` (protecting first-impression color fidelity at night) with an opt-in `auto` clock sync toggle, or default to `auto`.
-3. **Dusk (`dusk`) encounter semantics**:
-   - Confirm how `dusk` should map to PokéAPI's 3-bucket `time-morning` / `time-day` / `time-night` encounter conditions so it never misleads players.
+This integrates the time controls and encounter work from [PR #135](https://github.com/GarfieldZHU/Pokeco/pull/135) with the clock and compositor from [PR #152](https://github.com/GarfieldZHU/Pokeco/pull/152). Seasonal art, per-game clock simulation and real-time shadow casting remain outside this version.

@@ -1,4 +1,5 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { encounterTime } from '../typescript/encounter-time.ts';
 import { join } from 'node:path';
 import type { Atlas } from '../typescript/map.ts';
 import { viewKey, type AtlasFeature, type AtlasNames } from '../typescript/atlas-types.ts';
@@ -123,6 +124,24 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
   if (supplemental.rows.some(row => areasById.has(String(row[2])))) throw new Error('Supplemental area ID collides with PokéAPI');
   serialized.push(...supplemental.rows);
 
+  const timeConditions = new Map(conditions.filter(row => row.identifier.startsWith('time-'))
+    .map(row => [+row.id, row.identifier]));
+  for (const option of supplemental.conditions)
+    if (option.slug?.startsWith('time-')) timeConditions.set(option.id, option.slug);
+  const duskCondition = conditions.find(row => row.identifier === 'time-dusk');
+  const duskVersions = new Set(duskCondition ? serialized.filter(row => row.includes(+duskCondition.id, 9)).map(row => row[3]) : []);
+  const dayFallbackVersions = new Set<number>();
+  const timedVersions = new Set<number>();
+  const timeByLocation = new Map<number, Record<number, number>>();
+  for (const row of serialized) {
+    const record = timeByLocation.get(row[1]) ?? {};
+    const time = encounterTime(row, timeConditions, duskVersions.has(row[3]));
+    if (!duskVersions.has(row[3]) && row.some((id,i) => i >= 9 && timeConditions.get(id) === 'time-day'))
+      dayFallbackVersions.add(row[3]);
+    if (time.evidence !== 'unrestricted') timedVersions.add(row[3]);
+    record[row[3]] = (record[row[3]] ?? 0) | time.mask;
+    timeByLocation.set(row[1], record);
+  }
   const byLocation = Map.groupBy(serialized, row => row[1]);
   const bySpecies = Map.groupBy(serialized, row => row[4]);
   const scoped = JSON.parse(await readFile(new URL('../data/world/encounter-location-placements.json', import.meta.url), 'utf8')) as
@@ -173,6 +192,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
       areas: Object.fromEntries(Object.entries(areaNames).map(([area, names]) => [area, names.zh])),
       ...scopedLocation,
       versions: [...new Set((byLocation.get(+location.id) ?? []).map(row => row[3]))].sort((a, b) => a - b),
+      ...(timeByLocation.has(+location.id) ? { timeByVersion: timeByLocation.get(+location.id) } : {}),
     };
   });
   const mappedById = new Map(mapped.map(location => [location.id, location]));
@@ -189,6 +209,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
     if (!place) {
       if (!first.names) throw new Error('Supplemental location is missing localized names: ' + locationId);
       place = { id: locationId, name: first.names.zh, names: first.names, region: first.region ?? 'paldea', placements: [], areas: {}, areaNames: {}, versions: [] };
+      place.timeByVersion = timeByLocation.get(locationId);
       mapped.push(place);
       mappedById.set(locationId, place);
     }
@@ -239,6 +260,9 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
     recordCount: serialized.length,
     supplementalSources: sources,
     missingSpeciesEvidence,
+    dayFallbackVersions: [...dayFallbackVersions].sort((a,b) => a-b),
+    timedVersions: [...timedVersions].sort((a,b) => a-b),
+    duskVersions: [...duskVersions].sort((a, b) => a - b),
   };
   const locationById = new Map(mapped.map(location => [location.id, location]));
   const byVersion = Map.groupBy(serialized, row => row[3]);
