@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { bridgeDesigns, inside } from '../typescript/road-model.ts';
+import type { Point } from '../typescript/atlas-types.ts';
+
+const load = (id: string) => JSON.parse(readFileSync(new URL('../data/world/' + id + '/black-white.json', import.meta.url), 'utf8'));
+const sheet: {layers: {terrain:string; polygon:Point[]}[]; nodes:Record<string,Point>} = load('regional-layouts');
+const game: {places:{id:string;source:string}[]; sources:Record<string,string>; ways:{feature:string;paths:{nodes:string[];requires?:string[]}[]}[]} = load('editions');
+const surface = ([x,y]:Point) => sheet.layers.findLast(layer => inside([x+.5,y+.5],layer.polygon))?.terrain ?? 'ocean';
+const wet = (p:Point) => ['water','shallows','deep_sea','ocean'].includes(surface(p));
+
+for (const [feature, kind, channel, postgame] of [
+  ['unova/village-bridge','masonry',[552,104],true],
+  ['unova/marvelous-bridge','arch',[531,250],true],
+  ['unova/skyarrow-bridge','suspension',[484,337],false],
+  ['unova/driftveil-drawbridge','lift',[331,241],false],
+  ['unova/tubeline-bridge','tube',null,false],
+] as const) {
+  test(feature + ' has two banks, a source and a versioned approach', () => {
+    const entry = game.places.find(place => place.id === feature)!;
+    const passage = game.ways.find(way => way.feature === feature)!.paths[0];
+    assert.match(game.sources[entry.source], /^https:\/\//);
+    assert.equal(bridgeDesigns[feature].structure,kind);
+    assert.equal(passage.requires?.includes('postgame') ?? false,postgame);
+    for (const id of [passage.nodes[0],passage.nodes.at(-1)!]) assert.equal(wet(sheet.nodes[id]),false,id);
+    if (channel) assert.equal(surface(channel),'water');
+  });
+}
+
+test('BW land approaches do not end in water and desert and marsh retain distinct masks', () => {
+  for (const id of ['lostlorn-forest','r17-r18','marvelous-west']) assert.ok(!wet(sheet.nodes['unova/'+id]),id);
+  assert.equal(surface(sheet.nodes['unova/desert-resort']),'sand');
+  assert.equal(surface(sheet.nodes['unova/moor-of-icirrus']),'marsh');
+});

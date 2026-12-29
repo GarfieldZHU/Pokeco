@@ -370,6 +370,13 @@ try {
   const falls = hgss.segments.find(item => item.feature === 'kanto/route-27' && item.mode === 'surf')!;
   checkCells(falls.points, cell => !onLand(cell), 'Route 27 west of Tohjo Falls');
   const unova = worldSheets.find(item => item.id === 'black-white')!.sheet;
+  for (const [x,y] of [[552,104], [331,242], [531,250]]) {
+    assert.equal(terrainAt(unova, [x+.5,y+.5]), 'water', 'Dry bridge at ' + [x,y]);
+  }
+  for (const segment of unova.segments) {
+    if (segment.mode !== 'walk' || /-(bridge|drawbridge)$/.test(segment.feature)) continue;
+    checkCells(segment.points, p => !isWater(unova,p), segment.feature);
+  }
   for (const x of [476.5, 484.5]) {
     assert.equal(terrainAt(unova, [x, 337.5]), 'water', 'Skyarrow Bridge needs a water channel between its approaches');
   }

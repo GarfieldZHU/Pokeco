@@ -9,7 +9,9 @@ import { terrainProfile, type TerrainStyle } from '../typescript/terrain-style.t
 export const terrainRoot = new URL(process.env.POKECO_TERRAIN_STAGE === '1'
   ? '../target/terrain-stage/' : '../data/terrain/', import.meta.url);
 
-export const bakedSheetIds = ['hgss', 'emerald', 'platinum'] as const;
+// Unpublished pyramids must never become dependencies of a v18 release build.
+export const previewUnova = process.env.POKECO_TERRAIN_STAGE === '1' && process.env.POKECO_UNOVA_PREVIEW === '1';
+export const bakedSheetIds = ['hgss', 'emerald', 'platinum', ...(previewUnova ? ['black-white'] : [])];
 
 export function sheetInput(
   sheets: readonly WorldSheetData[], style: TerrainStyle, buildings: readonly TownExterior[], sheetId = 'hgss',
@@ -32,6 +34,7 @@ export function sheetInput(
   if (sheet.layers.some(layer => layer.terrain === 'waterfall')) source.push('waterfall-v3');
   if (sheetId === 'hgss') source.push('coastal-audit-v4');
   if (sheetId === 'emerald') source.push(hoennTerrainRevision, hoennReefGuides, route);
+  if (sheetId === 'black-white') source.push('unova-estuaries-v2', route);
   if (sheetId === 'platinum') source.push('coronet-v4', route, review?.bridges);
   return { sheet, profile: { coast, contour, route }, towns, review,
     hash: createHash('sha256').update(JSON.stringify(source)).digest('hex') };

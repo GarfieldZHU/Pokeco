@@ -200,3 +200,21 @@ API 测试从每个湖泊外扩两格的边框向内搜索相连的水格。烘�
 ## 河道与瀑布本地精修 · #151
 
 按[本地暂存流程](terrain-assets.md)构建。城都 32 号道路的双弯与河口、47 号道路双瀑通海口、枯叶湾与 12 号道路之间的外湾均为项目推算轮廓。按原有版本路网保留桥头和港口。烘焙时在侵蚀后的水域逐段验证连通性。丰缘流星瀑布和 119 号道路水帘通过岸影、噪声、扇形水雾及双层波纹衔接上下游。水流方向仅为美术表现。神奥部分见[校对表](sinnoh-survey.md)。
+
+## 合众《黑／白》本地预览 · #172
+
+预览按 896 × 576 格生成 L1、L2、L4、L8 四级底图。WebP 文件仅写入 `target/terrain-stage/black-white`，不属于 v18 清单。预览前需有暂存版城都关都、丰缘和神奥资产。先构建矢量版，为烘焙提供最新几何。
+
+```sh
+export POKECO_TERRAIN_STAGE=1
+POKECO_UNOVA_PREVIEW=0 node scripts/build-web.ts
+export POKECO_UNOVA_PREVIEW=1
+node scripts/bake-hgss.ts --sheet black-white
+node scripts/build-web.ts
+node scripts/check-unova-preview.ts
+node scripts/check-gpu-terrain.ts
+```
+
+[村庄桥](https://bulbapedia.bulbagarden.net/wiki/Village_Bridge)下为河道，[圆筒桥](https://bulbapedia.bulbagarden.net/wiki/Tubeline_Bridge)下有铁路，不能只凭桥名推定河流。五桥资料收录在 `editions/black-white.json`。河道走势、沙丘纹理、芦苇密度和岸线偏移均为本项目示意。切片前按局部距离场将湿地和沙地过渡到草地。重点检查奇幻桥西岸、18 号道路和迷幻森林的步行落点。验收脚本将八处地点、两种渲染器和三种宽度的截图写入 `target/unova-review`。
+
+桥上民居、桥下铁路、季节湿地和聚落建筑及门灯尚待完成。当前预览不含续作独有入口和 L16/L32 瓦片。

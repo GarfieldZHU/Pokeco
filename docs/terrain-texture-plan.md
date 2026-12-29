@@ -200,3 +200,21 @@ Follow the [archive rehearsal](terrain-assets.md) and run `pnpm run build`. Run 
 ## Local river and waterfall pass · #151
 
 Use [local staging](terrain-assets.md). The Route 32 bends and estuary, Route 47 outlets and outer bay between Vermilion and Route 12 are schematic. The edition graph retains bridge heads and ports. The baker verifies connectivity after erosion. Meteor Falls and Route 119 use bank shadows, eroded curtains, impact spray and two ripple bands. Flow direction is illustrative. See the [Sinnoh survey](sinnoh-survey.md) for the close-ups.
+
+## Unova · Black and White local preview · #172
+
+The opt-in preview adds an 896 × 576 cell sheet at L1, L2, L4 and L8. Keep its generated WebP tiles under `target/terrain-stage/black-white`. This directory is outside v18. The preview assumes the staged HGSS, Emerald and Platinum packages are already available. Start with a vector build so the bake receives current geometry.
+
+```sh
+export POKECO_TERRAIN_STAGE=1
+POKECO_UNOVA_PREVIEW=0 node scripts/build-web.ts
+export POKECO_UNOVA_PREVIEW=1
+node scripts/bake-hgss.ts --sheet black-white
+node scripts/build-web.ts
+node scripts/check-unova-preview.ts
+node scripts/check-gpu-terrain.ts
+```
+
+[Village Bridge](https://bulbapedia.bulbagarden.net/wiki/Village_Bridge) spans a river. [Tubeline Bridge](https://bulbapedia.bulbagarden.net/wiki/Tubeline_Bridge) has a lower railway. Do not infer a river solely from the bridge name. The five named bridge sources live in `editions/black-white.json`. The river course, dunes, reed density and bank offsets are original schematic choices. Local distance fields blend the marsh and sand into grass before slicing. Check the west approach to Marvelous Bridge, Route 18 and Lostlorn Forest on land. The local review writes eight views in two renderers at three widths to `target/unova-review`.
+
+Open items include the houses on Village Bridge, lower railway, seasonal marsh and settlement exteriors with door lights. No sequel-specific entrances or L16/L32 tiles are claimed.
