@@ -1,4 +1,3 @@
-import { paintRoof } from './town-buildings.js';
 import { roundRoute, traceContour, traceLine } from './map-lines.js';
 import type { Point } from './map-gestures.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
@@ -56,7 +55,8 @@ function isAxisAlignedRect(polygon: readonly Point[]): boolean {
 
 export function createScenePainter(scene: TileScene, show: (layer: string) => boolean, style?: TerrainStyle,
   paintTexture?: (ctx: CanvasRenderingContext2D) => boolean,
-  roads?: () => import('./roads.js').RoadRenderer | undefined) {
+  roads?: () => import('./roads.js').RoadRenderer | undefined,
+  getArt?: () => typeof import('./town-art.js') | undefined) {
   const profile = terrainProfile(style, 'scene:' + scene.id);
   const brush = new TerrainBrush(style, profile.grain);
   const ocean = new Path2D();
@@ -96,11 +96,12 @@ export function createScenePainter(scene: TileScene, show: (layer: string) => bo
     }
     // Legacy scene footprints are schematic. Never include them in the ground pass.
     if (show('buildings')) for (const roof of roofs) {
-      if (scene.texture?.version === 1 && isAxisAlignedRect(roof.polygon)) {
+      const art = scene.texture?.version === 1 && isAxisAlignedRect(roof.polygon) && getArt?.();
+      if (art) {
         const [[x, y], , [right, bottom]] = roof.polygon;
         ctx.save();
         ctx.scale(CELL_PIXELS, CELL_PIXELS);
-        paintRoof(ctx, { kind: 'house', center: [(x + right) / 2, (y + bottom) / 2],
+        art.paintRoof(ctx, { kind: 'house', center: [(x + right) / 2, (y + bottom) / 2],
           size: [right - x, bottom - y] }, false);
         ctx.restore();
       } else {

@@ -1,3 +1,4 @@
+import { restoreTime } from './demo-clock.js';
 import { canonicalLocale } from './map-locale.js';
 import type { AtlasLocale } from './atlas-types.js';
 import { createBundledClient } from './atlas-client.js';
@@ -45,6 +46,7 @@ async function enterDex(speciesId: number | undefined, changingToDex: boolean, r
 }
 
 function updateView(): void {
+  restoreTime();
   const revision = ++routeRevision;
   const speciesId = speciesIdFromHash(location.hash);
   const ecologicalMap = location.hash.startsWith('#map/ecology');

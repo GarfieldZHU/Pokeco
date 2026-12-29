@@ -105,3 +105,24 @@ test('HGSS artwork has independent IDs and style swaps preserve geometry and cat
   registry.updateBuildings([{ op: 'patch', key: { sheetId: 'hgss', ref: before.ref }, changes: { style } }]);
   assert.deepEqual(registry.listBuildings('hgss'), [{ ...before, style }]);
 });
+
+test('facade lights validate atomically and do not share mutable arrays with callers', () => {
+  const reg = new BuildingRegistry([{ id:'hgss', size:[768,512] }], sampleTowns);
+  const key = { sheetId:'hgss', ref:{ namespace:'pokeco', id:'johto/elm-lab' } };
+  const current = () => reg.listBuildings('hgss').find(b => b.ref.id === key.ref.id)!.style!.lights;
+  const patch = (lights: import('../typescript/atlas-types.ts').ExteriorStyle['lights']) =>
+    reg.updateBuildings([{ op:'patch', key, changes:{ style:{lights} } }]);
+  const point: [number,number] = [.2,.75];
+  patch([{at:point}]);
+  point[0] = 99;
+  assert.deepEqual(current(),[{at:[.2,.75]}]);
+  for (const lights of [[{at:[-1,0]}],[{at:[.2,.8],radius:Infinity}],[{at:[.5,.5],kind:'torch'}],
+    new Array(9).fill({at:[.2,.4]}),new Array(2)]) {
+    assert.throws(() => patch(lights as never), /Invalid building style/);
+    assert.deepEqual(current(),[{at:[.2,.75]}]);
+  }
+  patch([]);
+  assert.deepEqual(current(),[]);
+  patch(null);
+  assert.equal(current(),null);
+});

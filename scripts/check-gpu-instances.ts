@@ -6,7 +6,7 @@ import { previewServer } from './preview.ts';
 import { terrainFrame } from './terrain-frame.ts';
 import type * as Sprites from '../typescript/gpu-sprites.ts';
 import type * as Encounters from '../typescript/encounter-map.ts';
-import type * as Roofs from '../typescript/town-buildings.ts';
+import type * as Roofs from '../typescript/town-art.ts';
 import type { OverlayFeature, Point } from '../typescript/atlas-types.ts';
 const server = previewServer();
 server.listen(0, '127.0.0.1');
@@ -44,7 +44,7 @@ try {
     const results = await page.evaluate(async (assets) => {
         const { createGpuSprites } = await import(new URL(assets + '/gpu-sprites.js', location.href).href) as typeof Sprites;
         const { drawEncounterPoint } = await import(new URL(assets + '/encounter-map.js', location.href).href) as typeof Encounters;
-        const { paintRoof } = await import(new URL(assets + '/town-buildings.js', location.href).href) as typeof Roofs;
+        const { paintRoof } = await import(new URL(assets + '/town-art.js', location.href).href) as typeof Roofs;
         const host = document.createElement('div');
         host.style.cssText = 'position:fixed;left:0;top:0;width:1000px;height:700px;z-index:10000;background:#244d52';
         document.body.append(host);

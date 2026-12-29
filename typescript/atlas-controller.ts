@@ -26,6 +26,7 @@ export type MountOptions = RequestOptions & {
 };
 
 type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation' | 'locale' | 'viewLocales' | 'layerLocales' | 'renderer' | 'roads' | 'terrainEffects' | 'timeOfDay' | 'lightingEnabled'> & {
+  sharedClock?: TimeClock;
   target?: (target: AtlasSelection, open: boolean) => void;
   back?: () => void;
   controls?: HTMLElement;
@@ -123,9 +124,11 @@ export class MapController implements AtlasController {
   private readonly overlays = new Map<string, Overlay>();
   private overlayIndex?: { view: string; entries: { namespace: string; feature: OverlayFeature }[]; data: Float64Array };
   private readonly buildings: BuildingRegistry;
+  private readonly detachClock: () => void;
   private readonly clock: TimeClock;
   private effects: TerrainEffectsOptions;
   private sprites?: GpuSprites;
+  private readonly portals = new Map<string, Set<string>>();
   private readonly independentLighting = new Set<string>();
   private readonly pointPresentations = new Map<string, PointPresentation>();
   private readonly hidden = new Map<string, Set<string>>();
@@ -153,11 +156,17 @@ export class MapController implements AtlasController {
     if (!validLocaleOptions(locale)) throw new AtlasError('INVALID_ARGUMENT', 'Invalid atlas locale');
     this.locale = structuredClone(locale);
     this.effects = structuredClone(options.terrainEffects ?? {});
-    this.clock = new TimeClock(options.timeOfDay ?? 'day', options.lightingEnabled ?? false, (next, previous) => {
+    this.clock = options.sharedClock ?? new TimeClock(options.timeOfDay ?? 'day', options.lightingEnabled ?? false, () => {});
+    this.detachClock = this.clock.subscribe((next, previous) => {
       if ((next.enabled ? next.resolved : 'day') !== (previous.enabled ? previous.resolved : 'day')) this.renderer.refreshLighting();
       this.emit('timechange', { ...next, previousResolved: previous.resolved }, 'api');
     });
-    for (const record of views) if (record.layer) this.independentLighting.add(viewKey(record.view));
+    for (const record of views) {
+      const key = viewKey(record.view);
+      if (record.layer) this.independentLighting.add(key);
+      const portals = record.transfers?.filter(t => t.mode === 'portal').map(t => t.from.feature.id);
+      if (portals?.length) this.portals.set(key, new Set(portals));
+    }
     this.buildings = new BuildingRegistry(
       data.worldSheets.map(({ id, sheet }) => ({ id, size: sheet.size })),
       data.townBuildings ?? [],
@@ -177,6 +186,7 @@ export class MapController implements AtlasController {
         terrainCloseup: options.terrainCloseup,
         terrainCompositor: options.terrainCompositor,
         minimap: options.minimap,
+        portalLights: () => this.shows('routes') && this.shows('route:portal') ? this.portals.get(viewKey(this.view)) : undefined,
         lighting: () => this.independentLighting.has(viewKey(this.view)) ? undefined : this.clock.activePeriod(),
         draw: ctx => this.drawOverlays(ctx),
         hit: point => this.overlayAt(point),
@@ -199,10 +209,10 @@ export class MapController implements AtlasController {
   }
 
   getTimeOfDay(): TimeState { this.assertLive(); return this.clock.get(); }
-  setTimeOfDay(mode: TimeMode): void {
+  setTimeOfDay(mode: TimeMode, enabled?: boolean): void {
     this.assertLive();
-    if (!isTimeMode(mode)) throw new AtlasError('INVALID_ARGUMENT', 'Invalid time of day');
-    this.change(() => this.clock.set(mode));
+    if (!isTimeMode(mode) || enabled !== undefined && typeof enabled !== 'boolean') throw new AtlasError('INVALID_ARGUMENT', 'Invalid time of day');
+    this.change(() => this.clock.set(mode, enabled));
   }
   setLightingEnabled(enabled: boolean): void {
     this.assertLive();
@@ -962,7 +972,8 @@ export class MapController implements AtlasController {
     if (this.dispatching) { this.queue.push(() => this.destroy()); return; }
     this.lifecycle.abort();
     this.cancelPending();
-    this.clock.destroy();
+    this.detachClock();
+    if (!this.options.sharedClock) this.clock.destroy();
     this.renderer.destroy();
     this.sprites?.destroy();
     this.overlays.clear();

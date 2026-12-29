@@ -2,6 +2,8 @@
 
 [English](../../docs/pokedex-ecology.md) | 中文 · [项目路线图](issue-roadmap.md) · [遭遇数据 #6](https://github.com/GarfieldZHU/Pokeco/issues/6)
 
+本地 1.14 支持[按时段查询](day-night-lighting.md)。地图与分布页通过 `time`、`lighting`、`matchTime` 传递时段、光照和筛选状态。
+
 已发布分布自动取景和地图的简体中文、英语、日语切换。图鉴资料与招式页面使用中文。部分遭遇方式、条件及分区名称显示英文。[线上覆盖](https://github.com/GarfieldZHU/Pokeco/wiki/Atlas-Coverage#中文) · [翻译跟踪 #50](https://github.com/GarfieldZHU/Pokeco/issues/50)
 
 设备视觉、窄屏阅读顺序及版本对照见[掌上图鉴体验设计](atlas-dex-experience.md#图鉴方向)。
