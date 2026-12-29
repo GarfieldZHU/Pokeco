@@ -76,7 +76,7 @@ export async function attachAtlas(canvas: HTMLCanvasElement, options: DemoOption
     client.rendererAssets(signal),
     usesJapanese(options.locale) ? client.japaneseNames(signal).catch(() => undefined) : Promise.resolve(undefined),
     options.renderer === 'webgl2' ? import('./gpu-terrain.js').catch(() => undefined) : undefined,
-    options.renderer === 'webgl2' && (options.terrainEffects !== undefined || options.lightingEnabled !== undefined)
+    options.renderer === 'webgl2' && (options.terrainEffects !== undefined || options.lightingEnabled !== undefined || options.sharedClock?.get().enabled)
       ? import('./terrain-effects.js').catch(() => undefined) : undefined,
     options.renderer === 'webgl2' && options.terrainEffects?.instances !== undefined ? import('./gpu-sprites.js').catch(() => undefined) : undefined,
   ]);
@@ -128,6 +128,7 @@ export class MapController implements AtlasController {
   private readonly clock: TimeClock;
   private effects: TerrainEffectsOptions;
   private sprites?: GpuSprites;
+  private roofs?: GpuSprites;
   private readonly portals = new Map<string, Set<string>>();
   private readonly independentLighting = new Set<string>();
   private readonly pointPresentations = new Map<string, PointPresentation>();
@@ -158,6 +159,7 @@ export class MapController implements AtlasController {
     this.effects = structuredClone(options.terrainEffects ?? {});
     this.clock = options.sharedClock ?? new TimeClock(options.timeOfDay ?? 'day', options.lightingEnabled ?? false, () => {});
     this.detachClock = this.clock.subscribe((next, previous) => {
+      if (next.enabled) this.renderer.configureTerrainEffects(this.effects);
       if ((next.enabled ? next.resolved : 'day') !== (previous.enabled ? previous.resolved : 'day')) this.renderer.refreshLighting();
       this.emit('timechange', { ...next, previousResolved: previous.resolved }, 'api');
     });
@@ -185,6 +187,9 @@ export class MapController implements AtlasController {
         terrainRoot: data.terrainRoot,
         terrainCloseup: options.terrainCloseup,
         terrainCompositor: options.terrainCompositor,
+        roofBatch: () => this.effects.instances && this.options.spriteFactory
+          ? this.roofs ??= this.options.spriteFactory(this.canvas, () => this.renderer.redraw())
+          : undefined,
         minimap: options.minimap,
         portalLights: () => this.shows('routes') && this.shows('route:portal') ? this.portals.get(viewKey(this.view)) : undefined,
         lighting: () => this.independentLighting.has(viewKey(this.view)) ? undefined : this.clock.activePeriod(),
@@ -235,6 +240,13 @@ export class MapController implements AtlasController {
     this.change(() => {
       this.effects = { ...this.effects, ...structuredClone(options) };
       this.renderer.configureTerrainEffects(this.effects);
+      if (this.effects.instances && !this.options.spriteFactory && this.options.renderer === 'webgl2') {
+        void import('./gpu-sprites.js').then(({ createGpuSprites }) => {
+          if (this.lifecycle.signal.aborted) return;
+          this.options.spriteFactory = createGpuSprites;
+          if (this.effects.instances) this.renderer.redraw();
+        }).catch(() => { /* Canvas remains active. */ });
+      }
     });
   }
 
@@ -976,6 +988,7 @@ export class MapController implements AtlasController {
     if (!this.options.sharedClock) this.clock.destroy();
     this.renderer.destroy();
     this.sprites?.destroy();
+    this.roofs?.destroy();
     this.overlays.clear();
     this.pointPresentations.clear();
     this.listeners.clear();

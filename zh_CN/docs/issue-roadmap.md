@@ -4,7 +4,7 @@
 
 [神奥校对](sinnoh-survey.md) · 瓦片、近景、洞窟楼层与建筑 · [#154](https://github.com/GarfieldZHU/Pokeco/issues/154) · [#155](https://github.com/GarfieldZHU/Pokeco/issues/155) · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156) · [#157](https://github.com/GarfieldZHU/Pokeco/issues/157)
 
-[v17 地形清单](terrain-assets.md) 共 8 包 826 个文件。
+[v18 地形清单](terrain-assets.md) 共 8 包 826 个文件。
 
 v17 覆盖 [#157 神奥 86 栋外景](town-buildings.md) 和 [#158 漩涡列岛、#159 丰缘西向水流](terrain-texture-plan.md)。上线验收前保持开放。
 
@@ -39,6 +39,8 @@ v17 覆盖 [#157 神奥 86 栋外景](town-buildings.md) 和 [#158 漩涡列岛�
 | P3 | [#4](https://github.com/GarfieldZHU/Pokeco/issues/4) | 外传、动画和卡牌舞台索引 |
 | P3 | [#55](https://github.com/GarfieldZHU/Pokeco/issues/55) | 地图平面编辑器原型 |
 | P3 | [#56](https://github.com/GarfieldZHU/Pokeco/issues/56) | 版本化地图数据对比与来源质量报告 |
+
+先验收神奥地下层，再按地区检查水系、道路、建筑入口与夜灯。 [合众 #172](https://github.com/GarfieldZHU/Pokeco/issues/172) → [卡洛斯 #173](https://github.com/GarfieldZHU/Pokeco/issues/173) → [阿罗拉 #174](https://github.com/GarfieldZHU/Pokeco/issues/174) → [伽勒尔 #175](https://github.com/GarfieldZHU/Pokeco/issues/175) → [帕底亚 #176](https://github.com/GarfieldZHU/Pokeco/issues/176)
 
 ## 发布状态 · 2026-12-07
 

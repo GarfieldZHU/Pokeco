@@ -47,6 +47,7 @@ try {
         let transfers = 0;
         let crops = 0;
         let exteriors = 0;
+        const roofsBySheet: Record<string, number> = {};
         const frame = () => new Promise<void>(done => requestAnimationFrame(() => done()));
         const area = ([a, b, c, d]: ViewMetadata['bounds']) => (c - a) * (d - b);
         const equal = (actual: unknown, expected: unknown) => JSON.stringify(actual) === JSON.stringify(expected);
@@ -120,6 +121,8 @@ try {
         // Compare the whole canvas with the same camera, terrain and clock.
         // Hide text so a label cannot stand in for a missing roof.
         map.setLayerVisibility('places', false);
+        // Shared landmark IDs can also identify a road endpoint. Isolate roofs.
+        map.setLayerVisibility('routes', false);
         const ink = canvas.getContext('2d')!;
         const settle = async () => {
           for (let i = 0; i < 240; i++) {
@@ -136,15 +139,15 @@ try {
           try {
             map.focusTownExterior(town.townId, { animate: false });
             await settle();
-            const platinum = town.sheetId === 'platinum';
-            if (platinum && map.renderer.focusedTownExterior() !== town.townId)
+
+            if (map.renderer.focusedTownExterior() !== town.townId)
               throw new Error('Town did not retain focus');
             const shown = pixels();
             const roofs = town.buildings.map(building => {
               const point = map.renderer.featurePoint(building.id);
               if (!point || !equal(map.getState().view, world)) throw new Error('Missing ' + building.id);
               const [x, y] = map.project(point);
-              if (platinum && !map.queryRenderedFeatures([x, y]).some(hit => hit.id === building.id))
+              if (!map.queryRenderedFeatures([x, y]).some(hit => hit.id === building.id))
                 throw new Error('Missing hit ' + building.id);
               const scale = map.project([point[0] + town.cell, point[1]])[0] - x;
               const [w, h] = building.size.map(size => size * scale / 2);
@@ -154,7 +157,7 @@ try {
             });
             map.setLayerVisibility('buildings', false);
             await settle();
-            if (platinum) for (const { id, x, y } of roofs) {
+            for (const { id, x, y } of roofs) {
               if (map.queryRenderedFeatures([x, y]).some(hit => hit.id === id))
                 throw new Error('Hidden exterior still selectable ' + id);
             }
@@ -175,18 +178,19 @@ try {
               if (changed < 5) throw new Error('No painted exterior ' + id);
             }
             exteriors++;
+            roofsBySheet[town.sheetId] = (roofsBySheet[town.sheetId] ?? 0) + roofs.length;
           } catch (error) {
             map.setLayerVisibility('buildings', true);
             failures.push(town.townId + ' · ' + String(error));
           }
         }
-        return { commit, rendered, transfers, crops, exteriors, failures, overflows: html.scrollWidth > innerWidth };
+        return { commit, rendered, transfers, crops, exteriors, roofsBySheet, failures, overflows: html.scrollWidth > innerWidth };
       });
       if (expectedCommit) assert.equal(result.commit, expectedCommit, 'Demo is serving a different commit');
       assert.deepEqual(errors, [], 'Browser errors');
       assert.deepEqual(result.failures, [], `${width}px map coverage`);
       assert.ok(!result.overflows, `${width}px viewport overflow`);
-      assert.ok(result.rendered >= 81 && result.transfers >= 183 && result.crops >= 17 && result.exteriors >= 4, 'Published view coverage fell below the audit baseline');
+      assert.ok(result.rendered >= 81 && result.transfers >= 183 && result.crops >= 17 && result.exteriors >= 80, 'Published view coverage fell below the audit baseline');
       for (const file of ['bell.webp', 'ruin.webp', 'well.webp', 'goldenrod.webp', 'celadon.webp', 'tree.webp', 'raft.webp', 'space.webp', 'tent.webp', 'gondola.webp', 'temple.webp', 'library.webp', 'tv.webp', 'beacon.webp', 'villa.webp']) {
         assert.ok(illustrations.has(file), 'No image request for ' + file);
       }

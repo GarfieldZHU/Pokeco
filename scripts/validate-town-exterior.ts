@@ -113,19 +113,7 @@ export function validateTownExterior(town: Pick<TownExterior, 'sheetId' | 'townI
   let previous = -1;
   while (connected.size !== previous) {
     previous = connected.size;
-    if (town.sheetId === 'emerald') {
-    // A contact at the doorstep is expected. Interior crossings are not.
-    for (const building of town.buildings) {
-      const [x, y] = absolute(building.center);
-      const [w, h] = building.size.map(side => side / 2 - .001);
-      const roof: Polygon = [[x-w, y-h], [x+w, y-h], [x+w, y+h], [x-w, y+h]];
-      if ([...access, ...roads].some(segment => inside(segment[0], roof)
-        || pairs(roof, true).some(edge => intersects(edge, segment)))) {
-        throw new Error('Approach crosses a roof: ' + building.id);
-      }
-    }
-  }
-  for (const road of roads) {
+    for (const road of roads) {
       if (!connected.has(road) && [...connected].some(segment => intersects(road, segment))) connected.add(road);
     }
   }

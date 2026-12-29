@@ -135,6 +135,10 @@ async function checkScenes(browser: Browser, base: string, width: number) {
         if (sceneId !== 'hgss-route-29-towns') return;
         const setBuildings = (visible: boolean) => page.evaluate(value =>
           window.pokecoTestMap!()!.setLayerVisibility('buildings', value), visible);
+        // Roof art is imported on first use. Keep the preview gate closed,
+        // but wait for the renderer to replace its provisional vector roofs.
+        await draw(page);
+        await page.waitForFunction(() => !window.pokecoTestMap!()!.renderer.diagnostics().busy());
         await snapshot(page, anchor, true);
         await setBuildings(false);
         const hidden = await snapshot(page, anchor, false, width + '-' + sceneId + '-' + mode + '-ground.png');

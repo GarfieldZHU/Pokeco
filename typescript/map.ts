@@ -116,6 +116,7 @@ export interface AtlasSelection {
 
 export type MapTarget = AtlasSelection | FeatureRef;
 type RenderHooks = {
+  roofBatch?: () => import('./gpu-sprites.js').GpuSprites | undefined;
   lighting?: () => TimePeriod | undefined;
   portalLights?: () => ReadonlySet<string> | undefined;
   draw?(ctx: CanvasRenderingContext2D): void;
@@ -1431,7 +1432,7 @@ export class AtlasMap {
         if (lanes && this.shows('routes') && this.shows('route:walk')) {
           this.roads!.lanes(ctx,plot.town,screen,cell,opacity,exteriors);
         }
-        art!.paintTownExterior(ctx, plot.town, screen, cell, opacity, this.selectedPlace, exteriors, plot.resolveCave, !lanes);
+        art!.paintTownExterior(ctx, plot.town, screen, cell, opacity, this.selectedPlace, exteriors, plot.resolveCave, !lanes, this.hooks.roofBatch);
         if (period) ctx.restore();
         if (period && lightStrength(period)) art!.paintTownLights(ctx, plot.town, screen, cell, opacity * lightStrength(period), paintBeacon, exteriors);
       }
