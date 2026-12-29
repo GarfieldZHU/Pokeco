@@ -1,3 +1,4 @@
+import { regionLabel } from './region-label.js';
 import { lightStrength, paintAtmosphere, paintBeacon, paintMoonlight } from './map-lighting.js';
 import type { TimePeriod } from './time-of-day.js';
 import type { TerrainEffectsOptions } from './terrain-effects.js';
@@ -270,10 +271,6 @@ function drawMarker(ctx: CanvasRenderingContext2D, [x, y]: Point, size: number, 
   stroke(ctx, marker, "#203e3e", 1.5);
 }
 
-function intersects(a: Bounds, b: Bounds): boolean {
-  return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
-}
-
 function drawWorldImage(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, [x, y]: Point,
   [width, height]: Point, [viewWidth, viewHeight]: Point): void {
   ctx.imageSmoothingEnabled = true;
@@ -361,6 +358,8 @@ export class AtlasMap {
   private terrainRevision = 0;
   private readonly lifecycle = new AbortController();
   private readonly observer: ResizeObserver;
+  private hudObserver?: ResizeObserver;
+  private hudBounds: Bounds[] = [];
   private source: EventSource = 'api';
   private readonly gestures = new MapGestures<MapTarget>();
   private readonly zoomOut = new OverviewZoom();
@@ -390,6 +389,7 @@ export class AtlasMap {
       busy: () => this.sharpen !== undefined || this.pendingArt.size > 0 || this.pendingFrame !== undefined || Boolean(this.transition)
         || this.worldSheets.some(sheet => (sheet.texture?.pendingCount ?? 0) !== 0),
       gpu: () => this.gpu?.diagnostics(),
+      labelBounds: () => [...this.placeLabels.values(), ...this.labels.values()].map(box => ({...box})),
       paintedPatches: () => [...this.diagnosedPatches!],
       clearPaintedPatches: () => this.diagnosedPatches!.clear(),
       observeDraw: (listener: (milliseconds: number) => void) => {
@@ -543,6 +543,22 @@ export class AtlasMap {
     canvas.addEventListener("keydown", this.onKeyDown, { signal });
     this.observer = new ResizeObserver(this.resize);
     this.observer.observe(canvas);
+    // The scale can change width with zoom or locale. Read layout only when
+    // the controls resize and never reserve phantom space on a bare SDK map.
+    const controls = Array.from(canvas.parentElement?.querySelectorAll<HTMLElement>(
+      ':scope > .map-hud > .map-controls, :scope > .map-hud > .map-aids') ?? []);
+    if (controls.length) {
+      this.hudObserver = new ResizeObserver(() => {
+        const origin = canvas.getBoundingClientRect();
+        this.hudBounds = controls.flatMap(control => {
+          const box = control.getBoundingClientRect();
+          return box.width && box.height ? [{x:box.left-origin.left-2, y:box.top-origin.top-2,
+            width:box.width+4, height:box.height+4}] : [];
+        });
+        this.requestDraw();
+      });
+      for (const element of [canvas, ...controls]) this.hudObserver.observe(element);
+    }
     window.addEventListener("resize", this.resize, { signal });
     this.resize();
   }
@@ -552,6 +568,7 @@ export class AtlasMap {
     this.lifecycle.abort();
     clearTimeout(this.sharpen);
     this.observer.disconnect();
+    this.hudObserver?.disconnect();
     this.gpu?.destroy();
     if (this.pendingFrame !== undefined) cancelAnimationFrame(this.pendingFrame);
     this.detail?.close?.();
@@ -1405,7 +1422,6 @@ export class AtlasMap {
       }
     }
     const townLabels = () => towns.filter(town => town.opacity >= .72).flatMap(({ locations }) => locations);
-    const hud = { x: width - 62, y: height - 136, width: 62, height: 136 };
     const paintTowns = () => {
       // Regional facility approaches remain navigable with roofs hidden.
       if (!this.shows('buildings') && this.shows('routes') && this.shows('route:walk')) {
@@ -1476,7 +1492,7 @@ export class AtlasMap {
         && (!regional || this.scale >= 1.75 || place.record.kind === 'town' || place.key === this.selectedPlace));
       if (this.shows('places')) {
         for (const place of shown) this.drawPlace(ctx, place, 3);
-        this.drawLocationLabels(ctx, towns.length ? [...townLabels(), ...shown] : shown, towns.length ? [hud, ...roofBounds] : []);
+        this.drawLocationLabels(ctx, towns.length ? [...townLabels(), ...shown] : shown, [...this.hudBounds, ...roofBounds]);
       }
       this.hooks.draw?.(ctx);
       ctx.restore();
@@ -1570,9 +1586,9 @@ export class AtlasMap {
         for (const place of region.locations) this.drawPlace(ctx, place, markerSize, townOpacity);
       }
       this.drawRegionLabels(ctx);
-      const labels = [...this.labels.values()];
+      const labels = [...this.labels.values(), ...this.hudBounds];
       if (towns.length) {
-        labels.push(hud, ...roofBounds);
+        labels.push(...roofBounds);
         this.drawLocationLabels(ctx, townLabels(), labels);
       }
       for (const sheet of visible) {
@@ -1675,16 +1691,15 @@ export class AtlasMap {
       const x = Math.min(viewWidth - width / 2 - 4, Math.max(width / 2 + 4, anchorX));
       const y = Math.min(viewHeight - textSize - 5, Math.max(3, anchorY));
       const height = textSize + 8;
-      const offsets = this.scale <= 1.05 ? [0, height, -height, height * 2, -height * 2] : [0, height, -height];
-      const bounds = offsets.map(offset => ({ x: x - width / 2, y: y - 3 + offset, width, height }))
-        .find(box => box.y >= 0 && box.y + height <= viewHeight && !placed.some(label => intersects(box, label)));
+      const bounds = regionLabel({x:x-width/2, y:y-3, width, height}, viewHeight,
+        this.scale <= 1.05, placed, this.hudBounds);
       if (!bounds) continue;
       ctx.lineJoin = "round";
       ctx.lineWidth = 3;
       ctx.strokeStyle = "#24494a";
-      ctx.strokeText(name, x, bounds.y + 3, width - 12);
+      ctx.strokeText(name, bounds.x + width / 2, bounds.y + 3, width - 12);
       ctx.fillStyle = region === this.selected ? "#ffdb88" : "#f2e6be";
-      ctx.fillText(name, x, bounds.y + 3, width - 12);
+      ctx.fillText(name, bounds.x + width / 2, bounds.y + 3, width - 12);
       this.labels.set(region, bounds);
       placed.push(bounds);
     }
