@@ -135,6 +135,10 @@ test('Sinnoh keeps the southern crossing open while gating the snow pass and Rou
 });
 
 test('Iron Island returns over the ledge without exposing a surface shortcut', () => {
+  const edition = world('editions/platinum');
+  const [condition] = transfers.find(t => t.id === 'iron-depths-entry')!.requires;
+  const citation = edition.conditions[condition];
+  assert.equal(edition.sources[citation.source], 'https://bulbapedia.bulbagarden.net/wiki/Iron_Island');
   const exit = transfers.find(t => t.id === 'iron-island-ledge-exit')!;
   const {scene,edges} = network('platinum-iron-depths');
   assert.equal(exit.from.view.sceneId, scene.id);
