@@ -128,6 +128,7 @@ export class MapController implements AtlasController {
   private readonly clock: TimeClock;
   private effects: TerrainEffectsOptions;
   private sprites?: GpuSprites;
+  private roofs?: GpuSprites;
   private readonly portals = new Map<string, Set<string>>();
   private readonly independentLighting = new Set<string>();
   private readonly pointPresentations = new Map<string, PointPresentation>();
@@ -185,6 +186,9 @@ export class MapController implements AtlasController {
         terrainRoot: data.terrainRoot,
         terrainCloseup: options.terrainCloseup,
         terrainCompositor: options.terrainCompositor,
+        roofBatch: () => this.effects.instances && this.options.spriteFactory
+          ? this.roofs ??= this.options.spriteFactory(this.canvas, () => this.renderer.redraw())
+          : undefined,
         minimap: options.minimap,
         portalLights: () => this.shows('routes') && this.shows('route:portal') ? this.portals.get(viewKey(this.view)) : undefined,
         lighting: () => this.independentLighting.has(viewKey(this.view)) ? undefined : this.clock.activePeriod(),
@@ -976,6 +980,7 @@ export class MapController implements AtlasController {
     if (!this.options.sharedClock) this.clock.destroy();
     this.renderer.destroy();
     this.sprites?.destroy();
+    this.roofs?.destroy();
     this.overlays.clear();
     this.pointPresentations.clear();
     this.listeners.clear();

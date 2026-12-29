@@ -236,7 +236,11 @@ export class GpuTerrain implements TileSink {
   }
   get supportsEffects(): boolean { return !!this.effects; }
   get waterEnabled(): boolean { return !!this.effects?.waterEnabled; }
-  configureEffects(options: TerrainEffectsOptions): void { this.effects?.configure(options); }
+  configureEffects(options: TerrainEffectsOptions): void {
+    this.effects?.configure(options);
+    // A stationary camera can have a new palette, mask or water switch.
+    this.frameKey = undefined;
+  }
 
   draw(image: ImageBitmap, sx: number, sy: number, sw: number, sh: number,
     dx: number, dy: number, dw: number, dh: number): void {
