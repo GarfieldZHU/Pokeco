@@ -180,6 +180,21 @@ async function checkDemo(browser: Browser, base: string) {
         const labels = await page.evaluate(() => window.pokecoPaint.names);
         assert.equal(labels.length, 9, `${width}px ${lang} overview names`);
         assert.ok(labels.includes(kanto));
+        const hidden = await page.evaluate(() => {
+          const canvas = document.querySelector('#atlas-canvas')!.getBoundingClientRect();
+          const boxes = window.pokecoTestMap!()!.renderer.diagnostics().labelBounds();
+          for (const control of document.querySelectorAll('.map-hud > *')) {
+            const hud = control.getBoundingClientRect();
+            if (!hud.width || !hud.height) continue;
+            for (const box of boxes) {
+              const x = canvas.left + box.x, y = canvas.top + box.y;
+              if (x < hud.right && x + box.width > hud.left && y < hud.bottom && y + box.height > hud.top)
+                return control.className;
+            }
+          }
+          return null;
+        });
+        assert.equal(hidden, null, width + 'px ' + lang + ' overview labels must clear the HUD');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       }
       for (const id of towns) {
