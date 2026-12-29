@@ -363,22 +363,40 @@
     "issue": 59,
     "edition": "Pokémon Legends: Z-A · Mega Dimension",
     "subject": "Jaune Sector 11 / Hyperspace Mission 13",
-    "status": "indexed",
+    "status": "mapped",
     "basis": "game-reference",
     "source": "https://www.serebii.net/legendsz-a/legendary.shtml",
     "claim": "The ruby distortion in Jaune Sector 11 leads to Hyperspace Desolate Land and Groudon using the Omega Old-Fashioned Donut.",
-    "limitation": "The named sector is verified. Its portal level and return geometry have no reviewed placement on the Lumiose inset."
+    "limitation": "Sector-level schematic. Return targets the approach in this atlas, not a verified exit tile or roof height.",
+    "views": [
+      "scene/za-hyperspace-desolate-land",
+      "scene/za-lumiose-districts"
+    ],
+    "features": [
+      "lumiose/jaune-11",
+      "hyperspace-lumiose/jaune-11-distortion",
+      "hyperspace-lumiose/desolate-land"
+    ]
   },
   {
     "id": "za-primordial-sea-mission-14",
     "issue": 59,
     "edition": "Pokémon Legends: Z-A · Mega Dimension",
     "subject": "Wild Zone 5 / Hyperspace Mission 14",
-    "status": "indexed",
+    "status": "mapped",
     "basis": "game-reference",
     "source": "https://www.serebii.net/legendsz-a/legendary.shtml",
     "claim": "The sapphire distortion in Wild Zone 5 leads to Hyperspace Primordial Sea and Kyogre using the Alpha Old-Fashioned Donut.",
-    "limitation": "The named Wild Zone is verified. Its portal level and return geometry have no reviewed placement on the Lumiose inset."
+    "limitation": "Sector-level schematic. Return targets the approach in this atlas, not a verified exit tile or roof height.",
+    "views": [
+      "scene/za-hyperspace-primordial-sea",
+      "scene/za-lumiose-districts"
+    ],
+    "features": [
+      "lumiose/wild-zone-5",
+      "hyperspace-lumiose/wild-zone-5-distortion",
+      "hyperspace-lumiose/primordial-sea"
+    ]
   },
   {
     "id": "za-special-scan-dynamic",
@@ -399,8 +417,8 @@
     "status": "dynamic",
     "basis": "game-reference",
     "source": "https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml",
-    "claim": "Red wormholes lead to Cliff World. The version-exclusive Legendary encounters in this group are Ho-Oh and Tornadus. Rayquaza needs Groudon and Kyogre, and Landorus needs Tornadus and Thundurus.",
-    "limitation": "Wormhole colour selects the habitat. Distance, ring pattern, prior captures and party requirements govern the generated encounter."
+    "claim": "Red wormholes lead to Cliff World. The version-exclusive Legendary encounters in this group are Ho-Oh and Tornadus. Rayquaza needs Groudon and Kyogre, and Landorus needs Tornadus and Thundurus. Ordinary pool: Swellow, Altaria, Yanmega, Sigilyph, Swanna.",
+    "limitation": "Colour selects the habitat. Travel distance changes tier odds (plain, single halo, double halo, flower aura). A flower aura selects a Legendary if eligible. Prior captures and party gates still apply. No stable map position."
   },
   {
     "id": "usum-um-wilds-red",
@@ -410,8 +428,8 @@
     "status": "dynamic",
     "basis": "game-reference",
     "source": "https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml",
-    "claim": "Red wormholes lead to Cliff World. The version-exclusive Legendary encounters in this group are Yveltal and Thundurus. Rayquaza needs Groudon and Kyogre, and Landorus needs Tornadus and Thundurus.",
-    "limitation": "Wormhole colour selects the habitat. Distance, ring pattern, prior captures and party requirements govern the generated encounter."
+    "claim": "Red wormholes lead to Cliff World. The version-exclusive Legendary encounters in this group are Yveltal and Thundurus. Rayquaza needs Groudon and Kyogre, and Landorus needs Tornadus and Thundurus. Ordinary pool: Swellow, Altaria, Yanmega, Sigilyph, Swanna.",
+    "limitation": "Colour selects the habitat. Travel distance changes tier odds (plain, single halo, double halo, flower aura). A flower aura selects a Legendary if eligible. Prior captures and party gates still apply. No stable map position."
   },
   {
     "id": "usum-us-wilds-blue",
@@ -421,8 +439,8 @@
     "status": "dynamic",
     "basis": "game-reference",
     "source": "https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml",
-    "claim": "Blue wormholes lead to Water World. The version-exclusive Legendary encounters in this group are Latios. Suicune needs Raikou and Entei, and Kyurem needs Reshiram and Zekrom.",
-    "limitation": "Wormhole colour selects the habitat. Distance, ring pattern, prior captures and party requirements govern the generated encounter."
+    "claim": "Blue wormholes lead to Water World. The version-exclusive Legendary encounters in this group are Latios. Suicune needs Raikou and Entei, and Kyurem needs Reshiram and Zekrom. Ordinary pool: Quagsire, Lombre, Floatzel, Stunfisk, Barbaracle.",
+    "limitation": "Colour selects the habitat. Travel distance changes tier odds (plain, single halo, double halo, flower aura). A flower aura selects a Legendary if eligible. Prior captures and party gates still apply. No stable map position."
   },
   {
     "id": "usum-um-wilds-blue",
@@ -432,8 +450,8 @@
     "status": "dynamic",
     "basis": "game-reference",
     "source": "https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml",
-    "claim": "Blue wormholes lead to Water World. The version-exclusive Legendary encounters in this group are Lugia, Latias and Kyogre. Suicune needs Raikou and Entei, and Kyurem needs Reshiram and Zekrom.",
-    "limitation": "Wormhole colour selects the habitat. Distance, ring pattern, prior captures and party requirements govern the generated encounter."
+    "claim": "Blue wormholes lead to Water World. The version-exclusive Legendary encounters in this group are Lugia, Latias and Kyogre. Suicune needs Raikou and Entei, and Kyurem needs Reshiram and Zekrom. Ordinary pool: Quagsire, Lombre, Floatzel, Stunfisk, Barbaracle.",
+    "limitation": "Colour selects the habitat. Travel distance changes tier odds (plain, single halo, double halo, flower aura). A flower aura selects a Legendary if eligible. Prior captures and party gates still apply. No stable map position."
   },
   {
     "id": "usum-us-wilds-green",
@@ -443,8 +461,8 @@
     "status": "dynamic",
     "basis": "game-reference",
     "source": "https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml",
-    "claim": "Green wormholes lead to Rocky World. The version-exclusive Legendary encounters in this group are Raikou, Reshiram, Dialga and Xerneas. Mewtwo and the Swords of Justice are shared encounters.",
-    "limitation": "Wormhole colour selects the habitat. Distance, ring pattern, prior captures and party requirements govern the generated encounter."
+    "claim": "Green wormholes lead to Rocky World. The version-exclusive Legendary encounters in this group are Raikou, Reshiram, Dialga and Xerneas. Mewtwo and the Swords of Justice are shared encounters. Ordinary pool: Nuzleaf, Grumpig, Drapion, Audino, Heliolisk.",
+    "limitation": "Colour selects the habitat. Travel distance changes tier odds (plain, single halo, double halo, flower aura). A flower aura selects a Legendary if eligible. Prior captures and party gates still apply. No stable map position."
   },
   {
     "id": "usum-um-wilds-green",
@@ -454,8 +472,8 @@
     "status": "dynamic",
     "basis": "game-reference",
     "source": "https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml",
-    "claim": "Green wormholes lead to Rocky World. The version-exclusive Legendary encounters in this group are Entei and Zekrom. Mewtwo and the Swords of Justice are shared encounters.",
-    "limitation": "Wormhole colour selects the habitat. Distance, ring pattern, prior captures and party requirements govern the generated encounter."
+    "claim": "Green wormholes lead to Rocky World. The version-exclusive Legendary encounters in this group are Entei and Zekrom. Mewtwo and the Swords of Justice are shared encounters. Ordinary pool: Nuzleaf, Grumpig, Drapion, Audino, Heliolisk.",
+    "limitation": "Colour selects the habitat. Travel distance changes tier odds (plain, single halo, double halo, flower aura). A flower aura selects a Legendary if eligible. Prior captures and party gates still apply. No stable map position."
   },
   {
     "id": "usum-us-wilds-yellow",
@@ -465,8 +483,8 @@
     "status": "dynamic",
     "basis": "game-reference",
     "source": "https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml",
-    "claim": "Yellow wormholes lead to Cave World. The version-exclusive Legendary encounters in this group are Groudon and Heatran. Giratina needs Dialga and Palkia.",
-    "limitation": "Wormhole colour selects the habitat. Distance, ring pattern, prior captures and party requirements govern the generated encounter."
+    "claim": "Yellow wormholes lead to Cave World. The version-exclusive Legendary encounters in this group are Groudon and Heatran. Giratina needs Dialga and Palkia. Ordinary pool: Magcargo, Medicham, Hippowdon, Abomasnow, Crustle.",
+    "limitation": "Colour selects the habitat. Travel distance changes tier odds (plain, single halo, double halo, flower aura). A flower aura selects a Legendary if eligible. Prior captures and party gates still apply. No stable map position."
   },
   {
     "id": "usum-um-wilds-yellow",
@@ -476,8 +494,8 @@
     "status": "dynamic",
     "basis": "game-reference",
     "source": "https://www.serebii.net/ultrasunultramoon/ultrawormholes.shtml",
-    "claim": "Yellow wormholes lead to Cave World. The version-exclusive Legendary encounters in this group are Palkia and Regigigas. Giratina needs Dialga and Palkia.",
-    "limitation": "Wormhole colour selects the habitat. Distance, ring pattern, prior captures and party requirements govern the generated encounter."
+    "claim": "Yellow wormholes lead to Cave World. The version-exclusive Legendary encounters in this group are Palkia and Regigigas. Giratina needs Dialga and Palkia. Ordinary pool: Magcargo, Medicham, Hippowdon, Abomasnow, Crustle.",
+    "limitation": "Colour selects the habitat. Travel distance changes tier odds (plain, single halo, double halo, flower aura). A flower aura selects a Legendary if eligible. Prior captures and party gates still apply. No stable map position."
   },
   {
     "id": "usum-us-story-megalopolis",
@@ -815,9 +833,9 @@
     "basis": "game-reference",
     "edition": "Scarlet / Violet · The Indigo Disk",
     "subject": "Area Zero Underdepths / flooded crystal tree chamber",
-    "source": "https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths",
+    "source": "https://www.serebii.net/scarletviolet/areazerounderdepths.shtml",
     "claim": "The crystal tree is on an island in a flooded cavern. Defeating Stellar Tera Garganacl permits the subsequent descent.",
-    "limitation": "The shared entrance returns to the main Underdepths path. The layout of the flooded chamber uses original schematic geometry. The exact crossing to the island needs further evidence.",
+    "limitation": "The water leg denotes ride swimming to the island. Shoreline and landing points are schematic. The descent needs the Garganacl battle.",
     "views": [
       "scene/sv-area-zero-underdepths",
       "scene/sv-underdepths-crystal-tree"
@@ -856,7 +874,7 @@
     "basis": "game-reference",
     "source": "https://www.serebii.net/emerald/seacave.shtml",
     "claim": "Route 105 has two candidate entrance positions for the Weather Institute’s downpour event.",
-    "limitation": "Both placements are temporary; the Island Cave landmark is separate. A save-state-specific opening is required; no coordinate is published.",
+    "limitation": "Two temporary sites. Require the active post-League weather report. Both disappear after Kyogre is captured. No permanent anchor.",
     "features": [
       "hoenn/route-105"
     ]
@@ -870,7 +888,7 @@
     "basis": "game-reference",
     "source": "https://www.serebii.net/emerald/seacave.shtml",
     "claim": "Route 125 has two candidate entrance positions for the Weather Institute’s downpour event.",
-    "limitation": "The underwater game label can report Route 129, but the surface route remains 125. A save-state-specific opening is required; no coordinate is published.",
+    "limitation": "Two temporary sites. Require the active post-League weather report. Both disappear after Kyogre is captured. No permanent anchor.",
     "features": [
       "hoenn/route-125"
     ]
@@ -884,7 +902,7 @@
     "basis": "game-reference",
     "source": "https://www.serebii.net/emerald/seacave.shtml",
     "claim": "Route 127 has two candidate entrance positions for the Weather Institute’s downpour event.",
-    "limitation": "The two event underwater sections are separate from the ordinary open Dive route. A save-state-specific opening is required; no coordinate is published.",
+    "limitation": "Two temporary sites. Require the active post-League weather report. Both disappear after Kyogre is captured. No permanent anchor.",
     "features": [
       "hoenn/route-127"
     ]
@@ -898,7 +916,7 @@
     "basis": "game-reference",
     "source": "https://www.serebii.net/emerald/seacave.shtml",
     "claim": "Route 129 has two candidate entrance positions for the Weather Institute’s downpour event.",
-    "limitation": "The Emerald event entrance is distinct from routine Dive coverage in Omega Ruby and Alpha Sapphire. A save-state-specific opening is required; no coordinate is published.",
+    "limitation": "Two temporary sites. Require the active post-League weather report. Both disappear after Kyogre is captured. No permanent anchor.",
     "features": [
       "hoenn/route-129"
     ]
@@ -922,7 +940,7 @@
     "status": "indexed",
     "basis": "game-reference",
     "source": "https://bulbapedia.bulbagarden.net/wiki/Underwater",
-    "claim": "Route 129 has an underwater plane in both remakes.",
+    "claim": "Route 129 has an underwater plane in both remakes. The two underwater sections of Routes 129 and 130 connect.",
     "limitation": "The remake sheet registration and original local geometry are still pending. Emerald surface coordinates are not assigned to this layer."
   },
   {
@@ -933,32 +951,267 @@
     "status": "indexed",
     "basis": "game-reference",
     "source": "https://bulbapedia.bulbagarden.net/wiki/Underwater",
-    "claim": "Route 130 has an underwater plane in both remakes.",
+    "claim": "Route 130 has an underwater plane in both remakes. The two underwater sections of Routes 129 and 130 connect.",
     "limitation": "The remake sheet registration and original local geometry are still pending. Emerald surface coordinates are not assigned to this layer."
   },
   {
-    "id": "underdepths-remaining-branches",
-    "issue": 7,
-    "edition": "Scarlet / Violet · The Indigo Disk",
-    "subject": "Area Zero Underdepths / crystal tree and remaining branches",
-    "status": "pending",
+    "id": "za-absol-z-mission-01",
+    "issue": 59,
+    "edition": "Pokémon Legends: Z-A · Mega Dimension",
+    "subject": "Rouge Sector 1 / Hyperspace Mission 01",
     "basis": "game-reference",
-    "source": "https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths",
-    "claim": "A required Stellar Tera Garganacl at the giant crystal tree gates further descent, separately from the optional cavern.",
-    "limitation": "Branch geometry, exact locations, item coordinates and all edition differences remain pending.",
+    "source": "https://www.dexerto.com/wikis/pokemon-legends-z-a/hyperspace-lumiose-survey-no-1-mega-dimension-dlc/",
+    "claim": "Rouge Sector 1 is the survey approach for Mega Absol Z.",
+    "status": "mapped",
     "views": [
-      "scene/sv-area-zero-underdepths"
+      "scene/za-hyperspace-absol-z",
+      "scene/za-lumiose-districts"
+    ],
+    "features": [
+      "lumiose/rouge-1",
+      "hyperspace-lumiose/rouge-1-distortion",
+      "hyperspace-lumiose/absol-z"
+    ],
+    "limitation": "Sector-level schematic. Return targets the approach in this atlas, not a verified exit tile or roof height."
+  },
+  {
+    "id": "za-staraptor-mission-03",
+    "issue": 59,
+    "edition": "Pokémon Legends: Z-A · Mega Dimension",
+    "subject": "Bleu Sector 6 rooftop / Hyperspace Mission 03",
+    "basis": "game-reference",
+    "source": "https://www.dexerto.com/wikis/pokemon-legends-z-a/hyperspace-lumiose-survey-no-2-mega-dimension-dlc/",
+    "claim": "Bleu Sector 6 rooftop is the survey approach for Mega Staraptor.",
+    "status": "mapped",
+    "views": [
+      "scene/za-hyperspace-staraptor",
+      "scene/za-lumiose-districts"
+    ],
+    "features": [
+      "lumiose/bleu-6-roof",
+      "hyperspace-lumiose/bleu-6-roof-distortion",
+      "hyperspace-lumiose/staraptor"
+    ],
+    "limitation": "Sector-level schematic. Return targets the approach in this atlas, not a verified exit tile or roof height."
+  },
+  {
+    "id": "za-tatsugiri-mission-06",
+    "issue": 59,
+    "edition": "Pokémon Legends: Z-A · Mega Dimension",
+    "subject": "Rouge Sector 6 · Wild Zone 4 / Hyperspace Mission 06",
+    "basis": "game-reference",
+    "source": "https://www.dexerto.com/wikis/pokemon-legends-z-a/hyperspace-lumiose-survey-no-3-mega-dimension-dlc/",
+    "claim": "Rouge Sector 6 · Wild Zone 4 is the survey approach for Mega Tatsugiri.",
+    "status": "mapped",
+    "views": [
+      "scene/za-hyperspace-tatsugiri",
+      "scene/za-lumiose-districts"
+    ],
+    "features": [
+      "lumiose/rouge-6",
+      "hyperspace-lumiose/rouge-6-distortion",
+      "hyperspace-lumiose/tatsugiri"
+    ],
+    "limitation": "Sector-level schematic. Return targets the approach in this atlas, not a verified exit tile or roof height."
+  },
+  {
+    "id": "za-meowstic-mission-08",
+    "issue": 59,
+    "edition": "Pokémon Legends: Z-A · Mega Dimension",
+    "subject": "Rouge Sector 8 · Hotel Richissime / Hyperspace Mission 08",
+    "basis": "game-reference",
+    "source": "https://www.dexerto.com/wikis/pokemon-legends-z-a/hyperspace-lumiose-survey-no-4-mega-dimension-dlc/",
+    "claim": "Rouge Sector 8 · Hotel Richissime is the survey approach for Mega Meowstic.",
+    "status": "mapped",
+    "views": [
+      "scene/za-hyperspace-meowstic",
+      "scene/za-lumiose-districts"
+    ],
+    "features": [
+      "lumiose/rouge-8",
+      "hyperspace-lumiose/rouge-8-distortion",
+      "hyperspace-lumiose/meowstic"
+    ],
+    "limitation": "Sector-level schematic. Return targets the approach in this atlas, not a verified exit tile or roof height."
+  },
+  {
+    "id": "za-heatran-mission-09",
+    "issue": 59,
+    "edition": "Pokémon Legends: Z-A · Mega Dimension",
+    "subject": "Wild Zone 9 / Hyperspace Mission 09",
+    "basis": "game-reference",
+    "source": "https://www.dexerto.com/wikis/pokemon-legends-z-a/hyperspace-lumiose-survey-no-5-mega-dimension-dlc/",
+    "claim": "Wild Zone 9 is the survey approach for Heatran · Infernal Arena.",
+    "status": "mapped",
+    "views": [
+      "scene/za-hyperspace-heatran",
+      "scene/za-lumiose-districts"
+    ],
+    "features": [
+      "lumiose/wild-zone-9",
+      "hyperspace-lumiose/wild-zone-9-distortion",
+      "hyperspace-lumiose/heatran"
+    ],
+    "limitation": "Sector-level schematic. Return targets the approach in this atlas, not a verified exit tile or roof height."
+  },
+  {
+    "id": "usum-generated-tier-rules",
+    "issue": 59,
+    "edition": "Ultra Sun / Ultra Moon",
+    "subject": "Ultra Warp Ride / colour and rarity",
+    "status": "dynamic",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride",
+    "claim": "Red, blue, green and yellow select Wilds. Distance influences ring rarity. A floral aura guarantees a Legendary when one remains eligible. White holes lead to separate worlds.",
+    "limitation": "No fixed coordinate, encounter seed or numerical odds inferred."
+  },
+  {
+    "id": "oras-dive-route-124",
+    "issue": 62,
+    "edition": "Omega Ruby / Alpha Sapphire",
+    "subject": "Route 124 / remake Dive",
+    "status": "indexed",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Underwater",
+    "claim": "Dive patches offshore from Mossdeep.",
+    "limitation": "No remake sheet registered. Do not reuse Emerald anchors."
+  },
+  {
+    "id": "oras-dive-route-126",
+    "issue": 62,
+    "edition": "Omega Ruby / Alpha Sapphire",
+    "subject": "Route 126 / remake Dive",
+    "status": "indexed",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Underwater",
+    "claim": "Access to Sootopolis City.",
+    "limitation": "No remake sheet registered. Do not reuse Emerald anchors."
+  },
+  {
+    "id": "oras-dive-route-127",
+    "issue": 62,
+    "edition": "Omega Ruby / Alpha Sapphire",
+    "subject": "Route 127 / remake Dive",
+    "status": "indexed",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Underwater",
+    "claim": "Connected underwater with Route 128.",
+    "limitation": "No remake sheet registered. Do not reuse Emerald anchors."
+  },
+  {
+    "id": "oras-dive-route-128",
+    "issue": 62,
+    "edition": "Omega Ruby / Alpha Sapphire",
+    "subject": "Route 128 / remake Dive",
+    "status": "indexed",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Underwater",
+    "claim": "Connected underwater with Route 127 and access to Seafloor Cavern.",
+    "limitation": "No remake sheet registered. Do not reuse Emerald anchors."
+  },
+  {
+    "id": "oras-dive-route-134",
+    "issue": 62,
+    "edition": "Omega Ruby / Alpha Sapphire",
+    "subject": "Route 134 / remake Dive",
+    "status": "indexed",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Underwater",
+    "claim": "Approach to the Sealed Chamber.",
+    "limitation": "No remake sheet registered. Do not reuse Emerald anchors."
+  },
+  {
+    "id": "oras-sea-mauville",
+    "issue": 62,
+    "edition": "Omega Ruby / Alpha Sapphire",
+    "subject": "Sea Mauville / submerged interior",
+    "status": "indexed",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Sea_Mauville",
+    "claim": "Sea Mauville has a submerged interior on Route 108.",
+    "limitation": "Separate from the Abandoned Ship. No Emerald room or grid inherits this claim."
+  },
+  {
+    "id": "emerald-ship-keys",
+    "issue": 62,
+    "edition": "Emerald",
+    "subject": "Abandoned Ship / six cabins",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough%3APok%C3%A9mon_Emerald/Part_15",
+    "claim": "Dive to the hidden cabins. Search 3 for key 1, then 1 for 4 and 4 for 6. The internal passage from 6 leads to 5 for key 2. The Scanner is in 2.",
+    "limitation": "Original schematic. Room links and prerequisites are documented, not individual game tiles.",
+    "views": [
+      "scene/hoenn-abandoned-ship-cabins"
+    ],
+    "features": [
+      "hoenn/abandoned-ship-cabin-1",
+      "hoenn/abandoned-ship-cabin-2",
+      "hoenn/abandoned-ship-cabin-3",
+      "hoenn/abandoned-ship-cabin-4",
+      "hoenn/abandoned-ship-cabin-5",
+      "hoenn/abandoned-ship-cabin-6"
     ]
   },
   {
-    "id": "za-other-story-portals",
-    "issue": 43,
-    "edition": "Pokémon Legends: Z-A · Mega Dimension",
-    "subject": "Hyperspace Lumiose / other fixed mission distortions",
-    "status": "pending",
+    "id": "emerald-seafloor-forks",
+    "issue": 62,
+    "edition": "Emerald",
+    "subject": "Seafloor Cavern / room forks",
+    "status": "mapped",
     "basis": "game-reference",
-    "source": "https://bulbapedia.bulbagarden.net/wiki/Main_Mission",
-    "claim": "Later missions include named story distortions and unlock conditions.",
-    "limitation": "Each fixed mission requires reviewed entry and return points. No automatic coordinate registration is established."
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough%3APok%C3%A9mon_Emerald/Part_15",
+    "claim": "Rock Smash and Strength open the first fork. Reach room 4 directly or through 2 and 3. Surf via 5 or 6 to 7, then solve the Strength puzzle in 8 before the deepest chamber.",
+    "limitation": "Original schematic. Room links and prerequisites are documented, not individual game tiles.",
+    "views": [
+      "scene/hoenn-seafloor-cavern-depths"
+    ],
+    "features": [
+      "hoenn/seafloor-cavern-passage",
+      "hoenn/seafloor-room-2",
+      "hoenn/seafloor-room-3",
+      "hoenn/seafloor-room-4",
+      "hoenn/seafloor-room-5",
+      "hoenn/seafloor-room-6",
+      "hoenn/seafloor-room-7",
+      "hoenn/seafloor-room-8"
+    ]
+  },
+  {
+    "id": "zero-lab-rooms",
+    "issue": 62,
+    "edition": "Scarlet / Violet",
+    "subject": "Zero Lab / first floor",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Zero_Lab",
+    "claim": "Living quarters and crystal research chambers share the first floor with the elevator.",
+    "limitation": "Original schematic. Room links and prerequisites are documented, not individual game tiles.",
+    "views": [
+      "scene/sv-zero-lab"
+    ],
+    "features": [
+      "paldea/zero-lab-quarters",
+      "paldea/zero-lab-research"
+    ]
+  },
+  {
+    "id": "underdepths-stellar-forks",
+    "issue": 62,
+    "edition": "Scarlet / Violet · The Indigo Disk",
+    "subject": "Underdepths / required Stellar encounters",
+    "status": "mapped",
+    "basis": "game-reference",
+    "source": "https://www.serebii.net/scarletviolet/areazerounderdepths.shtml",
+    "claim": "Glimmora, Noivern on a ledge and Sandy Shocks (Scarlet) or Iron Thorns (Violet) precede the flooded tree chamber. Garchomp gates only the optional cavern.",
+    "limitation": "Original schematic. Room links and prerequisites are documented, not individual game tiles.",
+    "views": [
+      "scene/sv-area-zero-underdepths"
+    ],
+    "features": [
+      "paldea/underdepths-glimmora",
+      "paldea/underdepths-noivern",
+      "paldea/underdepths-paradox"
+    ]
   }
 ]

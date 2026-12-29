@@ -19,7 +19,7 @@
     if (!/^#pokedex(?:\/\d+)?(?:\?.*)?$/.test(location.hash)) {
       // Share the actual responses with the atlas client. Some engines issue
       // a second fetch for a preload hint, wasting the complete bootstrap.
-      window.pokecoStartupFetches = new Map(['renderer.json', 'world.wasm'].map(file => {
+      window.pokecoStartupFetches = new Map(['compact/renderer.json', 'world.wasm'].map(file => {
         const url = new URL('./__POKECO_ASSETS__/' + file, location.href).href;
         return [url, fetch(url).catch(() => undefined)];
       }));

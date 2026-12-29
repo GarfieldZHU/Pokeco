@@ -3,6 +3,9 @@
 English | [中文](../zh_CN/docs/town-buildings.md) · [Map design](map-design.md) · [Regional coverage](region-coverage.md)
 
 The current eight surface edition sheets contain 116 settlement entries. Showing each game's known facilities is feasible with a reviewed exterior inventory for each edition. The pinned PokéAPI data helps match and localize places. Its location and area endpoints describe geography and encounters at the named-place level. Building footprints and town streets need edition-specific references and authored map positions. [PokéAPI location schema](https://pokeapi.co/v2#locations-group)
+## Audit data
+
+Read `exterior-audit.json` relative to the release assets directory. Each site records settlement or field scope, source links, footprints, centers and south-edge thresholds in sheet coordinates. Thresholds are schematic. A null game total means no complete census. The browser audit isolates roofs from road and place hits, checks every footprint and restores it pixel for pixel. Physical-device and game layout checks remain separate.
 
 ## Exterior lights
 

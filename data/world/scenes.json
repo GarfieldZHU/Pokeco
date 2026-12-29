@@ -930,63 +930,91 @@
     "sources": ["https://bulbapedia.bulbagarden.net/wiki/Abandoned_Ship"]
   },
   {
-    "id": "hoenn-abandoned-ship-cabins",
-    "name": "废弃船 · 隐藏客舱",
-    "en": "Abandoned Ship · Hidden cabins",
-    "edition": "Emerald",
-    "regions": ["hoenn"],
-    "size": [83,76],
-    "layer": "underground",
-    "grid": {"sheetId":"emerald","origin":[316,453]},
-    "layers": [
+    "id":"hoenn-abandoned-ship-cabins",
+    "name":"废弃船 · 隐藏客舱",
+    "en":"Abandoned Ship · Hidden cabins",
+    "edition":"Emerald",
+    "regions":["hoenn"],
+    "size":[83,76],
+    "layer":"underground",
+    "grid":{"sheetId":"emerald","origin":[316,453]},
+    "layers":[
       {"terrain":"chasm","polygon":[[0,0],[83,0],[83,76],[0,76]]},
       {"terrain":"cavefloor","polygon":[[11,10],[69,10],[73,24],[73,61],[14,61],[10,47]]},
       {"terrain":"water","polygon":[[24,25],[39,25],[42,33],[37,40],[25,40],[21,34]]},
-      {"terrain":"roof","polygon":[[51,14],[67,14],[68,23],[51,23]]},
-      {"terrain":"roof","polygon":[[50,48],[67,48],[68,56],[50,56]]}
+      {"terrain":"roof","polygon":[[41,44],[49,44],[49,52],[41,52]]},
+      {"terrain":"roof","polygon":[[51,44],[59,44],[59,52],[51,52]]},
+      {"terrain":"roof","polygon":[[61,44],[69,44],[69,52],[61,52]]},
+      {"terrain":"roof","polygon":[[41,18],[49,18],[49,26],[41,26]]},
+      {"terrain":"roof","polygon":[[51,18],[59,18],[59,26],[51,26]]},
+      {"terrain":"roof","polygon":[[61,18],[69,18],[69,26],[61,26]]}
     ],
-    "routes": [
-      {"kind":"land","width":3,"points":[[39,30],[45,30],[45,40],[58,40]]}
+    "routes":[
+      {"kind":"land","width":1,"points":[[39,30],[45,30],[45,36],[65,36]]},
+      {"kind":"land","width":1,"points":[[45,36],[45,48]]},
+      {"kind":"land","width":1,"points":[[55,36],[55,48]]},
+      {"kind":"land","width":1,"points":[[65,36],[65,48]]},
+      {"kind":"land","width":1,"points":[[45,36],[45,22]]},
+      {"kind":"land","width":1,"points":[[65,36],[65,22]]},
+      {"kind":"land","width":1,"points":[[65,22],[55,22]]}
     ],
-    "places": [
-      {"location":"hoenn/abandoned-ship-hidden-cabins","cell":[39,30]}
+    "places":[
+      {"location":"hoenn/abandoned-ship-hidden-cabins","cell":[39,30]},
+      {"location":"hoenn/abandoned-ship-cabin-1","cell":[45,48]},
+      {"location":"hoenn/abandoned-ship-cabin-2","cell":[55,48]},
+      {"location":"hoenn/abandoned-ship-cabin-3","cell":[65,48]},
+      {"location":"hoenn/abandoned-ship-cabin-4","cell":[45,22]},
+      {"location":"hoenn/abandoned-ship-cabin-5","cell":[55,22]},
+      {"location":"hoenn/abandoned-ship-cabin-6","cell":[65,22]}
     ],
-    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Abandoned_Ship"]
+    "sources":[
+      "https://bulbapedia.bulbagarden.net/wiki/Abandoned_Ship",
+      "https://bulbapedia.bulbagarden.net/wiki/Walkthrough%3APok%C3%A9mon_Emerald/Part_15"
+    ]
   },
   {
-    "id": "sv-zero-lab",
-    "name": "零区研究所 · 电梯",
-    "en": "Zero Lab · Elevator",
-    "edition": "Scarlet / Violet",
-    "regions": ["paldea"],
-    "size": [82,72],
-    "layer": "underground",
-    "grid": {"sheetId":"scarlet-violet","origin":[443,317]},
-    "layers": [
+    "id":"sv-zero-lab",
+    "name":"零区研究所 · 电梯",
+    "en":"Zero Lab · Elevator",
+    "edition":"Scarlet / Violet",
+    "regions":["paldea"],
+    "size":[82,72],
+    "layer":"underground",
+    "grid":{"sheetId":"scarlet-violet","origin":[443,317]},
+    "layers":[
       {"terrain":"chasm","polygon":[[0,0],[82,0],[82,72],[0,72]]},
       {"terrain":"cavefloor","polygon":[[12,11],[61,11],[71,20],[70,54],[56,63],[16,61],[10,45]]},
-      {"terrain":"roof","polygon":[[43,16],[65,16],[65,30],[53,33],[45,28]]},
-      {"terrain":"crystal","polygon":[[16,39],[28,36],[34,45],[29,52],[16,51]]}
+      {"terrain":"roof","polygon":[[15,30],[29,30],[29,44],[15,44]]},
+      {"terrain":"roof","polygon":[[46,15],[62,15],[62,29],[46,29]]},
+      {"terrain":"crystal","polygon":[[54,35],[63,35],[63,45],[54,45]]}
     ],
-    "routes": [
-      {"kind":"land","width":3,"points":[[22,22],[36,22],[36,43],[44,43]]}
+    "routes":[
+      {"kind":"land","width":3,"points":[[22,22],[36,22],[36,43],[44,43]]},
+      {"kind":"land","width":1,"points":[[22,22],[22,36]]},
+      {"kind":"land","width":1,"points":[[36,22],[54,22]]}
     ],
-    "places": [
+    "places":[
       {"location":"paldea/zero-lab","cell":[22,22]},
-      {"location":"paldea/zero-lab-elevator","cell":[44,43]}
+      {"location":"paldea/zero-lab-elevator","cell":[44,43]},
+      {"location":"paldea/zero-lab-quarters","cell":[22,36]},
+      {"location":"paldea/zero-lab-research","cell":[54,22]}
     ],
-    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Zero_Lab","https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths","https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo"]
+    "sources":[
+      "https://bulbapedia.bulbagarden.net/wiki/Zero_Lab",
+      "https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths",
+      "https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo"
+    ]
   },
   {
-    "id": "sv-area-zero-underdepths",
-    "name": "零之大空洞",
-    "en": "Area Zero Underdepths",
-    "edition": "Scarlet / Violet",
-    "regions": ["paldea"],
-    "size": [120,104],
-    "layer": "underground",
-    "grid": {"sheetId":"scarlet-violet","origin":[444,329]},
-    "layers": [
+    "id":"sv-area-zero-underdepths",
+    "name":"零之大空洞",
+    "en":"Area Zero Underdepths",
+    "edition":"Scarlet / Violet",
+    "regions":["paldea"],
+    "size":[120,104],
+    "layer":"underground",
+    "grid":{"sheetId":"scarlet-violet","origin":[444,329]},
+    "layers":[
       {"terrain":"chasm","polygon":[[0,0],[120,0],[120,104],[0,104]]},
       {"terrain":"cavefloor","polygon":[[19,21],[33,12],[54,14],[66,23],[86,22],[102,37],[98,57],[109,72],[104,88],[82,99],[60,93],[46,99],[28,84],[21,60],[12,45]]},
       {"terrain":"crystal","polygon":[[18,31],[29,25],[38,37],[33,51],[24,52],[15,44]]},
@@ -994,19 +1022,30 @@
       {"terrain":"crystal","polygon":[[49,69],[60,62],[70,67],[73,81],[65,90],[54,87],[44,78]]},
       {"terrain":"crystal","polygon":[[89,68],[99,69],[104,82],[92,90],[83,84],[84,75]]}
     ],
-    "routes": [
+    "routes":[
       {"kind":"trail","width":3,"points":[[43,31],[53,31],[53,49],[67,49],[67,64],[80,64],[80,80]]},
-      {"kind":"trail","width":1,"points":[[67,56],[86,56],[86,58]]}
+      {"kind":"trail","width":1,"points":[[67,56],[86,56],[86,58]]},
+      {"kind":"trail","width":1,"points":[[53,43],[44,43],[44,37]]},
+      {"kind":"trail","width":1,"points":[[60,49],[60,34]]},
+      {"kind":"trail","width":1,"points":[[67,56],[58,56],[58,60]]}
     ],
-    "places": [
+    "places":[
       {"location":"paldea/zero-lab-elevator","cell":[43,31]},
       {"location":"paldea/area-zero-underdepths","cell":[53,43]},
       {"location":"paldea/underdepths-stellar-barriers","cell":[67,56]},
       {"location":"paldea/underdepths-terapagos-chamber","cell":[80,80]},
       {"location":"paldea/underdepths-garchomp-barrier","cell":[86,58]},
-      {"location":"paldea/underdepths-crystal-tree-approach","cell":[75,64]}
+      {"location":"paldea/underdepths-crystal-tree-approach","cell":[75,64]},
+      {"location":"paldea/underdepths-glimmora","cell":[44,37]},
+      {"location":"paldea/underdepths-noivern","cell":[60,34]},
+      {"location":"paldea/underdepths-paradox","cell":[58,60]}
     ],
-    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths","https://bulbapedia.bulbagarden.net/wiki/Zero_Lab","https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo"]
+    "sources":[
+      "https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths",
+      "https://bulbapedia.bulbagarden.net/wiki/Zero_Lab",
+      "https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-2-The-Indigo-Disk-DLC-for-Pokemo",
+      "https://www.serebii.net/scarletviolet/areazerounderdepths.shtml"
+    ]
   },
   {
     "id": "hoenn-sealed-chamber-inner",
@@ -1032,31 +1071,53 @@
     "sources": ["https://bulbapedia.bulbagarden.net/wiki/Sealed_Chamber"]
   },
   {
-    "id": "hoenn-seafloor-cavern-depths",
-    "name": "海底洞窟 · 水流与深处",
-    "en": "Seafloor Cavern · Currents and depths",
-    "edition": "Emerald",
-    "regions": ["hoenn"],
-    "size": [94,103],
-    "layer": "underground",
-    "grid": {"sheetId":"emerald","origin":[801,399]},
-    "layers": [
+    "id":"hoenn-seafloor-cavern-depths",
+    "name":"海底洞窟 · 水流与深处",
+    "en":"Seafloor Cavern · Currents and depths",
+    "edition":"Emerald",
+    "regions":["hoenn"],
+    "size":[94,103],
+    "layer":"underground",
+    "grid":{"sheetId":"emerald","origin":[801,399]},
+    "layers":[
       {"terrain":"chasm","polygon":[[0,0],[94,0],[94,103],[0,103]]},
       {"terrain":"cavefloor","polygon":[[13,22],[31,13],[51,17],[69,13],[83,26],[74,43],[85,64],[75,84],[58,92],[35,93],[19,81],[13,65],[17,48]]},
-      {"terrain":"water","polygon":[[49,39],[66,36],[75,51],[70,65],[53,69],[47,59]]},
-      {"terrain":"water","polygon":[[21,72],[36,69],[46,76],[43,88],[30,90],[19,82]]}
+      {"terrain":"water","polygon":[[25,46],[42,46],[42,61],[25,61]]},
+      {"terrain":"water","polygon":[[50,46],[68,46],[68,61],[50,61]]},
+      {"terrain":"water","polygon":[[27,80],[52,80],[52,87],[27,87]]},
+      {"terrain":"cliff","polygon":[[51,27],[53,27],[53,29],[51,29]]},
+      {"terrain":"cliff","polygon":[[39,38],[41,38],[41,40],[39,40]]},
+      {"terrain":"cliff","polygon":[[51,69],[53,69],[53,71],[51,71]]},
+      {"terrain":"cliff","polygon":[[44,69],[46,69],[46,71],[44,71]]},
+      {"terrain":"cliff","polygon":[[54,67],[56,67],[56,69],[54,69]]},
+      {"terrain":"cliff","polygon":[[42,72],[44,72],[44,74],[42,74]]}
     ],
-    "routes": [
-      {"kind":"cave","width":3,"points":[[63,29],[52,29],[52,39],[57,39],[57,45]]},
-      {"kind":"surf","width":3,"points":[[57,45],[57,59],[52,59],[52,67]]},
-      {"kind":"cave","width":3,"points":[[52,67],[42,67],[42,75],[39,75]]}
+    "routes":[
+      {"kind":"cave","width":1,"points":[[63,29],[46,29],[46,41]]},
+      {"kind":"cave","width":1,"points":[[63,29],[72,29],[72,39],[60,39],[60,41],[46,41]]},
+      {"kind":"cave","width":1,"points":[[32,46],[32,41],[57,41],[57,46]]},
+      {"kind":"surf","width":1,"points":[[32,46],[32,51],[37,51],[37,60]]},
+      {"kind":"surf","width":1,"points":[[57,46],[57,51],[61,51],[61,60]]},
+      {"kind":"cave","width":1,"points":[[37,60],[37,64],[61,64],[61,60]]},
+      {"kind":"cave","width":1,"points":[[48,64],[48,75],[39,75]]}
     ],
-    "places": [
+    "places":[
       {"location":"hoenn/seafloor-cavern-passage","cell":[63,29]},
       {"location":"hoenn/seafloor-cavern-currents","cell":[57,51]},
-      {"location":"hoenn/seafloor-cavern-deepest","cell":[39,75]}
+      {"location":"hoenn/seafloor-cavern-deepest","cell":[39,75]},
+      {"location":"hoenn/seafloor-room-2","cell":[72,29]},
+      {"location":"hoenn/seafloor-room-3","cell":[60,39]},
+      {"location":"hoenn/seafloor-room-4","cell":[46,41]},
+      {"location":"hoenn/seafloor-room-5","cell":[32,51]},
+      {"location":"hoenn/seafloor-room-6","cell":[61,51]},
+      {"location":"hoenn/seafloor-room-7","cell":[48,64]},
+      {"location":"hoenn/seafloor-room-8","cell":[48,72]}
     ],
-    "sources": ["https://bulbapedia.bulbagarden.net/wiki/Seafloor_Cavern","https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Emerald/Part_15"]
+    "sources":[
+      "https://bulbapedia.bulbagarden.net/wiki/Seafloor_Cavern",
+      "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Emerald/Part_15",
+      "https://bulbapedia.bulbagarden.net/wiki/Walkthrough%3APok%C3%A9mon_Emerald/Part_15"
+    ]
   },
   {
     "id": "hgss-cerulean-cave-2f",
@@ -1638,13 +1699,13 @@
     "sources": ["https://press.pokemon.com/en/The-Hidden-Treasure-of-Area-Zero-Part-1-The-Teal-Mask-DLC-for-Pokemon-","https://bulbapedia.bulbagarden.net/wiki/Kitakami","https://bulbapedia.bulbagarden.net/wiki/Reveler%27s_Road","https://bulbapedia.bulbagarden.net/wiki/Loyalty_Plaza","https://bulbapedia.bulbagarden.net/wiki/Oni_Mountain","https://bulbapedia.bulbagarden.net/wiki/Dreaded_Den","https://bulbapedia.bulbagarden.net/wiki/Crystal_Pool"]
   },
   {
-    "id": "za-lumiose-districts",
-    "name": "密阿雷市 · 《传说 Z-A》城区",
-    "en": "Lumiose City · Legends: Z-A districts",
-    "edition": "Pokémon Legends: Z-A",
-    "regions": ["lumiose"],
-    "size": [156,118],
-    "layers": [
+    "id":"za-lumiose-districts",
+    "name":"密阿雷市 · 《传说 Z-A》城区",
+    "en":"Lumiose City · Legends: Z-A districts",
+    "edition":"Pokémon Legends: Z-A",
+    "regions":["lumiose"],
+    "size":[156,118],
+    "layers":[
       {"terrain":"cavefloor","polygon":[[0,0],[156,0],[156,118],[0,118]]},
       {"terrain":"grass","polygon":[[6,47],[21,24],[51,7],[81,8],[115,13],[140,38],[147,69],[134,94],[105,109],[65,110],[30,97],[12,80]]},
       {"terrain":"roof","polygon":[[16,48],[36,34],[59,37],[60,50],[45,66],[23,66]]},
@@ -1656,12 +1717,12 @@
       {"terrain":"crystal","polygon":[[69,47],[83,43],[94,50],[98,61],[93,73],[79,79],[68,73],[62,59]]},
       {"terrain":"water","polygon":[[96,117],[101,110],[110,104],[111,98],[115,93],[124,94],[120,98],[116,100],[116,106],[106,112],[102,117]]}
     ],
-    "routes": [
+    "routes":[
       {"kind":"land","width":1,"points":[[79,58],[88,58],[88,73],[97,73],[97,89],[97,104]]},
       {"kind":"land","width":1,"points":[[78,104],[104,104]]},
       {"kind":"land","width":1,"points":[[102,104],[102,105]]}
     ],
-    "places": [
+    "places":[
       {"location":"lumiose/centrico-plaza","cell":[79,58]},
       {"location":"lumiose/rouge-district","cell":[73,25]},
       {"location":"lumiose/magenta-district","cell":[40,49]},
@@ -1674,9 +1735,28 @@
       {"location":"lumiose/vert-plaza","cell":[97,89]},
       {"location":"lumiose/south-boulevard","cell":[97,104]},
       {"location":"lumiose/gare-de-lumiose","cell":[100,104]},
-      {"location":"lumiose/station-front","cell":[102,105]}
+      {"location":"lumiose/station-front","cell":[102,105]},
+      {"location":"lumiose/rouge-1","cell":[85,29]},
+      {"location":"lumiose/bleu-6-roof","cell":[30,79]},
+      {"location":"lumiose/rouge-6","cell":[56,32]},
+      {"location":"lumiose/rouge-8","cell":[66,16]},
+      {"location":"lumiose/wild-zone-9","cell":[31,59]},
+      {"location":"lumiose/jaune-11","cell":[112,31]},
+      {"location":"lumiose/wild-zone-5","cell":[55,74]}
     ],
-    "sources": ["https://legends.pokemon.com/en-ca/story-world/lumiose-city","https://bulbapedia.bulbagarden.net/wiki/Lumiose_City","https://bulbapedia.bulbagarden.net/wiki/Coulant_Waterway","https://bulbapedia.bulbagarden.net/wiki/Vert_District","https://wiki.52poke.com/wiki/%E5%9C%B0%E7%82%B9%E5%88%97%E8%A1%A8"]
+    "sources":[
+      "https://legends.pokemon.com/en-ca/story-world/lumiose-city",
+      "https://bulbapedia.bulbagarden.net/wiki/Lumiose_City",
+      "https://bulbapedia.bulbagarden.net/wiki/Coulant_Waterway",
+      "https://bulbapedia.bulbagarden.net/wiki/Vert_District",
+      "https://wiki.52poke.com/wiki/%E5%9C%B0%E7%82%B9%E5%88%97%E8%A1%A8",
+      "https://www.dexerto.com/wikis/pokemon-legends-z-a/hyperspace-lumiose-survey-no-1-mega-dimension-dlc/",
+      "https://www.dexerto.com/wikis/pokemon-legends-z-a/hyperspace-lumiose-survey-no-2-mega-dimension-dlc/",
+      "https://www.dexerto.com/wikis/pokemon-legends-z-a/hyperspace-lumiose-survey-no-3-mega-dimension-dlc/",
+      "https://www.dexerto.com/wikis/pokemon-legends-z-a/hyperspace-lumiose-survey-no-4-mega-dimension-dlc/",
+      "https://www.dexerto.com/wikis/pokemon-legends-z-a/hyperspace-lumiose-survey-no-5-mega-dimension-dlc/",
+      "https://www.serebii.net/legendsz-a/legendary.shtml"
+    ]
   },
   {
     "id": "sv-blueberry-entrance",
@@ -1747,7 +1827,9 @@
       {"terrain":"crystal","polygon":[[50,27],[58,23],[66,29],[64,37],[55,40],[50,34]]}
     ],
     "routes":[
-      {"kind":"trail","width":1,"points":[[45,52],[36,52],[36,48]]},
+      {"kind":"trail","width":1,"points":[[45,52],[45,47]]},
+      {"kind":"surf","width":1,"points":[[45,47],[45,43],[52,43],[52,42]]},
+      {"kind":"trail","width":1,"points":[[52,42],[57,42],[57,32]]},
       {"kind":"trail","width":1,"points":[[45,52],[45,63],[50,63],[50,68]]}
     ],
     "places":[
@@ -1755,7 +1837,10 @@
       {"location":"paldea/underdepths-crystal-tree","cell":[57,32]},
       {"location":"paldea/underdepths-crystal-tree-descent","cell":[50,68]}
     ],
-    "sources":["https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths"]
+    "sources":[
+      "https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths",
+      "https://www.serebii.net/scarletviolet/areazerounderdepths.shtml"
+    ]
   },
   {
     "id": "sv-underdepths-secret-cavern",
@@ -2134,6 +2219,188 @@
     "sources": [
       "https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride",
       "https://bulbapedia.bulbagarden.net/wiki/Ultra_Ruin"
+    ]
+  },
+  {
+    "id":"za-hyperspace-absol-z",
+    "name":"异次元 · 超级阿勃梭鲁Ｚ",
+    "en":"Hyperspace · Mega Absol Z",
+    "edition":"Pokémon Legends: Z-A · Mega Dimension",
+    "regions":["hyperspace-lumiose"],
+    "size":[104,80],
+    "layer":"otherworld",
+    "layers":[
+      {"terrain":"chasm","polygon":[[0,0],[104,0],[104,80],[0,80]]},
+      {"terrain":"cliff","polygon":[[9,49],[30,42],[46,14],[66,6],[93,14],[98,39],[74,55],[47,57],[37,73],[13,70]]},
+      {"terrain":"cavefloor","polygon":[[15,55],[36,53],[45,43],[45,21],[60,11],[80,15],[85,28],[73,38],[54,35],[52,63],[26,69],[15,65]]},
+      {"terrain":"crystal","polygon":[[75,42],[82,38],[86,47],[78,49]]},
+      {"terrain":"crystal","polygon":[[14,23],[24,18],[32,25],[27,32],[17,31]]}
+    ],
+    "routes":[
+      {"kind":"trail","width":1,"points":[[24,60],[48,60],[48,25],[66,25]]}
+    ],
+    "places":[
+      {"location":"hyperspace-lumiose/rouge-1-distortion","cell":[24,60]},
+      {"location":"hyperspace-lumiose/absol-z","cell":[66,25]}
+    ],
+    "sources":[
+      "https://www.dexerto.com/wikis/pokemon-legends-z-a/hyperspace-lumiose-survey-no-1-mega-dimension-dlc/"
+    ]
+  },
+  {
+    "id":"za-hyperspace-staraptor",
+    "name":"异次元 · 超级姆克鹰",
+    "en":"Hyperspace · Mega Staraptor",
+    "edition":"Pokémon Legends: Z-A · Mega Dimension",
+    "regions":["hyperspace-lumiose"],
+    "size":[104,80],
+    "layer":"otherworld",
+    "layers":[
+      {"terrain":"chasm","polygon":[[0,0],[104,0],[104,80],[0,80]]},
+      {"terrain":"foothill","polygon":[[9,49],[30,42],[46,14],[70,6],[93,14],[98,39],[74,55],[47,57],[37,73],[13,70]]},
+      {"terrain":"cavefloor","polygon":[[17,51],[38,49],[45,43],[45,24],[64,14],[84,18],[89,31],[77,41],[54,38],[52,59],[28,65],[17,61]]},
+      {"terrain":"crystal","polygon":[[79,45],[86,41],[90,50],[82,52]]},
+      {"terrain":"crystal","polygon":[[14,23],[24,18],[32,25],[27,32],[17,31]]}
+    ],
+    "routes":[
+      {"kind":"trail","width":1,"points":[[26,56],[48,56],[48,28],[70,28]]}
+    ],
+    "places":[
+      {"location":"hyperspace-lumiose/bleu-6-roof-distortion","cell":[26,56]},
+      {"location":"hyperspace-lumiose/staraptor","cell":[70,28]}
+    ],
+    "sources":[
+      "https://www.dexerto.com/wikis/pokemon-legends-z-a/hyperspace-lumiose-survey-no-2-mega-dimension-dlc/"
+    ]
+  },
+  {
+    "id":"za-hyperspace-tatsugiri",
+    "name":"异次元 · 超级米立龙",
+    "en":"Hyperspace · Mega Tatsugiri",
+    "edition":"Pokémon Legends: Z-A · Mega Dimension",
+    "regions":["hyperspace-lumiose"],
+    "size":[104,80],
+    "layer":"otherworld",
+    "layers":[
+      {"terrain":"chasm","polygon":[[0,0],[104,0],[104,80],[0,80]]},
+      {"terrain":"shallows","polygon":[[9,49],[30,42],[46,14],[74,6],[93,14],[98,39],[74,55],[47,57],[37,73],[13,70]]},
+      {"terrain":"cavefloor","polygon":[[19,47],[40,45],[45,43],[45,27],[68,17],[88,21],[93,34],[81,44],[54,41],[52,55],[30,61],[19,57]]},
+      {"terrain":"crystal","polygon":[[83,48],[90,44],[94,53],[86,55]]},
+      {"terrain":"crystal","polygon":[[14,23],[24,18],[32,25],[27,32],[17,31]]}
+    ],
+    "routes":[
+      {"kind":"trail","width":1,"points":[[28,52],[48,52],[48,31],[74,31]]}
+    ],
+    "places":[
+      {"location":"hyperspace-lumiose/rouge-6-distortion","cell":[28,52]},
+      {"location":"hyperspace-lumiose/tatsugiri","cell":[74,31]}
+    ],
+    "sources":[
+      "https://www.dexerto.com/wikis/pokemon-legends-z-a/hyperspace-lumiose-survey-no-3-mega-dimension-dlc/"
+    ]
+  },
+  {
+    "id":"za-hyperspace-meowstic",
+    "name":"异次元 · 超级超能妙喵",
+    "en":"Hyperspace · Mega Meowstic",
+    "edition":"Pokémon Legends: Z-A · Mega Dimension",
+    "regions":["hyperspace-lumiose"],
+    "size":[104,80],
+    "layer":"otherworld",
+    "layers":[
+      {"terrain":"chasm","polygon":[[0,0],[104,0],[104,80],[0,80]]},
+      {"terrain":"crystal","polygon":[[9,49],[30,42],[46,14],[66,6],[93,14],[98,39],[74,55],[47,57],[37,73],[13,70]]},
+      {"terrain":"cavefloor","polygon":[[21,55],[42,53],[45,43],[45,30],[60,20],[80,24],[85,37],[73,47],[54,44],[52,63],[32,69],[21,65]]},
+      {"terrain":"crystal","polygon":[[75,51],[82,47],[86,56],[78,58]]},
+      {"terrain":"crystal","polygon":[[14,23],[24,18],[32,25],[27,32],[17,31]]}
+    ],
+    "routes":[
+      {"kind":"trail","width":1,"points":[[30,60],[48,60],[48,34],[66,34]]}
+    ],
+    "places":[
+      {"location":"hyperspace-lumiose/rouge-8-distortion","cell":[30,60]},
+      {"location":"hyperspace-lumiose/meowstic","cell":[66,34]}
+    ],
+    "sources":[
+      "https://www.dexerto.com/wikis/pokemon-legends-z-a/hyperspace-lumiose-survey-no-4-mega-dimension-dlc/"
+    ]
+  },
+  {
+    "id":"za-hyperspace-heatran",
+    "name":"异次元 · 席多蓝恩 · 地狱场地",
+    "en":"Hyperspace · Heatran · Infernal Arena",
+    "edition":"Pokémon Legends: Z-A · Mega Dimension",
+    "regions":["hyperspace-lumiose"],
+    "size":[104,80],
+    "layer":"otherworld",
+    "layers":[
+      {"terrain":"chasm","polygon":[[0,0],[104,0],[104,80],[0,80]]},
+      {"terrain":"summit","polygon":[[9,49],[30,42],[46,14],[70,6],[93,14],[98,39],[74,55],[47,57],[37,73],[13,70]]},
+      {"terrain":"cavefloor","polygon":[[23,51],[44,49],[45,43],[45,21],[64,11],[84,15],[89,28],[77,38],[54,35],[52,59],[34,65],[23,61]]},
+      {"terrain":"crystal","polygon":[[79,42],[86,38],[90,47],[82,49]]},
+      {"terrain":"crystal","polygon":[[14,23],[24,18],[32,25],[27,32],[17,31]]}
+    ],
+    "routes":[
+      {"kind":"trail","width":1,"points":[[32,56],[48,56],[48,25],[70,25]]}
+    ],
+    "places":[
+      {"location":"hyperspace-lumiose/wild-zone-9-distortion","cell":[32,56]},
+      {"location":"hyperspace-lumiose/heatran","cell":[70,25]}
+    ],
+    "sources":[
+      "https://www.dexerto.com/wikis/pokemon-legends-z-a/hyperspace-lumiose-survey-no-5-mega-dimension-dlc/"
+    ]
+  },
+  {
+    "id":"za-hyperspace-desolate-land",
+    "name":"异次元 · 终结之地 · 固拉多",
+    "en":"Hyperspace · Desolate Land · Groudon",
+    "edition":"Pokémon Legends: Z-A · Mega Dimension",
+    "regions":["hyperspace-lumiose"],
+    "size":[104,80],
+    "layer":"otherworld",
+    "layers":[
+      {"terrain":"chasm","polygon":[[0,0],[104,0],[104,80],[0,80]]},
+      {"terrain":"foothill","polygon":[[9,49],[30,42],[46,14],[74,6],[93,14],[98,39],[74,55],[47,57],[37,73],[13,70]]},
+      {"terrain":"cavefloor","polygon":[[25,47],[46,45],[45,43],[45,24],[68,14],[88,18],[93,31],[81,41],[54,38],[52,55],[36,61],[25,57]]},
+      {"terrain":"crystal","polygon":[[83,45],[90,41],[94,50],[86,52]]},
+      {"terrain":"crystal","polygon":[[14,23],[24,18],[32,25],[27,32],[17,31]]}
+    ],
+    "routes":[
+      {"kind":"trail","width":1,"points":[[34,52],[48,52],[48,28],[74,28]]}
+    ],
+    "places":[
+      {"location":"hyperspace-lumiose/jaune-11-distortion","cell":[34,52]},
+      {"location":"hyperspace-lumiose/desolate-land","cell":[74,28]}
+    ],
+    "sources":[
+      "https://www.serebii.net/legendsz-a/legendary.shtml"
+    ]
+  },
+  {
+    "id":"za-hyperspace-primordial-sea",
+    "name":"异次元 · 始源之海 · 盖欧卡",
+    "en":"Hyperspace · Primordial Sea · Kyogre",
+    "edition":"Pokémon Legends: Z-A · Mega Dimension",
+    "regions":["hyperspace-lumiose"],
+    "size":[104,80],
+    "layer":"otherworld",
+    "layers":[
+      {"terrain":"chasm","polygon":[[0,0],[104,0],[104,80],[0,80]]},
+      {"terrain":"water","polygon":[[9,49],[30,42],[46,14],[66,6],[93,14],[98,39],[74,55],[47,57],[37,73],[13,70]]},
+      {"terrain":"cavefloor","polygon":[[27,55],[48,53],[45,43],[45,27],[60,17],[80,21],[85,34],[73,44],[54,41],[52,63],[38,69],[27,65]]},
+      {"terrain":"crystal","polygon":[[75,48],[82,44],[86,53],[78,55]]},
+      {"terrain":"crystal","polygon":[[14,23],[24,18],[32,25],[27,32],[17,31]]}
+    ],
+    "routes":[
+      {"kind":"trail","width":1,"points":[[36,60],[48,60],[48,31],[66,31]]}
+    ],
+    "places":[
+      {"location":"hyperspace-lumiose/wild-zone-5-distortion","cell":[36,60]},
+      {"location":"hyperspace-lumiose/primordial-sea","cell":[66,31]}
+    ],
+    "sources":[
+      "https://www.serebii.net/legendsz-a/legendary.shtml"
     ]
   }
 ]

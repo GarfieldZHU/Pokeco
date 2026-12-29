@@ -1,3 +1,4 @@
+import { unpackRenderer } from './renderer-columns.js';
 import type { TownExterior } from './town-buildings.js';
 import type { SurfacePatch } from './surface-detail.js';
 import { jsRenderGeometry, wasmRenderGeometry } from './render-geometry.js';
@@ -134,7 +135,7 @@ export async function createAtlasClient({ manifestUrl, manifest }: Discovery, { 
 // The Demo is already loaded from a pinned bundle and uses its own module URL as the base.
 export function createBundledClient(): AtlasClient {
   const base = new URL('./', import.meta.url);
-  return new AtlasClient(base, paths, base.pathname.split('/').at(-2) ?? '', true, true, true, true);
+  return new AtlasClient(base, paths, base.pathname.split('/').at(-2) ?? '', true, true, true, true, true);
 }
 
 export class AtlasClient {
@@ -143,6 +144,7 @@ export class AtlasClient {
   private readonly paths: typeof paths;
   private readonly continuousWorld: boolean;
   private readonly styledTerrain: boolean;
+  private readonly compact: boolean;
   private readonly bundledRenderer: boolean;
   private readonly routing: boolean;
   private readonly spatialByView = new Map<string, { feature: AtlasFeature; placements: AtlasFeature['placements'] }[]>();
@@ -154,7 +156,8 @@ export class AtlasClient {
   private disposed = false;
 
   constructor(base: URL, resourcePaths: typeof paths, releaseId: string, continuousWorld = false,
-    styledTerrain = false, bundledRenderer = false, routing = false) {
+    styledTerrain = false, bundledRenderer = false, routing = false, compact = false) {
+    this.compact = compact;
     this.base = new URL(base);
     this.paths = { views: resourcePaths.views, catalog: resourcePaths.catalog, wasm: resourcePaths.wasm };
     this.releaseId = releaseId;
@@ -349,6 +352,7 @@ export class AtlasClient {
 
   async rendererAssets(signal?: AbortSignal): Promise<RendererBootstrap & { geometry: Geometry; terrainRoot: URL }> {
     const [data, geometry] = await Promise.all([
+      this.compact ? this.read<Parameters<typeof unpackRenderer>[0]>('compact/renderer.json', signal).then(unpackRenderer) :
       this.bundledRenderer ? this.read<RendererBootstrap>('renderer.json', signal) : this.legacyRenderer(signal),
       this.request(this.paths.wasm, cancel => loadGeometry({ wasmUrl: assetUrl(this.base, this.paths.wasm), signal: cancel }), signal),
     ]);
