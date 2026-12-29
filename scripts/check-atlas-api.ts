@@ -246,6 +246,16 @@ try {
   assert.equal(townCoverage.length, 116);
   const buildingInventory = JSON.parse(await readFile(new URL('../data/world/town-buildings.json', import.meta.url), 'utf8')) as
     { towns: { townId: string; buildings: { id: string }[] }[] };
+  const audit = JSON.parse(await readFile(new URL('exterior-audit.json', releaseDir), 'utf8')) as {
+    unmappedSettlements: string[];
+    sites: {townId: string; buildings: {id: string; source: string; schematicThreshold: number[]}[]}[];
+  };
+  assert.equal(audit.unmappedSettlements.length, townCoverage.filter(row => !row.mappedExteriors).length);
+  assert.deepEqual(audit.sites.map(t => [t.townId, ...t.buildings.map(b => b.id)]),
+    buildingInventory.towns.map(t => [t.townId, ...t.buildings.map(b => b.id)]));
+  for (const building of audit.sites.flatMap(site => site.buildings)) {
+    assert.ok(building.schematicThreshold.every(Number.isFinite) && building.source, building.id);
+  }
   for (const row of townCoverage) {
     const town = buildingInventory.towns.find(t => t.townId === row.townId);
     if (/^(johto|kanto|hoenn|sinnoh)\//.test(row.townId)) assert.ok(town, row.townId);

@@ -450,6 +450,20 @@ export async function buildAtlasCatalog(
       JSON.stringify({ atlas, terrain, scenes: rendererScenes, worldSheets, surfacePatches, townBuildings, terrainStyle: style, views })),
     writeFile(join(assets, 'map-language-coverage.json'), JSON.stringify({ nameSources, unresolvedViews, unresolved })),
     writeFile(join(assets, 'town-building-coverage.json'), JSON.stringify(townCoverage)),
+    // Off the renderer's fetch path. Keep schematic anchors distinct from
+    // an independently verified count of doors in the original game.
+    writeFile(join(assets, 'exterior-audit.json'), JSON.stringify({
+      unmappedSettlements: townCoverage.filter(row => !row.mappedExteriors).map(row => row.sheetId + '/' + row.townId),
+      sites: townBuildings.map(({sheetId, townId, center, buildings}) => ({
+        sheetId, townId, center,
+        scope: townCoverage.some(row => row.sheetId === sheetId && row.townId === townId) ? 'settlement' : 'field',
+        expectedInGame: null,
+        buildings: buildings.map(({id, kind, center: [dx, dy], size, source}) => ({
+          id, kind, source, size, center: [center[0] + dx, center[1] + dy],
+          schematicThreshold: [center[0] + dx, center[1] + dy + size[1] / 2],
+        })),
+      })),
+    })),
     writeFile(join(assets, 'catalog.json'), JSON.stringify([...features.values()])),
   ]);
 }
