@@ -117,6 +117,14 @@ try {
             await camera(page, 'hgss', [365, 318], 38);
             await page.evaluate(() => window.pokecoTestMap!()!.renderer.redraw());
             await terrainFrame(page);
+            // Chromium can resample a fractional CSS origin differently after
+            // promoting an animated layer. Align the entire stack as one unit
+            // for the pixel comparison, preserving relative plane positions.
+            await page.locator('#atlas-canvas').evaluate(canvas => {
+                const {x, y} = canvas.getBoundingClientRect();
+                canvas.parentElement!.style.translate = `${Math.round(x) - x}px ${Math.round(y) - y}px`;
+            });
+            await terrainFrame(page);
             const daylight = await snap(page, mobile ? 'falls-day-mobile' : 'falls-day');
             await page.evaluate(() => window.pokecoTestMap!()!.setTerrainEffects({ water: true }));
             await fieldReady(page, 'hgss-water');
@@ -253,7 +261,7 @@ try {
             }
             assert.ok(!fieldRequests.some(path => path.includes('emerald-water')));
             assert.deepEqual(errors, []);
-            console.log(JSON.stringify({ engine, mobile, bytes, wetDiff, lightDiff, fieldDiff, replay, animatedCpuMeanMs: (animated.effects.animatedCpuMs - warm.effects.animatedCpuMs) / replay, rafP95Ms: frameTimes[Math.floor(frameTimes.length * .95)], residentFieldBytes: final.effects.fieldBytes, fieldRequests }));
+            console.log(JSON.stringify({ engine, mobile, bytes, disabled, wetDiff, lightDiff, fieldDiff, replay, animatedCpuMeanMs: (animated.effects.animatedCpuMs - warm.effects.animatedCpuMs) / replay, rafP95Ms: frameTimes[Math.floor(frameTimes.length * .95)], residentFieldBytes: final.effects.fieldBytes, fieldRequests }));
         }
         finally {
             await page.close();
