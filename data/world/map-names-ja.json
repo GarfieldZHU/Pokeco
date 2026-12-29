@@ -33,6 +33,11 @@
     "winds-waves": "『ウインド・ウェーブ』の地方"
   },
   "views": {
+    "platinum-wayward-main": "まよいのどうくつ・正面",
+    "platinum-wayward-hidden": "まよいのどうくつ・地下1階",
+    "platinum-ravaged-path": "あれたぬけみち",
+    "platinum-oreburgh-gate": "クロガネゲート・1階",
+    "platinum-oreburgh-b1f": "クロガネゲート・地下1階",
     "b2w2-aspertia-virbank": "ブラック２／ホワイト２・ヒオウギシティからタチワキシティ",
     "bw-abyssal-ruins-1f": "海底遺跡・1階",
     "bw-pinwheel-skyarrow": "ヤグルマの森からスカイアローブリッジへ",
@@ -120,6 +125,14 @@
     "za-hyperspace-primordial-sea": "異次元・始まりの海・カイオーガ"
   },
   "places": {
+    "sinnoh/wayward-mira": "ミルの分岐",
+    "sinnoh/wayward-ramps": "ジャンプ台",
+    "sinnoh/ravaged-north": "北の岸",
+    "sinnoh/ravaged-exit": "204ばんどうろ北口",
+    "sinnoh/ravaged-south": "204ばんどうろ南口",
+    "sinnoh/oreburgh-stairs": "地下への階段",
+    "sinnoh/oreburgh-east": "クロガネシティ方面出口",
+    "sinnoh/oreburgh-ramps": "岩のジャンプ台",
     "unova-b2w2-opening/aspertia-city": "ヒオウギシティ",
     "unova-b2w2-opening/aspertia-gym": "ヒオウギジム",
     "unova-b2w2-opening/route-19": "19ばんどうろ",

@@ -80,7 +80,8 @@ export class GpuTerrain implements TileSink {
   private cssSize = '';
   private uploads = 0;
   private readonly lifecycle = new AbortController();
-  private readonly effects?: TerrainEffects;
+  private effects?: TerrainEffects;
+  private pendingEffects?: TerrainEffectsOptions;
   private sheetFrame?: TerrainEffectSheet;
   private effectFrame?: TerrainEffectFrame;
   private quads: Quad[] = [];
@@ -237,7 +238,32 @@ export class GpuTerrain implements TileSink {
   get supportsEffects(): boolean { return !!this.effects; }
   get waterEnabled(): boolean { return !!this.effects?.waterEnabled; }
   configureEffects(options: TerrainEffectsOptions): void {
-    this.effects?.configure(options);
+    if (!this.effects) {
+      const loading = this.pendingEffects;
+      this.pendingEffects = options;
+      if (!loading) void import('./terrain-effects.js').then(({ createTerrainEffects }) => {
+        if (this.lifecycle.signal.aborted || this.failed) return;
+        const previous = this.pipeline;
+        this.effects = createTerrainEffects(this.pendingEffects!)(this.gl, () => {
+          this.frameKey = undefined;
+          this.redraw();
+        });
+        this.pendingEffects = undefined;
+        // Context restoration initializes the latest requested program itself.
+        if (this.lost) return;
+        try {
+          this.initialize();
+        } catch {
+          this.failed = true;
+          this.hide();
+        }
+        if (previous && previous !== this.pipeline) this.gl.deleteProgram(previous);
+        this.frameKey = undefined;
+        this.redraw();
+      }).catch(() => { this.pendingEffects = undefined; });
+      return;
+    }
+    this.effects.configure(options);
     // A stationary camera can have a new palette, mask or water switch.
     this.frameKey = undefined;
   }

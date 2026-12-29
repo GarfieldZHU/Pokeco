@@ -1,6 +1,11 @@
 {
   "defaults": { "coast": 4, "contour": 3, "route": 3, "grain": 1 },
   "maps": {
+    "scene:platinum-wayward-main": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
+    "scene:platinum-wayward-hidden": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
+    "scene:platinum-ravaged-path": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
+    "scene:platinum-oreburgh-gate": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
+    "scene:platinum-oreburgh-b1f": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
     "scene:usum-ultra-ruin": { "contour": 1.8, "route": 1.4, "grain": 1.05 },
     "scene:usum-ultra-crater": { "contour": 4, "route": 2.4, "grain": 0.95 },
     "scene:usum-ultra-forest": { "contour": 4, "route": 2.5, "grain": 1.18 },

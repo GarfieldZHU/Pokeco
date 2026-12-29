@@ -30,7 +30,8 @@ function network(id: string) {
   return {scene, edges};
 }
 
-for (const id of ['hoenn-abandoned-ship-cabins','hoenn-seafloor-cavern-depths','sv-zero-lab',
+for (const id of [...scenes.filter(s => s.id.startsWith('platinum-') && s.layer === 'underground').map(s => s.id),
+  'hoenn-abandoned-ship-cabins','hoenn-seafloor-cavern-depths','sv-zero-lab',
   'sv-underdepths-crystal-tree','sv-area-zero-underdepths',
   ...scenes.filter(s => s.id.startsWith('za-hyperspace-')).map(s => s.id)]) {
   test(id + ' named rooms connect to the entrance', () => {
@@ -48,4 +49,43 @@ test('hidden cabin 5 has only the adjoining passage to 6', () => {
   const neighbors = edges.get(five.join())!;
   assert.equal(neighbors.size,1);
   assert.ok(neighbors.has([five[0]+Math.sign(six[0]-five[0]),five[1]].join()));
+});
+
+const world = (name: string) => JSON.parse(readFileSync(new URL('../data/world/' + name + '.json', import.meta.url), 'utf8'));
+const sinnoh = world('regional-layouts/platinum').nodes;
+const transfers: {id: string; from: {view: {sceneId?: string}; feature: string};
+  to: {view: {sceneId: string}; feature: string}; requires: string[]; returnRequires?: string[]}[] = world('layer-transfers');
+
+for (const [id, anchor, gates] of [
+  ['wayward-main','wayward-cave',['cut']],
+  ['wayward-hidden','wayward-hidden',['cut']],
+  ['oreburgh-gate','oreburgh-gate',[]],
+  ['oreburgh-b1f','oreburgh-stairs',['rock-smash']],
+  ['ravaged-path','ravaged-path',[]],
+] as const) {
+  test('Platinum grid and return conditions for ' + id, () => {
+    const t = transfers.find(t => t.id === id + '-entry')!;
+    assert.equal(t.from.feature, 'sinnoh/' + anchor);
+    assert.equal(t.to.feature, t.from.feature);
+    assert.equal(t.to.view.sceneId, 'platinum-' + id);
+    assert.deepEqual(t.requires, gates);
+    assert.deepEqual(t.returnRequires, []);
+    function projected(sceneId: string) {
+      const scene = network(sceneId).scene;
+      const local = scene.places.find(p => p.location === t.from.feature)!.cell;
+      return local.map((v,i) => v + scene.grid!.origin[i]);
+    }
+    const source = t.from.view.sceneId;
+    assert.deepEqual(projected(t.to.view.sceneId), source ? projected(source) : sinnoh[t.from.feature]);
+  });
+}
+
+test('Cycling Road separates the two passages and only the hidden passage has ramps', () => {
+  const main = network('platinum-wayward-main').scene;
+  const hidden = network('platinum-wayward-hidden').scene;
+  assert.ok(main.places.every(p => !hidden.places.some(q => q.location === p.location)));
+  assert.equal(main.routes.some(r => r.kind === 'bike'), false);
+  assert.ok(hidden.routes.some(r => r.kind === 'bike'));
+  const route = world('editions/platinum').ways.find((r: {feature:string}) => r.feature === 'sinnoh/route-206');
+  assert.deepEqual(route.paths.find((p: {nodes:string[]}) => p.nodes.includes('sinnoh/r206-floor')).requires, ['cut']);
 });

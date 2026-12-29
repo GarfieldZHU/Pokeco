@@ -214,7 +214,10 @@ export class GpuSprites {
         }
         // A roof batch is consumed synchronously between the streets and the
         // lamps. It must never float above labels on the ecology plane.
-        if (crop) return true;
+        if (crop) {
+            if (this.canvas.dataset.terrainPlane !== 'roofs') this.canvas.dataset.terrainPlane = 'roofs';
+            return true;
+        }
         this.canvas.style.left = `${this.foreground.offsetLeft}px`;
         this.canvas.style.top = `${this.foreground.offsetTop}px`;
         this.canvas.style.width = `${cssWidth}px`;

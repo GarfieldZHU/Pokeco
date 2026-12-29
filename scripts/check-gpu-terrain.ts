@@ -122,7 +122,7 @@ async function gpuStats(page: Page) {
     const gpu = window.pokecoTestMap!()!.renderer.diagnostics().gpu();
     const plane = document.querySelector<HTMLCanvasElement>('[data-terrain-plane="tiles"]');
     return { active: !!plane && getComputedStyle(plane).display !== 'none',
-      ...(gpu ?? { draws: 0, uploads: 0, renderedFrames: 0, bytes: 0, globalBytes: 0 }) };
+      ...(gpu ?? { effects: undefined, draws: 0, uploads: 0, renderedFrames: 0, bytes: 0, globalBytes: 0 }) };
   });
 }
 async function lifecycle(cpu: Page, gpu: Page) {
@@ -176,6 +176,18 @@ async function lifecycle(cpu: Page, gpu: Page) {
   }), 'GPU plane must track resized canvas and preserve pointer targeting');
   await gpu.setViewportSize({ width: 1280, height: 900 });
   await terrainFrame(gpu);
+  await gpu.evaluate(() => {
+    const map = window.pokecoTestMap!()!;
+    map.setTerrainEffects({water: true});
+    map.setTerrainEffects({water: false});
+    map.setTimeOfDay('night', true);
+  });
+  await gpu.waitForFunction(() => !!window.pokecoTestMap!()!.renderer.diagnostics().gpu()?.effects);
+  await terrainFrame(gpu);
+  const upgraded = await gpuStats(gpu);
+  assert.ok(upgraded.active, 'Late night lighting should stay on WebGL2');
+  assert.equal(upgraded.effects?.animatedFrames, 0, 'Latest options win during shader import');
+  await gpu.evaluate(() => window.pokecoTestMap!()!.setTimeOfDay('day', false));
   console.log('GPU lifecycle, warm texture reuse, context loss and restoration verified');
 }
 async function embeddedApi(page: Page, expectedGpu: boolean) {

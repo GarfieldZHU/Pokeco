@@ -64,3 +64,13 @@ node scripts/check-hgss.ts
 - [多多罗钢铁厂](https://bulbapedia.bulbagarden.net/wiki/Fuego_Ironworks)与[钢铁岛](https://bulbapedia.bulbagarden.net/wiki/Iron_Island)沿用原地点 ID 表示陆地入口。水上抵达点改用 /landing 和 /dock，保留冲浪或渡船条件。另核对水脉、雪峰和战斗区码头的水陆交接。栈桥按路线绘制，独立于地形烘焙。
 - [大湿地](https://bulbapedia.bulbagarden.net/wiki/Great_Marsh)的六片湿地、[送行之泉](https://bulbapedia.bulbagarden.net/wiki/Sendoff_Spring)外环、[严酷山](https://bulbapedia.bulbagarden.net/wiki/Stark_Mountain)火山碎石与 [226](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_226)、[230](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_230) 号水道小岛均为示意。[228](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_228) 号道路采用风蚀沙纹，[229](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_229) 号道路采用低矮草丛。
 - [伙伴公园](https://bulbapedia.bulbagarden.net/wiki/Pal_Park)、[自豪的后院](https://bulbapedia.bulbagarden.net/wiki/Trophy_Garden)及神和镇林缘已补图。[花之乐园](https://bulbapedia.bulbagarden.net/wiki/Flower_Paradise)受事件限制。选择审核图的白色岩石查看独立示意，避免把事件道路画成常驻通道。它与[花苑花田](https://bulbapedia.bulbagarden.net/wiki/Floaroma_Meadow)分别登记，尚无实测世界坐标。
+
+## 地下勘测 · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156)
+
+五张示意图覆盖《白金》的三处洞窟。将局部格坐标加上楼层原点即可核对地区图上的入口。内部转弯和距离为本项目绘制的示意。
+
+- [迷幻洞窟](https://bulbapedia.bulbagarden.net/wiki/Wayward_Cave)自行车道下方有两个互不相通的入口。进路需要居合斩，同伴支路需要碎岩，自行车跳台仅在暗门地下层。《白金》没有沿用《钻石／珍珠》的怪力门槛。
+- [荒芜小道](https://bulbapedia.bulbagarden.net/wiki/Ravaged_Path)靠碎岩打通 204 号道路南北口，北岸为冲浪支路。
+- [黑金闸口](https://bulbapedia.bulbagarden.net/wiki/Oreburgh_Gate)东西主通道保持畅通，仅下楼需要碎岩。两层楼梯投影重合。
+
+`coverage-evidence.json` 中的八条勘测记录区分已绘制通路和待核线索。只有版本路网和跨层入口带有可计算的通行条件。楼层图尚不能模拟单向跳台及房间谜题。天冠山、钢铁岛、冠军之路和随意遗迹还需逐层复核。归途洞窟保留传送口进路，随机房间不绘制固定顺序。

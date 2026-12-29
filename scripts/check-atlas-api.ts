@@ -21,6 +21,7 @@ const { createAtlasClient, loadGeometry, encounterTimeConditions, encounterTime,
 const packed = JSON.parse(await readFile(new URL('compact/renderer.json', releaseDir), 'utf8'));
 assert.deepEqual(unpackRenderer(packed), JSON.parse(await readFile(new URL('renderer.json', releaseDir), 'utf8')));
 assert.throws(() => unpackRenderer({...packed, layers: []}), /row counts/);
+assert.throws(() => unpackRenderer({...packed, transfers: {...packed.transfers, values: []}}), /row counts/);
 const original = globalThis.fetch;
 let delayedCatalog: (() => void) | undefined;
 const requests: string[] = [];
