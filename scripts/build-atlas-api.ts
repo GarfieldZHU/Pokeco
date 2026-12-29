@@ -442,7 +442,10 @@ export async function buildAtlasCatalog(
   const rendererScenes = labeledScenes.map(scene => patchedScenes.has(scene.id)
     ? scene : { ...scene, layers: [], routes: [], sources: [] });
   await mkdir(join(assets, 'compact'), { recursive: true });
-  const bootstrap = { atlas, terrain, scenes: rendererScenes, worldSheets, surfacePatches, townBuildings, terrainStyle: style, views };
+  // Region labels must paint even while the full Japanese dictionary is in flight.
+  const regionNamesJa = Object.fromEntries(atlas.regions.filter(region => region.placement)
+    .map(({ id }) => [id, japanese[id]]));
+  const bootstrap = { atlas, regionNamesJa, terrain, scenes: rendererScenes, worldSheets, surfacePatches, townBuildings, terrainStyle: style, views };
   await Promise.all([
     writeFile(join(assets, 'compact/renderer.json'), JSON.stringify(packRenderer(bootstrap))),
     writeFile(join(assets, 'terrain-style.json'), JSON.stringify(style)),
