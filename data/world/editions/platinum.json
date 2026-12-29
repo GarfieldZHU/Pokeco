@@ -88,6 +88,11 @@
       "name": "可使用攀瀑",
       "source": "victory-road"
     },
+    "iron-island-galactic-cleared": {
+      "en": "Team Galactic has left the Iron Island lift",
+      "name": "银河队已离开钢铁岛升降台",
+      "source": "iron-island"
+    },
     "hall-of-fame": {
       "en": "Hall of Fame recorded",
       "name": "已进入名人堂",
