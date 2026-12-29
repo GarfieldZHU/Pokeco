@@ -510,6 +510,22 @@ try {
   }
   const review = JSON.parse(await readFile(new URL('platinum-review.json', releaseDir), 'utf8'));
   assert.equal(review.towns.length, 17);
+  const platinumTowns = unpackRenderer(packed).townBuildings!.filter(t => t.sheetId === 'platinum');
+  assert.equal(platinumTowns.length, review.towns.length);
+  for (const town of platinumTowns) {
+    const diagram = review.towns.find((t: {townId: string}) => t.townId === town.townId);
+    assert.deepEqual(diagram.center, town.center);
+    assert.deepEqual(diagram.paths, town.paths);
+    assert.equal(diagram.buildings.length, town.buildings.length);
+    const ledger = audit.sites.find(site => site.townId === town.townId)!;
+    for (const [i,b] of town.buildings.entries()) {
+      const {door, label, ...facade} = diagram.buildings[i];
+      assert.deepEqual(facade, b, b.id);
+      assert.equal(label, b.names.zh);
+      const threshold = ledger.buildings.find(item => item.id === b.id)!.schematicThreshold;
+      assert.ok(threshold.every((v,k) => Math.abs(town.center[k]+door[k]-v) < 1e-8), b.id);
+    }
+  }
   assert.equal(review.entrances.length, 18);
   assert.equal(review.landings.length, 5);
   for (const { points } of review.landings as { points: Point[] }[]) {
