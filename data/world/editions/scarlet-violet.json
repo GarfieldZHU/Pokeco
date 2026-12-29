@@ -241,6 +241,11 @@
     {"id":"paldea/underdepths-secret-cavern","name":"隐秘洞室","en":"Secret Cavern","source":"underdepths"},
     {"id":"paldea/underdepths-crystal-tree-approach","name":"结晶巨树洞室入口","en":"Crystal tree cavern entrance","source":"underdepths"},
     {"id":"paldea/underdepths-crystal-tree","name":"结晶巨树","en":"Crystal tree","source":"underdepths"},
-    {"id":"paldea/underdepths-crystal-tree-descent","name":"结晶洞室下行通道","en":"Crystal cavern descent","source":"underdepths"}
+    {"id":"paldea/underdepths-crystal-tree-descent","name":"结晶洞室下行通道","en":"Crystal cavern descent","source":"underdepths"},
+    {"id":"paldea/zero-lab-quarters","name":"生活区","en":"Living quarters","source":"zero-lab"},
+    {"id":"paldea/zero-lab-research","name":"结晶研究室","en":"Crystal research","source":"zero-lab"},
+    {"id":"paldea/underdepths-glimmora","name":"晶光花","en":"Glimmora","source":"underdepths"},
+    {"id":"paldea/underdepths-noivern","name":"音波龙岩台","en":"Noivern ledge","source":"underdepths"},
+    {"id":"paldea/underdepths-paradox","name":"沙铁皮（朱）／铁荆棘（紫）","en":"Sandy Shocks (S) / Iron Thorns (V)","source":"underdepths"}
   ]
 }

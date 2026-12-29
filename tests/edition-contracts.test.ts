@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import type { Point } from '../typescript/atlas-types.ts';
+import { BuildingRegistry } from '../typescript/building-controls.ts';
+import { lightStrength } from '../typescript/map-lighting.ts';
+import { townBuildingOpacity, type TownExterior } from '../typescript/town-buildings.ts';
+import { localTimePeriod } from '../typescript/time-of-day.ts';
+import { landMode } from '../typescript/road-model.ts';
+
+const read = <T>(name: string): T => JSON.parse(readFileSync(new URL('../data/world/' + name + '.json', import.meta.url), 'utf8'));
+const inventory = read<{sources: Record<string,string>; towns: TownExterior[]}>('town-buildings');
+const sheets = read<Record<string, unknown>>('world-sheets');
+type Edition = {
+  nodes: {id: string; layer?: string}[]; regions: string[]; places: {id: string; kind: string}[];
+  ways: {feature: string; paths: {nodes: string[]; mode: string}[]}[];
+};
+type Layout = {size: Point; nodes: Record<string,Point>; layers: {terrain: string; polygon: Point[]}[]};
+// Lower bounds, not snapshots. Add newly promoted regions here without
+// changing the tests or the shared Johto/Kanto sheet model.
+const promoted: Record<string, [settlements: number, roofs: number, landmark: string]> = {
+  johto: [10, 76, 'bell-tower'], kanto: [10, 68, 'oak-lab'],
+  hoenn: [16, 90, 'mauville-gym'], sinnoh: [17, 86, 'sunyshore-lighthouse'],
+};
+for (const sheetId of Object.keys(sheets)) {
+  const edition = read<Edition>('editions/' + sheetId);
+  const layout = read<Layout>('regional-layouts/' + sheetId);
+  test(sheetId + ' terrain stays within cell boundaries and preserves nonzero area', () => {
+    for (const {terrain, polygon} of layout.layers) {
+      let twiceArea = 0;
+      for (const [i, point] of polygon.entries()) {
+        const previous = polygon.at(i - 1)!;
+        assert.ok(point.every((n, axis) => Number.isInteger(n) && n >= 0 && n <= layout.size[axis]), terrain);
+        twiceArea += previous[0]*point[1] - previous[1]*point[0];
+      }
+      assert.notEqual(twiceArea, 0, terrain);
+    }
+  });
+  for (const region of edition.regions) {
+    const local = (id: string) => id.startsWith(region + '/');
+    const towns = inventory.towns.filter(t => t.sheetId === sheetId && local(t.townId));
+    const settlements = edition.places.filter(p => local(p.id) && p.kind === 'settlement');
+    test(region + ' routes have registered centers and a traversable surface', () => {
+      const paths = edition.ways.filter(w => local(w.feature)).flatMap(w => w.paths);
+      assert.ok(paths.some(p => landMode(p.mode)));
+      for (const {nodes} of paths) {
+        assert.ok(nodes.length >= 2);
+        for (const id of nodes) {
+          const node = edition.nodes.find(n => n.id === id);
+          assert.ok(node, id);
+          if (node.layer === "underwater" || node.layer === "interior") continue;
+          assert.ok(layout.nodes[id]?.every((n,i) => Number.isInteger(n) && n >= 0 && n < layout.size[i]), id);
+        }
+      }
+    });
+    if (!promoted[region] && !towns.length) continue;
+    test(region + ' exterior inventory covers each settlement with sourced, localized facades', () => {
+      const [count, roofs, landmark] = promoted[region] ?? [0, 0, ''];
+      assert.ok(settlements.length >= count);
+      for (const {id} of settlements) assert.equal(towns.filter(t => t.townId === id).length, 1, id);
+      const ids = new Set<string>();
+      for (const town of towns) {
+        assert.ok(town.buildings.length);
+        for (const building of town.buildings) {
+          assert.ok(!ids.has(building.id) && local(building.id), building.id);
+          ids.add(building.id);
+          assert.ok(inventory.sources[building.source]?.startsWith('https://'), building.id);
+          for (const lang of ['en','zh','ja'] as const) assert.ok(building.names[lang]?.trim(), building.id);
+          assert.ok(building.size.every(n => Number.isFinite(n) && n > 0));
+          const anchor = layout.nodes[building.id];
+          if (anchor) assert.deepEqual(building.center.map((v,i) => v + layout.nodes[town.townId][i]), anchor, building.id);
+        }
+      }
+      assert.ok(ids.size >= roofs);
+      if (landmark) assert.ok(ids.has(region + '/' + landmark));
+    });
+    test(region + ' category isolation, per-building lights and reset preserve anchors', () => {
+      const registry = new BuildingRegistry([{id:sheetId, size:layout.size}], towns.map(t => ({
+        ...t, center: [layout.nodes[t.townId][0] + .5, layout.nodes[t.townId][1] + .5] as Point,
+      })));
+      const before = registry.listBuildings(sheetId);
+      const key = {sheetId, ref:before[0].ref};
+      registry.updateBuildings([{op:'patch', key, changes:{style:{lights:[{at:[.2,.8]}]}}}]);
+      assert.deepEqual(registry.listBuildings(sheetId)[0].style?.lights, [{at:[.2,.8]}]);
+      const category = before[0].category;
+      registry.setCategoryVisibility('world', category, false);
+      assert.ok(!registry.visibleBuildings(sheetId,'world').some(b => b.category === category));
+      assert.equal(registry.visibleBuildings(sheetId,'region:' + sheetId).length, before.length);
+      registry.updateBuildings([{op:'patch',key,changes:{style:{lights:null}}}]);
+      assert.equal(registry.listBuildings(sheetId)[0].style?.lights, null);
+      registry.updateBuildings([{op:'reset', key}]);
+      assert.deepEqual(registry.listBuildings(sheetId), before);
+    });
+  }
+}
+test('lighting transitions never change the LOD fade thresholds', () => {
+  const fade = Array.from({length: 81}, (_,i) => townBuildingOpacity(6 + i/20));
+  for (const [hour, power] of [[4,0],[10,0],[17,.56],[20,1],[0,1]]) {
+    const values = fade.map(alpha => alpha * lightStrength(localTimePeriod(new Date(2026,0,1,hour))));
+    assert.equal(values[0],0);
+    assert.equal(values.at(-1),power);
+    assert.ok(values.every((n,i) => !i || n >= values[i-1]));
+  }
+});

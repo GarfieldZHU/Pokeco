@@ -563,7 +563,14 @@
         {"id":"vert-plaza","name":"绿色广场","en":"Vert Plaza","kind":"landmark","point":[0.625,0.758475],"upstream_id":null},
         {"id":"south-boulevard","name":"南侧大道","en":"South Boulevard","kind":"route","point":[0.625,0.885593],"upstream_id":null},
         {"id":"gare-de-lumiose","name":"密阿雷南站","en":"Gare de Lumiose","kind":"facility","point":[0.644231,0.885593],"upstream_id":null},
-        {"id":"station-front","name":"密阿雷南站前","en":"Station Front","kind":"landmark","point":[0.657051,0.894068],"upstream_id":null}
+        {"id":"station-front","name":"密阿雷南站前","en":"Station Front","kind":"landmark","point":[0.657051,0.894068],"upstream_id":null},
+        {"id":"rouge-1","name":"红色区１号街区","en":"Rouge Sector 1","kind":"landmark","point":[0.544872,0.245763],"upstream_id":null},
+        {"id":"bleu-6-roof","name":"蓝色区６号街区屋顶","en":"Bleu Sector 6 rooftop","kind":"landmark","point":[0.192308,0.669492],"upstream_id":null},
+        {"id":"rouge-6","name":"红色区６号街区 · ４号野生特区","en":"Rouge Sector 6 · Wild Zone 4","kind":"landmark","point":[0.358974,0.271186],"upstream_id":null},
+        {"id":"rouge-8","name":"红色区８号街区 · 华丽大酒店","en":"Rouge Sector 8 · Hotel Richissime","kind":"landmark","point":[0.423077,0.135593],"upstream_id":null},
+        {"id":"wild-zone-9","name":"９号野生特区","en":"Wild Zone 9","kind":"landmark","point":[0.198718,0.5],"upstream_id":null},
+        {"id":"jaune-11","name":"黄色区１１号街区","en":"Jaune Sector 11","kind":"landmark","point":[0.717949,0.262712],"upstream_id":null},
+        {"id":"wild-zone-5","name":"５号野生特区","en":"Wild Zone 5","kind":"landmark","point":[0.352564,0.627119],"upstream_id":null}
       ]
     },
     {
@@ -582,7 +589,21 @@
         {"id":"prism-distortion","name":"棱镜塔上方扭洞","en":"Prism Tower distortion","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
         {"id":"newmoon-nightmare","name":"噩梦新月岛","en":"Newmoon Nightmare","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
         {"id":"station-distortion","name":"密阿雷南站前扭洞","en":"Station distortion","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
-        {"id":"zeraora-arena","name":"捷拉奥拉所在区域","en":"Zeraora arena","kind":"landmark","point":[0.5,0.5],"upstream_id":null}
+        {"id":"zeraora-arena","name":"捷拉奥拉所在区域","en":"Zeraora arena","kind":"landmark","point":[0.5,0.5],"upstream_id":null},
+        {"id":"rouge-1-distortion","name":"红色区１号街区归途","en":"Rouge Sector 1 return","kind":"landmark","point":[0.230769,0.75],"upstream_id":null},
+        {"id":"absol-z","name":"超级阿勃梭鲁Ｚ","en":"Mega Absol Z","kind":"landmark","point":[0.634615,0.3125],"upstream_id":null},
+        {"id":"bleu-6-roof-distortion","name":"蓝色区６号街区屋顶归途","en":"Bleu Sector 6 rooftop return","kind":"landmark","point":[0.25,0.7],"upstream_id":null},
+        {"id":"staraptor","name":"超级姆克鹰","en":"Mega Staraptor","kind":"landmark","point":[0.673077,0.35],"upstream_id":null},
+        {"id":"rouge-6-distortion","name":"红色区６号街区 · ４号野生特区归途","en":"Rouge Sector 6 · Wild Zone 4 return","kind":"landmark","point":[0.269231,0.65],"upstream_id":null},
+        {"id":"tatsugiri","name":"超级米立龙","en":"Mega Tatsugiri","kind":"landmark","point":[0.711538,0.3875],"upstream_id":null},
+        {"id":"rouge-8-distortion","name":"红色区８号街区 · 华丽大酒店归途","en":"Rouge Sector 8 · Hotel Richissime return","kind":"landmark","point":[0.288462,0.75],"upstream_id":null},
+        {"id":"meowstic","name":"超级超能妙喵","en":"Mega Meowstic","kind":"landmark","point":[0.634615,0.425],"upstream_id":null},
+        {"id":"wild-zone-9-distortion","name":"９号野生特区归途","en":"Wild Zone 9 return","kind":"landmark","point":[0.307692,0.7],"upstream_id":null},
+        {"id":"heatran","name":"席多蓝恩 · 地狱场地","en":"Heatran · Infernal Arena","kind":"landmark","point":[0.673077,0.3125],"upstream_id":null},
+        {"id":"jaune-11-distortion","name":"黄色区１１号街区归途","en":"Jaune Sector 11 return","kind":"landmark","point":[0.326923,0.65],"upstream_id":null},
+        {"id":"desolate-land","name":"终结之地 · 固拉多","en":"Desolate Land · Groudon","kind":"landmark","point":[0.711538,0.35],"upstream_id":null},
+        {"id":"wild-zone-5-distortion","name":"５号野生特区归途","en":"Wild Zone 5 return","kind":"landmark","point":[0.346154,0.75],"upstream_id":null},
+        {"id":"primordial-sea","name":"始源之海 · 盖欧卡","en":"Primordial Sea · Kyogre","kind":"landmark","point":[0.634615,0.3875],"upstream_id":null}
       ]
     },
     {

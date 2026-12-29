@@ -39,6 +39,49 @@ try {
     assert.equal(await page.locator('[data-terrain-plane="instances"]').isVisible(), false);
     assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.queryRenderedFeatures([150, 150])), selected);
     await page.evaluate(() => window.pokecoTestMap!()!.removeOverlay('instance-fixture'));
+    // Compare the actual foreground, including streets, signs, and lamps.
+    // At 11 CSS pixels per cell these towns use fully visible, small roofs.
+    for (const id of ['johto/new-bark-town','kanto/pallet-town','hoenn/littleroot-town','sinnoh/twinleaf-town']) {
+        await page.evaluate(id => {
+            const map = window.pokecoTestMap!()!;
+            map.focusTownExterior(id, { animate: false });
+            const town = map.data.townBuildings!.find(t => t.townId === id)!;
+            const [x,y] = town.world;
+            const cell = map.project([x + town.cell,y])[0] - map.project([x,y])[0];
+            map.setCamera({center:town.world,scale:map.getState().camera.scale*11/cell}, {animate:false});
+            map.setTimeOfDay('night', true);
+        }, id);
+        await terrainFrame(page);
+        const result = await page.evaluate(async () => {
+            const map = window.pokecoTestMap!()!;
+            const canvas = document.querySelector<HTMLCanvasElement>('#atlas-canvas')!;
+            const ctx = canvas.getContext('2d')!;
+            const capture = () => ctx.getImageData(0,0,canvas.width,canvas.height).data;
+            const before = capture();
+            const original = WebGL2RenderingContext.prototype.drawArraysInstanced;
+            let draws = 0;
+            WebGL2RenderingContext.prototype.drawArraysInstanced = function(...args) {
+                draws++;
+                original.apply(this,args);
+            };
+            try {
+                map.setTerrainEffects({instances:true});
+                await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+                const after = capture();
+                let total = 0, strong = 0;
+                for (let i=0;i<before.length;i++) {
+                    const delta = Math.abs(before[i]-after[i]);
+                    total += delta;
+                    if (delta > 32) strong++;
+                }
+                map.setTerrainEffects({instances:false});
+                return {draws, mean: total/before.length, strong: strong/before.length};
+            } finally { WebGL2RenderingContext.prototype.drawArraysInstanced = original; }
+        });
+        console.log(id, result);
+        assert.ok(result.draws && result.mean < 1 && result.strong < .005, id);
+        await terrainFrame(page);
+    }
     // The exact original painters supply the atlas sprites. Stress 2,048 entities,
     // compare direct Canvas2D paint to a single WebGL2 instanced draw.
     const results = await page.evaluate(async (assets) => {

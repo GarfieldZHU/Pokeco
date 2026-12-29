@@ -39,7 +39,7 @@
 
 核心区之外，现有目录还有 7 个地区插图、1 个历史时期、2 个传送条目、16 个独立舞台及 1 个已公布舞台。阿罗拉的究极空间目录已连到新增场景。其余条目继续按[覆盖矩阵](region-coverage.md)跟踪。后续按具体作品核实入口，资料无法确认地表对应位置的舞台使用独立坐标。
 
-《超次元爆涌》最终章节在旅馆Ｚ屋顶开启通往异次元天空之柱的入口，并有独立的返回记录。红宝石和蓝宝石扭洞分别位于黄色１１号区和第５野生特区。两处已登记位置，入口高度和返程配准仍待核实。[传说宝可梦地点](https://www.serebii.net/legendsz-a/legendary.shtml) · [旅馆Ｚ屋顶流程](https://www.gamersky.com/handbook/202512/2057168_77.shtml)
+《超次元爆涌》任务 01、03、06、08、09 的调查入口依次为红色１号区、蓝色６号区屋顶、红色６号区、华丽大酒店和第９野生特区。任务 13、14 从黄色１１号区和第５野生特区进入。各场地独立绘制，返程回到命名入口。屋顶高度和战斗后落点未做逐格推定。[调查任务](https://www.dexerto.com/wikis/pokemon-legends-z-a/hyperspace-lumiose-survey-no-2-mega-dimension-dlc/)与[传说宝可梦资料](https://www.serebii.net/legendsz-a/legendary.shtml)逐条收录于版本证据表。
 
 ## 版本图层补绘
 
@@ -64,7 +64,7 @@
 - 《究极之日》《究极之月》有各自的究极大都会剧情入口。《究极之日》独占究极丛林和森林，《究极之月》独占究极沙漠和峡谷，深海、发电厂和大厦共用场景，返程按进入版本指向波尼岛祭坛。异空间使用独立原创格坐标，已有阿罗拉地表作为两座祭坛的地理参考。[究极空间跳跃骑行](https://bulbapedia.bulbagarden.net/wiki/Ultra_Warp_Ride)
 - 《超次元爆涌》中胡帕在库流水路打开首次扭曲。DLC 的独立场景和具名返程连接《传说 Z-A》城市插图。后续轮换扭曲继续按任务或出现条件登记。[DLC 官方介绍](https://legends.pokemon.com/en-us/news/december-09-mega-dimension-trailer) · [首次任务记录](https://bulbapedia.bulbagarden.net/wiki/Mega_Dimension)
 
-结晶巨树洞室和主下行通道在《朱／紫》格网上使用同一入口坐标。原创示意图分开表现洞室积水和湖心岛。继续前往太乐巴戈斯洞室记录击败星晶盐石巨灵的条件。零区研究所同时登记时光机房间的旧路线及蓝之圆盘剧情后的电梯去向。《绿宝石》海之洞窟的八个候选入口保持动态。复刻版的三条潜水道路仅登记版本与来源。[零之大空洞](https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths) · [时光机](https://bulbapedia.bulbagarden.net/wiki/Time_machine) · [海之洞窟](https://www.serebii.net/emerald/seacave.shtml)
+[零之大空洞](https://www.serebii.net/scarletviolet/areazerounderdepths.shtml)区分晶光花、音波龙及朱紫悖谬宝可梦支路。游过积水到达结晶巨树，击败盐石巨灵后下行，烈咬陆鲨只控制隐藏洞。 [零区研究所](https://bulbapedia.bulbagarden.net/wiki/Zero_Lab)区分研究室、生活区与电梯的两种剧情状态。[《绿宝石》攻略](https://bulbapedia.bulbagarden.net/wiki/Walkthrough%3APok%C3%A9mon_Emerald/Part_15)对应废弃船 3 → 1 → 4 → 6 → 5 → 2 的钥匙顺序。海底洞窟可直达第４室或绕行２、３室，沿两条水路之一进入第７室和怪力谜题。海之窟八处候选点保持动态。复刻版八条潜水水路和海紫堇独立登记。
 
 ## API 接入
 

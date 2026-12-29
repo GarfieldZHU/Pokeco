@@ -42,6 +42,7 @@ export class GpuSprites {
     private atlasKey = '';
     private allocated = 0;
     private lost = false;
+    private stream = new Float32Array(0);
     private draws = 0;
     private uploads = 0;
     constructor(foreground: HTMLCanvasElement, gl: WebGL2RenderingContext, redraw: () => void) {
@@ -158,12 +159,16 @@ export class GpuSprites {
         this.uploads++;
         return true;
     }
-    draw(items: readonly SpriteInstance[]): boolean {
+    draw(items: readonly SpriteInstance[], crop?: {width: number; height: number; dpr: number}): boolean {
         if (!items.length || this.lost || this.gl.isContextLost() || !this.program) {
             this.hide();
             return false;
         }
-        const gl = this.gl, width = this.foreground.width, height = this.foreground.height, cssWidth = this.foreground.clientWidth, cssHeight = this.foreground.clientHeight;
+        const gl = this.gl;
+        const cssWidth = crop?.width ?? this.foreground.clientWidth;
+        const cssHeight = crop?.height ?? this.foreground.clientHeight;
+        const width = crop ? Math.ceil(cssWidth * crop.dpr) : this.foreground.width;
+        const height = crop ? Math.ceil(cssHeight * crop.dpr) : this.foreground.height;
         if (!cssWidth || !cssHeight || width * height > 8388608) {
             this.hide();
             return false;
@@ -181,22 +186,37 @@ export class GpuSprites {
             this.hide();
             return false;
         }
-        const data = new Float32Array(items.length * 8);
+        const length = items.length * 8;
+        if (this.stream.length < length) this.stream = new Float32Array(2 ** Math.ceil(Math.log2(length)));
+        const data = this.stream;
         for (const [i, item] of items.entries()) {
             const [x, y] = this.positions.get(item.key)!;
-            data.set([item.x * dpr - tile / 2, item.y * height / cssHeight - tile / 2, tile, tile, x / this.atlasSize[0], y / this.atlasSize[1], tile / this.atlasSize[0], tile / this.atlasSize[1]], i * 8);
+            const offset = i * 8;
+            data[offset] = item.x * dpr - tile / 2;
+            data[offset + 1] = item.y * height / cssHeight - tile / 2;
+            data[offset + 2] = data[offset + 3] = tile;
+            data[offset + 4] = x / this.atlasSize[0];
+            data[offset + 5] = y / this.atlasSize[1];
+            data[offset + 6] = tile / this.atlasSize[0];
+            data[offset + 7] = tile / this.atlasSize[1];
         }
         gl.viewport(0, 0, width, height);
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.uniform2f(gl.getUniformLocation(this.program, 'resolution'), width, height);
         gl.bindTexture(gl.TEXTURE_2D, this.texture!);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer!);
-        gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW, 0, length);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, items.length);
         this.draws++;
         if (gl.isContextLost()) {
             this.hide();
             return false;
+        }
+        // A roof batch is consumed synchronously between the streets and the
+        // lamps. It must never float above labels on the ecology plane.
+        if (crop) {
+            if (this.canvas.dataset.terrainPlane !== 'roofs') this.canvas.dataset.terrainPlane = 'roofs';
+            return true;
         }
         this.canvas.style.left = `${this.foreground.offsetLeft}px`;
         this.canvas.style.top = `${this.foreground.offsetTop}px`;

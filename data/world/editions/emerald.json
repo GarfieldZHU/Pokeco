@@ -371,6 +371,19 @@
     {"id":"hoenn/sealed-chamber-dig-wall","name":"挖洞石壁","en":"Dig Inscription","source":"sealed-chamber"},
     {"id":"hoenn/sealed-chamber-inner-inscription","name":"内室石刻 · 吼鲸王首位／古空棘鱼末位","en":"Inner Inscription · Wailord first / Relicanth last","source":"sealed-chamber"},
     {"id":"hoenn/seafloor-cavern-currents","name":"洞窟水流区","en":"Seafloor Cavern Currents","source":"seafloor"},
-    {"id":"hoenn/seafloor-cavern-deepest","name":"海底洞窟最深处","en":"Seafloor Cavern Deepest Room","source":"seafloor"}
+    {"id":"hoenn/seafloor-cavern-deepest","name":"海底洞窟最深处","en":"Seafloor Cavern Deepest Room","source":"seafloor"},
+    {"id":"hoenn/abandoned-ship-cabin-1","name":"1号房 · ４号钥匙","en":"Cabin 1 · Key 4","source":"abandoned-ship"},
+    {"id":"hoenn/abandoned-ship-cabin-2","name":"2号房 · 探测器","en":"Cabin 2 · Scanner","source":"abandoned-ship"},
+    {"id":"hoenn/abandoned-ship-cabin-3","name":"3号房 · １号钥匙","en":"Cabin 3 · Key 1","source":"abandoned-ship"},
+    {"id":"hoenn/abandoned-ship-cabin-4","name":"4号房 · ６号钥匙","en":"Cabin 4 · Key 6","source":"abandoned-ship"},
+    {"id":"hoenn/abandoned-ship-cabin-5","name":"5号房 · ２号钥匙","en":"Cabin 5 · Key 2","source":"abandoned-ship"},
+    {"id":"hoenn/abandoned-ship-cabin-6","name":"6号房 · 通往５号房","en":"Cabin 6 · Passage to 5","source":"abandoned-ship"},
+    {"id":"hoenn/seafloor-room-2","name":"海底洞窟第2室","en":"Seafloor room 2","source":"seafloor"},
+    {"id":"hoenn/seafloor-room-3","name":"海底洞窟第3室","en":"Seafloor room 3","source":"seafloor"},
+    {"id":"hoenn/seafloor-room-4","name":"海底洞窟第4室","en":"Seafloor room 4","source":"seafloor"},
+    {"id":"hoenn/seafloor-room-5","name":"海底洞窟第5室","en":"Seafloor room 5","source":"seafloor"},
+    {"id":"hoenn/seafloor-room-6","name":"海底洞窟第6室","en":"Seafloor room 6","source":"seafloor"},
+    {"id":"hoenn/seafloor-room-7","name":"海底洞窟第7室","en":"Seafloor room 7","source":"seafloor"},
+    {"id":"hoenn/seafloor-room-8","name":"海底洞窟第8室","en":"Seafloor room 8","source":"seafloor"}
   ]
 }

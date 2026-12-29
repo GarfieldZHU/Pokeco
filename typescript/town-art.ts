@@ -84,8 +84,45 @@ function paintSteps(ctx: CanvasRenderingContext2D, [x, y]: Point, [u, v]: Point)
   ctx.restore();
 }
 
+// Keep a single batch inside the existing painter order. Small facades fit
+// the sprite atlas with a transparent guard band. Larger art stays native.
+function batchRoofs(ctx: CanvasRenderingContext2D, town: TownExterior, cell: number,
+  items: readonly Exterior[], selection: string | undefined, getBatch: () => import('./gpu-sprites.js').GpuSprites | undefined) {
+  if (items.length < 3 || items.some(b => b.ref.id === selection || b.style?.assetId === 'cave-entrance'
+    || Math.max(...b.size) * cell > 74)) return false;
+  const batch = getBatch();
+  if (!batch) return false;
+  const points = items.map(b => ({
+    x: (b.center[0] - town.center[0]) * cell, y: (b.center[1] - town.center[1]) * cell,
+  }));
+  const x = Math.floor(Math.min(...points.map(p => p.x))) - 40;
+  const y = Math.floor(Math.min(...points.map(p => p.y))) - 40;
+  const width = Math.ceil(Math.max(...points.map(p => p.x))) + 40 - x;
+  const height = Math.ceil(Math.max(...points.map(p => p.y))) + 40 - y;
+  const dpr = Math.ceil(ctx.getTransform().a / cell - 1e-6);
+  if (width * height * dpr ** 2 > 1024 * 1024) return false;
+  const sprites = items.map((b, i) => {
+    const asset = b.style?.assetId ?? 'house';
+    const color = b.style?.roofColor;
+    const ready = artwork.has(illustrations.get(asset) ?? '');
+    return {
+      key: JSON.stringify([asset, color, b.size, cell, ready]),
+      x: points[i].x - x, y: points[i].y - y,
+      paint(brush: CanvasRenderingContext2D) {
+        brush.scale(cell, cell);
+        if (hasLandmark(asset)) drawLandmark(brush, asset, [0,0], b.size, false, color);
+        else paintRoof(brush, {kind: asset as RoofKind, center: [0,0], size: b.size, roofColor: color}, false);
+      },
+    };
+  });
+  if (!batch.draw(sprites, {width, height, dpr})) return false;
+  ctx.drawImage(batch.canvas, x/cell, y/cell, width/cell, height/cell);
+  return true;
+}
+
 export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExterior, origin: Point,
-  cell: number, opacity: number, selection?: string, exteriors?: readonly Exterior[], resolveCave?: CaveResolver, streetsEnabled = true): void {
+  cell: number, opacity: number, selection?: string, exteriors?: readonly Exterior[], resolveCave?: CaveResolver, streetsEnabled = true,
+  getBatch?: () => import('./gpu-sprites.js').GpuSprites | undefined): void {
   ctx.save();
   ctx.globalAlpha *= opacity;
   ctx.translate(...origin);
@@ -170,6 +207,10 @@ export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExter
     ctx.lineWidth = .12;
     ctx.stroke(streets);
     ctx.restore();
+  }
+  if (exteriors && getBatch && opacity === 1 && batchRoofs(ctx, town, cell, exteriors, selection, getBatch)) {
+    ctx.restore();
+    return;
   }
   if (exteriors) {
     for (const item of exteriors) {

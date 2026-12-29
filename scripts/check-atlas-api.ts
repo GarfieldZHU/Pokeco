@@ -1,3 +1,4 @@
+import { unpackRenderer } from '../typescript/renderer-columns.ts';
 import { checkInlandWater } from './inland-water.ts';
 import { landingDecks, riverBridges } from '../typescript/map-lines.ts';
 import assert from 'node:assert/strict';
@@ -17,6 +18,10 @@ const assets = new URL(manifest.assetBase, manifestUrl);
 assert.equal(assets.pathname, '/Pokeco/' + release.assets + '/');
 const releaseDir = new URL(release.assets + '/', base);
 const { createAtlasClient, loadGeometry, encounterTimeConditions, encounterTime, periodMask } = await import(new URL(manifest.entry, releaseDir).href) as typeof Api;
+const packed = JSON.parse(await readFile(new URL('compact/renderer.json', releaseDir), 'utf8'));
+assert.deepEqual(unpackRenderer(packed), JSON.parse(await readFile(new URL('renderer.json', releaseDir), 'utf8')));
+assert.throws(() => unpackRenderer({...packed, layers: []}), /row counts/);
+assert.throws(() => unpackRenderer({...packed, transfers: {...packed.transfers, values: []}}), /row counts/);
 const original = globalThis.fetch;
 let delayedCatalog: (() => void) | undefined;
 const requests: string[] = [];
@@ -246,6 +251,16 @@ try {
   assert.equal(townCoverage.length, 116);
   const buildingInventory = JSON.parse(await readFile(new URL('../data/world/town-buildings.json', import.meta.url), 'utf8')) as
     { towns: { townId: string; buildings: { id: string }[] }[] };
+  const audit = JSON.parse(await readFile(new URL('exterior-audit.json', releaseDir), 'utf8')) as {
+    unmappedSettlements: string[];
+    sites: {townId: string; buildings: {id: string; source: string; schematicThreshold: number[]}[]}[];
+  };
+  assert.equal(audit.unmappedSettlements.length, townCoverage.filter(row => !row.mappedExteriors).length);
+  assert.deepEqual(audit.sites.map(t => [t.townId, ...t.buildings.map(b => b.id)]),
+    buildingInventory.towns.map(t => [t.townId, ...t.buildings.map(b => b.id)]));
+  for (const building of audit.sites.flatMap(site => site.buildings)) {
+    assert.ok(building.schematicThreshold.every(Number.isFinite) && building.source, building.id);
+  }
   for (const row of townCoverage) {
     const town = buildingInventory.towns.find(t => t.townId === row.townId);
     if (/^(johto|kanto|hoenn|sinnoh)\//.test(row.townId)) assert.ok(town, row.townId);
@@ -736,6 +751,21 @@ try {
   const continueDown = crystal.transfers!.find(link => link.id === 'underdepths-crystal-tree-descent')!;
   assert.deepEqual(continueDown.requires, ['indigo-disk', 'defeat-stellar-garganacl']);
   assert.equal(continueDown.to.feature.id, 'paldea/underdepths-terapagos-chamber');
+  for (const route of [107,124,126,127,128,129,130,134]) {
+    const record = provenance.find(item => item.id === 'oras-dive-route-' + route);
+    assert.equal(record.edition, 'Omega Ruby / Alpha Sapphire');
+    assert.equal(record.status, 'indexed');
+    assert.deepEqual(record.views, []);
+  }
+  for (const id of ['emerald-ship-keys','emerald-seafloor-forks','zero-lab-rooms','underdepths-stellar-forks']) {
+    const evidence = provenance.find(item => item.id === id);
+    assert.equal(evidence.status, 'mapped');
+    for (const key of evidence.features) {
+      const place = await client.getFeature({namespace:'pokeco',id:key});
+      assert.ok(place?.placements.some(p => p.view.kind === 'scene' &&
+        evidence.views.includes('scene/' + p.view.sceneId)), key);
+    }
+  }
   for (const route of [105, 125, 127, 129]) {
     const record = provenance.find(item => item.id === 'emerald-marine-cave-route-' + route);
     assert.equal(record.status, 'dynamic');
@@ -851,6 +881,13 @@ try {
   for (const [id, exterior, scene, state] of [
     ['za-prism-newmoon', 'lumiose/centrico-plaza', 'za-hyperspace-newmoon', 'hyperspace-mission-11'],
     ['za-hotel-roof-sky-pillar', 'lumiose/hotel-z', 'za-hyperspace-sky-pillar', 'delta-old-fashioned-donut'],
+    ['za-rouge-1-absol-z', 'lumiose/rouge-1', 'za-hyperspace-absol-z', 'survey-1-signal'],
+    ['za-bleu-6-roof-staraptor', 'lumiose/bleu-6-roof', 'za-hyperspace-staraptor', 'survey-10000'],
+    ['za-rouge-6-tatsugiri', 'lumiose/rouge-6', 'za-hyperspace-tatsugiri', 'survey-15000'],
+    ['za-rouge-8-meowstic', 'lumiose/rouge-8', 'za-hyperspace-meowstic', 'survey-23000'],
+    ['za-wild-zone-9-heatran', 'lumiose/wild-zone-9', 'za-hyperspace-heatran', 'survey-28000'],
+    ['za-jaune-11-desolate-land', 'lumiose/jaune-11', 'za-hyperspace-desolate-land', 'omega-old-fashioned-donut'],
+    ['za-wild-zone-5-primordial-sea', 'lumiose/wild-zone-5', 'za-hyperspace-primordial-sea', 'alpha-old-fashioned-donut'],
     ['za-ex3-station', 'lumiose/station-front', 'za-hyperspace-raging-lightning', 'plasma-glazed-donut'],
   ] as const) {
     const entry = worldTransfers.find(item => item.id === id)!;
@@ -867,9 +904,9 @@ try {
   }
   for (const id of ['za-desolate-land-mission-13', 'za-primordial-sea-mission-14']) {
     const location = provenance.find(row => row.id === id);
-    assert.equal(location?.status, 'indexed');
-    assert.deepEqual(location?.views, []);
-    assert.deepEqual(location?.features, []);
+    assert.equal(location?.status, 'mapped');
+    assert.ok(location.views.includes('scene/za-lumiose-districts'));
+    assert.equal(location.features.length, 3);
   }
   for (const color of ['red', 'blue', 'green', 'yellow']) {
     for (const edition of ['Ultra Sun', 'Ultra Moon']) {

@@ -40,6 +40,8 @@ The v17 atlas covers [#157, 86 Sinnoh exteriors](town-buildings.md) and [#158 Wh
 | P3 | [#55](https://github.com/GarfieldZHU/Pokeco/issues/55) | Optional planar atlas editor |
 | P3 | [#56](https://github.com/GarfieldZHU/Pokeco/issues/56) | Versioned map data comparisons and evidence reports |
 
+Verify Sinnoh underground layers first. Check water, roads, building access and night lighting for each subsequent region. [Unova #172](https://github.com/GarfieldZHU/Pokeco/issues/172) → [Kalos #173](https://github.com/GarfieldZHU/Pokeco/issues/173) → [Alola #174](https://github.com/GarfieldZHU/Pokeco/issues/174) → [Galar #175](https://github.com/GarfieldZHU/Pokeco/issues/175) → [Paldea #176](https://github.com/GarfieldZHU/Pokeco/issues/176)
+
 ## Published status · 2026-12-07
 
 The released seam corrections in [#66](https://github.com/GarfieldZHU/Pokeco/pull/66) were checked across 81 views, 183 directed transfers, 17 continuous details and two town exteriors in Chromium at desktop and narrow widths. The seam register [#67](https://github.com/GarfieldZHU/Pokeco/issues/67) and its thirteen area issues are closed. The encounter context [#58](https://github.com/GarfieldZHU/Pokeco/issues/58) and mobile field readout [#60](https://github.com/GarfieldZHU/Pokeco/issues/60) are also verified on the public demo. [CI and Pages](https://github.com/GarfieldZHU/Pokeco/actions/runs/47718389343)

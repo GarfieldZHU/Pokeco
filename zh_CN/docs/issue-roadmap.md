@@ -40,6 +40,8 @@ v17 覆盖 [#157 神奥 86 栋外景](town-buildings.md) 和 [#158 漩涡列岛�
 | P3 | [#55](https://github.com/GarfieldZHU/Pokeco/issues/55) | 地图平面编辑器原型 |
 | P3 | [#56](https://github.com/GarfieldZHU/Pokeco/issues/56) | 版本化地图数据对比与来源质量报告 |
 
+先验收神奥地下层，再按地区检查水系、道路、建筑入口与夜灯。 [合众 #172](https://github.com/GarfieldZHU/Pokeco/issues/172) → [卡洛斯 #173](https://github.com/GarfieldZHU/Pokeco/issues/173) → [阿罗拉 #174](https://github.com/GarfieldZHU/Pokeco/issues/174) → [伽勒尔 #175](https://github.com/GarfieldZHU/Pokeco/issues/175) → [帕底亚 #176](https://github.com/GarfieldZHU/Pokeco/issues/176)
+
 ## 发布状态 · 2026-12-07
 
 [#66](https://github.com/GarfieldZHU/Pokeco/pull/66) 的接缝修复已上线，通过 Chromium 桌面与窄屏验证，覆盖 81 个视图、183 条单向转接、17 个连续详图和两处城镇外景。接缝总表 [#67](https://github.com/GarfieldZHU/Pokeco/issues/67) 与全部十三个地区议题已关闭。生态定位 [#58](https://github.com/GarfieldZHU/Pokeco/issues/58) 与移动图鉴读数 [#60](https://github.com/GarfieldZHU/Pokeco/issues/60) 也已在线上 Demo 验收。[CI 与 Pages](https://github.com/GarfieldZHU/Pokeco/actions/runs/47718389343)
