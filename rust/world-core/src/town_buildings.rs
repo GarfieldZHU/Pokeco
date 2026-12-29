@@ -144,24 +144,41 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_pilot_reuses_edition_settlements_and_rejects_overlapping_roofs() {
-        let edition: RegionalEdition =
-            serde_json::from_str(include_str!("../../../data/world/editions/hgss.json")).unwrap();
+    fn all_exteriors_reuse_edition_settlements_and_reject_overlapping_roofs() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/world");
+        let sheets: BTreeMap<String, serde_json::Value> =
+            serde_json::from_str(include_str!("../../../data/world/world-sheets.json")).unwrap();
+        let editions: Vec<RegionalEdition> = sheets
+            .keys()
+            .map(|id| {
+                let path = root.join("editions").join(format!("{id}.json"));
+                let bytes =
+                    std::fs::read(&path).unwrap_or_else(|err| panic!("{}: {err}", path.display()));
+                serde_json::from_slice(&bytes).unwrap_or_else(|err| panic!("{id}: {err}"))
+            })
+            .collect();
         let mut data: TownBuildings =
             serde_json::from_str(include_str!("../../../data/world/town-buildings.json")).unwrap();
-        let emerald: RegionalEdition =
-            serde_json::from_str(include_str!("../../../data/world/editions/emerald.json"))
-                .unwrap();
-        let platinum: RegionalEdition =
-            serde_json::from_str(include_str!("../../../data/world/editions/platinum.json"))
-                .unwrap();
-        let editions = [edition, emerald, platinum];
         data.validate(&editions).unwrap();
-        let first = data.towns[0].buildings[0].center;
-        data.towns[0].buildings[1].center = first;
-        assert!(data
-            .validate(&editions)
-            .unwrap_err()
-            .contains("overlapping"));
+        for edition in &editions {
+            let Some(index) = data
+                .towns
+                .iter()
+                .position(|town| town.sheet_id == edition.id && town.buildings.len() >= 2)
+            else {
+                continue;
+            };
+            let buildings = &mut data.towns[index].buildings;
+            let original = buildings[1].center;
+            buildings[1].center = buildings[0].center;
+            assert!(
+                data.validate(&editions)
+                    .unwrap_err()
+                    .contains("overlapping"),
+                "{}",
+                edition.id
+            );
+            data.towns[index].buildings[1].center = original;
+        }
     }
 }
