@@ -62,6 +62,11 @@ for (const [id, anchor, gates] of [
   ['oreburgh-gate','oreburgh-gate',[]],
   ['oreburgh-b1f','oreburgh-stairs',['rock-smash']],
   ['ravaged-path','ravaged-path',[]],
+  ['iron-upper','iron-island',[]],
+  ['iron-lower','iron-lift',[]],
+  ['coronet-south','mt-coronet',[]],
+  ['victory-east','victory-road',['hall-of-fame','national-dex']],
+  ...Array.from({length: 7}, (_, i) => ['ruins-' + (i + 1), i ? 'ruins-' + i : 'solaceon-ruins', []] as const),
 ] as const) {
   test('Platinum grid and return conditions for ' + id, () => {
     const t = transfers.find(t => t.id === id + '-entry')!;
@@ -88,4 +93,42 @@ test('Cycling Road separates the two passages and only the hidden passage has ra
   assert.ok(hidden.routes.some(r => r.kind === 'bike'));
   const route = world('editions/platinum').ways.find((r: {feature:string}) => r.feature === 'sinnoh/route-206');
   assert.deepEqual(route.paths.find((p: {nodes:string[]}) => p.nodes.includes('sinnoh/r206-floor')).requires, ['cut']);
+});
+
+test('Solaceon inscription follows six stairs to HM05 without skipping a floor', () => {
+  const sequence = ['NE','SW','NE','NW','NW','SW'];
+  for (const [i, direction] of sequence.entries()) {
+    const id = 'platinum-ruins-' + (i+1);
+    const [start, end] = network(id).scene.places;
+    assert.equal((end.cell[1] < start.cell[1] ? 'N' : 'S') + (end.cell[0] < start.cell[0] ? 'W' : 'E'), direction);
+    const exits = transfers.filter(t => t.from.view.sceneId === id);
+    assert.equal(exits.length, 1);
+    assert.equal(exits[0].from.feature, end.location);
+    assert.equal(exits[0].to.view.sceneId, 'platinum-ruins-' + (i+2));
+  }
+  assert.equal(transfers.some(t => t.from.view.sceneId === 'platinum-ruins-7'), false);
+});
+
+test('Iron Island swaps the dead-end side after the lift', () => {
+  for (const [floor, deadEnd, onward] of [['upper','west','lift'], ['lower','workers','partner']]) {
+    const {scene,edges} = network('platinum-iron-' + floor);
+    const get = (id: string) => scene.places.find(p => p.location === 'sinnoh/iron-' + id)!.cell;
+    const x = scene.places[0].cell[0], sign = floor === 'upper' ? -1 : 1;
+    assert.equal(Math.sign(get(deadEnd)[0] - x), sign);
+    assert.equal(Math.sign(get(onward)[0] - x), -sign);
+    assert.equal(edges.get(get(deadEnd).join())!.size, 1);
+  }
+});
+
+test('Sinnoh keeps the southern crossing open while gating the snow pass and Route 224', () => {
+  const ways: {feature: string; paths: {nodes:string[]; requires?:string[]}[]}[] = world('editions/platinum').ways;
+  function gates(feature: string, end: string) {
+    const path = ways.find(w => w.feature === 'sinnoh/' + feature)!.paths.find(p => p.nodes.at(-1) === 'sinnoh/' + end)!;
+    return new Set(path.requires);
+  }
+  assert.equal(gates('mt-coronet','coronet-south-east').size, 0);
+  assert.deepEqual(gates('coronet-north-passage','coronet-snow'),new Set(['rock-smash','strength','verity-mars']));
+  assert.deepEqual(gates('spear-pillar','spear-pillar'),new Set(['surf','rock-climb']));
+  for (const [feature,end] of [['victory-road','r224-gate'],['route-224','white-rock']])
+    assert.deepEqual(gates(feature,end),new Set(['hall-of-fame','national-dex']));
 });
