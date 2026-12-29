@@ -6,7 +6,7 @@ import { BuildingRegistry } from '../typescript/building-controls.ts';
 import { lightStrength } from '../typescript/map-lighting.ts';
 import { townBuildingOpacity, type TownExterior } from '../typescript/town-buildings.ts';
 import { localTimePeriod } from '../typescript/time-of-day.ts';
-import { landMode } from '../typescript/road-model.ts';
+import { landMode, streetAccess } from '../typescript/road-model.ts';
 
 const read = <T>(name: string): T => JSON.parse(readFileSync(new URL('../data/world/' + name + '.json', import.meta.url), 'utf8'));
 const inventory = read<{sources: Record<string,string>; towns: TownExterior[]}>('town-buildings');
@@ -19,6 +19,7 @@ type Layout = {size: Point; nodes: Record<string,Point>; layers: {terrain: strin
 // Lower bounds, not snapshots. Add newly promoted regions here without
 // changing the tests or the shared Johto/Kanto sheet model.
 const promoted: Record<string, [settlements: number, roofs: number, landmark: string]> = {
+  unova: [15, 35, 'nuvema-juniper'],
   johto: [10, 76, 'bell-tower'], kanto: [10, 68, 'oak-lab'],
   hoenn: [16, 90, 'mauville-gym'], sinnoh: [17, 86, 'sunyshore-lighthouse'],
 };
@@ -57,7 +58,11 @@ for (const sheetId of Object.keys(sheets)) {
     test(region + ' exterior inventory covers each settlement with sourced, localized facades', () => {
       const [count, roofs, landmark] = promoted[region] ?? [0, 0, ''];
       assert.ok(settlements.length >= count);
-      for (const {id} of settlements) assert.equal(towns.filter(t => t.townId === id).length, 1, id);
+      for (const {id} of settlements) {
+        // #181 Both version-specific towns occupy one cell. Do not stack roofs.
+        const deferred = id === 'unova/black-city' || id === 'unova/white-forest';
+        assert.equal(towns.filter(t => t.townId === id).length, deferred ? 0 : 1, id);
+      }
       const ids = new Set<string>();
       for (const town of towns) {
         assert.ok(town.buildings.length);
@@ -102,3 +107,14 @@ test('lighting transitions never change the LOD fade thresholds', () => {
     assert.ok(values.every((n,i) => !i || n >= values[i-1]));
   }
 });
+
+for (const town of inventory.towns.filter(t => t.sheetId === 'black-white')) {
+  test(town.townId + ' connects every door to a street', () => {
+    for (const {id, center, size} of town.buildings) {
+      const door: Point = [center[0], center[1] + size[1] / 2];
+      const access = streetAccess(town, id, door);
+      assert.notEqual(access.kind, 'unverified', id);
+      assert.deepEqual(access.path.at(-1), door, id);
+    }
+  });
+}

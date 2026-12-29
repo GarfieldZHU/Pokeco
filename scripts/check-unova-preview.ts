@@ -66,9 +66,50 @@ try {
       assert.ok(clip);
       await page.screenshot({clip,path:'target/unova-review/'+width+'-'+(gpu?'gl':'canvas')+'-'+id+'.png'});
     }
+    // Check the actual facade pass independent of changes in the sky tint.
+    const count = await page.evaluate(async () => {
+      const map = window.pokecoTestMap!()!;
+      map.setLayerVisibility('buildings',true);
+      map.setLayerVisibility('places',false);
+      map.setTimeOfDay('night',true);
+      const canvas = document.querySelector<HTMLCanvasElement>('#atlas-canvas')!;
+      const ctx = canvas.getContext('2d')!;
+      const frame = () => new Promise<void>(done => requestAnimationFrame(() => done()));
+      const groups = map.data.townBuildings!.filter(t => t.sheetId === 'black-white');
+      let checked = 0;
+      for (const town of groups) {
+        map.focusTownExterior(town.townId,{animate:false});
+        await frame();
+        for (let i = 0; i < 240 && map.renderer.diagnostics().busy(); i++) await frame();
+        await frame();
+        const lots = town.buildings.map(b => {
+          const p = map.renderer.featurePoint(b.id)!;
+          const [x,y] = map.project(p);
+          const cell = map.project([p[0]+town.cell,p[1]])[0]-x;
+          const w = b.size[0]*cell, h = b.size[1]*cell;
+          const capture = () => ctx.getImageData(x-w/2,y-h/2,w,h).data;
+          return {id:b.id,key:{sheetId:town.sheetId,ref:{namespace:'pokeco',id:b.id}},capture,lit:capture()};
+        });
+        map.updateBuildings(lots.map(({key}) => ({op:'patch',key,changes:{style:{lights:[]}}})));
+        await frame(); await frame();
+        for (const lot of lots) {
+          const dark = lot.capture();
+          if (!lot.lit.some((v,i) => v > dark[i]+12)) throw new Error('No window light at '+lot.id);
+          checked++;
+        }
+        map.updateBuildings(lots.map(({key}) => ({op:'reset',key})));
+        await frame(); await frame();
+        for (const lot of lots) {
+          const restored = lot.capture();
+          if (lot.lit.some((v,i) => v !== restored[i])) throw new Error('Light reset changed '+lot.id);
+        }
+      }
+      return {towns:groups.length,checked};
+    });
+    assert.ok(count.towns >= 13 && count.checked >= 35);
     assert.ok(tiles.size,'No Unova L8 imagery loaded');
     assert.deepEqual(errors,[]);
-    console.log({width,gpu,tiles:tiles.size,areas:areas.length});
+    console.log({width,gpu,tiles:tiles.size,areas:areas.length,...count});
     await page.close();
   }
 } finally {

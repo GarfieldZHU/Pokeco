@@ -217,4 +217,4 @@ node scripts/check-gpu-terrain.ts
 
 [村庄桥](https://bulbapedia.bulbagarden.net/wiki/Village_Bridge)下为河道，[圆筒桥](https://bulbapedia.bulbagarden.net/wiki/Tubeline_Bridge)下有铁路，不能只凭桥名推定河流。五桥资料收录在 `editions/black-white.json`。河道走势、沙丘纹理、芦苇密度和岸线偏移均为本项目示意。切片前按局部距离场将湿地和沙地过渡到草地。重点检查奇幻桥西岸、18 号道路和迷幻森林的步行落点。验收脚本将八处地点、两种渲染器和三种宽度的截图写入 `target/unova-review`。
 
-桥上民居、桥下铁路、季节湿地和聚落建筑及门灯尚待完成。当前预览不含续作独有入口和 L16/L32 瓦片。
+合众《黑／白》本地预览（#172）为 13 个聚落新增 35 栋原创矢量外景。全图本地累计 93 处、355 栋，覆盖 116 个城镇条目中的 66 个。剩余 50 个包括共用 [689,306] 的[黑色市](https://bulbapedia.bulbagarden.net/wiki/Black_City)与[白色森林](https://bulbapedia.bulbagarden.net/wiki/White_Forest)，等待版本选择机制（#181）。设施身份依据见 `town-buildings.json` 的各镇来源，占地、街道和门灯均为示意。已发布基线为 80 处、320 栋。 村庄桥民居、下层铁路、季节湿地、续作入口和 L16/L32 瓦片仍待补齐。

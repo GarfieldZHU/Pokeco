@@ -138,7 +138,20 @@
     "platinum-sunyshore": "https://bulbapedia.bulbagarden.net/wiki/Sunyshore_City",
     "platinum-fight": "https://bulbapedia.bulbagarden.net/wiki/Fight_Area",
     "platinum-survival": "https://bulbapedia.bulbagarden.net/wiki/Survival_Area",
-    "platinum-resort": "https://bulbapedia.bulbagarden.net/wiki/Resort_Area"
+    "platinum-resort": "https://bulbapedia.bulbagarden.net/wiki/Resort_Area",
+    "bw-nuvema": "https://bulbapedia.bulbagarden.net/wiki/Nuvema_Town",
+    "bw-accumula": "https://bulbapedia.bulbagarden.net/wiki/Accumula_Town",
+    "bw-striaton": "https://bulbapedia.bulbagarden.net/wiki/Striaton_City",
+    "bw-nacrene": "https://bulbapedia.bulbagarden.net/wiki/Nacrene_City",
+    "bw-castelia": "https://bulbapedia.bulbagarden.net/wiki/Castelia_City",
+    "bw-nimbasa": "https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City",
+    "bw-driftveil": "https://bulbapedia.bulbagarden.net/wiki/Driftveil_City",
+    "bw-mistralton": "https://bulbapedia.bulbagarden.net/wiki/Mistralton_City",
+    "bw-icirrus": "https://bulbapedia.bulbagarden.net/wiki/Icirrus_City",
+    "bw-opelucid": "https://bulbapedia.bulbagarden.net/wiki/Opelucid_City",
+    "bw-lacunosa": "https://bulbapedia.bulbagarden.net/wiki/Lacunosa_Town",
+    "bw-undella": "https://bulbapedia.bulbagarden.net/wiki/Undella_Town",
+    "bw-anville": "https://bulbapedia.bulbagarden.net/wiki/Anville_Town"
   },
   "towns": [
     {
@@ -11267,6 +11280,1036 @@
             "zh": "宝可梦中心",
             "en": "Pokémon Center",
             "ja": "ポケモンセンター"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "black-white",
+      "townId": "unova/nuvema-town",
+      "paths": [
+        [
+          [
+            -4,
+            -4
+          ],
+          [
+            0,
+            -4
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            2.8
+          ]
+        ],
+        [
+          [
+            -5,
+            7
+          ],
+          [
+            5,
+            7
+          ]
+        ],
+        [
+          [
+            0,
+            2.8
+          ],
+          [
+            0,
+            7
+          ]
+        ],
+        [
+          [
+            0,
+            2.8
+          ],
+          [
+            3,
+            2.8
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "unova/nuvema-juniper",
+          "center": [
+            -4,
+            -6.5
+          ],
+          "size": [
+            4,
+            3
+          ],
+          "kind": "lab",
+          "source": "bw-nuvema",
+          "names": {
+            "zh": "红豆杉博士研究所",
+            "en": "Juniper Pokémon Lab",
+            "ja": "アララギ研究所"
+          }
+        },
+        {
+          "id": "unova/nuvema-player",
+          "center": [
+            3,
+            0
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "house",
+          "source": "bw-nuvema",
+          "names": {
+            "zh": "主角家",
+            "en": "Player’s house",
+            "ja": "主人公の家"
+          }
+        },
+        {
+          "id": "unova/nuvema-bianca",
+          "center": [
+            -5,
+            5
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "house",
+          "source": "bw-nuvema",
+          "names": {
+            "zh": "白露家",
+            "en": "Bianca’s house",
+            "ja": "ベルの家"
+          }
+        },
+        {
+          "id": "unova/nuvema-cheren",
+          "center": [
+            5,
+            5
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "house",
+          "source": "bw-nuvema",
+          "names": {
+            "zh": "黑连家",
+            "en": "Cheren’s house",
+            "ja": "チェレンの家"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "black-white",
+      "townId": "unova/accumula-town",
+      "paths": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            -2
+          ],
+          [
+            4,
+            -2
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "unova/accumula-center",
+          "center": [
+            4,
+            -4
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "center",
+          "source": "bw-accumula",
+          "names": {
+            "zh": "宝可梦中心",
+            "en": "Pokémon Center",
+            "ja": "ポケモンセンター"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "black-white",
+      "townId": "unova/striaton-city",
+      "paths": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            -2
+          ]
+        ],
+        [
+          [
+            -6,
+            -2
+          ],
+          [
+            6,
+            -2
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "unova/striaton-school",
+          "center": [
+            -6,
+            -4.5
+          ],
+          "size": [
+            3.6,
+            3
+          ],
+          "kind": "house",
+          "source": "bw-striaton",
+          "names": {
+            "zh": "训练家学校",
+            "en": "Trainers’ School",
+            "ja": "トレーナーズスクール"
+          }
+        },
+        {
+          "id": "unova/striaton-center",
+          "center": [
+            0,
+            -4
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "center",
+          "source": "bw-striaton",
+          "names": {
+            "zh": "宝可梦中心",
+            "en": "Pokémon Center",
+            "ja": "ポケモンセンター"
+          }
+        },
+        {
+          "id": "unova/striaton-gym",
+          "center": [
+            6,
+            -4.5
+          ],
+          "size": [
+            4,
+            3
+          ],
+          "kind": "gym",
+          "source": "bw-striaton",
+          "names": {
+            "zh": "三曜道馆",
+            "en": "Striaton Gym",
+            "ja": "サンヨウジム"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "black-white",
+      "townId": "unova/nacrene-city",
+      "paths": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            -2
+          ]
+        ],
+        [
+          [
+            -6,
+            -2
+          ],
+          [
+            6,
+            -2
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "unova/nacrene-cafe",
+          "center": [
+            -6,
+            -4
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "shop",
+          "source": "bw-nacrene",
+          "names": {
+            "zh": "仓库咖啡馆",
+            "en": "Café Warehouse",
+            "ja": "カフェ ソーコ"
+          }
+        },
+        {
+          "id": "unova/nacrene-museum",
+          "center": [
+            0,
+            -4.5
+          ],
+          "size": [
+            3.6,
+            3
+          ],
+          "kind": "house",
+          "source": "bw-nacrene",
+          "names": {
+            "zh": "七宝博物馆与道馆",
+            "en": "Nacrene Museum and Gym",
+            "ja": "シッポウ博物館・ジム"
+          }
+        },
+        {
+          "id": "unova/nacrene-center",
+          "center": [
+            6,
+            -4
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "center",
+          "source": "bw-nacrene",
+          "names": {
+            "zh": "宝可梦中心",
+            "en": "Pokémon Center",
+            "ja": "ポケモンセンター"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "black-white",
+      "townId": "unova/castelia-city",
+      "paths": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            -2
+          ]
+        ],
+        [
+          [
+            -5,
+            -2
+          ],
+          [
+            5,
+            -2
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "unova/castelia-gym",
+          "center": [
+            -5,
+            -4.5
+          ],
+          "size": [
+            4,
+            3
+          ],
+          "kind": "gym",
+          "source": "bw-castelia",
+          "names": {
+            "zh": "飞云道馆",
+            "en": "Castelia Gym",
+            "ja": "ヒウンジム"
+          }
+        },
+        {
+          "id": "unova/castelia-battle-company",
+          "center": [
+            0,
+            -4.5
+          ],
+          "size": [
+            3.4,
+            3
+          ],
+          "kind": "house",
+          "source": "bw-castelia",
+          "names": {
+            "zh": "对战公司",
+            "en": "Battle Company",
+            "ja": "バトルカンパニー"
+          }
+        },
+        {
+          "id": "unova/castelia-center",
+          "center": [
+            5,
+            -4
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "center",
+          "source": "bw-castelia",
+          "names": {
+            "zh": "宝可梦中心",
+            "en": "Pokémon Center",
+            "ja": "ポケモンセンター"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "black-white",
+      "townId": "unova/nimbasa-city",
+      "paths": [
+        [
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            -2
+          ]
+        ],
+        [
+          [
+            -4,
+            -2
+          ],
+          [
+            7,
+            -2
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "unova/nimbasa-stadium",
+          "center": [
+            -4,
+            -4.5
+          ],
+          "size": [
+            4,
+            3
+          ],
+          "kind": "house",
+          "source": "bw-nimbasa",
+          "names": {
+            "zh": "大体育场",
+            "en": "Big Stadium",
+            "ja": "ビッグスタジアム"
+          }
+        },
+        {
+          "id": "unova/nimbasa-theater",
+          "center": [
+            1,
+            -4.5
+          ],
+          "size": [
+            3.6,
+            3
+          ],
+          "kind": "house",
+          "source": "bw-nimbasa",
+          "names": {
+            "zh": "音乐剧会馆",
+            "en": "Musical Theater",
+            "ja": "ミュージカルホール"
+          }
+        },
+        {
+          "id": "unova/nimbasa-gym",
+          "center": [
+            7,
+            -4.5
+          ],
+          "size": [
+            4,
+            3
+          ],
+          "kind": "gym",
+          "source": "bw-nimbasa",
+          "names": {
+            "zh": "雷文道馆",
+            "en": "Nimbasa Gym",
+            "ja": "ライモンジム"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "black-white",
+      "townId": "unova/driftveil-city",
+      "paths": [
+        [
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            -2
+          ]
+        ],
+        [
+          [
+            -5,
+            -2
+          ],
+          [
+            6,
+            -2
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "unova/driftveil-market",
+          "center": [
+            -5,
+            -4.5
+          ],
+          "size": [
+            4,
+            3
+          ],
+          "kind": "shop",
+          "source": "bw-driftveil",
+          "names": {
+            "zh": "帆巴市场",
+            "en": "Driftveil Market",
+            "ja": "ホドモエマーケット"
+          }
+        },
+        {
+          "id": "unova/driftveil-center",
+          "center": [
+            1,
+            -4
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "center",
+          "source": "bw-driftveil",
+          "names": {
+            "zh": "宝可梦中心",
+            "en": "Pokémon Center",
+            "ja": "ポケモンセンター"
+          }
+        },
+        {
+          "id": "unova/driftveil-gym",
+          "center": [
+            6,
+            -4.5
+          ],
+          "size": [
+            4,
+            3
+          ],
+          "kind": "gym",
+          "source": "bw-driftveil",
+          "names": {
+            "zh": "帆巴道馆",
+            "en": "Driftveil Gym",
+            "ja": "ホドモエジム"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "black-white",
+      "townId": "unova/mistralton-city",
+      "paths": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            -2
+          ]
+        ],
+        [
+          [
+            -6,
+            -2
+          ],
+          [
+            5,
+            -2
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "unova/mistralton-cargo",
+          "center": [
+            -6,
+            -4.5
+          ],
+          "size": [
+            4,
+            3
+          ],
+          "kind": "house",
+          "source": "bw-mistralton",
+          "names": {
+            "zh": "吹寄货运服务处",
+            "en": "Mistralton Cargo Service",
+            "ja": "フキヨセカーゴサービス"
+          }
+        },
+        {
+          "id": "unova/mistralton-center",
+          "center": [
+            0,
+            -4
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "center",
+          "source": "bw-mistralton",
+          "names": {
+            "zh": "宝可梦中心",
+            "en": "Pokémon Center",
+            "ja": "ポケモンセンター"
+          }
+        },
+        {
+          "id": "unova/mistralton-gym",
+          "center": [
+            5,
+            -4.5
+          ],
+          "size": [
+            4,
+            3
+          ],
+          "kind": "gym",
+          "source": "bw-mistralton",
+          "names": {
+            "zh": "吹寄道馆",
+            "en": "Mistralton Gym",
+            "ja": "フキヨセジム"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "black-white",
+      "townId": "unova/icirrus-city",
+      "paths": [
+        [
+          [
+            -4,
+            0
+          ],
+          [
+            -4,
+            -2
+          ],
+          [
+            0,
+            -2
+          ]
+        ],
+        [
+          [
+            0,
+            -2
+          ],
+          [
+            6,
+            -2
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "unova/icirrus-gym",
+          "center": [
+            -4,
+            -4.5
+          ],
+          "size": [
+            4,
+            3
+          ],
+          "kind": "gym",
+          "source": "bw-icirrus",
+          "names": {
+            "zh": "雪花道馆",
+            "en": "Icirrus Gym",
+            "ja": "セッカジム"
+          }
+        },
+        {
+          "id": "unova/icirrus-fan-club",
+          "center": [
+            4,
+            -4
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "house",
+          "source": "bw-icirrus",
+          "names": {
+            "zh": "宝可梦同好会",
+            "en": "Pokémon Fan Club",
+            "ja": "ポケモンだいすきクラブ"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "black-white",
+      "townId": "unova/opelucid-city",
+      "paths": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            -2
+          ]
+        ],
+        [
+          [
+            -6,
+            -2
+          ],
+          [
+            6,
+            -2
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "unova/opelucid-battle-house",
+          "center": [
+            -6,
+            -4
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "house",
+          "source": "bw-opelucid",
+          "names": {
+            "zh": "对战屋",
+            "en": "Battle House",
+            "ja": "バトルの館"
+          }
+        },
+        {
+          "id": "unova/opelucid-gym",
+          "center": [
+            0,
+            -4.5
+          ],
+          "size": [
+            4,
+            3
+          ],
+          "kind": "gym",
+          "source": "bw-opelucid",
+          "names": {
+            "zh": "双龙道馆",
+            "en": "Opelucid Gym",
+            "ja": "ソウリュウジム"
+          }
+        },
+        {
+          "id": "unova/opelucid-drayden",
+          "center": [
+            6,
+            -4
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "house",
+          "source": "bw-opelucid",
+          "names": {
+            "zh": "夏卡家",
+            "en": "Drayden’s house",
+            "ja": "シャガの家"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "black-white",
+      "townId": "unova/lacunosa-town",
+      "paths": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            -2
+          ]
+        ],
+        [
+          [
+            -3,
+            -2
+          ],
+          [
+            4,
+            -2
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "unova/lacunosa-center",
+          "center": [
+            -3,
+            -4
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "center",
+          "source": "bw-lacunosa",
+          "names": {
+            "zh": "宝可梦中心",
+            "en": "Pokémon Center",
+            "ja": "ポケモンセンター"
+          }
+        },
+        {
+          "id": "unova/lacunosa-executive",
+          "center": [
+            4,
+            -4
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "house",
+          "source": "bw-lacunosa",
+          "names": {
+            "zh": "公司职员家",
+            "en": "Executive’s house",
+            "ja": "会社員の家"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "black-white",
+      "townId": "unova/undella-town",
+      "paths": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            -2
+          ]
+        ],
+        [
+          [
+            -5,
+            -2
+          ],
+          [
+            6,
+            -2
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "unova/undella-riches",
+          "center": [
+            -5,
+            -4.5
+          ],
+          "size": [
+            3.6,
+            3
+          ],
+          "kind": "house",
+          "source": "bw-undella",
+          "names": {
+            "zh": "大富翁的别墅",
+            "en": "The Riches’ villa",
+            "ja": "大金持ちの別荘"
+          }
+        },
+        {
+          "id": "unova/undella-center",
+          "center": [
+            0,
+            -4
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "center",
+          "source": "bw-undella",
+          "names": {
+            "zh": "宝可梦中心",
+            "en": "Pokémon Center",
+            "ja": "ポケモンセンター"
+          }
+        },
+        {
+          "id": "unova/undella-caitlin",
+          "center": [
+            6,
+            -4
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "house",
+          "source": "bw-undella",
+          "names": {
+            "zh": "嘉德丽雅的别墅",
+            "en": "Caitlin’s villa",
+            "ja": "カトレアの別荘"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "black-white",
+      "townId": "unova/anville-town",
+      "paths": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            5,
+            6
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            -2
+          ],
+          [
+            -4,
+            -2
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "unova/anville-roundhouse",
+          "center": [
+            -4,
+            -4.5
+          ],
+          "size": [
+            4,
+            3
+          ],
+          "kind": "house",
+          "source": "bw-anville",
+          "names": {
+            "zh": "扇形车库",
+            "en": "Roundhouse",
+            "ja": "扇形機関庫"
+          }
+        },
+        {
+          "id": "unova/anville-depot-agent",
+          "center": [
+            5,
+            4
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "house",
+          "source": "bw-anville",
+          "names": {
+            "zh": "铁道员家",
+            "en": "Depot agent’s house",
+            "ja": "鉄道員の家"
           }
         }
       ]
