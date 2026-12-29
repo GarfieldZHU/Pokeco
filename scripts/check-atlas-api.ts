@@ -810,6 +810,20 @@ try {
     const end = anchor(b, destination);
     assert.ok(start && end && Math.hypot(start[0] - end[0], start[1] - end[1]) < 1e-8, id);
   }
+  for (const [cave, previous, requires] of [
+    ['wayward-main', null, ['cut']], ['wayward-hidden', null, ['cut']],
+    ['ravaged-path', null, []], ['oreburgh-gate', null, []],
+    ['oreburgh-b1f', 'oreburgh-gate', ['rock-smash']],
+    ['coronet-south', null, []], ['victory-east', null, ['hall-of-fame', 'national-dex']],
+    ['iron-upper', null, []], ['iron-lower', 'iron-upper', []],
+    ...Array.from({length: 7}, (_, i) => ['ruins-' + (i+1), i ? 'ruins-' + i : null, []] as const),
+  ] as const) {
+    const target = sceneView('platinum-' + cave);
+    const source = previous ? sceneView('platinum-' + previous) : {kind: 'world'} as const;
+    await checkRegisteredPassage(source, cave + '-entry', target, requires);
+    const exit = (await client.getView(target)).transfers?.find(t => t.reverseId === cave + '-entry');
+    assert.deepEqual(exit?.requires, []);
+  }
   for (const [from, id, to, requirements] of [
     ['hgss-cerulean-cave-1f', 'cerulean-cave-2f', 'hgss-cerulean-cave-2f', []],
     ['hgss-cerulean-cave-2f', 'cerulean-cave-northwest-ladder', 'hgss-cerulean-cave-1f', []],

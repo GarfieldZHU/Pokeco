@@ -1,6 +1,17 @@
 {
   "defaults": { "coast": 4, "contour": 3, "route": 3, "grain": 1 },
   "maps": {
+    "scene:platinum-iron-upper": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
+    "scene:platinum-iron-lower": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
+    "scene:platinum-coronet-south": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
+    "scene:platinum-victory-east": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
+    "scene:platinum-ruins-1": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
+    "scene:platinum-ruins-2": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
+    "scene:platinum-ruins-3": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
+    "scene:platinum-ruins-4": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
+    "scene:platinum-ruins-5": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
+    "scene:platinum-ruins-6": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
+    "scene:platinum-ruins-7": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
     "scene:platinum-wayward-main": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
     "scene:platinum-wayward-hidden": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
     "scene:platinum-ravaged-path": {"coast":2.5,"contour":2,"route":2,"grain":1.1},

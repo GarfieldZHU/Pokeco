@@ -10,6 +10,7 @@
     "sinnoh"
   ],
   "sources": {
+    "solaceon-ruins": "https://bulbapedia.bulbagarden.net/wiki/Solaceon_Ruins",
     "oreburgh-gate": "https://bulbapedia.bulbagarden.net/wiki/Oreburgh_Gate",
     "ravaged-path": "https://bulbapedia.bulbagarden.net/wiki/Ravaged_Path",
     "distortion-story": "https://bulbapedia.bulbagarden.net/wiki/Distortion_World",
@@ -60,6 +61,8 @@
     "route-230": "https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_230"
   },
   "conditions": {
+    "verity-mars": {"name":"已在心齐湖击败伙星","en":"Mars defeated at Lake Verity","source":"coronet"},
+    "rock-climb": {"name":"可使用攀岩","en":"Rock Climb field access","source":"coronet"},
     "surf": {
       "en": "Surf field access",
       "name": "可使用冲浪",
@@ -322,13 +325,13 @@
     {"feature":"sinnoh/route-207","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/oreburgh-city","sinnoh/r206-south","sinnoh/r207-cross","sinnoh/coronet-south-west"]}]},
     {"feature":"sinnoh/route-208","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/coronet-south-east","sinnoh/hearthome-city"]}]},
     {"feature":"sinnoh/mt-coronet","paths":[{"mode":"cave","direction":"both","nodes":["sinnoh/coronet-south-west","sinnoh/mt-coronet","sinnoh/coronet-south-east"]}]},
-    {"feature":"sinnoh/spear-pillar","paths":[{"mode":"cave","direction":"unreviewed","nodes":["sinnoh/mt-coronet","sinnoh/spear-pillar"]}]},
+    {"feature":"sinnoh/spear-pillar","paths":[{"mode":"cave","direction":"unreviewed","nodes":["sinnoh/mt-coronet","sinnoh/spear-pillar"],"requires":["surf","rock-climb"]}]},
     {"feature":"sinnoh/route-209","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/hearthome-city","sinnoh/r209-lost-tower","sinnoh/solaceon-town"]}]},
     {"feature":"sinnoh/lost-tower","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/r209-lost-tower","sinnoh/lost-tower"]}]},
     {"feature":"sinnoh/solaceon-ruins","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/solaceon-town","sinnoh/solaceon-ruins"]}]},
     {"feature":"sinnoh/route-210","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/solaceon-town","sinnoh/r210-r215"]},{"mode":"walk","direction":"both","nodes":["sinnoh/r210-r215","sinnoh/celestic-town"],"requires":["secret-potion"]}]},
     {"feature":"sinnoh/route-211","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/eterna-city","sinnoh/coronet-north-west"]},{"mode":"walk","direction":"both","nodes":["sinnoh/coronet-north-east","sinnoh/celestic-town"]}]},
-    {"feature":"sinnoh/coronet-north-passage","paths":[{"mode":"cave","direction":"both","nodes":["sinnoh/coronet-north-west","sinnoh/coronet-north-east"]},{"mode":"cave","direction":"both","nodes":["sinnoh/coronet-north-east","sinnoh/coronet-snow"],"requires":["strength"]}]},
+    {"feature":"sinnoh/coronet-north-passage","paths":[{"mode":"cave","direction":"both","nodes":["sinnoh/coronet-north-west","sinnoh/coronet-north-east"],"requires":["rock-smash","strength"]},{"mode":"cave","direction":"both","nodes":["sinnoh/coronet-north-east","sinnoh/coronet-snow"],"requires":["rock-smash","strength","verity-mars"]}]},
     {"feature":"sinnoh/route-212","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/hearthome-city","sinnoh/r212-garden","sinnoh/pastoria-city"]}]},
     {"feature":"sinnoh/trophy-garden","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/r212-garden","sinnoh/trophy-garden"]}]},
     {"feature":"sinnoh/great-marsh","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/pastoria-city","sinnoh/great-marsh"]}]},
@@ -358,8 +361,8 @@
     {"feature":"sinnoh/pal-park","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/pal-park-gate","sinnoh/pal-park"],"requires":["national-dex"]}]},
     {"feature":"sinnoh/route-222","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/valor-lakefront","sinnoh/sunyshore-south-underground","sinnoh/sunyshore-city"],"requires":["galactic-cleared"]}]},
     {"feature":"sinnoh/route-223","paths":[{"mode":"surf","direction":"both","nodes":["sinnoh/sunyshore-city","sinnoh/r223-waterfall"],"requires":["surf"]},{"mode":"surf","direction":"both","nodes":["sinnoh/r223-waterfall","sinnoh/r223-cave"],"requires":["surf","waterfall"]}]},
-    {"feature":"sinnoh/victory-road","paths":[{"mode":"cave","direction":"unreviewed","nodes":["sinnoh/r223-cave","sinnoh/victory-road","sinnoh/pokemon-league"]},{"mode":"cave","direction":"both","nodes":["sinnoh/victory-road","sinnoh/r224-gate"],"requires":["national-dex"]}]},
-    {"feature":"sinnoh/route-224","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/r224-gate","sinnoh/white-rock"],"requires":["national-dex"]}]},
+    {"feature":"sinnoh/victory-road","paths":[{"mode":"cave","direction":"unreviewed","nodes":["sinnoh/r223-cave","sinnoh/victory-road","sinnoh/pokemon-league"]},{"mode":"cave","direction":"both","nodes":["sinnoh/victory-road","sinnoh/r224-gate"],"requires":["hall-of-fame","national-dex"]}]},
+    {"feature":"sinnoh/route-224","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/r224-gate","sinnoh/white-rock"],"requires":["hall-of-fame","national-dex"]}]},
     {"feature":"sinnoh/route-225","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/fight-area","sinnoh/survival-area"],"requires":["battle-zone-roads"]}]},
     {"feature":"sinnoh/route-226","paths":[{"mode":"surf","direction":"both","nodes":["sinnoh/survival-area","sinnoh/r226-r227","sinnoh/r226-r228"],"requires":["surf","battle-zone-roads"]}]},
     {"feature":"sinnoh/route-227","paths":[{"mode":"walk","direction":"both","nodes":["sinnoh/r226-r227","sinnoh/stark-mountain"],"requires":["battle-zone-roads"]}]},
@@ -388,6 +391,21 @@
     {"id":"sinnoh/ravaged-south","name":"204号道路南口","en":"Route 204 south exit","source":"ravaged-path"},
     {"id":"sinnoh/oreburgh-stairs","name":"黑金闸口楼梯","en":"Basement stairs","source":"oreburgh-gate"},
     {"id":"sinnoh/oreburgh-east","name":"通往黑金市的东口","en":"East exit to Oreburgh City","source":"oreburgh-gate"},
-    {"id":"sinnoh/oreburgh-ramps","name":"岩石跳台","en":"Stone ramps","source":"oreburgh-gate"}
+    {"id":"sinnoh/oreburgh-ramps","name":"岩石跳台","en":"Stone ramps","source":"oreburgh-gate"},
+    {"id":"sinnoh/iron-west","name":"西侧尽头","en":"West dead end","source":"iron-island"},
+    {"id":"sinnoh/iron-lift","name":"矿井升降台","en":"Mine lift","source":"iron-island"},
+    {"id":"sinnoh/iron-workers","name":"工人支洞","en":"Workers’ gallery","source":"iron-island"},
+    {"id":"sinnoh/iron-partner","name":"同行矿道","en":"Riley’s gallery","source":"iron-island"},
+    {"id":"sinnoh/coronet-west-mouth","name":"207号道路口","en":"Route 207 mouth","source":"coronet"},
+    {"id":"sinnoh/coronet-east-mouth","name":"208号道路口","en":"Route 208 mouth","source":"coronet"},
+    {"id":"sinnoh/coronet-climb","name":"登山岩壁","en":"Climb to 2F","source":"coronet"},
+    {"id":"sinnoh/victory-224","name":"224号道路出口","en":"Route 224 exit","source":"victory-road"},
+    {"id":"sinnoh/ruins-1","name":"右上楼梯 1","en":"Top right stairs 1","source":"solaceon-ruins"},
+    {"id":"sinnoh/ruins-2","name":"左下楼梯 2","en":"Lower left stairs 2","source":"solaceon-ruins"},
+    {"id":"sinnoh/ruins-3","name":"右上楼梯 3","en":"Top right stairs 3","source":"solaceon-ruins"},
+    {"id":"sinnoh/ruins-4","name":"左上楼梯 4","en":"Top left stairs 4","source":"solaceon-ruins"},
+    {"id":"sinnoh/ruins-5","name":"左上楼梯 5","en":"Top left stairs 5","source":"solaceon-ruins"},
+    {"id":"sinnoh/ruins-6","name":"左下楼梯 6","en":"Lower left stairs 6","source":"solaceon-ruins"},
+    {"id":"sinnoh/ruins-7","name":"秘传学习器 05","en":"HM05 · Defog","source":"solaceon-ruins"}
   ]
 }

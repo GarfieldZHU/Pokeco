@@ -67,10 +67,14 @@ node scripts/check-hgss.ts
 
 ## 地下勘测 · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156)
 
-五张示意图覆盖《白金》的三处洞窟。将局部格坐标加上楼层原点即可核对地区图上的入口。内部转弯和距离为本项目绘制的示意。
+十六张示意图覆盖《白金》七处洞窟的部分路线。将局部格坐标加上楼层原点即可核对地区图上的入口。内部转弯和距离为本项目绘制的示意。
 
 - [迷幻洞窟](https://bulbapedia.bulbagarden.net/wiki/Wayward_Cave)自行车道下方有两个互不相通的入口。进路需要居合斩，同伴支路需要碎岩，自行车跳台仅在暗门地下层。《白金》没有沿用《钻石／珍珠》的怪力门槛。
 - [荒芜小道](https://bulbapedia.bulbagarden.net/wiki/Ravaged_Path)靠碎岩打通 204 号道路南北口，北岸为冲浪支路。
 - [黑金闸口](https://bulbapedia.bulbagarden.net/wiki/Oreburgh_Gate)东西主通道保持畅通，仅下楼需要碎岩。两层楼梯投影重合。
+- [天冠山](https://bulbapedia.bulbagarden.net/wiki/Mt._Coronet)南侧一层的 207 和 208 号道路通道无门槛。北段通往雪地还要核对碎岩、怪力和心齐湖剧情。山顶方向仅记录冲浪和攀岩两项必要条件，保持待核。
+- [钢铁岛](https://bulbapedia.bulbagarden.net/wiki/Iron_Island)上层合并展示入口与地下一层，西侧为尽头。东侧升降台通往地下二层，同伴在西，工人支洞在东。
+- [冠军之路](https://bulbapedia.bulbagarden.net/wiki/Victory_Road_(Sinnoh))东侧支路需要进入名人堂并取得全国图鉴。返回不设额外条件。
+- [随意遗迹](https://bulbapedia.bulbagarden.net/wiki/Solaceon_Ruins)按铭文的六次楼梯选择前往秘传学习器 05。七个房间按解谜顺序编号，楼梯间距为示意。
 
-`coverage-evidence.json` 中的八条勘测记录区分已绘制通路和待核线索。只有版本路网和跨层入口带有可计算的通行条件。楼层图尚不能模拟单向跳台及房间谜题。天冠山、钢铁岛、冠军之路和随意遗迹还需逐层复核。归途洞窟保留传送口进路，随机房间不绘制固定顺序。
+`coverage-evidence.json` 的八条勘测记录分别注明范围。只有版本路网和跨层入口带有可计算的通行条件。天冠山北侧与登顶路线、钢铁岛出口、冠军之路主通道、随意遗迹死路和单向跳台仍待核实。归途洞窟保留传送口进路，随机房间不绘制固定顺序。

@@ -4,7 +4,7 @@
 
 [神奥校对](sinnoh-survey.md) · 瓦片、近景、洞窟楼层与建筑 · [#154](https://github.com/GarfieldZHU/Pokeco/issues/154) · [#155](https://github.com/GarfieldZHU/Pokeco/issues/155) · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156) · [#157](https://github.com/GarfieldZHU/Pokeco/issues/157)
 
-[v17 地形清单](terrain-assets.md) 共 8 包 826 个文件。
+[v18 地形清单](terrain-assets.md) 共 8 包 826 个文件。
 
 v17 覆盖 [#157 神奥 86 栋外景](town-buildings.md) 和 [#158 漩涡列岛、#159 丰缘西向水流](terrain-texture-plan.md)。上线验收前保持开放。
 
