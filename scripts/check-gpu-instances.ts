@@ -41,11 +41,13 @@ try {
     await page.evaluate(() => window.pokecoTestMap!()!.removeOverlay('instance-fixture'));
     // Compare the actual foreground, including streets, signs, and lamps.
     // At 11 CSS pixels per cell these towns use fully visible, small roofs.
-    for (const id of ['johto/new-bark-town','kanto/pallet-town','hoenn/littleroot-town','sinnoh/twinleaf-town']) {
+    for (const id of ['johto/new-bark-town','kanto/pallet-town','hoenn/littleroot-town','sinnoh/twinleaf-town',
+      'johto/cherrygrove-city','kanto/viridian-city','hoenn/petalburg-city','sinnoh/jubilife-city']) {
         await page.evaluate(id => {
             const map = window.pokecoTestMap!()!;
             map.focusTownExterior(id, { animate: false });
             const town = map.data.townBuildings!.find(t => t.townId === id)!;
+            map.setSelection(town.buildings.length >= 5 ? {namespace: 'pokeco', id: town.buildings[0].id} : null);
             const [x,y] = town.world;
             const cell = map.project([x + town.cell,y])[0] - map.project([x,y])[0];
             map.setCamera({center:town.world,scale:map.getState().camera.scale*11/cell}, {animate:false});
