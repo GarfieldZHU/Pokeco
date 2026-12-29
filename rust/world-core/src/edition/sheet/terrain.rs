@@ -142,6 +142,45 @@ mod tests {
     }
 
     #[test]
+    fn hgss_falls_connect_the_upper_and_lower_pools() {
+        let layout: RegionalLayout = serde_json::from_str(include_str!(
+            "../../../../../data/world/regional-layouts/hgss.json"
+        ))
+        .unwrap();
+        let chunks = layout.terrain_chunks();
+        // The mouths need exposed rock immediately north of their Surf
+        // anchors, with a continuous channel between the two shelves.
+        for (x, y, surface) in [
+            (365, 332, Surface::Cliff),
+            (377, 332, Surface::Cliff),
+            (365, 333, Surface::Water),
+            (377, 333, Surface::Water),
+            (371, 333, Surface::Water),
+        ] {
+            let key = [x / CHUNK_SIZE, y / CHUNK_SIZE];
+            let (_, chunk) = chunks.iter().find(|(id, _)| *id == key).unwrap();
+            assert_eq!(tile(chunk, x % CHUNK_SIZE, y % CHUNK_SIZE), surface as u16);
+        }
+        for [x, lip, foot] in [
+            [365, 318, 327],
+            [377, 318, 327],
+            [24, 281, 292],
+            [51, 297, 305],
+        ] {
+            for y in lip - 1..=foot {
+                let key = [x / CHUNK_SIZE, y / CHUNK_SIZE];
+                let (_, chunk) = chunks.iter().find(|(id, _)| *id == key).unwrap();
+                let expected = if (lip..foot).contains(&y) {
+                    Surface::Waterfall
+                } else {
+                    Surface::Water
+                };
+                assert_eq!(tile(chunk, x % CHUNK_SIZE, y % CHUNK_SIZE), expected as u16);
+            }
+        }
+    }
+
+    #[test]
     fn hgss_cinnabar_shore_crater_trail_and_tunnel_are_connected() {
         let layout: RegionalLayout = serde_json::from_str(include_str!(
             "../../../../../data/world/regional-layouts/hgss.json"
@@ -243,6 +282,27 @@ mod tests {
         assert_eq!(
             sample(layout.nodes["hoenn/pacifidlog-town"]),
             Surface::Shallows as u16
+        );
+        // ORAS geography calibration. Mt. Pyre must be a disconnected landmass
+        // surrounded by the Route 122 channel, and both bridges span real water.
+        let pyre = layout.nodes["hoenn/mt-pyre"];
+        assert_eq!(sample(pyre), Surface::Mountain as u16);
+        for point in [[548, 223], [548, 264], [527, 244], [576, 244]] {
+            assert_eq!(sample(point), Surface::Shallows as u16, "{point:?}");
+        }
+        let institute = layout.nodes["hoenn/weather-institute"];
+        assert!(institute[0] < 436);
+        assert_ne!(sample(institute), Surface::Water as u16);
+        assert_eq!(sample([440, 157]), Surface::Water as u16);
+        let dive = layout.nodes["hoenn/route-126/dive-entry"];
+        let city = layout.nodes["hoenn/sootopolis-city"];
+        assert!(dive[0] < city[0] && dive[1] > city[1]);
+        for point in [[835, 386], [127, 131], [157, 117], [443, 145], [448, 183]] {
+            assert_eq!(sample(point), Surface::Waterfall as u16, "{point:?}");
+        }
+        assert_eq!(
+            sample(layout.nodes["hoenn/new-mauville"]),
+            Surface::Land as u16
         );
         assert_eq!(sample([20, 20]), Surface::Ocean as u16);
         assert_eq!(

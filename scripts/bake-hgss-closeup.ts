@@ -4,7 +4,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
-import { sheetInput } from './sheet-input.ts';
+import { sheetInput, terrainRoot } from './sheet-input.ts';
 import type { makeArt } from './hgss-art.ts';
 
 declare global {
@@ -17,13 +17,20 @@ const root = new URL('../', import.meta.url);
 const read = (path: string) => readFile(new URL(path, root), 'utf8');
 const { assets } = JSON.parse(await read('dist/release.json'));
 const data = JSON.parse(await read('dist/' + assets + '/renderer.json'));
-const source = sheetInput(data.worldSheets, data.terrainStyle, data.townBuildings);
-const baseline = JSON.parse(await read('data/terrain/hgss/manifest.json'));
-assert.equal(source.hash, baseline.hash, 'Build and bake the same HGSS source before comparing');
+const sheetId = process.argv.includes('--platinum') ? 'platinum' : 'hgss';
+const source = sheetInput(data.worldSheets, data.terrainStyle, data.townBuildings, sheetId);
+const base = new URL(sheetId + '/', terrainRoot);
+const baseline = JSON.parse(await readFile(new URL('manifest.json', base), 'utf8'));
+assert.equal(source.hash, baseline.hash, 'Build and bake the same sheet source before comparing');
 const publish = process.argv[2] === '--publish';
-const output = pathToFileURL(resolve(publish ? 'data/terrain/hgss/closeup' :
+const output = pathToFileURL(resolve(publish ? fileURLToPath(new URL('closeup/', base)) :
   process.argv[2] ?? 'target/terrain-closeup') + sep);
-const pilots = [
+const pilots = sheetId === 'platinum' ? [
+  { name: 'Spear Pillar and south pass', x: 384, y: 288, size: 96, crops: [[446, 307], [420, 357]] },
+  { name: 'North pass', x: 384, y: 192, size: 96, crops: [[414, 234], [456, 225]] },
+  { name: 'Routes 216 and 217', x: 320, y: 96, size: 96, crops: [[347, 158], [403, 174]] },
+  { name: 'Eastern snow line', x: 416, y: 96, size: 96, crops: [[424, 148], [443, 169]] },
+] : [
   { name: 'New Bark Town', x: 288, y: 288, size: 64, crops: [[300, 296], [320, 330]] },
   { name: 'Cinnabar Island', x: 448, y: 384, size: 64, crops: [[478, 411], [468, 425]] },
   { name: 'Seafoam Islands', x: 512, y: 384, size: 64, crops: [[533, 410], [522, 421]] },
@@ -35,7 +42,7 @@ const pad = 16;
 const browser = await chromium.launch({ executablePath: process.env.POKECO_CHROMIUM });
 try {
   const page = await browser.newPage({ viewport: { width: 1560, height: 850 } });
-  for (const file of ['typescript/map-lines.ts', 'scripts/hgss-art.ts']) {
+  for (const file of ['typescript/map-lines.ts', 'scripts/hoenn-terrain.ts', 'scripts/inland-water.ts', 'scripts/hgss-art.ts']) {
     const content = stripTypeScriptTypes(await read(file)).replace(/^import .*$/gm, '').replace(/^export /gm, '');
     await page.addScriptTag({ content });
   }
@@ -45,7 +52,7 @@ try {
     const baseTiles = [];
     for (let y = Math.floor(patch.y / 64) * tile; y < (patch.y + patch.size) * 8; y += tile) {
       for (let x = Math.floor(patch.x / 64) * tile; x < (patch.x + patch.size) * 8; x += tile) {
-        const bytes = await readFile(new URL(`data/terrain/hgss/8/${x}-${y}.webp`, root));
+        const bytes = await readFile(new URL(`8/${x}-${y}.webp`, base));
         baseTiles.push({ x, y, image: bytes.toString('base64') });
       }
     }

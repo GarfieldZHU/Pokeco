@@ -1,4 +1,4 @@
-import type { Pyramid, SheetTexture } from './sheet-texture.js';
+import type { Pyramid, SheetTexture, TileSink } from './sheet-texture.js';
 import type { Region } from './map.js';
 import type { Point } from './map-gestures.js';
 import { createRegionalPainter, isShore, regionalRoutes, type RegionalSheet } from './regional.js';
@@ -15,7 +15,7 @@ export interface WorldSheetData {
 }
 
 export function prepareWorldSheet(data: WorldSheetData, regions: readonly Region[], show: (layer: string) => boolean, style?: TerrainStyle,
-  texture?: SheetTexture, canvas?: HTMLCanvasElement) {
+  texture?: SheetTexture, canvas?: HTMLCanvasElement, roads?: () => import('./roads.js').RoadRenderer | undefined) {
   const { sheet, cuts } = data;
   const { project, cell } = worldSheetTransform(sheet, regions);
   const origin = project([0, 0]);
@@ -31,7 +31,7 @@ export function prepareWorldSheet(data: WorldSheetData, regions: readonly Region
   }
   let segments: RegionalSheet['segments'] | undefined;
   const getSegments = () => segments ??= regionalRoutes(sheet, profile.route);
-  const painter = createRegionalPainter(sheet, getSegments, undefined, show, style, data.id, texture, canvas);
+  const painter = createRegionalPainter(sheet, getSegments, undefined, show, style, data.id, texture, canvas, roads);
   const borders = new Map(sheet.regions.map((id, index) => {
     const west = cuts[index - 1];
     const east = cuts[index];
@@ -61,8 +61,13 @@ export function prepareWorldSheet(data: WorldSheetData, regions: readonly Region
     routeOpacity(worldScale: number): number {
       return Math.min(1, Math.max(0, (worldScale - 2.1) / 2.1));
     },
-    paint(ctx: CanvasRenderingContext2D, screen: Point, zoom: number, viewport: Point, routes: number, terrain = true, overview = false): void {
-      painter(ctx, screen, zoom * cell / CELL_PIXELS, viewport, { ocean: false, routes, terrain, overview });
+    paint(ctx: CanvasRenderingContext2D, screen: Point, zoom: number, viewport: Point, routes: number, terrain = true, overview = false, sink?: TileSink, foreground?: CanvasRenderingContext2D): void {
+      if (sink?.setSheet) {
+        const { a, d, e, f } = ctx.getTransform();
+        sink.setSheet({ id: data.id, size: sheet.size, textured: !!texture, rect: [e + screen[0] * a, f + screen[1] * d,
+          sheet.size[0] * cell * zoom * a, sheet.size[1] * cell * zoom * d] });
+      }
+      painter(ctx, screen, zoom * cell / CELL_PIXELS, viewport, { ocean: false, routes, terrain, overview, sink, foreground });
     },
   };
 }

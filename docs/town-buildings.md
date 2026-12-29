@@ -4,27 +4,83 @@ English | [中文](../zh_CN/docs/town-buildings.md) · [Map design](map-design.m
 
 The current eight surface edition sheets contain 116 settlement entries. Showing each game's known facilities is feasible with a reviewed exterior inventory for each edition. The pinned PokéAPI data helps match and localize places. Its location and area endpoints describe geography and encounters at the named-place level. Building footprints and town streets need edition-specific references and authored map positions. [PokéAPI location schema](https://pokeapi.co/v2#locations-group)
 
-## Pilot
+## Exterior lights
 
-The HeartGold / SoulSilver sheet includes seven exteriors in two towns. New Bark Town has Elm's lab, the player's house, Lyra or Ethan's house and a residence. Cherrygrove has the Pokémon Center, Poké Mart and the guide's house. The lab keeps the existing atlas anchor. The exterior footprints, streets and vector roof artwork are original schematic cartography. Positions describe this atlas's layout. [Nintendo edition guide](https://www.nintendo.com/eu/media/downloads/migration_1/BROCHURE_POK_GOLD_SILVER_EN.pdf#page=7) · [New Bark walkthrough](https://bulbapedia.bulbagarden.net/wiki/Appendix:HeartGold_and_SoulSilver_walkthrough/Section_1) · [Cherrygrove walkthrough](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_HeartGold_and_SoulSilver/Part_2)
+The map loads `typescript/town-art.ts` on demand. Its lighting pass fits each illustration into the same bottom-aligned box used to draw the building. For asymmetric artwork, add anchors to `illustrationLights` under the illustration key, as for Sunyshore Lighthouse. The vector fallback uses the shape profile. Wells and ruins default to darkness. These are artistic placements and convey no opening hours.
 
-Use **Town buildings** in the region index, open a pilot settlement with Enter or double click, or zoom in normally. Buildings fade in when a sheet cell occupies 6–10 CSS pixels. Select a roof to pick the feature. The layer has its own toggle. The world map and edition views share the same authored footprints. A data build emits `town-building-coverage.json` with the number of mapped exteriors for every settlement.
+Use [building overrides](day-night-lighting.md) to set `style.lights` per building. Measure coordinates from the fitted image’s top left, with the bottom right at `[1,1]`. Use `[]` to extinguish the lights and `null` to restore the defaults.
+
+## Platinum exteriors · #157
+
+The v17 atlas promotes 76 lots and adds 10 selectable buildings across [17 settlements](sinnoh-survey.md). Nine original AI-assisted illustrations in `data/buildings/platinum/` use the project MIT license. Other buildings reuse existing façades. Streets stay visible with buildings off. The review overlay reads the same inventory. Each ID carries three localized names. Selection uses the center, access checks use the doorstep. Door orientation and dimensions are schematic. No new interior scenes are implied.
+
+## HeartGold / SoulSilver exteriors · #39
+
+The v17 atlas maps 124 buildings across all 20 Johto and Kanto settlements and 20 exteriors at 18 independent sites, including a shop and two mouths at Mt. Moon Square. Of 144 exteriors, 79 have individual designs including all 16 Gyms. Others share residential, service or cave artwork. Counts describe the atlas. The total number of game residences and exact door tiles still need an edition survey.
+
+Use **Town buildings** in the region index, open a settlement with Enter or double click, or zoom in normally. Buildings normally fade in at 6–10 CSS pixels per cell. Below a 390 px canvas short side, all towns share a scale factor of min(1.5, 390 / short side) so distant landmarks still fit. Select a roof to pick the feature. The layer has its own toggle. The world map and edition views share the same authored footprints. A data build emits `town-building-coverage.json` with the number of mapped exteriors for every settlement.
 
 The edition sheet provides all terrain and through-routes. Author roof footprints and local street branches with verified edition anchors. The build checks the full roof and street envelopes against dry land and requires local branches to connect to the edition routes. [Registration and release checks](map-fusion-review.md)
 
 The terrain palette uses eleven original vector motifs for grass, trees, relief, water, gravel, paving, snow, sand, reeds, crystals and deep water. The terrain renderer caches three pixel densities while keeping the texture aligned to atlas coordinates. When a surface inset exceeds the normal texture-cache resolution, the painter redraws only the visible crop at the screen's pixel density. [Motif source](../typescript/terrain-motifs.ts)
 
-At the pilot zoom, a 70-frame local Chrome sample after warmup measured 1.4 ms P95 Canvas submission at 1366 px and 1.9 ms at 360 px with DPR 2. P95 frame intervals were 16.7 and 16.8 ms. The latter uses a desktop mobile viewport.
+### Drawing and registration
 
-The current inventory includes 13 exteriors in New Bark, Cherrygrove, Violet and Azalea. Mt. Moon Square adds three independent landmark exteriors, including its shop and two cave mouths. The settlement coverage denominator remains 116.
+Fallback vector elevations use a shallow overhead projection, right return walls, shaded eaves, tile ribs and contact shadows. Doorsteps meet the lower midpoint of the footprint. Bell Tower narrows by tier, Burned Tower has broken beams and Slowpoke Well has a stone rim, water and bucket. Goldenrod uses a round rooftop sign and Celadon a striped green canopy. HGSS Lavender keeps its radio tower and Soul House. The earlier [Pokémon Tower](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Tower) is an opt-in design for other editions.
+
+The longest projected device edge selects 32, 64, 128, 256, 512 or 1024 px. Small stamps are prefiltered. LRU limits are 256 images and 24 MiB of RGBA pixels. Trees avoid the registered footprint and street mask at bake time. The layer overlays only local streets and exteriors in the same coordinates. Rebake both terrain tiers after moving streets or footprints. Color edits need no rebake.
+
+The [inventory and per-entry sources](../data/world/town-buildings.json) identify sites and functions. Existing places retain edition anchors. Additional residences, footprints, lanes and decoration are schematic. Independent sites are excluded below. The atlas denominator remains 116 settlements.
+
+| Johto | Drawn | Kanto | Drawn |
+| --- | ---: | --- | ---: |
+| new-bark-town | 4 | pallet-town | 3 |
+| cherrygrove-city | 5 | viridian-city | 5 |
+| violet-city | 7 | pewter-city | 6 |
+| azalea-town | 5 | cerulean-city | 6 |
+| goldenrod-city | 14 | vermilion-city | 6 |
+| ecruteak-city | 9 | lavender-town | 6 |
+| olivine-city | 7 | celadon-city | 8 |
+| cianwood-city | 6 | saffron-city | 10 |
+| mahogany-town | 4 | fuchsia-city | 6 |
+| blackthorn-city | 6 | cinnabar-island | 1 |
 
 ## Rollout plan
 
 | Batch | Edition sheets | Settlements | Acceptance |
 | --- | --- | ---: | --- |
-| 1 | HeartGold / SoulSilver | 20 | Four towns and the Mt. Moon Square landmark are mapped. Survey the remaining 16 towns and all wild exteriors. Confirm edition, verified facilities, footprints and regional entry alignment. |
-| 2 | Emerald and Platinum | 33 | Verify facilities in the selected editions, including coastal settlements, caves and unique institutions. Check intersections with terrain and approaches. |
+| 1 | HeartGold / SoulSilver | 20 | All settlements represented. Reconcile individual door tiles, field mouths, water approaches and physical device results. |
+| 2 | Emerald and Platinum | 33 | Emerald covers 16 settlements. Verify facilities in the selected editions, including coastal settlements, caves and unique institutions. Check intersections with terrain and approaches. |
 | 3 | Black / White and X / Y | 31 | Record multi-block cities and their neighbourhoods, and prioritize verifiable service buildings, gyms, stations and landmarks. |
 | 4 | Sun / Moon, Sword / Shield and Scarlet / Violet | 32 | Verify open-area elevations and edge cases in combined facilities. Keep distinct game layouts and surveyed subareas under stable IDs. |
 
 Each batch should publish its per-edition inventory with source URLs, buildings mapped and exterior coverage gaps. Require footprint validation, terrain and entrance checks, a narrow-screen walkthrough and cache measurements before promotion. Exact positions need their own control points and review. Interior levels can use the existing layer transfers after entrances are surveyed.
+
+## Building visibility audit · 2026-12-27 · #39
+
+Matched views at 1366, 360 and 320 CSS px. P1 affects navigation or recognition. P2 affects local appearance.
+
+| Priority | Type | Reproduction | Treatment |
+| --- | --- | --- | --- |
+| P1 | Rendering | Celadon and Goldenrod labels cover adjacent roofs with buildings enabled | Reserve visible footprints during world and regional label placement |
+| P1 | Interaction | Turn off buildings and choose a town exterior in the index. Camera moves to empty land | Enable the layer at index entry and check the control and roofs |
+| P2 | Rendering | Hide every category and local streets persist | Skip empty exterior groups, retaining regional routes |
+| P2 | Rendering | With buildings off, facility markers remain on grass at street ends in Goldenrod and Ecruteak | Keep place navigation. Draw ten approach pads within registered footprints when buildings are hidden and walking routes are enabled |
+
+## Illustration release
+
+Three original transparent sheets generated for this project with OpenAI image generation were separated by connected silhouette into 27 WebP files in `data/buildings/`. These are artistic interpretations. See the inventory for geographic evidence. Project-owned contributions follow the repository license. Third-party rights remain with their owners. Gyms share artwork by building type and retain individual IDs and categories.
+
+The build copies them to the versioned `buildings/` directory. Close views decode on demand, preserve aspect ratio and align the lower center with the entrance. Custom tints, missing designs and unavailable offline images use the vector fallback. Check dark and light backgrounds, eaves, door alignment and alpha edges before running `node scripts/check-atlas-view-coverage.ts` for image responses and layer restoration.
+
+## Hoenn · Emerald
+
+The v17 atlas registers 81 exteriors across 16 settlements plus nine independent sites. All eight Gyms have separate IDs. The 25 original transparent WebP illustrations under `data/buildings/emerald/` were generated with OpenAI image generation and reviewed against dark and light backgrounds. Common services and selected Gyms reuse the shared palette. Project licensing and third-party rights follow the illustration policy above.
+
+Use [the building inventory](../data/world/town-buildings.json) for the three-language labels and sources, [the surface layout](../data/world/regional-layouts/emerald.json) for fixed anchors and [the Hoenn plan](hoenn-surface-plan.md) for geographic calibration. Street offsets, individual house counts, landing steps and silhouettes are schematic. Facilities follow Emerald, including [three Battle Tents](https://bulbapedia.bulbagarden.net/wiki/Battle_Tent), the Lilycove Contest Hall and [version-specific shop positions](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9_Marts).
+
+- [Fortree](https://bulbapedia.bulbagarden.net/wiki/Fortree_City) connects the northern tree houses with suspended bridges. [Lavaridge](https://bulbapedia.bulbagarden.net/wiki/Lavaridge_Town) links the hot spring to the rear of the Center.
+- [Pacifidlog](https://bulbapedia.bulbagarden.net/wiki/Pacifidlog_Town) permits floating decks in a bounded offshore envelope with a central Surf lane. [Sootopolis](https://bulbapedia.bulbagarden.net/wiki/Sootopolis_City) uses the crater rim and a Gym islet. Landing steps are visual details. The dive anchor stays in the lagoon.
+- Independent review found P1 approach crossings in Dewford, Mossdeep and Rustboro, duplicate lanes, and decks covering sails. The revised layout shares access lanes, ends at doors and sizes decks from effective footprints. Build validation rejects Emerald streets and walking routes crossing roof interiors. P2 corrections cover keyboard filtering, tower and department store categories, cable car scenery and specialized shops.
+
+Run the staged terrain bake for Emerald after geometry edits. Verify the new package with the three-width view audit, API checks, terrain seams and the Route 126 round trip.

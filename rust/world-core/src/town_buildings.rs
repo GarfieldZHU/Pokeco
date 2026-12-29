@@ -67,8 +67,8 @@ fn id_segment(id: &str) -> bool {
         })
 }
 
-fn exterior_point(point: Point) -> bool {
-    point.into_iter().all(|n| (-16.0..=16.0).contains(&n))
+fn exterior_point(point: Point, limit: f64) -> bool {
+    point.into_iter().all(|n| (-limit..=limit).contains(&n))
 }
 
 impl TownBuildings {
@@ -84,6 +84,11 @@ impl TownBuildings {
         let mut towns = HashSet::new();
         let mut buildings = HashSet::new();
         for town in &self.towns {
+            let limit = if town.sheet_id == "platinum" {
+                36.0
+            } else {
+                16.0
+            };
             let edition = editions.iter().find(|edition| edition.id == town.sheet_id);
             if !edition.is_some_and(|edition| edition.contains_exterior_host(&town.town_id))
                 || !towns.insert((&town.sheet_id, &town.town_id))
@@ -91,7 +96,7 @@ impl TownBuildings {
                 || town
                     .paths
                     .iter()
-                    .any(|path| path.len() < 2 || path.iter().any(|&p| !exterior_point(p)))
+                    .any(|path| path.len() < 2 || path.iter().any(|&p| !exterior_point(p, limit)))
             {
                 return Err(format!("invalid town exterior: {}", town.town_id));
             }
@@ -116,8 +121,8 @@ impl TownBuildings {
                         .iter()
                         .any(|s| s.trim().is_empty())
                     || !building.size.into_iter().all(|n| (0.5..=8.0).contains(&n))
-                    || !exterior_point([bounds[0], bounds[1]])
-                    || !exterior_point([bounds[2], bounds[3]])
+                    || !exterior_point([bounds[0], bounds[1]], limit)
+                    || !exterior_point([bounds[2], bounds[3]], limit)
                     || town.buildings[..i].iter().any(|earlier| {
                         (x - earlier.center[0]).abs() * 2.0 < w + earlier.size[0]
                             && (y - earlier.center[1]).abs() * 2.0 < h + earlier.size[1]
@@ -144,11 +149,18 @@ mod tests {
             serde_json::from_str(include_str!("../../../data/world/editions/hgss.json")).unwrap();
         let mut data: TownBuildings =
             serde_json::from_str(include_str!("../../../data/world/town-buildings.json")).unwrap();
-        data.validate(std::slice::from_ref(&edition)).unwrap();
+        let emerald: RegionalEdition =
+            serde_json::from_str(include_str!("../../../data/world/editions/emerald.json"))
+                .unwrap();
+        let platinum: RegionalEdition =
+            serde_json::from_str(include_str!("../../../data/world/editions/platinum.json"))
+                .unwrap();
+        let editions = [edition, emerald, platinum];
+        data.validate(&editions).unwrap();
         let first = data.towns[0].buildings[0].center;
         data.towns[0].buildings[1].center = first;
         assert!(data
-            .validate(&[edition])
+            .validate(&editions)
             .unwrap_err()
             .contains("overlapping"));
     }

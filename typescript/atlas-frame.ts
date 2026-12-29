@@ -3,7 +3,7 @@ import { AtlasError, type AtlasController, type AtlasErrorCode, type AtlasEvent,
 const CHANNEL = 'pokeco-atlas';
 const LIMIT = 65536;
 const TIMEOUT = 8000;
-const METHODS = ['getState', 'getLocale', 'setLocale', 'getTimeOfDay', 'setTimeOfDay', 'setLightingEnabled', 'setView', 'goBack', 'setCamera', 'fitBounds', 'focusTownExterior', 'focusSurfaceDetail', 'focusFeature', 'setSelection',
+const METHODS = ['getState', 'getTimeOfDay', 'setTimeOfDay', 'setLightingEnabled', 'getTerrainEffects', 'setTerrainEffects', 'setRoadStyle', 'getLocale', 'setLocale', 'setView', 'goBack', 'setCamera', 'fitBounds', 'focusTownExterior', 'focusSurfaceDetail', 'focusFeature', 'setSelection',
   'setLayerVisibility', 'listLayers', 'listBuildingCategories', 'setBuildingCategoryVisibility', 'listBuildings', 'updateBuildings', 'followTransfer', 'setOverlay', 'updateOverlay', 'removeOverlay', 'queryRenderedFeatures'] as const;
 const EVENTS = ['localechange', 'timechange', 'viewchange', 'selectionchange', 'cameraidle', 'layerchange', 'buildingchange', 'featureactivate', 'error'] as const;
 type Method = typeof METHODS[number];

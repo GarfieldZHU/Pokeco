@@ -1,3 +1,4 @@
+mod lod;
 mod terrain;
 use terrain::{TerrainChunk, CHUNK_SIZE};
 
@@ -45,6 +46,7 @@ enum Surface {
     Cliff = 14,
     City = 15,
     Basin = 16,
+    Waterfall = 17,
 }
 
 #[derive(Debug, Deserialize)]
@@ -65,6 +67,8 @@ pub struct RegionalSheet<'a> {
     regions: &'a [String],
     edition: &'a str,
     layers: &'a [RegionalLayer],
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    contours: Vec<lod::Removal>,
     places: Vec<RegionalPlace<'a>>,
     segments: Vec<RegionalSegment<'a>>,
     dive_points: Vec<Cell>,
@@ -234,6 +238,7 @@ impl RegionalLayout {
             regions: &edition.regions,
             edition: &edition.edition,
             layers: &self.layers,
+            contours: Vec::new(),
             places,
             segments,
             dive_points,

@@ -3,11 +3,13 @@ import type { RegionalSheet } from './regional.js';
 import type { Point } from './map-gestures.js';
 
 export type ScreenBox = { x: number; y: number; width: number; height: number };
+export type QueryBounds = readonly [number, number, number, number];
 export type LabelAnchor = readonly [x: number, y: number, width: number];
 export type RouteLines = ReturnType<typeof encodeRouteLines>;
 export type RenderGeometry = {
   layout(anchors: readonly LabelAnchor[], reserved: readonly ScreenBox[], viewport: Point, height: number): (ScreenBox | undefined)[];
   hitRoutes(routes: RouteLines, tolerances: readonly number[], point: Point, hits: Set<string>): void;
+  queryBounds(data: Float64Array, bounds: QueryBounds): readonly number[];
   nearestPoint(points: readonly Point[], target: Point, maxDistSq: number): number;
   pointInPolygon(polygon: readonly Point[], target: Point): boolean;
   roundRoute(points: readonly Point[], radius: number, anchors?: ReadonlySet<string>): readonly Point[];
@@ -60,6 +62,11 @@ export const jsRenderGeometry: RenderGeometry = {
       }
     }
   },
+  queryBounds(data, [left, top, right, bottom]) {
+    const hits: number[] = [];
+    for (let i = 0; i < data.length; i += 4) if (data[i] <= right && data[i + 1] <= bottom && data[i + 2] >= left && data[i + 3] >= top) hits.push(i / 4);
+    return hits;
+  },
   nearestPoint(points, [x, y], maxDistSq) {
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(maxDistSq) || maxDistSq <= 0) return -1;
     let best = maxDistSq;
@@ -97,11 +104,25 @@ export function wasmRenderGeometry(exports: WebAssembly.Exports): RenderGeometry
     atlas_render_scratch: reserve,
     atlas_layout_labels: layout,
     atlas_route_hits: hit,
+    atlas_route_index_build: buildRoutes,
+    atlas_route_index_hits: indexedRoutes,
+    atlas_bounds_index_build: buildBounds,
+    atlas_bounds_index_query: indexedBounds,
     atlas_nearest_point: nearest,
     atlas_point_in_polygon: inPolygon,
     atlas_round_route: round,
   } = exports;
   if (!(memory instanceof WebAssembly.Memory) || typeof reserve !== 'function' || typeof layout !== 'function' || typeof hit !== 'function') return;
+  const heap = memory, alloc = reserve;
+  const routeIndexes = new WeakMap<Float64Array, number>();
+  const boundsIndexes = new WeakMap<Float64Array, number>();
+  function build(data: Float64Array, stride: number, operation: Function, indexes: WeakMap<Float64Array, number>): number {
+    const ptr = alloc(data.length);
+    new Float64Array(heap.buffer, ptr, data.length).set(data);
+    const id = operation(data.length / stride) as number;
+    if (id) indexes.set(data, id);
+    return id;
+  }
   return {
     layout(anchors, reserved, [width, height], labelHeight) {
       const count = anchors.length;
@@ -130,6 +151,21 @@ export function wasmRenderGeometry(exports: WebAssembly.Exports): RenderGeometry
     },
     hitRoutes({ data, features }, tolerances, [x, y], hits) {
       const lines = data.length / 6;
+      if (lines && typeof buildRoutes === 'function' && typeof indexedRoutes === 'function') {
+        let handle = routeIndexes.get(data) ?? build(data, 6, buildRoutes, routeIndexes);
+        for (let attempt = 0; handle && attempt < 2; attempt++) {
+          const size = tolerances.length + lines;
+          const ptr = reserve(size);
+          new Float64Array(memory.buffer, ptr, size).set(tolerances);
+          const count = indexedRoutes(handle, tolerances.length, x, y);
+          if (count >= 0) {
+            const buffer = new Float64Array(memory.buffer, ptr, size);
+            for (let i = 0; i < count; i++) hits.add(features[buffer[tolerances.length + i]]);
+            return;
+          }
+          handle = build(data, 6, buildRoutes, routeIndexes);
+        }
+      }
       const resultStart = data.length + tolerances.length;
       const length = resultStart + lines;
       const ptr = reserve(length);
@@ -139,6 +175,18 @@ export function wasmRenderGeometry(exports: WebAssembly.Exports): RenderGeometry
       const count = hit(lines, tolerances.length, x, y);
       buffer = new Float64Array(memory.buffer, ptr, length);
       for (let i = 0; i < count; i++) hits.add(features[buffer[resultStart + i]]);
+    },
+    queryBounds(data, bounds) {
+      if (!data.length || typeof buildBounds !== 'function' || typeof indexedBounds !== 'function') return jsRenderGeometry.queryBounds(data, bounds);
+      let handle = boundsIndexes.get(data) ?? build(data, 4, buildBounds, boundsIndexes);
+      for (let attempt = 0; handle && attempt < 2; attempt++) {
+        const size = data.length / 4;
+        const ptr = reserve(size);
+        const count = indexedBounds(handle, ...bounds);
+        if (count >= 0) return Array.from(new Float64Array(memory.buffer, ptr, count));
+        handle = build(data, 4, buildBounds, boundsIndexes);
+      }
+      return jsRenderGeometry.queryBounds(data, bounds);
     },
     nearestPoint(points, [x, y], maxDistSq) {
       if (typeof nearest !== 'function') return jsRenderGeometry.nearestPoint(points, [x, y], maxDistSq);

@@ -43,9 +43,53 @@ The synthetic desktop link at 4 Mbit/s with 80 ms per-request delay showed the p
 | 3. Extend to Hoenn and Sinnoh | Start Hoenn at Emerald Route 126 and Sootopolis. Give surface sea, the crater basin and the registered underwater layer distinct materials. Then extend the lighting and palette to Platinum’s cold woodland, snow and lake shores. Keep baked L1–L8 (plus sparse close-up patches) as the stable baseline while piloting [chunked Field Pack + procedural synthesis](procedural-terrain-architecture.md) on New Bark Town first. | Verify surface and depth transitions, cave or water exits, coast seams, sheet-to-scene registration, shared 40 MiB multi-sheet cache compliance (no thrashing), and desktop/mobile performance for each region. Record the released commit and next location. |
 | 4. Roll out by generation | Continue through Unova, Kalos, Alola, Galar and Paldea. Adopt chunked Field Pack + procedural synthesis as the default close-up tier once the New Bark pilot proves quality, GPU/CPU memory, and frame-time parity. Publish a coverage and fallback report for each edition before enabling its texture by default. | Recheck the full view inventory and remaining gaps in #5 and #15. Pass the shared-memory, seam, performance and visual gates on the exact Pages release. |
 
-## Implementation status · 17 December 2026
+## Implementation status · 22 December 2026
 
-Stages 1 and 2 are implemented in [PR #98](https://github.com/GarfieldZHU/Pokeco/pull/98). Stages 3 and 4 remain queued in the order above.
+Stages 1 and 2 are implemented in [PR #98](https://github.com/GarfieldZHU/Pokeco/pull/98). Stage 3 covers the Hoenn and Sinnoh surfaces. Stage 4 remains queued.
+
+### Stage 3 · Hoenn surface
+
+The 896 × 576 cell [Emerald layout](hoenn-surface-plan.md) now uses a continuous surface. See [routes and overview](../docs/assets/terrain-texture-demo/hoenn-whole.jpg), [Mt. Chimney](../docs/assets/terrain-texture-demo/hoenn-chimney.jpg), [rainforest](../docs/assets/terrain-texture-demo/hoenn-rainforest.jpg) and [Route 126 and Sootopolis](../docs/assets/terrain-texture-demo/hoenn-sootopolis.jpg) in the local atlas.
+
+The preview and L1, L2, L4 and L8 cover the surface. Routes, buildings and Dive interactions remain separate. Check the five Dive patches, lagoon, shallows and shore transfers. Next verify Pages, paint the registered seabed scenes separately and check descent and return positions. Hoenn has no L16/L32 patches yet.
+
+**ORAS geographic review (#138, v16 asset release).** The [Hoenn calibration](hoenn-surface-plan.md#oras-geography-calibration--138) corrects Mt. Pyre, the Weather Institute bridges, Route 126 Dive and Ever Grande. It also adds the shared Desert Ruins, New Mauville and Southern Island anchors, improves Pacifidlog coral and removes the fixed ocean grid. The follow-up extends the Mt. Pyre summit trail and coastal shelf/reef layout, including dry shore anchors and distinct through routes. These changes are included in [terrain-assets-v16](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v16). The v15 screenshots above record the earlier baseline. Pages acceptance is pending the integration of the v16 source and manifest.
+
+### HGSS coastal and landmark audit · #140
+
+The v17 atlas preserves Vermilion Bay and the Route 12 bridgeheads. [Route 41](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_41) now has four separate rocky islands with gated cave approaches. The main Surf lane turns west south of the islands and ends at a walk into Cianwood. The [Route 47](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_47) cliff corridor joins the upper cave to the Safari Zone approach. S.S. Aqua uses the eastern channel. Vector tests check each water ring and the baker floods the final L8 mask.
+
+The [cape and pond](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_25), [Alph court](https://bulbapedia.bulbagarden.net/wiki/Ruins_of_Alph) and [park grove](https://bulbapedia.bulbagarden.net/wiki/National_Park) interpret HGSS landmarks. Local erosion, whirlpool positions, shore handoffs and pavers are schematic. Buildings remain under #39. See the v17 release checks below.
+
+### v18 inland waters · #164, #165, #166
+
+In HeartGold/SoulSilver, [Route 43](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_43) reaches the south shore of the [Lake of Rage](https://bulbapedia.bulbagarden.net/wiki/Lake_of_Rage). The walk ends at (254, 96). The northeast bank and the snowy northwest rim of Platinum’s [Lake Acuity](https://bulbapedia.bulbagarden.net/wiki/Lake_Acuity) now separate lake water from the sea. The islands on [Emerald Route 114](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_114) and [Platinum Route 218](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_218) leave the bridge and Surf passage clear. Coordinates and contours are schematic.
+
+The API test floods water from a two-cell margin around each lake. The baker repeats the test on the eroded eight-pixel mask before encoding. Any four-connected leak to the margin or completely dry basin fails. Open rivers and sea channels are excluded. [Browser samples](assets/isles-v18.png) show the lakes above the two islands.
+
+### v17 water and bridges · #162
+
+HGSS adds the western lake in Violet, the southwest pond in Viridian and the central pond in Celadon. Emerald adds both Petalburg ponds. Route 120 branches to Surf on the north bank before the westbound crossing. The waterway to Scorched Slab passes beneath the bridge without a junction. Platinum keeps a dry strip south of Twinleaf’s pond and ends Canalave’s bridge at the street.
+
+Edition references establish relative locations and travel modes. Shorelines, widths, colors and rails are atlas estimates. The API check scans 62 water, waterfall, lake and lagoon layers across three sheets and checks each cell of 21 bridge spans and five landings against walking geometry. Sinnoh 215 and 222 are elevated and need no water below. Zoom reveals railings and board or metal joints. Broken pale ribbons surround dark whirlpool eyes. Westbound crests fade toward the east.
+
+[Local browser samples](assets/water-v17.png) · [Archive and verification](terrain-assets.md)
+
+[Violet City](https://bulbapedia.bulbagarden.net/wiki/Violet_City) · [Viridian City](https://bulbapedia.bulbagarden.net/wiki/Viridian_City) · [Celadon City](https://bulbapedia.bulbagarden.net/wiki/Celadon_City) · [Petalburg City](https://bulbapedia.bulbagarden.net/wiki/Petalburg_City) · [Twinleaf Town](https://bulbapedia.bulbagarden.net/wiki/Twinleaf_Town) · [Hoenn Route 120](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_120) · [Kanto Route 24](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_24) · [Johto Route 32](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_32) · [Sinnoh Route 210](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_210)
+
+### HGSS and Emerald currents · #158 / #159
+
+Each [Route 41](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_41) whirlpool lies on a distinct Whirlpool-gated cave branch. The southwest branch leaves the main channel at an explicit bend. The northeast vortex uses 65% width for the two-cell clearance. Surf alone permits travel in both directions to the Cianwood shore. The ferry checks the Aqua Ticket independently. Inspect all four with routes on, then hide routes to check the intervening water.
+
+The westbound [Route 134](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_134) current continues from Routes 132 and 133. Coordinate-seeded foam and fading wakes are baked into the tiles. Their tips point toward Slateport, leaving the Dive site and northern turn open. Hide routes with textures enabled to inspect direction. Foam spacing, vortex centers and bends are schematic. Edition data governs traversal.
+
+`check-terrain-seams.ts` decodes L4 and L8 tiles to sample four vortices, three wakes and two calm deep-water sites. `check-atlas-api.ts` independently verifies Whirlpool, ferry access, one-way travel and Dive entry.
+
+### Waterfall and river-system batch · #141 / #142
+
+[terrain-assets-v16](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v16) contains the updated HGSS base, HGSS close-up and Hoenn base archives (431 files); a full manifest restore includes three unchanged v15 pilot-scene archives, for 469 files across six packages.
+
+### Stage 1 and 2 checks
 
 | Stage | Status | Delivered and checked |
 | --- | --- | --- |
@@ -136,3 +180,21 @@ References [MDN device pixel ratio](https://developer.mozilla.org/en-US/docs/Web
 - [Surface registration and seam checks](map-fusion-review.md) · [Expansion plan](atlas-expansion-plan.md) · [Coverage matrix](region-coverage.md) · [Layers and entrances](layered-atlas.md)
 - [HGSS inventory](hgss-inventory.md) · [HGSS register](hgss-register.md) · [Hoenn surface plan](hoenn-surface-plan.md) · [Town exterior plan](town-buildings.md)
 - [Tom Patterson, multiscale shaded relief](https://www.shadedrelief.com/web_relief/) · [Mapbox, tile buffers](https://docs.mapbox.com/help/troubleshooting/working-with-large-geojson-data/#adjusting-the-buffer) · [MDN, Canvas optimization](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas)
+
+## Sinnoh surface · Platinum
+
+The world and regional views use the same 896 × 576 cell sheet. The preview is 280 × 180. One 7,168 × 4,608 paint pass supplies L1/L2/L4/L8, with 512 px tiles and 16 px gutters above L1. Paths, names, transfer markers and buildings remain interactive overlays. Disabling textures uses the same contours in vector mode.
+
+| Geographic reference | Original rendering model |
+| --- | --- |
+| [Mount Coronet](https://bulbapedia.bulbagarden.net/wiki/Mount_Coronet), [Route 216](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_216), [Route 217](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_217) | A north–south spine with branching spurs and permanent high snow culminates at Spear Pillar. Relief falls towards the northern port. Snowdrifts and conifers follow the northern snowfield, with cold shallows at Lake Acuity. |
+| [Floaroma Meadow](https://bulbapedia.bulbagarden.net/wiki/Floaroma_Meadow), [Great Marsh](https://bulbapedia.bulbagarden.net/wiki/Great_Marsh), [Route 212](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_212) | Flower clusters west of Eterna Forest, small pools and reeds near Pastoria. Wetland color variation has no effect on traversal. |
+| [Stark Mountain](https://bulbapedia.bulbagarden.net/wiki/Stark_Mountain), [Route 228](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_228), [Route 223](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_223) | Ash slopes and a dark rim distinguish the northeastern volcano from the snowy divide. Sand streaks cross Route 228. Cliffs flank the waterfall approach to Victory Road. |
+
+Edit coverage and route bends in `data/world/regional-layouts/platinum.json`. The edition graph in `data/world/editions/platinum.json` supplies connections and sources. Heights, lake depths suggested by color, shorelines, harbor approaches and vegetation placements are schematic artist choices in `scripts/hgss-art.ts`. The painter checks straight and rounded paths after erosion, with up to five cells for landings and stricter all-water ferry tracks. Walking markers for Valor, Acuity and Sendoff Spring sit on their banks. Underground and Distortion World transfers retain their feature IDs.
+
+Follow the [archive rehearsal](terrain-assets.md) and run `pnpm run build`. Run `node scripts/check-atlas-api.ts`, `node scripts/check-terrain-seams.ts` and `node scripts/check-hgss.ts` for terrain anchors, gutter pixels, summit snow, preview transfers and the shared 40 MiB cache. Track [archive publication #154](https://github.com/GarfieldZHU/Pokeco/issues/154) and [close-ups and transfers #155](https://github.com/GarfieldZHU/Pokeco/issues/155).
+
+## Local river and waterfall pass · #151
+
+Use [local staging](terrain-assets.md). The Route 32 bends and estuary, Route 47 outlets and outer bay between Vermilion and Route 12 are schematic. The edition graph retains bridge heads and ports. The baker verifies connectivity after erosion. Meteor Falls and Route 119 use bank shadows, eroded curtains, impact spray and two ripple bands. Flow direction is illustrative. See the [Sinnoh survey](sinnoh-survey.md) for the close-ups.

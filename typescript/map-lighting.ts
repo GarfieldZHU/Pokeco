@@ -1,7 +1,7 @@
 import type { Point } from './atlas-types.js';
 import type { TimePeriod } from './time-of-day.js';
 
-const atmosphere = {
+export const atmosphere = {
   morning: { multiply: '#bfd5ea', alpha: .25, wash: '#ffe1b7', horizon: .11 },
   dusk: { multiply: '#b18a9d', alpha: .46, wash: '#f8b576', horizon: .15 },
   night: { multiply: '#3f5291', alpha: .83, wash: '#718cda', horizon: .13 },

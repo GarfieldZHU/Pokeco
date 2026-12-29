@@ -16,6 +16,7 @@ export type TerrainPackage = {
   target: string;
   exclude?: string[];
   inputHash: string;
+  paintHash?: string;
   bakeConfig: {
     generator: string;
     format: string;
@@ -92,6 +93,28 @@ const PACKAGE_SPECS = [
     target: 'hgss-route-29-towns',
     sceneId: 'hgss-route-29-towns',
     generator: 'scene-pilot-v1',
+    format: 'webp',
+    quality: 83,
+  },
+  {
+    id: 'hoenn-base',
+    target: 'emerald',
+    generator: 'scripts/bake-hgss.ts --sheet emerald',
+    format: 'webp',
+    quality: 83,
+  },
+  {
+    id: 'sinnoh-closeup',
+    target: 'platinum/closeup',
+    generator: 'scripts/bake-hgss-closeup.ts --platinum',
+    format: 'webp',
+    quality: 83,
+  },
+  {
+    id: 'sinnoh-base',
+    target: 'platinum',
+    exclude: ['closeup'],
+    generator: 'scripts/bake-hgss.ts --sheet platinum',
     format: 'webp',
     quality: 83,
   },
@@ -258,6 +281,9 @@ async function installPackageDirectory(extractedDir: string, targetDir: string, 
 }
 
 async function packPackages(outDir: string, releaseTag: string, onlyId?: string): Promise<void> {
+  if (onlyId !== undefined && !PACKAGE_SPECS.some(spec => spec.id === onlyId)) {
+    throw new Error(`Unknown terrain package: ${onlyId}`);
+  }
   await mkdir(outDir, { recursive: true });
   const sceneManifest = JSON.parse(await readFile(join(TERRAIN_DIR, 'manifest.json'), 'utf8')) as {
     version: number; tile: number; pad: number; scenes: Record<string, string>;
@@ -329,7 +355,7 @@ async function packPackages(outDir: string, releaseTag: string, onlyId?: string)
     schemaVersion: 1,
     releaseTag,
     repository: REPO,
-    packages: PACKAGE_SPECS.map(spec => byId.get(spec.id)).filter((item): item is TerrainPackage => Boolean(item)),
+    packages: [...byId.values()],
   };
   await writeFile(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + '\n');
   console.log(`Updated ${relative(ROOT, MANIFEST_PATH)}`);
@@ -379,6 +405,18 @@ async function restorePackages(onlyId?: string, archiveDir?: string): Promise<vo
   }
 }
 
+export async function checkPackageInput(directory: string, pkg: TerrainPackage): Promise<void> {
+  const scene = pkg.id.startsWith('scene-');
+  const source = JSON.parse(await readFile(join(directory, scene ? '' : pkg.target, 'manifest.json'), 'utf8'));
+  const sourceHash = scene ? source.scenes[pkg.target] : source.hash;
+  const { bakeConfig } = pkg;
+  const digest = createHash('sha256').update(JSON.stringify({ sourceHash, bakeConfig })).digest('hex');
+  if (!sourceHash || digest !== pkg.inputHash || source.tile !== bakeConfig.tile || source.pad !== bakeConfig.pad ||
+      (!scene && JSON.stringify(source.levels) !== JSON.stringify(bakeConfig.levels))) {
+    throw new Error('Terrain input mismatch for ' + pkg.id);
+  }
+}
+
 async function checkPackages(onlyId?: string): Promise<void> {
   const manifest: TerrainAssetsManifest = JSON.parse(await readFile(MANIFEST_PATH, 'utf8'));
   const selected = onlyId ? manifest.packages.filter(pkg => pkg.id === onlyId) : manifest.packages;
@@ -390,6 +428,7 @@ async function checkPackages(onlyId?: string): Promise<void> {
     const result = await verifyPackageFiles(TERRAIN_DIR, pkg);
     totalFiles += Object.keys(pkg.files).length;
     if (!result.ok) allErrors.push(...result.errors);
+    else await checkPackageInput(TERRAIN_DIR, pkg);
   }
   if (allErrors.length) {
     throw new Error(`Terrain asset verification failed (${allErrors.length} issues):\n${allErrors.slice(0, 20).join('\n')}`);

@@ -7,7 +7,7 @@ import type { RegionalSheet } from '../typescript/regional.ts';
 type Segment = readonly [Point, Point];
 type Polygon = readonly Point[];
 const epsilon = 1e-8;
-const water = new Set(['ocean', 'shallows', 'deep_sea', 'lagoon', 'lake', 'water']);
+const water = new Set(['ocean', 'shallows', 'deep_sea', 'lagoon', 'lake', 'water', 'waterfall']);
 const cross = ([x, y]: Point, [ax, ay]: Point, [bx, by]: Point) => (ax - x) * (by - y) - (ay - y) * (bx - x);
 
 function pairs(points: Polygon, close = false): Segment[] {
@@ -54,17 +54,23 @@ function streetFootprint([[ax, ay], [bx, by]]: Segment): Polygon {
     [bx + along + across, by + across - along], [bx + along - across, by + across + along]];
 }
 
-export function validateTownExterior(town: Pick<TownExterior, 'sheetId' | 'townId' | 'buildings' | 'paths'>,
-  center: Point, sheet: RegionalSheet, style?: TerrainStyle): void {
+export function validateTownExterior(town: Pick<TownExterior, 'sheetId' | 'townId' | 'paths'> & {
+    buildings: readonly { id: string; center: Point; size: Point }[]
+  },
+  center: Point, sheet: RegionalSheet, style?: TerrainStyle, reservation = false): void {
   const profile = terrainProfile(style, 'sheet:' + town.sheetId);
   const terrain = sheet.layers.flatMap(({ terrain, polygon }, index) => {
-    if (terrain !== 'land' && !water.has(terrain)) return [];
+    if (terrain !== 'land' && !water.has(terrain) && !(reservation && ['mountain', 'cliff', 'volcanic'].includes(terrain))) return [];
     const radius = terrain === 'land' || terrain === 'shallows' ? profile.coast : profile.contour;
     // A quadratic remains inside its control triangle. Exclude these triangles from coast clearances.
     const corners = contourCorners(polygon, radius).filter(([a, b, c]) => Math.abs(cross(a, b, c)) > epsilon);
     return [{ polygon, land: terrain === 'land', index, corners }];
   });
-  const safe = (footprint: Polygon) => terrain.some(({ polygon, land, index, corners }) => land
+  const afloat = town.sheetId === 'emerald' && town.townId === 'hoenn/pacifidlog-town';
+  const safe = (footprint: Polygon) => afloat
+    ? footprint.every(([x, y]) => Math.abs(x - center[0]) <= 9 && Math.abs(y - center[1]) <= 7)
+      && !terrain.some(layer => layer.land && overlaps(layer.polygon, footprint))
+    : terrain.some(({ polygon, land, index, corners }) => land
     && footprint.every(point => inside(point, polygon))
     && !edgesTouch(footprint, polygon)
     && !corners.some(corner => overlaps(corner, footprint))
@@ -76,6 +82,7 @@ export function validateTownExterior(town: Pick<TownExterior, 'sheetId' | 'townI
     // The painted shadow and selection border extend past the nominal roof.
     const horizontal = building.size[0] / 2 + .35;
     const vertical = building.size[1] / 2 + .35;
+    if (afloat && Math.abs(y - center[1]) < vertical + 1) throw new Error('Raft blocks Route 132');
     if (!safe([[x - horizontal, y - vertical], [x + horizontal, y - vertical],
       [x + horizontal, y + vertical], [x - horizontal, y + vertical]])) {
       throw new Error(`Building footprint crosses edition land boundary: ${town.townId} / ${building.id}`);
@@ -85,15 +92,40 @@ export function validateTownExterior(town: Pick<TownExterior, 'sheetId' | 'townI
   const access = sheet.segments.filter(segment => ['walk', 'trail', 'bike'].includes(segment.mode))
     .flatMap(segment => pairs(segment.points.map(([x, y]): Point => [x + .5, y + .5])));
   const roads = town.paths.flatMap(path => pairs(path.map(absolute)));
+  if (town.sheetId === 'emerald') {
+    // A contact at the doorstep is expected. Interior crossings are not.
+    for (const building of town.buildings) {
+      const [x, y] = absolute(building.center);
+      const [w, h] = building.size.map(side => side / 2 - .001);
+      const roof: Polygon = [[x-w, y-h], [x+w, y-h], [x+w, y+h], [x-w, y+h]];
+      if ([...access, ...roads].some(segment => inside(segment[0], roof)
+        || pairs(roof, true).some(edge => intersects(edge, segment)))) {
+        throw new Error('Approach crosses a roof: ' + building.id);
+      }
+    }
+  }
   for (const road of roads) {
     if (!safe(streetFootprint(road))) throw new Error('Town street crosses edition land boundary: ' + town.townId);
-    if (access.some(segment => overlapsInLine(road, segment))) throw new Error('Town street duplicates edition route: ' + town.townId);
+    if (!reservation && access.some(segment => overlapsInLine(road, segment))) throw new Error('Town street duplicates edition route: ' + town.townId);
   }
-  const connected = new Set(roads.filter(road => access.some(segment => intersects(road, segment))));
+  const connected = new Set(roads.filter(road => access.some(segment => intersects(road, segment))
+    || (afloat && road.some(([x, y]) => x === center[0] && Math.abs(y - center[1]) === 1))));
   let previous = -1;
   while (connected.size !== previous) {
     previous = connected.size;
-    for (const road of roads) {
+    if (town.sheetId === 'emerald') {
+    // A contact at the doorstep is expected. Interior crossings are not.
+    for (const building of town.buildings) {
+      const [x, y] = absolute(building.center);
+      const [w, h] = building.size.map(side => side / 2 - .001);
+      const roof: Polygon = [[x-w, y-h], [x+w, y-h], [x+w, y+h], [x-w, y+h]];
+      if ([...access, ...roads].some(segment => inside(segment[0], roof)
+        || pairs(roof, true).some(edge => intersects(edge, segment)))) {
+        throw new Error('Approach crosses a roof: ' + building.id);
+      }
+    }
+  }
+  for (const road of roads) {
       if (!connected.has(road) && [...connected].some(segment => intersects(road, segment))) connected.add(road);
     }
   }

@@ -7,7 +7,7 @@ import type { AtlasClient } from './atlas-client.js';
 import { attachAtlas, type MapController } from './atlas-controller.js';
 import { viewKey, type AtlasLocale, type AtlasNames, type Bounds, type FeatureRef, type OverlayFeature, type Point, type ViewRef } from './atlas-types.js';
 import { element } from './dom.js';
-import { encounterCamera, encounterPlacementMatches, encounterHref, encounterLink, matchesEncounter, type Encounter, type EncounterIndex, type EncounterLink,
+import { encounterCamera, encounterPlacementMatches, encounterHref, encounterLink, encounterEvidence, matchesEncounter, type Encounter, type EncounterIndex, type EncounterLink,
   type EncounterLocation, type EncounterOption } from './encounter-data.js';
 import { drawEncounterPoint, encounterGrid, encounterRoute, wavePoints } from './encounter-map.js';
 
@@ -146,6 +146,12 @@ export class EncounterPanel {
     this.onLocationFocus = onLocationFocus;
     this.onLinkChange = onLinkChange;
     this.clock = clock;
+    if (clock) {
+      const unsubscribe = clock.subscribe(state => {
+        if (!this.root.closest('[hidden]') && this.root.isConnected) this.setTimeState(state);
+      });
+      this.lifetime.signal.addEventListener('abort', unsubscribe, { once: true });
+    }
     this.timeState = clock?.get();
     this.language = language;
     this.summary.setAttribute('role', 'status');
@@ -246,12 +252,8 @@ export class EncounterPanel {
     if (this.map || !this.candidates().some(item => this.isMappable(item))) return;
     this.atlasHost.hidden = false;
     const map = await attachAtlas(this.canvas, { client: this.client, activation: 'notify', locale: this.language, signal: this.lifetime.signal,
-      timeOfDay: this.timeState?.mode, lightingEnabled: this.timeState?.enabled });
+      sharedClock: this.clock });
     if (this.lifetime.signal.aborted) { map.destroy(); return; }
-    if (this.timeState) {
-      map.setTimeOfDay(this.timeState.mode);
-      map.setLightingEnabled(this.timeState.enabled);
-    }
     this.ownedMap = true;
     this.useMap(map);
     this.renderMarkers();
@@ -262,7 +264,7 @@ export class EncounterPanel {
   private useMap(map: MapController): void {
     this.map = map;
     this.unbind.push(
-      map.presentOverlayPoints(NAMESPACE, { draw: drawEncounterPoint, pick: feature => this.pickMarker(feature) }),
+      map.presentOverlayPoints(NAMESPACE, { instanceKind: 'encounter', draw: drawEncounterPoint, pick: feature => this.pickMarker(feature) }),
       map.on('viewchange', () => {
         if (this.kind === 'map') queueMicrotask(() => this.setLanguage(map.language()));
         this.scheduleMarkers();
@@ -345,10 +347,6 @@ export class EncounterPanel {
     this.updateTimeLink();
     this.timeControls?.refresh(next, key => this.t(key));
     this.updateTimeNotice();
-    if (this.ownedMap && this.map) {
-      this.map.setTimeOfDay(next.mode);
-      if (this.map.getTimeOfDay().enabled !== next.enabled) this.map.setLightingEnabled(next.enabled);
-    }
     if (!this.index) return;
     if (this.link.matchTime && previous?.resolved !== next.resolved) this.refreshTimeFilter();
     else if (previous?.mode !== next.mode || previous?.enabled !== next.enabled) {
@@ -410,9 +408,11 @@ export class EncounterPanel {
     const notice = this.controls.querySelector<HTMLElement>('[data-time-filter-note]');
     if (!notice || !this.timeState) return;
     const period = this.timeState.resolved;
-    const duskFallback = period === 'dusk' && !(this.link.version && this.index?.duskVersions?.includes(this.link.version));
+    const version = this.link.version;
+    const unknown = version && !this.index?.timedVersions?.includes(version);
+    const duskFallback = period === 'dusk' && (!version || this.index?.dayFallbackVersions?.includes(version));
     notice.textContent = this.link.matchTime ? timeLabel(period, key => this.t(key)) + ' · '
-      + this.t(duskFallback ? '黄昏沿用来源中的白天条件' : '已按当前时段筛选') : this.t('显示全部时段');
+      + this.t(unknown ? '无时段资料，保留全部记录' : duskFallback ? '黄昏沿用来源中的白天条件' : '已按当前时段筛选') : this.t('显示全部时段');
   }
 
   private renderControls(): void {
@@ -522,6 +522,12 @@ export class EncounterPanel {
       : this.speciesRows?.length === 0 ? this.t('当前快照没有收录此宝可梦的遭遇资料。')
         : !hasVersion ? this.t('当前快照没有收录此版本的遭遇资料。')
           : !hasRegion ? this.t('当前快照没有收录此地区的遭遇资料。') : this.t('当前筛选没有匹配的遭遇地点。');
+    if (this.speciesRows?.length === 0) {
+      const gap = this.index?.missingSpeciesEvidence?.find(item => item.id === this.link.species);
+      if (gap?.predecessor) {
+        this.summary.append(' ', this.t('资料已收录进化关系，可在资料页查看。'));
+      }
+    }
     this.renderPlaceList();
     this.renderComparison();
     this.markerKey = undefined;
@@ -542,14 +548,15 @@ export class EncounterPanel {
     const names = new Map(index.versions.map(row => [row.id, this.name(row.names, row.name)]));
     const methodNames = new Map(index.methods.map(row => [row.id, row]));
     const special = new Set(['gift', 'gift-egg', 'npc-trade', 'colosseum-bonus-disc-us', 'colosseum-bonus-disc-jpn',
-      'pokemon-channel-pal', 'pokemon-ranger', 'pokemon-battle-revolution', 'new-york-pokecenter-wish-eggs', 'snag', 'snag-rematch']);
+      'pokemon-channel-pal', 'pokemon-ranger', 'pokemon-battle-revolution', 'new-york-pokecenter-wish-eggs', 'snag', 'snag-rematch', 'reviewed-tera-raid-event']);
     for (const version of [primary, secondary]) {
-      const rows = (this.speciesRows ?? []).filter(row => matchesEncounter(row, { version, variety: this.link.variety }) && this.timeMatches(row));
+      const available = (this.speciesRows ?? []).filter(row => matchesEncounter(row, { version, variety: this.link.variety }));
+      const rows = available.filter(row => this.timeMatches(row));
       const section = element('section', 'ecology-edition-card');
       section.dataset.editionComparison = String(version);
       section.append(element('h4', '', names.get(version) ?? String(version)));
       if (!rows.length) {
-        section.append(element('p', 'empty-copy', this.t('当前快照没有收录此版本的遭遇资料。')));
+        section.append(element('p', 'empty-copy', this.t(available.length ? '当前筛选没有匹配的遭遇地点。' : '当前快照没有收录此版本的遭遇资料。')));
       } else {
         const methodIds = new Set(rows.map(row => row[6]));
         const locations = new Set(rows.map(row => row[1]));
@@ -574,6 +581,7 @@ export class EncounterPanel {
     const source = link(this.t('查看遭遇来源'), index.source.repository + '/blob/' + index.source.commit + '/data/v2/csv/encounters.csv');
     source.className = 'ecology-source';
     this.comparison.append(source);
+    if (this.speciesRows?.some(row => encounterEvidence(index, row))) this.appendEvidenceLinks(this.comparison);
   }
 
   private renderPlaceList(): void {
@@ -815,7 +823,23 @@ export class EncounterPanel {
     status.textContent = empty ? this.t(empty) : rows.length
       + (this.language === 'zh' ? ' 条来源记录' : this.t('来源记录数'))
       + (this.isMappable(item) ? '' : ' · ' + this.t('坐标待绘'));
-    if (rows.length) this.renderRecords(item, rows);
+    if (rows.length) {
+      if (rows.some(row => encounterEvidence(this.index!, row))) this.appendEvidenceLinks(this.records, rows);
+      this.renderRecords(item, rows);
+    }
+  }
+
+  private appendEvidenceLinks(host: HTMLElement, rows = this.speciesRows ?? []): void {
+    const sources = new Set(rows.map(row => encounterEvidence(this.index!, row)).filter(source => source !== undefined));
+    const note = element('p', 'ecology-precision', sources.size && [...sources].some(source => source.id === 'pkhex-sv')
+      ? this.t('共用版本证据只表示该游戏组合的合法遭遇，不能确认单独版本或精确生成点。') : this.t('活动记录注明主机版本，刷新地点待绘。'));
+    for (const source of sources) {
+      const reference = link(`${source.name} · ${source.license}`, source.url, 'ecology-supplemental-source');
+      reference.target = '_blank';
+      reference.rel = 'noopener noreferrer';
+      note.append(' ', reference);
+    }
+    host.append(note);
   }
 
   private renderRecords(item: EncounterLocation, rows: Encounter[]): void {
@@ -842,7 +866,7 @@ export class EncounterPanel {
           : element('strong', '', name);
         block.append(title);
         const signatures = new Map<string, Encounter>();
-        for (const row of found) signatures.set(row.slice(2).join('/'), row);
+        for (const row of found) signatures.set((encounterEvidence(data, row)?.id ?? 'pokeapi') + '/' + row.slice(2).join('/'), row);
         const details = element('details', 'ecology-encounter-details');
         details.append(element('summary', '', (signatures.size + (this.language === 'zh' ? ' 种记录组合' : this.t('记录组合数')))));
         details.addEventListener('toggle', () => {
@@ -851,14 +875,16 @@ export class EncounterPanel {
           for (const row of signatures.values()) {
             const [, , area, version, , variety, method, low, high, ...flags] = row;
             const level = low === high ? `Lv. ${low}` : `Lv. ${low}–${high}`;
-            const line = element('li', '', [versions.get(version), this.areaName(item, area), methods.get(method), level,
-              variety !== species ? data.varieties[variety] : '', ...flags.map(id => conditions.get(id))].filter(Boolean).join(' · '));
+            const evidence = encounterEvidence(data, row);
+            const entry = element('li', '', [versions.get(version), this.areaName(item, area), methods.get(method), level,
+              variety !== species ? data.varieties[variety] : '', ...flags.map(id => conditions.get(id)), evidence?.name].filter(Boolean).join(' · '));
+            entry.dataset.encounterSource = evidence?.id ?? 'pokeapi';
             if (this.link.matchTime) {
               const { evidence } = encounterTime(row, this.timeConditions, data.duskVersions?.includes(version));
-              line.append(element('small', 'ecology-time-evidence', this.t(evidence === 'restricted' ? '指定时段'
+              entry.append(element('small', 'ecology-time-evidence', this.t(!data.timedVersions?.includes(version) || evidence === 'unknown' ? '无时段资料' : evidence === 'restricted' ? '指定时段'
                 : evidence === 'detailed' ? '来源含精细时间条件' : '来源未限定时段')));
             }
-            entries.append(line);
+            entries.append(entry);
           }
           details.append(entries);
         });

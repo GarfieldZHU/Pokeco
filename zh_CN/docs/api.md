@@ -6,6 +6,65 @@
 
 [接入指南](integration.md)介绍 iframe、浏览器 SDK、无界面 JavaScript 与独立 Wasm。[自定义指南](customization.md)包含覆盖层、事件、图层和 iframe 消息桥示例。本页为 API 契约与版本化能力参考。
 
+## 昼夜与建筑光照（1.14）
+
+检查 `time-of-day.v1`、`exterior-lights.v1` 和 `encounter-time.v1`。详见[时段、显示与证据规则](day-night-lighting.md)。
+
+```ts
+const map = await mountAtlas(container, { client, timeOfDay: 'auto', lightingEnabled: true });
+const unsubscribe = map.on('timechange', ({ payload }) => {
+  console.log(payload.mode, payload.previousResolved, payload.resolved, payload.enabled);
+});
+map.setTimeOfDay('dusk', true);
+map.setLightingEnabled(false);
+const { resolved } = map.getTimeOfDay();
+unsubscribe();
+```
+
+默认 `day` 且关闭光照。时段允许 `auto | morning | day | dusk | night`。单参数调用保留开关。1.14 可在一次调用中同时设置时段与开关，最多发送一个事件。无效参数返回 `INVALID_ARGUMENT`，状态保持原样。受控 iframe 同样支持 `await frame.request('setTimeOfDay', 'dusk', true)`。与 1.13 交互时分别设置时段与开关。
+
+```ts
+const key = { sheetId: 'hgss', ref: { namespace: 'pokeco', id: 'johto/elm-lab' } };
+map.updateBuildings([{ op: 'patch', key, changes: {
+  style: { lights: [
+    { at: [0.26, 0.78], radius: 0.22 },
+    { at: [0.74, 0.78], kind: 'warm' },
+  ] },
+} }]);
+map.setTimeOfDay('night', true);
+```
+
+`ExteriorStyle.lights` 最多 8 个灯位。`at` 是外景等比缩放后矩形内的归一化坐标，左上角为原点，两轴均为 [0,1]。半径按短边比例计算，范围 (0,1]，默认 0.21。类型为 `warm`（默认）、`lighthouse` 或 `portal`。空数组熄灯，`null` 恢复默认布灯，省略时保留原值。洞口始终不发光。修改通过现有建筑批处理接口原子校验。
+
+```ts
+const conditions = encounterTimeConditions(index.conditions);
+const { mask, evidence } = encounterTime(row, conditions, index.duskVersions?.includes(row[3]));
+const visible = (mask & periodMask(map.getTimeOfDay().resolved)) !== 0;
+```
+
+从同一版 SDK 导入上面三个函数。`index` 对应资源目录下的 `encounters/index.json`，`row` 是地点或物种记录。清晨、白天、黄昏、夜晚分别占 1、2、4、8。地点级 `timeByVersion` 是按版本取并集的预筛选索引。区分时段限制、未限定、精细时刻与未知条件（`restricted | unrestricted | detailed | unknown`）。如版本不在 `timedVersions` 中，应标明无时段资料。`dayFallbackVersions` 列出黄昏沿用白天条件的版本。旧索引缺少时段字段时保留原始记录。
+
+## 道路样式（1.13）
+
+检查能力 `road-style.v1`。省略 `roads` 保持经典模式。SDK 和受控 iframe 均可调用 `setRoadStyle`，每次替换整份配置。等待完成后再拾取。非法值或未知目标返回 `INVALID_ARGUMENT`，保留当前图面。道路模块加载失败返回 `ASSET_UNAVAILABLE`。
+
+```ts
+const map = await mountAtlas(container, {
+  client,
+  roads: {
+    mode: 'surface',
+    width: 1.08,
+    sheets: { platinum: { density: 1.2 } },
+    features: { 'hoenn/route-113': { material: 'ash' } },
+    segments: { 'johto/route-29:walk:258,334>289,334': { color: '#d9b579' } }
+  }
+});
+await map.setRoadStyle({ mode: 'schematic' });
+await map.setRoadStyle({ mode: 'legacy' });
+```
+
+按全局、版本图、要素、路段逐字段覆盖。仅顶层接受模式。以格为单位的芯宽 `width` 为 0.45–2，单侧路肩 `shoulder` 为 0–0.25，纹理密度 `density` 为 0.25–3，颜色为 `#RRGGBB`。净空可限制实际宽度。材质支持 `earth gravel stone wood ash sand snow grass cycle`。从清单的 `assetBase` 读取 `roads.json` 的 `sheets[].segments[].key`，仅陆路支持样式覆盖。详见[道路系统](road-system.md)。
+
 ## 发现与版本兼容
 
 在部署根目录发布 `api/v1/manifest.json`。清单描述一个发布版本，包含 `apiVersion`（SemVer）、`schemaVersion`（编译数据）、`geometryAbi`（Wasm 数值 ABI）、`releaseId`、`assetBase`、相对路径 `entry`、`types`、`wasm`、`catalog` 和 `views`，以及带版本的 `capabilities` 列表。以清单 URL 解析 `assetBase`，再以该根路径解析各资源。使用前校验解析结果。每个会话的文件来自同一发布根路径。自托管可固定一套完整发布版。若托管站更新后移除了会话尚未请求的旧文件，返回 `ASSET_UNAVAILABLE`，让宿主重新发现和启动。
@@ -33,7 +92,6 @@ API 1.2 提供 `continuous-world.v1`。世界镜头在世界摆位中绘制已�
 
 API 1.3 提供 `terrain-style.v1`。渲染器加载同一发布版本的地形样式，并提供 `terrain` 下的 `terrain:textures` 子图层。样式用于绘制，坐标、拓扑与转场沿用现有接口。
 
-
 API 1.4 提供 `world-ocean.v1`。世界视图在 `terrain` 下公开 `terrain:ocean`，可独立于 `terrain:textures` 开关装饰性的深浅水带、洋流色带和波纹。关闭父图层 `terrain` 会隐藏两者。独立地区图和局部详图使用各自的地形图层。海洋纹理只参与绘制，空间查询、要素坐标和通行关系沿用现有契约。
 
 API 1.4 还提供 `renderer-bootstrap.v1`。同一客户端挂载多张地图时复用发布版渲染数据与 Wasm，到进行要素查询时再读取完整目录。仅用于查询的客户端仍可独立读取视图索引或地点目录。较早发布版沿用分文件读取。请使用同一份发布清单导入 ESM 和创建客户端。
@@ -43,8 +101,6 @@ API 1.5 提供 `registered-layers.v1`。用 `getView({ kind: 'world' }).transfer
 带 `directed-layer-transfers.v1` 能力的发布版可提供单向 `AtlasTransfer`。有配对返回时包含 `reverseId`。单向故事入口省略该字段，出口按当前视图的 `transfers` 发布。浏览器和 SDK 的历史返回仍可恢复此前浏览位置。
 
 API 1.10 增加 `atlas-data.v1`。按发布根路径解析清单中的可选 `data`，得到 NDJSON 表、行数与地图资源索引，可用于离线关联、地理审核及自定义。只有宿主显式请求时才加载这些分析表。`queryFeatures` 按视图建立落点索引，保留地点目录顺序与返回格式。发现流程与早期 1.x 版本兼容。[数据手册与 SQL 示例](map-data.md)
-
-API 1.11 增加可选能力 `time-of-day.v1`。每个地图实例默认关闭光照、时钟为 `day`。挂载选项 `timeOfDay` 和 `lightingEnabled` 可独立设置。地面视图及小地图应用有效时段，独立深度及异世界场景保留各自的光照。[昼夜光照系统](day-night-lighting.md)
 
 独立地表插图之间可发布成对 `elevator` 转场。从连续世界图使用时，地图平移缩放到目标插图。从世界图进入的异空间可返回原插图或图层。共用异空间只呈现进入时对应版本的返程。宿主可读 `requires` 了解游戏条件，Demo 允许浏览所有已绘场景。
 
@@ -94,12 +150,15 @@ type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds };
 
 ## 浏览器地图控制器（P1）
 
-`mountAtlas(container, { client, initialView?, locale?, activation?, signal? })` 在首个视图可操作时返回控制器。它在宿主容器内管理 Canvas、限定作用域的样式和支持键盘的要素操作。默认沿用 Demo 的鼠标、触屏、键盘和减少动效行为。各实例拥有自己的相机、选择和覆盖层，可以共享客户端。宿主自行管理页面地址，Demo 的 hash 路由由外层接入。 `activation: 'navigate'` 为默认值，激活时打开已配置的下一级视图或执行缩放。宿主自行处理激活时使用 `activation: 'notify'`。
+`mountAtlas(container, { client, initialView?, locale?, activation?, renderer?, signal? })` 在首个视图可操作时返回控制器。它在宿主容器内管理 Canvas、限定作用域的样式和支持键盘的要素操作。默认沿用 Demo 的鼠标、触屏、键盘和减少动效行为。各实例拥有自己的相机、选择和覆盖层，可以共享客户端。宿主自行管理页面地址，Demo 的 hash 路由由外层接入。 `activation: 'navigate'` 为默认值，激活时打开已配置的下一级视图或执行缩放。宿主自行处理激活时使用 `activation: 'notify'`。
+
+API 1.11 通过 `gpu-terrain.v1` 声明可选地形渲染器配置能力。设置 `renderer: 'webgl2'` 可启用实验性 [GPU 地形合成器](gpu-terrain.md)，默认 `canvas2d`。上下文不可用、丢失或视图不满足分层绘制条件时自动回退，相机、图层、选中要素、事件和叠加层保持现有控制器契约。Demo 对应 `?gpu=1#map`。启用 GPU 时原画布为交互层，截图应捕获地图容器以包含所有合成图层。
+
+API 1.12 提供 `terrain-effects.v1` 与 `time-of-day.v1`。`mountAtlas(container, { client, renderer: 'webgl2', terrainEffects: { water: true, semanticFields: true, instances: true }, timeOfDay: 'night', lightingEnabled: true })` 启用可选着色器试点。`getTimeOfDay()`、`setTimeOfDay('auto' | 'morning' | 'day' | 'dusk' | 'night')`、`setLightingEnabled(boolean)` 沿用 #125 的独立时钟，发布 `timechange`；独立子地图保留自身光照。`getTerrainEffects()` 和 `setTerrainEffects({ water?, semanticFields?, instances?, palette? })` 无需切换视图即可更新已配置的合成器。`palette` 可配置 `grassInk`、`seaInk`、`rockInk` 的 `#RRGGBB`，`{ palette: {} }` 重置色板。若之后需要切换实例化，在挂载时传入 `terrainEffects: { instances: false }` 预备模块。WebGL2 不可用、语义字段缺失、覆盖层次序混合或上下文丢失时沿用静态/Canvas2D 呈现。受控 iframe 支持相同命令。Demo 对应 `?gpu=1&effects=1&water=1&light=night&fields=1&instances=1#map`。[GPU 设计与验收](gpu-terrain.md) · [空间索引](spatial-index.md)
 
 | 控制器方法 | 契约 |
 | --- | --- |
 | `getState()` | 返回已提交的 `view`、`camera` 和 `selection` 快照。 |
-| `getTimeOfDay()`、`setTimeOfDay(mode)`、`setLightingEnabled(enabled)` | 读取或设置独立的 `{ mode, resolved, enabled }` 时钟及光照开关。模式包括 `auto`、`morning`、`day`、`dusk`、`night`。受控 iframe 同样支持。 |
 | `setView(view, { signal? })`、`goBack({ signal? })` | 打开视图，或恢复上一个视图及其相机。已在根视图时无操作。必要元数据就绪后才提交。被替换的请求以 `ABORTED` 结束。 |
 | `setCamera(camera, { animate? })`、`fitBounds(bounds, { padding?, animate? })` | 调整当前视图相机，动效遵循系统减少动效设置。留白用 CSS 像素。 |
 | `project(point)`、`unproject(screenPoint)` | 用当前相机在视图坐标和相对容器的 CSS 像素之间转换。结果允许超出内容边界。 |
@@ -118,7 +177,6 @@ type FeaturePlacement = { view: ViewRef; anchor: Point; bounds?: Bounds };
 | 事件 | 内容和触发时机 |
 | --- | --- |
 | `viewchange` | 视图切换提交后发送 `{ previousView }` |
-| `timechange` | 时钟或光照开关变更后发送 `{ mode, resolved, enabled, previousResolved }`，包括本地时段自动切换。 |
 | `camerachange`、`cameraidle` | `{ camera }`，移动中至多每帧通知一次，停止后通知空闲 |
 | `selectionchange` | 有效选择改变时发送 `{ selection, previousSelection }`，包括切换视图或移除覆盖层导致选择失效 |
 | `featureactivate` | 双击或按 Enter 等语义激活时发送 `{ feature, point? }`。宿主可观察激活，导航由控制器配置决定。 |
@@ -173,9 +231,9 @@ API 1.6 提供 `route-planning.v1`。用 `listRoutingEditions()` 查询可用版
 
 ## 城镇建筑
 
-[建筑图层控制设计](building-controls.md)介绍现有开关和拟议的分类、逐栋编辑接口。
+API 1.9 提供 `town-buildings.v1` 与 `building-controls.v1`。有已绘外景的世界或版本视图会提供 `buildings` 图层。在世界图或《心金／魂银》版本图可用 `map.focusTownExterior('johto/new-bark-town')` 聚焦城镇并保留当前视图。
 
-API 1.9 提供 `town-buildings.v1`。有已绘外景的世界或版本视图会提供 `buildings` 图层。在世界图或《心金／魂银》版本图可用 `map.focusTownExterior('johto/new-bark-town')` 聚焦城镇并保留当前视图。受控 iframe 支持同名命令。要素及空间查询提供建筑轮廓和三语名称。`town-building-coverage.json` 按城镇记录已绘外景数量。[试点和实施规划](town-buildings.md)
+当 `manifest.capabilities.includes('building-controls.v1')` 时，宿主与受控 iframe 均可按分类开关建筑显示（`listBuildingCategories()`、`setBuildingCategoryVisibility(id, visible)`，含 `cave-entrance` 洞口）、查询外景清单（`listBuildings(sheetId)`）、执行实例级运行时编辑（`updateBuildings(changes)`，支持 `patch`、`add`、`remove`、`reset`）并订阅 `buildingchange` 事件。要素及空间查询同样提供建筑轮廓和三语名称。`town-building-coverage.json` 按城镇记录已绘外景数量。[建筑图层控制](building-controls.md) · [试点和实施规划](town-buildings.md)
 
 ## 连续地表详图
 

@@ -10,10 +10,7 @@ import { terrainFrame } from './terrain-frame.ts';
 import type { MapController } from '../typescript/atlas-controller.ts';
 import type { Point } from '../typescript/atlas-types.ts';
 
-type Runtime = {
-  worldSheets: { id: string; project(p: Point): Point; cell: number;
-    texture?: { cache: Map<string, ImageBitmap>; used: number; failed: Set<string> } }[];
-};
+type Runtime = ReturnType<MapController['renderer']['diagnostics']>;
 declare global {
   interface Window {
     pokecoTestMap?: () => MapController | undefined;
@@ -47,6 +44,8 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
     deviceScaleFactor: mobile ? 2 : 1, hasTouch: mobile, isMobile: mobile, reducedMotion: 'reduce' });
   const errors: string[] = [];
   const paths: string[] = [];
+  const emeraldPaths: string[] = [];
+  const platinumPaths: string[] = [];
   const initialShell: Promise<number>[] = [];
   const initialTerrain: Promise<number>[] = [];
   let loading = true;
@@ -54,6 +53,8 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
   page.on('response', response => {
     const path = new URL(response.url()).pathname;
     if (path.includes('/terrain/hgss/')) paths.push(path.split('/hgss/')[1]);
+    if (path.includes('/terrain/platinum/')) platinumPaths.push(path.split('/platinum/')[1]);
+    if (path.includes('/terrain/emerald/')) emeraldPaths.push(path.split('/emerald/')[1]);
     if (loading && response.ok()) {
       const size = response.body().then(body => /\.(webp|png)$/.test(path) ? body.length : gzipSync(body, { level: 9 }).length);
       if (path.includes('/terrain/')) initialTerrain.push(size);
@@ -66,7 +67,7 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
     await page.goto(base + '?lang=zh#map', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!window.pokecoTestMap?.());
     await page.evaluate(() => {
-      const renderer = window.pokecoTestMap!()!.renderer as unknown as Runtime;
+      const renderer = window.pokecoTestMap!()!.renderer.diagnostics();
       window.sheet = renderer.worldSheets.find(item => item.id === 'hgss')!;
     });
     await terrainFrame(page);
@@ -78,6 +79,8 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
     const prefix = (parent ? 'parent-' : '') + width + '-';
     if (!parent) {
       assert.deepEqual(paths, ['preview.webp']);
+      assert.deepEqual(emeraldPaths, ['preview.webp']);
+      assert.deepEqual(platinumPaths, ['preview.webp']);
       // Enforce explicit split budgets: core interactive shell (<= 250 KiB) vs. on-demand initial terrain preview.
       assert.ok(shellCompressed <= 250 * 1024, `Initial app/Wasm/map shell (${shellCompressed} B) exceeded 250 KiB gate`);
       assert.ok(terrainCompressed <= 80 * 1024, `Initial terrain preview (${terrainCompressed} B) exceeded 80 KiB gate`);
@@ -205,10 +208,14 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
         return crypto.subtle.digest('SHA-256', data).then(hash => [...new Uint8Array(hash)]);
       });
       const original = await signature();
+      const decodedBytes = () => page.evaluate(() => {
+        const renderer = window.pokecoTestMap!()!.renderer.diagnostics();
+        return renderer.worldSheets.reduce((total, sheet) => total + (sheet.texture?.used ?? 0), 0);
+      });
       let peak = 0;
       for (const y of [50, 172, 330, 462]) for (const x of [62, 188, 574, 706]) {
         await camera(page, x, y, 39);
-        const size = await page.evaluate(() => window.sheet.texture!.used);
+        const size = await decodedBytes();
         peak = Math.max(peak, size);
       }
       assert.ok(peak <= 40 * 1024 * 1024);
@@ -219,6 +226,62 @@ async function check(width: number, parent?: string, failure?: 'tile' | 'preview
       assert.equal(await page.evaluate(() => window.sheet.texture!.failed.size), 0);
       for (const level of [1, 2, 4, 8]) assert.ok(paths.some(path => path.startsWith(level + '/')), 'Missing level ' + level);
       console.log({ peak, reloads: paths.length - before });
+      await page.evaluate(() => {
+        const renderer = window.pokecoTestMap!()!.renderer.diagnostics();
+        window.sheet = renderer.worldSheets.find(item => item.id === 'emerald')!;
+      });
+      await camera(page, 750, 225, 44);
+      await save(page, prefix + 'emerald-water');
+      assert.ok(await decodedBytes() <= 40 * 1024 * 1024);
+      const water = await page.evaluate(() => {
+        const texture = window.sheet.texture!;
+        const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+        // Inspect decoded pixels before the ocean background can conceal missing alpha.
+        function sample(x: number, y: number, level = 8) {
+          const u = x * level, v = y * level;
+          const key = level + '/' + (u - u % 512) + '-' + (v - v % 512) + '.webp';
+          const pad = level === 1 ? 0 : 16;
+          const tile = texture.cache.get(key);
+          if (!tile) throw new Error('Missing Emerald tile ' + key);
+          ctx.clearRect(0, 0, 1, 1);
+          ctx.drawImage(tile, pad + u % 512, pad + v % 512, 1, 1, 0, 0, 1, 1);
+          return [...ctx.getImageData(0, 0, 1, 1).data];
+        }
+        return { deep: sample(714, 230), shallow: sample(795, 222), ocean: sample(10, 10, 1),
+          failures: [...texture.failed] };
+      });
+      assert.deepEqual(water.failures, []);
+      assert.equal(water.deep[3], 255);
+      assert.equal(water.shallow[3], 255);
+      assert.ok(water.deep[1] < water.shallow[1], JSON.stringify(water));
+      assert.equal(water.ocean[3], 0);
+      assert.ok(emeraldPaths.every(path => !path.startsWith('closeup/')));
+    }
+    if (!parent) {
+      await page.evaluate(() => {
+        window.sheet = window.pokecoTestMap!()!.renderer.diagnostics().worldSheets.find(item => item.id === 'platinum')!;
+      });
+      await camera(page, 440, 261, mobile ? 3 : 4);
+      await save(page, prefix + 'sinnoh');
+      await camera(page, 452, 311, 44);
+      await save(page, prefix + 'coronet');
+      const result = await page.evaluate(() => {
+        const texture = window.sheet.texture!;
+        const ctx = document.createElement('canvas').getContext('2d')!;
+        const x = 452 * 8, y = 311 * 8;
+        const tile = texture.cache.get('8/' + (x - x % 512) + '-' + (y - y % 512) + '.webp')!;
+        ctx.drawImage(tile, 16 + x % 512 - 12, 16 + y % 512 - 12, 24, 24, 0, 0, 24, 24);
+        const pixels = ctx.getImageData(0, 0, 24, 24).data;
+        let snow = 0;
+        for (let i = 0; i < pixels.length; i += 4)
+          if (pixels[i + 2] > 190 && pixels[i + 1] > 190 && pixels[i + 3] === 255) snow++;
+        const sheets = window.pokecoTestMap!()!.renderer.diagnostics().worldSheets;
+        return { snow, errors: [...texture.failed], bytes: sheets.reduce((sum, s) => sum + (s.texture?.used ?? 0), 0) };
+      });
+      assert.ok(result.snow > 200, JSON.stringify(result));
+      assert.deepEqual(result.errors, []);
+      assert.ok(result.bytes <= 40 * 1024 * 1024);
+      console.log('Sinnoh summit', width, result.snow, result.bytes);
     }
     assert.deepEqual(errors, []);
   } finally {
@@ -237,7 +300,7 @@ async function checkOverview() {
     await page.goto('http://127.0.0.1:' + address.port + '/?lang=zh#map');
     await page.waitForFunction(() => !!window.pokecoTestMap?.());
     await page.evaluate(() => {
-      window.sheet = (window.pokecoTestMap!()!.renderer as unknown as Runtime).worldSheets.find(item => item.id === 'hgss')!;
+      window.sheet = window.pokecoTestMap!()!.renderer.diagnostics().worldSheets.find(item => item.id === 'hgss')!;
     });
     await terrainFrame(page);
     assert.deepEqual(await page.evaluate(() => [...window.sheet.texture!.cache.keys()]), ['preview.webp', '1/0-0.webp']);

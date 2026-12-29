@@ -1,0 +1,28 @@
+{
+  "repository": "https://github.com/kwsch/PKHeX",
+  "commit": "2a98ea6c4effad00c8db8100ebc4505e0fa2ae34",
+  "tag": "26.12.02",
+  "license": "GPL-3.0",
+  "files": {
+    "wild-paldea.pkl": {
+      "path": "PKHeX.Core/Resources/legality/wild/Gen9/encounter_wild_paldea.pkl",
+      "sha256": "66f765e1249fd0ac8cbaf97be90905347f6ff4581368cf65ad5b8cd81c2aa831",
+      "bytes": 218096
+    },
+    "locations-en.txt": {
+      "path": "PKHeX.Core/Resources/text/locations/gen9/text_sv_00000_en.txt",
+      "sha256": "69177437a0b6e1cdef39745922c0cc88a127ca1b3d5c18e111958f1447fbf21d",
+      "bytes": 2055
+    },
+    "Encounters9.cs": {
+      "path": "PKHeX.Core/Legality/Encounters/Data/Gen9/Encounters9.cs",
+      "sha256": "1893eea808a914c4d77fe4f8027641967b8bbc0fcfdd4d94890e6a46dd31c521",
+      "bytes": 27259
+    },
+    "LICENSE": {
+      "path": "LICENSE",
+      "sha256": "ccb349b4132ed7737f25e5adebfe61f3d52dca33708df1e50352320438d1d4c2",
+      "bytes": 35178
+    }
+  }
+}

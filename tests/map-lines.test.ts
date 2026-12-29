@@ -50,3 +50,15 @@ test('all six HGSS entrances meet nearby rock and face the approaching route', (
     assert.ok(Math.hypot(dx, dy) < 2.25 && dx * Math.sin(face.angle) - dy * Math.cos(face.angle) > 0, key);
   }
 });
+
+test('Tohjo cave stamps rest on the exposed rock shelves above the Route 27 bay', () => {
+  const read = (file: string) => JSON.parse(readFileSync(new URL('../data/world/' + file, import.meta.url), 'utf8'));
+  const { nodes, layers } = read('regional-layouts/hgss.json');
+  const radius = read('terrain-style.json').maps['sheet:hgss'].contour;
+  for (const side of ['west', 'east']) {
+    const [x, y] = nodes['kanto/tohjo-falls/' + side];
+    const face = caveFace(layers, radius, [x + .5, y + .5], 2.5);
+    assert.ok(face && Math.cos(face.angle) > .95);
+    assert.ok(Math.abs(face.offset[0]) < .5 && face.offset[1] < 0 && face.offset[1] >= -1);
+  }
+});

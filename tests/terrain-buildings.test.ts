@@ -4,7 +4,7 @@ import { TERRAIN_MOTIFS, terrainTextureResolution } from '../typescript/terrain-
 import { townBuildingOpacity } from '../typescript/town-buildings.ts';
 
 test('terrain detail density uses three bounded resolution tiers', () => {
-  assert.equal(Object.keys(TERRAIN_MOTIFS).length, 11);
+  assert.equal(Object.keys(TERRAIN_MOTIFS).length, 12);
   assert.equal(terrainTextureResolution(.5), 1);
   assert.equal(terrainTextureResolution(1.25), 2);
   assert.equal(terrainTextureResolution(2.4), 4);

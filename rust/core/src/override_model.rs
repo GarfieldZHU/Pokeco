@@ -898,6 +898,7 @@ mod tests {
         assert_eq!(terrain_at_cell(&sheet, 12, 12), "water");
         assert_eq!(terrain_at_cell(&sheet, 5, 16), "mountain");
 
+        assert!(!DEFAULT_BUILDABLE_TERRAINS.contains(&"waterfall"));
         let ok = check_building_placement(
             &sheet,
             &existing,

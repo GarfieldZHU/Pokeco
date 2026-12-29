@@ -16,8 +16,14 @@ export function localTimePeriod(date: Date): TimePeriod {
 
 /** Each atlas has its own clock. Only auto mode needs a timer. */
 export class TimeClock {
+  private listeners = new Set<(state: TimeState, previous: TimeState) => void>();
+  subscribe(listener: (state: TimeState, previous: TimeState) => void) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
   private state: TimeState;
   private timer?: ReturnType<typeof setInterval>;
+  private visibilityListening = false;
   private readonly changed: (next: TimeState, previous: TimeState) => void;
   private readonly onVisibility = () => {
     if (typeof document !== 'undefined' && !document.hidden) this.refresh();
@@ -49,18 +55,27 @@ export class TimeClock {
     this.state = next;
     if (previous.mode !== next.mode) this.watch();
     this.changed(this.get(), { ...previous });
+    for (const listener of this.listeners) listener({ ...next }, { ...previous });
   }
 
   private watch(): void {
-    this.destroy();
+    this.stop();
     if (this.state.mode !== 'auto') return;
     this.timer = setInterval(() => this.refresh(), 60_000);
-    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onVisibility);
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', this.onVisibility);
+      this.visibilityListening = true;
+    }
   }
 
-  destroy(): void {
+  destroy(): void { this.stop(); this.listeners.clear(); }
+
+  private stop(): void {
     if (this.timer !== undefined) clearInterval(this.timer);
     this.timer = undefined;
-    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.onVisibility);
+    if (this.visibilityListening) {
+      document.removeEventListener('visibilitychange', this.onVisibility);
+      this.visibilityListening = false;
+    }
   }
 }

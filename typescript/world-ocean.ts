@@ -9,21 +9,6 @@ function random(seed: number): () => number {
   };
 }
 
-function grid(ctx: CanvasRenderingContext2D, width: number, height: number): void {
-  const path = new Path2D();
-  for (let x = 32.5; x < width; x += 96) {
-    path.moveTo(x, 18);
-    path.lineTo(x, height - 18);
-  }
-  for (let y = 32.5; y < height; y += 96) {
-    path.moveTo(18, y);
-    path.lineTo(width - 18, y);
-  }
-  ctx.strokeStyle = '#b8efe018';
-  ctx.lineWidth = 1;
-  ctx.stroke(path);
-}
-
 function swellMarks(ctx: CanvasRenderingContext2D, width: number, height: number): void {
   const sample = random(4687);
   const broad = new Path2D();
@@ -104,7 +89,6 @@ export function paintOcean(ctx: CanvasRenderingContext2D, [width, height]: Point
     ctx.restore();
     swellMarks(ctx, width, height);
   }
-  grid(ctx, width, height);
   // Reach a uniform open-sea colour before the camera extends beyond the atlas.
   for (const [x, y] of [[width, 0], [0, height]]) {
     const fade = ctx.createLinearGradient(0, 0, x, y);

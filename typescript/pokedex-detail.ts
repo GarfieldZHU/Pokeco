@@ -1,3 +1,4 @@
+import { dexHref } from './pokedex-data.js';
 import { element } from './dom.js';
 import { STAT_BANDS, statRadius } from './stat-scale.js';
 import type { BaseStats, MoveCatalog, Species, SpeciesDetail, Variety, VarietyDetail } from './pokedex-data.js';
@@ -33,14 +34,7 @@ export function typeTags(types: string[]): HTMLElement {
   return container;
 }
 
-export function dexHref(id: number): string {
-  return `#pokedex/${id}`;
-}
-
-export function speciesIdFromHash(hash: string): number | undefined {
-  const id = /^#pokedex\/(\d+)(?:\?.*)?$/.exec(hash)?.[1];
-  return id === undefined ? undefined : Number(id);
-}
+export { dexHref, speciesIdFromHash } from './pokedex-data.js';
 
 function labeledSelect(text: string, select: HTMLSelectElement): HTMLLabelElement {
   const label = element('label', 'variety-select');

@@ -13,7 +13,12 @@ export class SurfacePatchImages {
   private readonly painters = new WeakMap<TileScene, ReturnType<typeof createScenePainter>>();
   private layerKey = '';
 
-  constructor(show: (id: string) => boolean, style?: TerrainStyle) {
+  private readonly roads?: () => import('./roads.js').RoadRenderer | undefined;
+  private readonly getArt?: () => typeof import('./town-art.js') | undefined;
+  constructor(show: (id: string) => boolean, style?: TerrainStyle, roads?: () => import('./roads.js').RoadRenderer | undefined,
+    getArt?: () => typeof import('./town-art.js') | undefined) {
+    this.getArt = getArt;
+    this.roads = roads;
     this.show = show;
     this.style = style;
   }
@@ -31,7 +36,7 @@ export class SurfacePatchImages {
   private painter(scene: TileScene) {
     let painter = this.painters.get(scene);
     if (!painter) {
-      painter = createScenePainter(scene, id => this.show(id === 'route:land' ? 'route:walk' : id), this.style);
+      painter = createScenePainter(scene, id => this.show(id === 'route:land' ? 'route:walk' : id), this.style, undefined, this.roads, this.getArt);
       this.painters.set(scene, painter);
     }
     return painter;

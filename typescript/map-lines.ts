@@ -113,3 +113,56 @@ export function caveFace(layers: readonly { terrain: string; polygon: readonly P
   }
   return face;
 }
+
+// Wet spans only. Both the baker and the route overlay use these cell-centre
+// polylines so a bridge never exempts the rest of its road from validation.
+export const riverBridges: readonly { feature: string; points: readonly Point[]; solar?: boolean }[] = [
+  { feature: 'sinnoh/route-215', points: [[602, 264], [620, 264]] },
+  { feature: 'sinnoh/route-222', points: [[793, 419], [793, 406]], solar: true },
+  { feature: 'sinnoh/canalave-port', points: [[109, 345], [100, 345]] },
+  { feature: 'sinnoh/route-205', points: [[256, 252], [256, 267]] },
+  { feature: 'sinnoh/route-205', points: [[273, 254], [273, 270]] },
+  { feature: 'sinnoh/route-205', points: [[312, 239], [322, 239], [322, 241], [347, 241]] },
+  { feature: 'sinnoh/route-209', points: [[510, 358], [510, 342]] },
+  { feature: 'sinnoh/route-208', points: [[460, 362], [471, 362]] },
+  { feature: 'sinnoh/route-210', points: [[549, 224], [549, 239]] },
+  { feature: 'sinnoh/route-210', points: [[549, 240], [549, 256]] },
+  { feature: 'johto/route-31', points: [[205, 212], [193, 212]] },
+  { feature: 'johto/route-32', points: [[192, 265], [198, 265], [198, 290], [190, 290]] },
+  { feature: 'kanto/route-24', points: [[601, 156], [601, 115]] },
+  { feature: 'kanto/route-12', points: [[704, 259], [704, 301]] },
+  { feature: 'kanto/route-12', points: [[704, 304], [704, 330]] },
+  { feature: 'kanto/route-15', points: [[603, 369], [637, 369]] },
+  { feature: 'hoenn/route-104', points: [[116, 272], [116, 263]] },
+  { feature: 'hoenn/route-114', points: [[175, 112], [175, 134]] },
+  { feature: 'hoenn/route-120', points: [[577, 164], [541, 164]] },
+  { feature: 'hoenn/route-119-bridge', points: [[433, 157], [450, 157]] },
+  { feature: 'hoenn/route-119-bridge', points: [[456, 196], [433, 196]] },
+];
+
+// Live approach decks have one dry end and one travel handoff. Unlike
+// through bridges they do not grant a crossing exemption to the baker.
+export const landingDecks: typeof riverBridges = [
+  { feature: 'sinnoh/fuego-ironworks', points: [[226, 201], [226, 206]] },
+  { feature: 'sinnoh/iron-island', points: [[95, 248], [95, 253]] },
+  { feature: 'sinnoh/canalave-port', points: [[102, 354], [102, 359]] },
+  { feature: 'sinnoh/snowpoint-port', points: [[418, 111], [425, 111]] },
+  { feature: 'sinnoh/fight-area-port', points: [[677, 161], [677, 166], [676, 166]] },
+];
+
+export function sinnohEntrances(sheet: import('./regional.js').RegionalSheet): Point[] {
+  const endpoints: Point[] = [];
+  const approaches = new Set(sheet.segments.filter(s => s.mode !== 'cave')
+    .flatMap(s => [s.points[0].join(','), s.points.at(-1)!.join(',')]));
+  for (const segment of sheet.segments.filter(s => s.mode === 'cave')) {
+    for (const point of [segment.points[0], segment.points.at(-1)!]) {
+      if (approaches.has(point.join(','))) endpoints.push(point);
+    }
+  }
+  for (const place of sheet.places) {
+    if (['sinnoh/wayward-cave', 'sinnoh/wayward-hidden', 'sinnoh/oreburgh-mine',
+      'sinnoh/iron-island', 'sinnoh/solaceon-ruins', 'sinnoh/turnback-cave', 'sinnoh/ruin-maniac-cave'].includes(place.id))
+      endpoints.push(place.cell);
+  }
+  return [...new Map(endpoints.map(point => [point.join(','), point])).values()];
+}

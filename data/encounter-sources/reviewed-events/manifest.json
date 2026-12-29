@@ -1,0 +1,19 @@
+{
+  "name": "Reviewed Poké Portal News event facts",
+  "license": "MIT (original factual annotations)",
+  "source": "https://community.pokemon.com/en-us/discussion/3671/pokemon-scarlet-and-violet-prepare-to-challenge-walking-wake-and-iron-leaves",
+  "levelReferences": [
+    "https://bulbapedia.bulbagarden.net/wiki/Walking_Wake",
+    "https://bulbapedia.bulbagarden.net/wiki/Iron_Leaves_(Pok%C3%A9mon)"
+  ],
+  "event": {
+    "startsAt": "2023-05-01T00:00:00Z",
+    "endsAt": "2023-05-14T23:59:00Z",
+    "stars": 5,
+    "hostEncounters": [
+      { "species": 1009, "variety": 1009, "version": 40, "level": 75 },
+      { "species": 1010, "variety": 1010, "version": 41, "level": 75 }
+    ]
+  },
+  "placement": "Variable raid crystals in Paldea. No exact spawn coordinates are asserted. The host game is specified, while guests may join compatible raids across editions."
+}

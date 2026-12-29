@@ -45,7 +45,8 @@ try {
     const place = ([x, y]: Point) => [box.x + box.width / 2 + (x - columns / 2) * pixels,
       box.y + box.height / 2 + (y - rows / 2) * pixels] as const;
     if (sceneIndex === 0) {
-      await page.mouse.move(...place([22.5, 27.5]));
+      const [snapX, snapY] = input.places[0].cell;
+      await page.mouse.move(...place([snapX + 0.5, snapY + 0.5]));
       await page.getByText('Snapped to reference geometry.', { exact: true }).waitFor();
       const ring = input.layers[0].polygon;
       assert.equal(ring.length, 4);
@@ -58,8 +59,9 @@ try {
       assert.equal((JSON.parse(await page.getByLabel('Cell coordinates').inputValue()) as Point[]).length, 4);
       await page.getByRole('button', { name: 'Reset scene' }).click();
       await page.getByRole('combobox', { name: 'Geometry', exact: true }).selectOption('terrain/2');
-      const down = place(input.layers[2].polygon[0]);
-      const target = place([13, 33]);
+      const [vx, vy] = input.layers[2].polygon[0];
+      const down = place([vx, vy]);
+      const target = place([vx + 2, vy + 1]);
       await page.mouse.move(...down);
       await page.mouse.down();
       await page.mouse.move(...target, { steps: 5 });

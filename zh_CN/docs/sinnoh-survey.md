@@ -1,0 +1,66 @@
+# 神奥《白金》地形校对与建筑外景
+
+[English](../../docs/sinnoh-survey.md) | 中文
+
+[从水脉市打开审核图](https://garfieldzhu.github.io/Pokeco/sinnoh-review.html#sinnoh/canalave-city)。审核图与主地图共用外景数据。关闭占地可检查底图街道。
+
+本版登记 89 个地点、97 段线路。下表链接至各地资料，查阅时以第四世代《白金》章节为准。建筑身份与通行关系来自资料，尺寸、街道走向、门位、洞口投影及岸线形状均为项目推算。86 栋外景只覆盖已选建筑，尚未穷举所有民宅，也没有逐格实测坐标。
+
+| 聚落及资料 | 栋数 | 建筑 |
+| --- | ---: | --- |
+| [双叶镇](https://bulbapedia.bulbagarden.net/wiki/Twinleaf_Town) | 3 | 主角家、劲敌家、民居 |
+| [真砂镇](https://bulbapedia.bulbagarden.net/wiki/Sandgem_Town) | 4 | 山梨博士研究所、助手家、宝可梦中心、友好商店 |
+| [祝庆市](https://bulbapedia.bulbagarden.net/wiki/Jubilife_City) | 7 | 祝庆电视台、全球终端、训练家学校、宝可梦中心、友好商店、宝可表公司、祝庆公寓 |
+| [黑金市](https://bulbapedia.bulbagarden.net/wiki/Oreburgh_City) | 4 | 炭坑博物馆、黑金道馆、宝可梦中心、友好商店 |
+| [花苑镇](https://bulbapedia.bulbagarden.net/wiki/Floaroma_Town) | 4 | 花店、宝可梦中心、友好商店、民居 |
+| [百代市](https://bulbapedia.bulbagarden.net/wiki/Eterna_City) | 8 | 百代道馆、银河百代大楼、自行车店、中药店、宝可梦中心、百代公寓、友好商店、地下爷爷的家 |
+| [缘之市](https://bulbapedia.bulbagarden.net/wiki/Hearthome_City) | 9 | 华丽大赛会场、宝可梦爱好俱乐部、宝芬料理屋、缘之道馆、宝可梦中心、友好商店、异文化建筑、旅馆、水木的家 |
+| [随意镇](https://bulbapedia.bulbagarden.net/wiki/Solaceon_Town) | 5 | 培育屋、随意新闻社、宝可梦中心、友好商店、贴纸屋 |
+| [帷幕市](https://bulbapedia.bulbagarden.net/wiki/Veilstone_City) | 8 | 银河仓库、百货公司、帷幕道馆、宝可梦中心、银河队总部、帷幕游戏厅、奖品兑换处、按摩屋 |
+| [湿原市](https://bulbapedia.bulbagarden.net/wiki/Pastoria_City) | 5 | 湿原道馆、宝可梦中心、友好商店、招式回忆屋、民居 |
+| [神和镇](https://bulbapedia.bulbagarden.net/wiki/Celestic_Town) | 3 | 民居商店、竹兰家、宝可梦中心 |
+| [水脉市](https://bulbapedia.bulbagarden.net/wiki/Canalave_City) | 6 | 图书馆、水脉道馆、旅馆、宝可梦中心、友好商店、遗忘爷爷的家 |
+| [雪峰市](https://bulbapedia.bulbagarden.net/wiki/Snowpoint_City) | 5 | 雪峰道馆、东北民居、宝可梦中心、友好商店、雪峰神殿 |
+| [滨海市](https://bulbapedia.bulbagarden.net/wiki/Sunyshore_City) | 6 | 滨海市场、灯塔、滨海道馆、宝可梦中心、丝带赠送者的家、友好商店 |
+| [战斗区](https://bulbapedia.bulbagarden.net/wiki/Fight_Area) | 3 | 宝可梦中心、友好商店、对战开拓区入口 |
+| [生存区](https://bulbapedia.bulbagarden.net/wiki/Survival_Area) | 3 | 对战胜地、宝可梦中心、友好商店 |
+| [名胜区](https://bulbapedia.bulbagarden.net/wiki/Resort_Area) | 3 | 别墅、奖章联合组织、宝可梦中心 |
+
+## 野外核查点
+
+| 道路 | 对照内容 |
+| --- | --- |
+| [201](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_201)–[204](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_204) | 双叶镇北口、真砂海岸、心齐湖东岸与湖心岛、荒芜小道、黑金闸口两侧。 |
+| [205](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_205)–[207](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_207) | 花苑花田、多多罗钢铁厂和山谷发电厂河段、百代森林与森之洋馆、黑金炭坑。自行车道下方的迷幻洞窟隐藏入口独立于东侧入口。 |
+| [208](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_208)–[211](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_211) | 天冠山峡谷河道、枪之柱台地、209 水道、迷失塔、随意遗迹和 210 雾谷双桥。 |
+| [212](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_212)–[215](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_215) | 自豪的后院、大湿地、立志湖畔、遗迹迷洞窟、送行之泉与归途洞窟步行段、215 山脊桥。 |
+| [216](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_216)–[217](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_217) | 天冠山北通道、雪线、睿智湖畔、雪峰神殿和港口。 |
+| [218](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_218)–[221](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_221) | 水脉运河桥与钢铁岛渡轮、真砂镇以南水路和伙伴公园。 |
+| [222](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_222)–[224](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_224) | 滨海市太阳能步道、223 礁岛、冠军之路、联盟与白色岩石。 |
+| [225](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_225)–[230](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_230) | 战斗区码头、对战开拓区、严酷山火山带、沙地与度假区水陆交接。 |
+
+另见[迷幻洞窟](https://bulbapedia.bulbagarden.net/wiki/Wayward_Cave)和[天冠山](https://bulbapedia.bulbagarden.net/wiki/Mt._Coronet)。东侧洞口沿用原 ID，另设 `sinnoh/wayward-hidden`。心齐湖标记从 (135,403) 移至湖心岛东侧的冲浪水面 (140,403)，其余两湖标记仍在陆地。
+
+## 修改与验收
+
+1. 在 `data/world/editions/platinum.json` 修改来源和连接，在 `data/world/regional-layouts/platinum.json` 修改锚点和地形。同步核对 `typescript/map-lines.ts` 中的 10 段桥面或步道与 18 处洞口及 5 段登陆栈桥。洞口只表示地表衔接，洞内楼层另行追踪。
+2. 在 `data/world/town-buildings.json` 按聚落 ID 编辑。中心和街道折点相对于城镇格心，向东、向南为正。南侧门外一格接入街道。神殿、银河队总部与开拓区的门前点须对齐已登记地点。
+3. 构建检查地形、占地重叠、街道净空、锚点和桥面衔接。本地可加 `POKECO_REVIEW_DRAFT=1` 排查外景冲突，CI 遇到冲突会失败。审核数据 `platinum-review.json` 单独生成在版本化资源目录。地形变化后须重烘瓦片。
+
+```sh
+POKECO_TERRAIN_STAGE=1 pnpm run build
+node scripts/check-platinum-review.ts
+node scripts/check-atlas-api.ts
+node scripts/check-terrain-seams.ts
+node scripts/check-hgss.ts
+```
+
+后续依次追踪瓦片归档、L16/L32 近景、洞内楼层、外景核实 · [#154](https://github.com/GarfieldZHU/Pokeco/issues/154) · [#155](https://github.com/GarfieldZHU/Pokeco/issues/155) · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156) · [#157](https://github.com/GarfieldZHU/Pokeco/issues/157)
+
+## 本地精修 · #155
+
+按[暂存步骤](terrain-assets.md)生成天冠山 L16/L32 的四个 96 × 96 格区块，共 36 张 L16、144 张 L32。左上角为 (384,288)、(384,192)、(320,96)、(416,96)。覆盖南北洞口、枪之柱与 [216](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_216)、[217](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_217) 号雪路。217 从交点向北，消除与 216 的折返重线。雪脊、柱列、积雪松冠、风纹均为原创示意材质。
+
+- [多多罗钢铁厂](https://bulbapedia.bulbagarden.net/wiki/Fuego_Ironworks)与[钢铁岛](https://bulbapedia.bulbagarden.net/wiki/Iron_Island)沿用原地点 ID 表示陆地入口。水上抵达点改用 /landing 和 /dock，保留冲浪或渡船条件。另核对水脉、雪峰和战斗区码头的水陆交接。栈桥按路线绘制，独立于地形烘焙。
+- [大湿地](https://bulbapedia.bulbagarden.net/wiki/Great_Marsh)的六片湿地、[送行之泉](https://bulbapedia.bulbagarden.net/wiki/Sendoff_Spring)外环、[严酷山](https://bulbapedia.bulbagarden.net/wiki/Stark_Mountain)火山碎石与 [226](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_226)、[230](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_230) 号水道小岛均为示意。[228](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_228) 号道路采用风蚀沙纹，[229](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_229) 号道路采用低矮草丛。
+- [伙伴公园](https://bulbapedia.bulbagarden.net/wiki/Pal_Park)、[自豪的后院](https://bulbapedia.bulbagarden.net/wiki/Trophy_Garden)及神和镇林缘已补图。[花之乐园](https://bulbapedia.bulbagarden.net/wiki/Flower_Paradise)受事件限制。选择审核图的白色岩石查看独立示意，避免把事件道路画成常驻通道。它与[花苑花田](https://bulbapedia.bulbagarden.net/wiki/Floaroma_Meadow)分别登记，尚无实测世界坐标。

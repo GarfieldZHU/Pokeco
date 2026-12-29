@@ -2,12 +2,23 @@
 
 [English](../../docs/issue-roadmap.md) | 中文
 
+[神奥校对](sinnoh-survey.md) · 瓦片、近景、洞窟楼层与建筑 · [#154](https://github.com/GarfieldZHU/Pokeco/issues/154) · [#155](https://github.com/GarfieldZHU/Pokeco/issues/155) · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156) · [#157](https://github.com/GarfieldZHU/Pokeco/issues/157)
+
+[v17 地形清单](terrain-assets.md) 共 8 包 826 个文件。
+
+v17 覆盖 [#157 神奥 86 栋外景](town-buildings.md) 和 [#158 漩涡列岛、#159 丰缘西向水流](terrain-texture-plan.md)。上线验收前保持开放。
+
 [图鉴与生态分布交付排期](pokedex-ecology.md)
 
 | 优先级 | 进度入口 | 交付目标 |
 | --- | --- | --- |
 | P0 | [#8](https://github.com/GarfieldZHU/Pokeco/issues/8) | 首次快照推送和 GitHub Actions 验证 |
+| P1 | [#162](https://github.com/GarfieldZHU/Pokeco/issues/162) | [河湖与桥梁复核](terrain-texture-plan.md) |
+| P1 | [#160](https://github.com/GarfieldZHU/Pokeco/issues/160) | [全国道路系统](road-system.md) · 分级路宽、地区材质、建筑与洞口衔接及验收计划 |
 | P1 | [#2](https://github.com/GarfieldZHU/Pokeco/issues/2) | [图集 API](api.md)与[地图实施计划](map-design.md)，覆盖宿主、Wasm 和高阶功能 |
+| P2 | [#125](https://github.com/GarfieldZHU/Pokeco/issues/125) | [昼夜系统](day-night-lighting.md) · 本地 1.14 候选，待发布验收 |
+| P2 | [#143](https://github.com/GarfieldZHU/Pokeco/issues/143) | [GPU 地形合成器与渲染分期优化](gpu-terrain.md) |
+| P2 | [#149](https://github.com/GarfieldZHU/Pokeco/issues/149) | [紧凑空间查询索引与基准](spatial-index.md) |
 | P1 | [#31](https://github.com/GarfieldZHU/Pokeco/issues/31) | 版本化 ESM、Wasm 几何、地图控制器、覆盖层和事件 |
 | P1 | [#33](https://github.com/GarfieldZHU/Pokeco/issues/33) | 地图图层、空间查询、可控 iframe 和丰缘换层 |
 | P2 | [#35](https://github.com/GarfieldZHU/Pokeco/issues/35) | 分版本路线规划、来源和覆盖范围 |
@@ -23,6 +34,8 @@
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | 核心地区及 DLC 的逐版本覆盖 |
 | P2 | [#6](https://github.com/GarfieldZHU/Pokeco/issues/6) | 版本化遭遇索引 |
 | P2 | [#46](https://github.com/GarfieldZHU/Pokeco/issues/46) | 核对版本覆盖、补遭遇来源与地图坐标 |
+| P2 | [#145](https://github.com/GarfieldZHU/Pokeco/issues/145) | 继续补齐真实版本遭遇来源及物种缺口 |
+| P2 | [#146](https://github.com/GarfieldZHU/Pokeco/issues/146) | 逐版本审核并补绘遭遇地点 |
 | P3 | [#4](https://github.com/GarfieldZHU/Pokeco/issues/4) | 外传、动画和卡牌舞台索引 |
 | P3 | [#55](https://github.com/GarfieldZHU/Pokeco/issues/55) | 地图平面编辑器原型 |
 | P3 | [#56](https://github.com/GarfieldZHU/Pokeco/issues/56) | 版本化地图数据对比与来源质量报告 |
@@ -39,6 +52,10 @@
 | --- | --- | --- |
 | P1 | [#63](https://github.com/GarfieldZHU/Pokeco/issues/63) | 地图索引、版本和缩放体验 |
 | P1 | [#96](https://github.com/GarfieldZHU/Pokeco/issues/96) | HGSS 纹理接入、切片接缝和性能验收 |
+| P2 | [#138](https://github.com/GarfieldZHU/Pokeco/issues/138) | [ORAS 丰缘地理校准](hoenn-surface-plan.md)，v16 线上及路线验收 |
+| P2 | [#140](https://github.com/GarfieldZHU/Pokeco/issues/140) | [HGSS 海岸与地标](terrain-texture-plan.md#hgss-海岸与地标复核--140)，四岛、山崖与地标已在本地重烘，待发布及线上验收 |
+| P2 | [#141](https://github.com/GarfieldZHU/Pokeco/issues/141) | [瀑布材质](terrain-material-guide.md)，v16 线上验收 |
+| P2 | [#142](https://github.com/GarfieldZHU/Pokeco/issues/142) | [连通水系](terrain-material-guide.md)，v16 线上验收 |
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | 逐版本地区及 DLC 覆盖 |
 | P2 | [#15](https://github.com/GarfieldZHU/Pokeco/issues/15) | 地区制图扩建 |
 | P2 | [#39](https://github.com/GarfieldZHU/Pokeco/issues/39) | 心金魂银外景、局部入口和实体设备核验 |
@@ -47,4 +64,4 @@
 | P2 | [#59](https://github.com/GarfieldZHU/Pokeco/issues/59) | 动态异空间入口 |
 
 | P2 | [#62](https://github.com/GarfieldZHU/Pokeco/issues/62) | 剩余水下变体和深层房间 |
-| P3 | [#64](https://github.com/GarfieldZHU/Pokeco/issues/64) | 可选图鉴条目朗读 |
+| P2 | [#108](https://github.com/GarfieldZHU/Pokeco/issues/108) | [模块化应用和构建架构](design.md#web-方案) |

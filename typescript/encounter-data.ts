@@ -1,7 +1,15 @@
 import type { TimeMode } from './time-of-day.js';
 import type { AtlasNames, Bounds, Camera, Point, ViewRef } from './atlas-types.js';
 
-export type EncounterOption = { id: number; slug?: string; name: string; names?: AtlasNames };
+export type EncounterOption = { id: number; slug?: string; name: string; names?: AtlasNames; scope?: 'edition-family'; versionIds?: readonly number[] };
+export type EncounterEvidenceSource = {
+  id: string; name: string; repository: string; commit?: string; revision?: string; license: string; url: string;
+  recordIdStart: number; recordIdEnd: number; recordCount: number; manifest: string; licenseFile: string;
+  references?: readonly string[];
+};
+export type EncounterMissingSpeciesEvidence = {
+  id: number; slug: string; predecessor?: number; mythical: boolean; legendary: boolean;
+};
 export type EncounterPlacement = { view: ViewRef; anchor: Point; bounds?: Bounds; versionIds?: readonly number[] };
 export type EncounterLocation = {
   id: number;
@@ -35,17 +43,27 @@ export type EncounterIndex = {
   speciesAvailable: number[];
   varieties: Record<number, string>;
   recordCount: number;
+  supplementalSources?: EncounterEvidenceSource[];
+  missingSpeciesEvidence?: EncounterMissingSpeciesEvidence[];
+  dayFallbackVersions?: number[];
+  timedVersions?: number[];
   duskVersions?: number[];
 };
 export type EncounterCoverage = {
   schemaVersion: 1;
   source: EncounterIndex['source'];
   speciesWithoutRecords: number[];
+  supplementalSources?: EncounterEvidenceSource[];
+  missingSpeciesEvidence?: EncounterMissingSpeciesEvidence[];
+  missingPlacements?: { location: number; region: string | null; versions: readonly number[] }[];
   versions: {
     id: number;
     slug: string;
     name: string;
     status: 'source_records' | 'no_source_data';
+    scope?: 'edition-family';
+    versionIds?: readonly number[];
+    sourceRows?: Record<string, number>;
     rows: number;
     species: number;
     locations: number;
@@ -57,6 +75,10 @@ export type Encounter = [
   id: number, location: number, area: number, version: number, species: number, variety: number,
   method: number, minLevel: number, maxLevel: number, ...conditions: number[],
 ];
+
+export function encounterEvidence(index: EncounterIndex, row: Encounter): EncounterEvidenceSource | undefined {
+  return index.supplementalSources?.find(source => row[0] >= source.recordIdStart && row[0] < source.recordIdEnd);
+}
 export type EncounterFilters = { version?: number; method?: number; condition?: number; variety?: number };
 export type EncounterLink = EncounterFilters & { location?: number; species?: number; area?: number; time?: TimeMode; lighting?: boolean; matchTime?: boolean };
 

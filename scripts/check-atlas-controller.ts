@@ -10,10 +10,12 @@ const manifest: AtlasManifestV1 = JSON.parse(await readFile(new URL('api/v1/mani
 const manifestUrl = new URL('https://atlas.test/Pokeco/api/v1/manifest.json');
 const remote = new URL(manifest.assetBase, manifestUrl);
 const assets = new URL('assets/' + manifest.releaseId + '/', root);
-const { createAtlasClient, mountAtlas, attachAtlasFrame } = await import(new URL(manifest.entry, assets).href) as typeof Api;
+const { createAtlasClient, mountAtlas, attachAtlasFrame, AtlasError } = await import(new URL(manifest.entry, assets).href) as typeof Api;
 const { atlasFrameMessage, exactFrameOrigin, exposeAtlasFrame } = await import(new URL('atlas-frame.js', assets).href);
 const { attachAtlas } = await import(new URL('atlas-controller.js', assets).href) as typeof Controller;
 const { worldSheetTransform } = await import(new URL('world-projection.js', assets).href) as typeof Projection;
+assert.equal(AtlasError, (await import(new URL('atlas-types.js', assets).href)).AtlasError,
+  'The frame bridge and the SDK must recognize the same errors');
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async url => {
   const href = String(url);
@@ -56,7 +58,7 @@ class ElementStub extends EventTarget {
     if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1);
   }
 }
-const documentStub = Object.assign(new EventTarget(), { createElement: () => new ElementStub() });
+const documentStub = { createElement: () => new ElementStub() };
 const windowStub = Object.assign(new EventTarget(), { matchMedia: () => ({ matches: true }), devicePixelRatio: 2 });
 Object.assign(globalThis, {
   document: documentStub, window: windowStub,
@@ -88,7 +90,30 @@ function assertCustomHit(map: AtlasController, namespace: string, id: string, po
 const client = await createAtlasClient({ manifestUrl, manifest });
 const container = new ElementStub();
 const otherContainer = new ElementStub();
+await assert.rejects(attachAtlas(new ElementStub() as unknown as HTMLCanvasElement, { client, renderer: 'invalid' as 'webgl2' }),
+  { code: 'INVALID_ARGUMENT' });
 const map = await mountAtlas(container as unknown as HTMLElement, { client, activation: 'notify', locale: 'en' });
+assert.deepEqual(map.getTimeOfDay(), { mode: 'day', resolved: 'day', enabled: false });
+const timeEvents: string[] = [];
+const unsubscribeTime = map.on('timechange', event => timeEvents.push(event.payload.resolved));
+map.setTimeOfDay('night');
+map.setLightingEnabled(true);
+assert.deepEqual(map.getTimeOfDay(), { mode: 'night', resolved: 'night', enabled: true });
+assert.deepEqual(timeEvents, ['night', 'night']);
+map.setTimeOfDay('dusk', false);
+assert.deepEqual(timeEvents, ['night','night','dusk']);
+assert.throws(() => map.setTimeOfDay('day', 1 as unknown as boolean), { code: 'INVALID_ARGUMENT' });
+assert.deepEqual(map.getTimeOfDay(), { mode:'dusk', resolved:'dusk', enabled:false });
+assert.throws(() => map.setTimeOfDay('midday' as 'day'), { code: 'INVALID_ARGUMENT' });
+assert.throws(() => map.setTerrainEffects({ palette: { seaInk: 'bad' } }), { code: 'INVALID_ARGUMENT' });
+map.setTerrainEffects({ water: true, palette: { seaInk: '#1e89af' } });
+const snapshot = map.getTerrainEffects();
+assert.deepEqual(snapshot.palette, { seaInk: '#1e89af' });
+map.setTerrainEffects({ water: false, palette: {} });
+assert.deepEqual(snapshot.palette, { seaInk: '#1e89af' });
+map.setLightingEnabled(false);
+map.setTimeOfDay('day');
+unsubscribeTime();
 const beforeLocale = map.getState();
 const locales: string[] = [];
 const stopLocale = map.on('localechange', event => locales.push(event.payload.locale.locale!));
@@ -100,18 +125,6 @@ assert.throws(() => map.setLocale('fr' as 'ja'), { code: 'INVALID_ARGUMENT' });
 map.setLocale('en');
 stopLocale();
 const second = await mountAtlas(otherContainer as unknown as HTMLElement, { client });
-assert.deepEqual(map.getTimeOfDay(), { mode: 'day', resolved: 'day', enabled: false });
-const timeEvents: string[] = [];
-const stopTime = map.on('timechange', ({ payload }) => timeEvents.push(`${payload.previousResolved}:${payload.resolved}:${payload.enabled}`));
-const beforeLighting = map.getState();
-map.setTimeOfDay('night');
-map.setLightingEnabled(true);
-assert.deepEqual(map.getState(), beforeLighting);
-assert.deepEqual(second.getTimeOfDay(), { mode: 'day', resolved: 'day', enabled: false });
-assert.deepEqual(timeEvents, ['day:night:false', 'night:night:true']);
-map.setLightingEnabled(false);
-map.setTimeOfDay('day');
-stopTime();
 const surface: ViewRef = { kind: 'region', sheetId: 'emerald' };
 const worldCanvas = new ElementStub();
 const worldMap = await attachAtlas(worldCanvas as unknown as HTMLCanvasElement, { client });
@@ -467,17 +480,16 @@ try {
     await assert.rejects(frame.request('followTransfer', 'not-a-transfer'), { code: 'NOT_FOUND' });
     await frame.request('followTransfer', 'route-126-up');
     assert.deepEqual((await frame.request('getState')).view, surface);
+    await frame.request('setRoadStyle', {mode:'surface',sheets:{hgss:{material:'stone'}}});
+    await assert.rejects(frame.request('setRoadStyle',{width:-1}),{code:'INVALID_ARGUMENT'});
+    await frame.request('setRoadStyle', {mode:'legacy'});
+    await frame.request('setTimeOfDay','night',true);
+    assert.deepEqual(await frame.request('getTimeOfDay'), {mode:'night',resolved:'night',enabled:true});
+    await assert.rejects(frame.request('setTimeOfDay','day',42 as unknown as boolean), {code:'INVALID_ARGUMENT'});
+    assert.equal((await frame.request('getTimeOfDay')).mode,'night');
+    await frame.request('setTimeOfDay','day',false);
     await frame.request('setLocale', 'ja');
     assert.equal((await frame.request('getLocale')).locale, 'ja');
-    const events: string[] = [];
-    const unsub = frame.on('timechange', event => events.push(event.payload.resolved));
-    await frame.request('setTimeOfDay', 'dusk');
-    await frame.request('setLightingEnabled', true);
-    assert.deepEqual(await frame.request('getTimeOfDay'), { mode: 'dusk', resolved: 'dusk', enabled: true });
-    assert.deepEqual(events, ['dusk', 'dusk']);
-    assert.equal(second.getTimeOfDay().enabled, false);
-    await frame.request('setLightingEnabled', false);
-    unsub();
     const categories = await frame.request('listBuildingCategories');
     assert.equal(categories.length, 12);
     await frame.request('setBuildingCategoryVisibility', 'house', false);

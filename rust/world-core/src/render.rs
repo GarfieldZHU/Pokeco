@@ -1,11 +1,14 @@
 //! Numeric work shared by the map's Canvas renderer and its hit tests.
 
+use pokeco_core::spatial::PackedBounds;
 use std::cell::RefCell;
+use std::collections::VecDeque;
 
 use pokeco_core::geometry::{overlaps, point_in_polygon};
 
 thread_local! {
     static SCRATCH: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
+    static SPATIAL: RefCell<IndexCache> = const { RefCell::new(IndexCache { next: 1, entries: VecDeque::new(), candidates: Vec::new() }) };
     static LABEL_ROWS: RefCell<Vec<Vec<usize>>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -177,6 +180,157 @@ extern "C" fn atlas_route_hits(count: usize, modes: usize, x: f64, y: f64) -> us
         let (lines, _) = input.as_chunks::<6>();
         let (tolerances, hits) = rest.split_at_mut(modes);
         route_hits(lines, tolerances, hits, x, y)
+    })
+}
+
+// Bounded instance-local index LRU. Handles are checked on every query; older
+// ABI callers keep using atlas_route_hits and the original scratch layout.
+struct Indexed {
+    id: u32,
+    count: usize,
+    tree: PackedBounds,
+    lines: Option<Vec<[f64; 6]>>,
+}
+struct IndexCache {
+    next: u32,
+    entries: VecDeque<Indexed>,
+    candidates: Vec<usize>,
+}
+
+impl IndexCache {
+    fn insert(&mut self, tree: PackedBounds, count: usize, lines: Option<Vec<[f64; 6]>>) -> u32 {
+        while self.entries.len() >= 12
+            || self.entries.iter().map(|index| index.count).sum::<usize>() + count > 100_000
+        {
+            self.entries.pop_front();
+        }
+        let id = self.next;
+        self.next = self.next.wrapping_add(1).max(1);
+        self.entries.push_back(Indexed {
+            id,
+            count,
+            tree,
+            lines,
+        });
+        id
+    }
+    fn touch(&mut self, id: u32) -> Option<&Indexed> {
+        let at = self.entries.iter().position(|item| item.id == id)?;
+        let entry = self.entries.remove(at)?;
+        self.entries.push_back(entry);
+        self.entries.back()
+    }
+}
+
+#[no_mangle]
+extern "C" fn atlas_route_index_build(count: usize) -> u32 {
+    if count == 0 || count > 100_000 {
+        return 0;
+    }
+    SCRATCH.with_borrow(|scratch| {
+        let (lines, _) = scratch.as_chunks::<6>();
+        if count > lines.len() {
+            return 0;
+        }
+        let lines = &lines[..count];
+        let bounds: Vec<_> = lines
+            .iter()
+            .map(|&[ax, ay, bx, by, _, _]| [ax.min(bx), ay.min(by), ax.max(bx), ay.max(by)])
+            .collect();
+        if lines
+            .iter()
+            .any(|line| !line.iter().all(|value| value.is_finite()))
+        {
+            return 0;
+        }
+        let Some(tree) = PackedBounds::new(&bounds) else {
+            return 0;
+        };
+        SPATIAL.with_borrow_mut(|cache| cache.insert(tree, count, Some(lines.to_vec())))
+    })
+}
+
+#[no_mangle]
+extern "C" fn atlas_bounds_index_build(count: usize) -> u32 {
+    if count == 0 || count > 100_000 {
+        return 0;
+    }
+    SCRATCH.with_borrow(|scratch| {
+        let (bounds, _) = scratch.as_chunks::<4>();
+        if count > bounds.len() {
+            return 0;
+        }
+        let Some(tree) = PackedBounds::new(&bounds[..count]) else {
+            return 0;
+        };
+        SPATIAL.with_borrow_mut(|cache| cache.insert(tree, count, None))
+    })
+}
+
+#[no_mangle]
+extern "C" fn atlas_bounds_index_query(
+    id: u32,
+    left: f64,
+    top: f64,
+    right: f64,
+    bottom: f64,
+) -> isize {
+    SCRATCH.with_borrow_mut(|scratch| {
+        SPATIAL.with_borrow_mut(|cache| {
+            if cache.touch(id).is_none() {
+                return -1;
+            }
+            let index = cache.entries.back().unwrap();
+            if index.lines.is_some() || scratch.len() < index.count {
+                return -1;
+            }
+            index
+                .tree
+                .query([left, top, right, bottom], &mut cache.candidates);
+            for (slot, &value) in scratch.iter_mut().zip(&cache.candidates) {
+                *slot = value as f64;
+            }
+            cache.candidates.len() as isize
+        })
+    })
+}
+
+#[no_mangle]
+extern "C" fn atlas_route_index_hits(id: u32, modes: usize, x: f64, y: f64) -> isize {
+    SCRATCH.with_borrow_mut(|scratch| {
+        SPATIAL.with_borrow_mut(|cache| {
+            if cache.touch(id).is_none() {
+                return -1;
+            }
+            let index = cache.entries.back().unwrap();
+            let Some(lines) = &index.lines else {
+                return -1;
+            };
+            if modes > scratch.len() || index.count > scratch.len() - modes {
+                return -1;
+            }
+            let (tolerances, hits) = scratch.split_at_mut(modes);
+            let margin = tolerances.iter().copied().fold(0., f64::max);
+            index.tree.query(
+                [x - margin, y - margin, x + margin, y + margin],
+                &mut cache.candidates,
+            );
+            let mut found = 0;
+            for &candidate in &cache.candidates {
+                let line = lines[candidate];
+                if found > 0 && hits[found - 1] == line[5] {
+                    continue;
+                }
+                found += route_hits(
+                    std::slice::from_ref(&line),
+                    tolerances,
+                    &mut hits[found..],
+                    x,
+                    y,
+                );
+            }
+            found as isize
+        })
     })
 }
 

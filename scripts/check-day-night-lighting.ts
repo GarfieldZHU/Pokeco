@@ -53,6 +53,13 @@ try {
       await page.evaluate(() => window.pokecoTestMap!()!.focusTownExterior('johto/new-bark-town', { animate: false }));
       await terrainFrame(page);
       const initialState = await page.evaluate(() => window.pokecoTestMap!()!.getState());
+      if (width === 360) {
+        const hud = await page.locator('.map-caption').boundingBox();
+        const canvas = await page.locator('#atlas-canvas').boundingBox();
+        assert.ok(hud && canvas && hud.y + hud.height <= canvas.y + 1, 'Mobile caption covers facades');
+        const mini = await page.locator('#atlas-minimap').boundingBox();
+        assert.ok(mini && mini.y + mini.height <= canvas.y + 1, 'Mobile minimap covers facades');
+      }
       const original = await snapshot(page);
       const requests = tileRequests;
       const rendered = new Set<string | undefined>();
@@ -72,6 +79,31 @@ try {
       assert.deepEqual(await snapshot(page), original, 'Disabling lighting restores both canvases exactly');
       assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.getState()), initialState);
       assert.equal(tileRequests, requests, 'Lighting changes do not fetch terrain tiles');
+
+      // The effective exterior style must control both emission and visibility.
+      const lamps = async (style: 'default' | 'dark' | 'custom') => {
+        await page.evaluate(style => {
+          const map = window.pokecoTestMap!()!;
+          const key = {sheetId:'hgss',ref:{namespace:'pokeco',id:'johto/elm-lab'}};
+          map.updateBuildings([{op:'patch',key,changes:{style:{lights:
+            style === 'default' ? null : style === 'dark' ? [] : [{at:[.5,.5],radius:.7,kind:'portal'}]}}}]);
+        }, style);
+        await terrainFrame(page);
+        return (await snapshot(page))[0];
+      };
+      await setTime(page, 'night', true);
+      const lit = (await snapshot(page))[0];
+      const dark = await lamps('dark');
+      assert.notEqual(dark,lit);
+      assert.notEqual(await lamps('custom'),dark);
+      assert.equal(await lamps('default'),lit);
+      await page.evaluate(() => window.pokecoTestMap!()!.setLayerVisibility('buildings',false));
+      await terrainFrame(page);
+      assert.equal(await lamps('custom'),await lamps('dark'), 'Hidden buildings must not emit light');
+      await lamps('default');
+      await page.evaluate(() => window.pokecoTestMap!()!.setLayerVisibility('buildings',true));
+      await setTime(page, 'night', false);
+      assert.equal((await snapshot(page))[0], original[0]);
 
       if (width === 360) {
         const frameIntervals = await page.evaluate(async () => {
@@ -141,6 +173,25 @@ try {
     } finally { await page.close(); }
   }
 
+  const auto = await browser.newPage({timezoneId:'UTC',viewport:{width:320,height:760}});
+  try {
+    await auto.clock.setFixedTime(new Date('2026-01-01T19:59:00Z'));
+    await auto.goto(base + '?time=auto&lighting=0#map');
+    await auto.waitForFunction(() => window.pokecoTestMap?.());
+    const state = () => auto.evaluate(() => window.pokecoTestMap!()!.getTimeOfDay());
+    assert.deepEqual(await state(), {mode:'auto',resolved:'dusk',enabled:false});
+    await auto.clock.setFixedTime(new Date('2026-01-01T20:00:00Z'));
+    await auto.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    assert.deepEqual(await state(), {mode:'auto',resolved:'night',enabled:false});
+    await auto.evaluate(() => window.pokecoTestMap!()!.setTimeOfDay('morning',true));
+    await auto.goto(base + '#map');
+    await auto.waitForFunction(() => window.pokecoTestMap?.());
+    assert.deepEqual(await state(), {mode:'morning',resolved:'morning',enabled:true});
+    await auto.goto(base + '?light=night#map');
+    await auto.waitForFunction(() => window.pokecoTestMap?.());
+    assert.equal((await state()).mode,'night');
+  } finally { await auto.close(); }
+
   for (const [locale, hoothoot, pidgey] of [['en', 'Hoothoot', 'Pidgey'], ['zh', '咕咕', '波波'], ['ja', 'ホーホー', 'ポッポ']]) {
     const page = await browser.newPage({ viewport: { width: 900, height: 800 } });
     try {
@@ -161,6 +212,21 @@ try {
       assert.match(page.url(), /time=day/);
       await distribution.locator('[data-match-time]').uncheck();
       await distribution.locator('.ecology-records .ecology-record').first().waitFor();
+      const back = distribution.locator('a[href^="#map/ecology"]').first();
+      await back.click();
+      await page.locator('#map-ecology [data-match-time]').waitFor();
+      assert.match(page.url(), /time=day/);
+      assert.doesNotMatch(page.url(), /matchTime=1/);
+      assert.deepEqual(await page.evaluate(() => window.pokecoTestMap!()!.getTimeOfDay()),
+        {mode:'day',resolved:'day',enabled:true});
+      if (locale === 'en') {
+        await page.goto(base + '?lang=en#map/ecology?location=108&version=15&method=1&time=dusk&matchTime=1');
+        const note = page.locator('#map-ecology [data-time-filter-note]');
+        await note.filter({hasText:/Dusk uses day/}).waitFor();
+        await records.getByRole('link',{name:pidgey,exact:true}).waitFor();
+        await page.goto(base + '?lang=en#map/ecology?version=1&time=dusk&matchTime=1');
+        await note.filter({hasText:/Time data unavailable/}).waitFor();
+      }
       console.log(`Time-filtered HeartGold Route 29 and map–Pokédex link (${locale})`);
     } finally { await page.close(); }
   }

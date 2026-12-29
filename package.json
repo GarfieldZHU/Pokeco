@@ -23,7 +23,9 @@
   "devDependencies": {
     "@duckdb/node-api": "2.0.1-r.1",
     "@types/node": "24.10.1",
+    "esbuild": "0.28.2",
     "playwright": "1.61.1",
+    "pmtiles": "4.5.0",
     "typescript": "5.9.3"
   }
 }

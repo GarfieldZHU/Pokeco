@@ -2,22 +2,29 @@ import { localeTags, localizedName } from './map-locale.js';
 import { attachAtlas, type MountOptions } from './atlas-controller.js';
 import { AtlasError, type AtlasController, type AtlasLocale } from './atlas-types.js';
 export { attachAtlasFrame } from './atlas-frame.js';
-export type { TimeMode, TimePeriod, TimeState } from './time-of-day.js';
 export type { AtlasFrame } from './atlas-frame.js';
 export { createAtlasClient, loadGeometry } from './atlas-client.js';
 export type { AtlasClient } from './atlas-client.js';
+export type { RoadStyle, RoadFinish, RoadMaterial } from './road-model.js';
 export type { MountOptions } from './atlas-controller.js';
+export { encounterTime, encounterTimeConditions, periodMask } from './encounter-time.js';
+export type { Encounter, EncounterIndex, EncounterOption, EncounterLocation } from './encounter-data.js';
+export type { EncounterTime, EncounterTimeEvidence } from './encounter-time.js';
+export type { TimeMode, TimeState, TimePeriod } from './time-of-day.js';
+export type { TerrainEffectsOptions } from './terrain-effects.js';
 export type { RouteRequest, RouteResult, RouteLeg, RouteMode, RoutingEdition } from './route-planning.js';
 export { AtlasError } from './atlas-types.js';
 export type { AtlasController, AtlasErrorCode, AtlasEvent, AtlasEventPayloads, AtlasFeature, AtlasLayer, AtlasLocale, AtlasLocaleInput, AtlasLocaleOptions, AtlasNames, AtlasManifestV1, AtlasState, AtlasTransfer,
-  Bounds, Camera, EventSource, FeaturePlacement, FeatureRef, Overlay, OverlayFeature, OverlayGeometry,
-  OverlayPatch, Point, RequestOptions, SpatialQuery, SpatialResult, ViewMetadata, ViewRef } from './atlas-types.js';
+  Bounds, BuildingCategory, BuildingCategoryId, BuildingChange, BuildingKey, Camera, EventSource, Exterior, ExteriorStyle, ExteriorLight,
+  FeaturePlacement, FeatureRef, Overlay, OverlayFeature, OverlayGeometry,
+  OverlayPatch, Point, RequestOptions, SpatialQuery, SpatialResult, SurfaceCoordinates, SurfaceDetail, ViewMetadata, ViewRef } from './atlas-types.js';
 
 export async function mountAtlas(container: HTMLElement, options: MountOptions): Promise<AtlasController> {
   if (!container?.ownerDocument) throw new AtlasError('INVALID_ARGUMENT', 'A map container is required');
   const document = container.ownerDocument;
   const element = document.createElement('section');
   const canvas = document.createElement('canvas');
+  if (options.renderer === 'webgl2') element.style.position = 'relative';
   const controls = document.createElement('div');
   const updateLanguage = (locale: AtlasLocale) => {
     element.lang = localeTags[locale];

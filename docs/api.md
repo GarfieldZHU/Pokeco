@@ -6,6 +6,65 @@ English | [中文](../zh_CN/docs/api.md) · [Map design](map-design.md) · [Trac
 
 Use the [integration guide](integration.md) for iframe, browser SDK, headless JavaScript, and standalone Wasm setup. Use the [customization guide](customization.md) for overlays, events, filters, and controlled iframe examples. This page documents the API contracts and versioned capabilities.
 
+## Day, night and building lights (1.14)
+
+Check for `time-of-day.v1`, `exterior-lights.v1` and `encounter-time.v1`. See [periods, rendering and evidence](day-night-lighting.md).
+
+```ts
+const map = await mountAtlas(container, { client, timeOfDay: 'auto', lightingEnabled: true });
+const unsubscribe = map.on('timechange', ({ payload }) => {
+  console.log(payload.mode, payload.previousResolved, payload.resolved, payload.enabled);
+});
+map.setTimeOfDay('dusk', true);
+map.setLightingEnabled(false);
+const { resolved } = map.getTimeOfDay();
+unsubscribe();
+```
+
+A new map defaults to day with lighting off. Modes are `auto | morning | day | dusk | night`. The one-argument setter preserves the switch. With 1.14 a second argument updates both fields atomically and emits at most one event. Invalid inputs return `INVALID_ARGUMENT` without changing state. The controlled iframe accepts `await frame.request('setTimeOfDay', 'dusk', true)`. With 1.13 set mode and switch separately.
+
+```ts
+const key = { sheetId: 'hgss', ref: { namespace: 'pokeco', id: 'johto/elm-lab' } };
+map.updateBuildings([{ op: 'patch', key, changes: {
+  style: { lights: [
+    { at: [0.26, 0.78], radius: 0.22 },
+    { at: [0.74, 0.78], kind: 'warm' },
+  ] },
+} }]);
+map.setTimeOfDay('night', true);
+```
+
+`ExteriorStyle.lights` takes up to eight emitters. Coordinates in `at` are fractions of the fitted image rectangle from its upper left, both in [0,1]. Radius is a fraction of its shorter side in (0,1], default 0.21. Kinds are `warm` (default), `lighthouse` and `portal`. An empty array turns the lights off. Pass `null` to reset the profile or omit the property to preserve it. Cave mouths never glow. The existing building batch validates all updates atomically.
+
+```ts
+const conditions = encounterTimeConditions(index.conditions);
+const { mask, evidence } = encounterTime(row, conditions, index.duskVersions?.includes(row[3]));
+const visible = (mask & periodMask(map.getTimeOfDay().resolved)) !== 0;
+```
+
+Import these three helpers from the same SDK release. Use `encounters/index.json` under the asset base for `index` and an encounter row from a location or species file. Morning, day, dusk and night use bits 1, 2, 4 and 8. Location `timeByVersion` stores the union per version for prefiltering. Evidence is `restricted | unrestricted | detailed | unknown`. If the version is absent from `timedVersions`, indicate missing time data. `dayFallbackVersions` lists editions that share the day condition at dusk. Retain records for legacy indexes without time fields.
+
+## Road styles (1.13)
+
+Check for `road-style.v1`. Omit `roads` for the classic map. The SDK and controlled iframe accept `setRoadStyle` as a full replacement. Await it before picking. Unknown targets and invalid values reject with `INVALID_ARGUMENT` and leave the current rendering intact. A missing renderer reports `ASSET_UNAVAILABLE`.
+
+```ts
+const map = await mountAtlas(container, {
+  client,
+  roads: {
+    mode: 'surface',
+    width: 1.08,
+    sheets: { platinum: { density: 1.2 } },
+    features: { 'hoenn/route-113': { material: 'ash' } },
+    segments: { 'johto/route-29:walk:258,334>289,334': { color: '#d9b579' } }
+  }
+});
+await map.setRoadStyle({ mode: 'schematic' });
+await map.setRoadStyle({ mode: 'legacy' });
+```
+
+Overrides apply per field in global, sheet, feature and segment order. Only the top level accepts a mode. Core `width` is 0.45–2 cells, each `shoulder` 0–0.25 cells, `density` 0.25–3 and `color` a `#RRGGBB` string. Clearance may reduce actual width. Materials are `earth gravel stone wood ash sand snow grass cycle`. Read `sheets[].segments[].key` from `roads.json` under the manifest's `assetBase` for land segment overrides. See the [road system](road-system.md).
+
 ## Discovery and compatibility
 
 Publish `api/v1/manifest.json` at the deployment base. It identifies one release and carries `apiVersion` (SemVer), `schemaVersion` (compiled data), `geometryAbi` (numeric Wasm ABI), `releaseId`, `assetBase`, and relative paths `entry`, `types`, `wasm`, `catalog`, and `views`, plus a list of versioned `capabilities`. Resolve `assetBase` against the manifest URL and all asset paths against that base. Resolve and validate paths before use. All files of one session come from the resolved release base. A self-hosted release keeps its own pinned copy. If a hosted update removes an older asset before a running session can fetch it, report `ASSET_UNAVAILABLE` and let the host restart from fresh discovery.
@@ -33,7 +92,6 @@ API 1.2 advertises `continuous-world.v1`. The world camera draws published regio
 
 API 1.3 advertises `terrain-style.v1`. The renderer loads the release’s terrain style and exposes `terrain:textures` as a child of `terrain`. The style changes rendering while preserving the coordinate, topology and transfer contracts.
 
-
 API 1.4 advertises `world-ocean.v1`. The world view exposes `terrain:ocean` under `terrain`. It controls decorative depth bands, currents and swell marks independently of `terrain:textures`. The parent `terrain` layer masks both. Regional sheets and local scenes keep their own terrain controls. Ocean artwork leaves feature geometry, spatial results and navigable connections unchanged.
 
 API 1.4 also advertises `renderer-bootstrap.v1`. The bundled client shares the renderer bootstrap and Wasm across mounts on the same release and defers the full catalog until a feature query needs it. A query-only client can still request the view index or catalog independently. The SDK reads earlier releases through their individual assets. Always import the ESM from the same manifest used to create the client.
@@ -43,8 +101,6 @@ API 1.5 adds `registered-layers.v1`. Discover layer entrances in `getView({ kind
 A release with `directed-layer-transfers.v1` can publish a one-way `AtlasTransfer`. Paired transfers include `reverseId`. A one-way story entry omits it and publishes any onward exit in the current view’s `transfers`. Browser and SDK history can still restore the previous browsing position.
 
 API 1.10 adds `atlas-data.v1`. Resolve the manifest’s optional `data` path against its versioned asset base. The index lists the NDJSON tables, row counts and map assets for offline joins, geographic audits and custom maps. The SDK loads no analysis files unless the host requests them. `queryFeatures` indexes placements per view and retains catalog order and its existing result shape. Discovery compatibility is unchanged for earlier 1.x releases. [Data handbook and SQL examples](map-data.md)
-
-API 1.11 adds the optional `time-of-day.v1` capability. Each map starts with lighting disabled and a `day` clock by default. Mount options `timeOfDay` and `lightingEnabled` override those defaults independently. Surface views and the minimap use the effective period; independent depth and otherworld scenes retain their own lighting. See [Day–night lighting](day-night-lighting.md).
 
 Two independent surface insets can publish paired `elevator` transfers. When followed within the continuous world view, they pan and zoom to the destination inset. A portal entered from the continuous map returns to its source inset or layer. An otherworld shared by multiple editions lists the return associated with the latest portal entry. Host routing code may read documented game requirements through `requires`; the map preview permits browsing any published scene.
 
@@ -94,12 +150,15 @@ Synchronous commands throw and promises reject with `AtlasError` containing a st
 
 ## Browser map controller (P1)
 
-`mountAtlas(container, { client, initialView?, locale?, activation?, signal? })` resolves to a controller once the first view is interactive. It owns its Canvas, scoped styles, and keyboard-accessible feature controls inside the supplied element. Default controls reproduce the Demo's pointer, touch, keyboard and reduced-motion behavior. Map instances maintain separate camera, selection, and overlays and can share a client. Navigation leaves host URLs under the integrator's control. The Demo adapts its own hash routing. With `activation: 'navigate'` (default), activation opens the configured follow-on view or zooms in. Use `activation: 'notify'` if the host handles activation.
+`mountAtlas(container, { client, initialView?, locale?, activation?, renderer?, signal? })` resolves to a controller once the first view is interactive. It owns its Canvas, scoped styles, and keyboard-accessible feature controls inside the supplied element. Default controls reproduce the Demo's pointer, touch, keyboard and reduced-motion behavior. Map instances maintain separate camera, selection, and overlays and can share a client. Navigation leaves host URLs under the integrator's control. The Demo adapts its own hash routing. With `activation: 'navigate'` (default), activation opens the configured follow-on view or zooms in. Use `activation: 'notify'` if the host handles activation.
+
+API 1.11 advertises `gpu-terrain.v1` for the optional terrain renderer configuration. Set `renderer: 'webgl2'` to opt into the experimental [GPU terrain compositor](gpu-terrain.md). The default is `canvas2d`. The GPU path automatically falls back on unsupported contexts, context loss or ineligible views. Camera, layers, selection, feature events and overlays keep the same controller contract. The demo equivalent is `?gpu=1#map`. The returned foreground canvas represents the interaction plane during GPU rendering, so capture a screenshot of the map container to include all composited layers.
+
+API 1.12 exposes `terrain-effects.v1` and `time-of-day.v1`. Use `mountAtlas(container, { client, renderer: 'webgl2', terrainEffects: { water: true, semanticFields: true, instances: true }, timeOfDay: 'night', lightingEnabled: true })` for the opt-in effects pilot. `getTimeOfDay()`, `setTimeOfDay('auto' | 'morning' | 'day' | 'dusk' | 'night')` and `setLightingEnabled(boolean)` share #125's isolated clock and emit `timechange`. Independent scenes have their own lighting. `getTerrainEffects()` and `setTerrainEffects({ water?, semanticFields?, instances?, palette? })` update the prepared compositor without navigation. `palette` accepts optional `grassInk`, `seaInk`, `rockInk` as `#RRGGBB`; `{ palette: {} }` restores the field palette. Pass `terrainEffects: { instances: false }` when mounting if instance opt-in will be switched on later. Missing WebGL2, missing field data, mixed overlay ordering and lost contexts retain the appropriate static/Canvas2D presentation. The controlled iframe bridge supports the same commands. Demo: `?gpu=1&effects=1&water=1&light=night&fields=1&instances=1#map`. [GPU design and verification](gpu-terrain.md) · [Spatial indexes](spatial-index.md)
 
 | Controller method | Contract |
 | --- | --- |
 | `getState()` | Snapshot of the committed `view`, `camera`, and `selection`. |
-| `getTimeOfDay()`, `setTimeOfDay(mode)`, `setLightingEnabled(enabled)` | Read or change the independent `{ mode, resolved, enabled }` clock and lighting switch. Modes are `auto`, `morning`, `day`, `dusk`, and `night`. Also available via the controlled iframe. |
 | `setView(view, { signal? })`, `goBack({ signal? })` | Open a view or restore the previous view and camera. Back at the root is a no-op. Requests commit only after required view metadata is ready and superseded loads reject with `ABORTED`. |
 | `setCamera(camera, { animate? })`, `fitBounds(bounds, { padding?, animate? })` | Move the camera in the current view. Animation honors reduced motion. Padding is in CSS pixels. |
 | `project(point)`, `unproject(screenPoint)` | Convert between the current view and container-relative CSS pixels using the current camera. These calls can return coordinates outside the content bounds. |
@@ -118,7 +177,6 @@ Listeners receive a typed envelope with per-instance monotonic `sequence`, the c
 | Event | Payload and timing |
 | --- | --- |
 | `viewchange` | `{ previousView }` after a committed view switch |
-| `timechange` | `{ mode, resolved, enabled, previousResolved }` after a clock or lighting switch change, including local clock period transitions. |
 | `camerachange`, `cameraidle` | `{ camera }` with at most one change per frame during motion and an idle notification when motion settles |
 | `selectionchange` | `{ selection, previousSelection }` when the effective selection changes, including when a view or overlay removal invalidates it |
 | `featureactivate` | `{ feature, point? }` for semantic activation such as double-click or keyboard Enter. A host can observe activation. The configured controller behavior determines navigation. |
@@ -173,9 +231,9 @@ A future `loadChunk({ releaseId, view, layerId, key, signal })` hook can extend 
 
 ## Town buildings
 
-[Building layer controls](building-controls.md) covers the available switch and proposed category and editing APIs.
+API 1.9 advertises `town-buildings.v1` and `building-controls.v1`. World and regional views with surveyed exteriors report the `buildings` layer. Use `map.focusTownExterior('johto/new-bark-town')` in the world view or its published HeartGold / SoulSilver regional view to focus a town while preserving the active view.
 
-API 1.9 advertises `town-buildings.v1`. World and regional views with surveyed exteriors report the `buildings` layer. Use `map.focusTownExterior('johto/new-bark-town')` in the world view or its published HeartGold / SoulSilver regional view. It changes the camera and preserves the active view. The controlled iframe accepts the same command. Building footprints and multilingual names are available through feature and spatial queries. `town-building-coverage.json` records exterior counts per settlement. [Pilot and rollout](town-buildings.md)
+When `manifest.capabilities.includes('building-controls.v1')`, hosts and controlled iframes can filter building categories (`listBuildingCategories()`, `setBuildingCategoryVisibility(id, visible)` — including `cave-entrance`), inspect footprints (`listBuildings(sheetId)`), apply instance-scoped runtime edits (`updateBuildings(changes)` with `patch`, `add`, `remove`, `reset`), and subscribe to `buildingchange` events. Building footprints and multilingual names are also available through feature and spatial queries. `town-building-coverage.json` records exterior counts per settlement. [Building layer controls](building-controls.md) · [Pilot and rollout](town-buildings.md)
 
 ## Continuous surface detail
 

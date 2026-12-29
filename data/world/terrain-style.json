@@ -125,6 +125,7 @@
     "shallows": { "fill": "#38b9bd", "edge": "#399fae", "ink": "#c4e4c46c", "texture": "ripples" },
     "deep_sea": { "fill": "#204778", "edge": "#285787", "ink": "#98bdd047", "texture": "deep" },
     "seabed": { "fill": "#225581", "edge": "#4a7391", "ink": "#9cb7ce61", "texture": "pebbles" },
+    "waterfall": { "fill": "#68cbd4", "edge": "#367e9280", "ink": "#efffffe6", "texture": "waterfall" },
     "water": { "fill": "#279ead", "edge": "#278196", "ink": "#b1dcd06b", "texture": "ripples" },
     "lake": { "fill": "#218eab", "edge": "#216f8c", "ink": "#c1e1d075", "texture": "ripples" },
     "lagoon": { "fill": "#49c9be", "edge": "#2f9daa", "ink": "#c5e7cd87", "texture": "ripples" }

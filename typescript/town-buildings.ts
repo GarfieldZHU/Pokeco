@@ -1,26 +1,18 @@
 import type { CaveFace } from './map-lines.js';
-import type { AtlasNames, Exterior, Point } from './atlas-types.js';
+import type { AtlasNames, Point } from './atlas-types.js';
 
-type RoofKindWithRoof = 'lab' | 'house' | 'center' | 'shop' | 'gym';
+export type RoofKindWithRoof = 'lab' | 'house' | 'center' | 'shop' | 'gym';
 export type RoofKind = RoofKindWithRoof | 'cave-entrance';
-export type Building = { id: string; kind: RoofKind; center: Point; size: Point; source: string; names: AtlasNames; roofColor?: string };
+export type Building = { id: string; assetId?: string; kind: RoofKind; center: Point; size: Point; source: string; names: AtlasNames; roofColor?: string };
 export type TownExterior = { sheetId: string; townId: string; center: Point; world: Point; cell: number;
   paths: readonly (readonly Point[])[]; buildings: readonly Building[] };
 
 export const townStreetWidth = .82;
 
-const ROOFS: Record<RoofKindWithRoof, readonly [roof: string, shadow: string, light: string]> = {
-  lab: ['#327673', '#245856', '#7cb3a8'], house: ['#aa634c', '#784536', '#d28e6a'],
-  center: ['#bd5e64', '#8f3e51', '#e38f90'], shop: ['#496d97', '#355374', '#7cabc1'],
-  gym: ['#96775c', '#6e543c', '#cfab80'],
-};
-
 export function townBuildingOpacity(cellPixels: number): number {
   const t = Math.min(1, Math.max(0, (cellPixels - 6) / 4));
   return t * t * (3 - 2 * t);
 }
-
-const streetPaths = new WeakMap<TownExterior, Path2D>();
 
 function polygon(ctx: CanvasRenderingContext2D, fill: string, points: readonly Point[]): void {
   ctx.beginPath();
@@ -29,17 +21,6 @@ function polygon(ctx: CanvasRenderingContext2D, fill: string, points: readonly P
   ctx.closePath();
   ctx.fillStyle = fill;
   ctx.fill();
-}
-
-function roofPalette(kind: RoofKindWithRoof, roofColor?: string): readonly [roof: string, shadow: string, light: string] {
-  if (!roofColor || !/^#[0-9a-fA-F]{6}$/.test(roofColor)) return ROOFS[kind];
-  const r = parseInt(roofColor.slice(1, 3), 16);
-  const g = parseInt(roofColor.slice(3, 5), 16);
-  const b = parseInt(roofColor.slice(5, 7), 16);
-  const hex = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
-  const shadow = `#${hex(r * 0.72)}${hex(g * 0.72)}${hex(b * 0.72)}`;
-  const light = `#${hex(r + (255 - r) * 0.35)}${hex(g + (255 - g) * 0.35)}${hex(b + (255 - b) * 0.35)}`;
-  return [roofColor, shadow, light];
 }
 
 // One transparent, original rock shelf shared by regional and editable mouths.
@@ -156,168 +137,209 @@ export function paintCaveExterior(ctx: CanvasRenderingContext2D, center: Point, 
 
 export type CaveResolver = (center: Point, size: Point) => CaveFace | undefined;
 
-export function paintRoof(ctx: CanvasRenderingContext2D, building: Pick<Building, 'kind' | 'center' | 'size'> & { roofColor?: string }, selected: boolean, resolveCave?: CaveResolver): void {
-  const { kind, center, size: [width, height], roofColor } = building;
-  if (kind === 'cave-entrance') {
-    const face = resolveCave?.(center, building.size);
-    if (face) paintCaveExterior(ctx, center, building.size, selected, face);
-    return;
-  }
-  const [roof, shadow, light] = roofPalette(kind, roofColor);
-  const x = -width / 2;
-  const y = -height / 2;
-  const edge = height * .25;
-  const canopyBottom = y + height * .76;
-  const gable = kind === 'house';
-  ctx.save();
-  ctx.translate(...center);
-  ctx.beginPath();
-  ctx.roundRect(x + .18, y + .23, width + .12, height + .1, .16);
-  ctx.fillStyle = '#173e3a53';
-  ctx.fill();
-  ctx.beginPath();
-  ctx.roundRect(x, y, width, height, .16);
-  ctx.fillStyle = '#e7d1a5';
-  ctx.fill();
-  ctx.strokeStyle = selected ? '#ffe596' : '#354448';
-  ctx.lineWidth = selected ? .14 : .09;
-  ctx.stroke();
-  polygon(ctx, shadow, [[x, canopyBottom], [x + width, canopyBottom], [x + width, y + edge],
-    [x + width / 2, y + .07], [x, y + edge]]);
-  if (gable) {
-    polygon(ctx, roof, [[x + .05, y + edge], [0, y + .07], [0, canopyBottom], [x + .05, canopyBottom]]);
-    polygon(ctx, light, [[x + .22, y + edge], [0, y + .08], [0, y + .15], [x + .22, y + edge + .1]]);
-  } else {
-    polygon(ctx, roof, [[x + .09, y + .2], [x + width - .09, y + .2], [x + width - .09, canopyBottom - .19], [x + .09, canopyBottom - .19]]);
-    ctx.fillStyle = light;
-    ctx.fillRect(x + .24, y + .33, width - .48, .12);
-    ctx.fillStyle = '#e0ebdbbd';
-    const markY = y + (canopyBottom - y) * .58;
-    if (kind === 'center') {
-      ctx.fillRect(-.25, markY - .065, .5, .13);
-      ctx.fillRect(-.065, markY - .25, .13, .5);
-    } else ctx.fillRect(-.34, markY - .1, .68, .20);
-  }
-  ctx.beginPath();
-  for (let row = 1; row <= 3; row++) {
-    const stripe = canopyBottom - .18 - row * .18;
-    ctx.moveTo(x + .17, stripe);
-    ctx.lineTo(x + width - .17, stripe);
-  }
-  ctx.strokeStyle = '#fff0bc29';
-  ctx.lineWidth = .035;
-  ctx.stroke();
-  ctx.fillStyle = '#4b6c76';
-  ctx.fillRect(x + .35, canopyBottom + .13, .43, height * .11);
-  ctx.fillRect(x + width - .78, canopyBottom + .13, .43, height * .11);
-  ctx.fillStyle = '#6d5b50';
-  ctx.fillRect(-.23, canopyBottom + .09, .46, height * .24 - .09);
-  ctx.restore();
-}
+// Local landing details, measured from the lagoon anchor. These short
+// illustrative steps do not imply a walkable crossing of Route 126.
+export const landings = new Map<string, Point>([
+  ['hoenn/sootopolis-gym', [0, -3.8]],
+  ['hoenn/sootopolis-villa-4', [-12.2, -6]],
+  ['hoenn/sootopolis-villa-5', [11.2, -7.6]],
+  ['hoenn/sootopolis-mart', [-9, 8.5]],
+  ['hoenn/sootopolis-center', [9, 6.8]],
+]);
 
-// Low split rails in local cell coordinates. Break the runs at garden gates.
-function paintFence(ctx: CanvasRenderingContext2D, run: readonly Point[]): void {
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  function rail(height: number, color: string, width: number) {
-    ctx.beginPath();
-    for (const [x, y] of run) ctx.lineTo(x, y - height);
-    ctx.lineWidth = width;
-    ctx.strokeStyle = color;
-    ctx.stroke();
-  }
-  rail(-.05, '#34492854', .2);
-  rail(.22, '#604e38', .19);
-  rail(.26, '#dfbd82', .095);
-  function post(x: number, y: number) {
-    ctx.fillStyle = '#665137';
-    ctx.fillRect(x - .092, y - .43, .184, .47);
-    ctx.fillStyle = '#bf9061';
-    ctx.fillRect(x - .065, y - .36, .092, .34);
-    ctx.fillStyle = '#ffe4a6';
-    ctx.fillRect(x - .085, y - .46, .17, .095);
-  }
-  post(...run[0]);
-  for (let i = 1; i < run.length; i++) {
-    const [x, y] = run[i - 1];
-    const dx = run[i][0] - x, dy = run[i][1] - y;
-    const count = Math.ceil(Math.hypot(dx, dy) / .84);
-    for (let j = 1; j <= count; j++) post(x + dx * j / count, y + dy * j / count);
-  }
-  ctx.restore();
-}
+// Original elevation studies, scaled to the registered footprint. Each ID
+// selects a silhouette, roof enamel and a local detail (tiers, bays or badge).
+export type Shape = 'memorial' | 'center' | 'shop' | 'pagoda' | 'ruin' | 'radio' | 'well' | 'lantern' | 'store' | 'office' | 'hall' | 'gate' | 'dome' | 'lab' | 'gym' | 'station' | 'cottage' | 'port';
+export const designs: Record<string, [Shape, string, number]> = {
+  'hoenn/pacifidlog-center': ['dome','#ae5448',3],
+  'sinnoh/twinleaf-player': ['hall','#557b91',3],
+  'sinnoh/twinleaf-rival': ['hall','#557b91',3],
+  'sinnoh/twinleaf-home': ['hall','#557b91',3],
+  'sinnoh/sandgem-lab': ['hall','#557b91',3],
+  'sinnoh/sandgem-assistant': ['hall','#557b91',3],
+  'sinnoh/jubilife-tv': ['hall','#557b91',3],
+  'sinnoh/jubilife-terminal': ['hall','#557b91',3],
+  'sinnoh/jubilife-school': ['hall','#557b91',3],
+  'sinnoh/jubilife-poketch': ['office','#557b91',3],
+  'sinnoh/jubilife-condominiums': ['hall','#557b91',3],
+  'sinnoh/oreburgh-museum': ['hall','#557b91',3],
+  'sinnoh/oreburgh-gym': ['gym','#557b91',3],
+  'sinnoh/floaroma-flowers': ['hall','#557b91',3],
+  'sinnoh/floaroma-home': ['hall','#557b91',3],
+  'sinnoh/eterna-gym': ['gym','#557b91',3],
+  'sinnoh/eterna-galactic': ['office','#557b91',3],
+  'sinnoh/eterna-cycles': ['hall','#557b91',3],
+  'sinnoh/eterna-herbs': ['hall','#557b91',3],
+  'sinnoh/eterna-condominiums': ['hall','#557b91',3],
+  'sinnoh/eterna-fossil': ['hall','#557b91',3],
+  'sinnoh/hearthome-contest': ['hall','#557b91',3],
+  'sinnoh/hearthome-club': ['hall','#557b91',3],
+  'sinnoh/hearthome-poffin': ['hall','#557b91',3],
+  'sinnoh/hearthome-gym': ['gym','#557b91',3],
+  'sinnoh/hearthome-foreign': ['hall','#557b91',3],
+  'sinnoh/hearthome-hotel': ['hall','#557b91',3],
+  'sinnoh/hearthome-bebe': ['hall','#557b91',3],
+  'sinnoh/solaceon-daycare': ['hall','#557b91',3],
+  'sinnoh/solaceon-news': ['office','#557b91',3],
+  'sinnoh/solaceon-seals': ['hall','#557b91',3],
+  'sinnoh/veilstone-warehouse': ['hall','#557b91',3],
+  'sinnoh/veilstone-store': ['hall','#557b91',3],
+  'sinnoh/veilstone-gym': ['gym','#557b91',3],
+  'sinnoh/veilstone-headquarters': ['office','#557b91',3],
+  'sinnoh/veilstone-game': ['hall','#557b91',3],
+  'sinnoh/veilstone-prizes': ['hall','#557b91',3],
+  'sinnoh/veilstone-massage': ['hall','#557b91',3],
+  'sinnoh/pastoria-gym': ['gym','#557b91',3],
+  'sinnoh/pastoria-reminder': ['hall','#557b91',3],
+  'sinnoh/pastoria-home': ['hall','#557b91',3],
+  'sinnoh/celestic-shop': ['hall','#557b91',3],
+  'sinnoh/celestic-elder': ['hall','#557b91',3],
+  'sinnoh/canalave-library': ['hall','#557b91',3],
+  'sinnoh/canalave-gym': ['gym','#557b91',3],
+  'sinnoh/canalave-inn': ['hall','#557b91',3],
+  'sinnoh/canalave-deleter': ['hall','#557b91',3],
+  'sinnoh/snowpoint-gym': ['gym','#557b91',3],
+  'sinnoh/snowpoint-northeast': ['hall','#557b91',3],
+  'sinnoh/sunyshore-market': ['hall','#557b91',3],
+  'sinnoh/sunyshore-lighthouse': ['lantern','#557b91',3],
+  'sinnoh/sunyshore-gym': ['gym','#557b91',3],
+  'sinnoh/sunyshore-julia': ['hall','#557b91',3],
+  'sinnoh/fight-frontier': ['hall','#557b91',3],
+  'sinnoh/survival-battleground': ['hall','#557b91',3],
+  'sinnoh/resort-villa': ['hall','#557b91',3],
+  'sinnoh/resort-syndicate': ['hall','#557b91',3],
+  'sinnoh/snowpoint-temple-exterior': ['hall','#557b91',3],
+  'hoenn/littleroot-player': ['cottage','#387d81',3],
+  'hoenn/littleroot-neighbor': ['cottage','#387d81',3],
+  'hoenn/littleroot-birch': ['lab','#387d81',3],
+  'hoenn/petalburg-gym': ['gym','#387d81',3],
+  'hoenn/rustboro-devon': ['office','#387d81',3],
+  'hoenn/rustboro-gym': ['gym','#387d81',3],
+  'hoenn/rustboro-school': ['cottage','#387d81',3],
+  'hoenn/dewford-hall': ['cottage','#387d81',3],
+  'hoenn/dewford-gym': ['gym','#387d81',3],
+  'hoenn/slateport-tent': ['dome','#387d81',3],
+  'hoenn/slateport-ocean': ['hall','#387d81',3],
+  'hoenn/slateport-market': ['cottage','#387d81',3],
+  'hoenn/slateport-club': ['cottage','#387d81',3],
+  'hoenn/slateport-shipyard': ['port','#387d81',3],
+  'hoenn/mauville-gym': ['gym','#387d81',3],
+  'hoenn/mauville-bike': ['cottage','#387d81',3],
+  'hoenn/mauville-game': ['dome','#387d81',3],
+  'hoenn/verdanturf-tent': ['dome','#387d81',3],
+  'hoenn/fallarbor-tent': ['dome','#387d81',3],
+  'hoenn/fallarbor-cozmo': ['cottage','#387d81',3],
+  'hoenn/lavaridge-spa': ['cottage','#387d81',3],
+  'hoenn/lavaridge-gym': ['gym','#387d81',3],
+  'hoenn/lavaridge-herbs': ['cottage','#387d81',3],
+  'hoenn/fortree-tree-1': ['cottage','#387d81',3],
+  'hoenn/fortree-tree-2': ['cottage','#387d81',3],
+  'hoenn/fortree-tree-3': ['cottage','#387d81',3],
+  'hoenn/fortree-gym': ['gym','#387d81',3],
+  'hoenn/fortree-tree-7': ['cottage','#387d81',3],
+  'hoenn/lilycove-museum': ['hall','#387d81',3],
+  'hoenn/lilycove-department-store': ['store','#387d81',3],
+  'hoenn/lilycove-contest': ['dome','#387d81',3],
+  'hoenn/mossdeep-steven': ['cottage','#387d81',3],
+  'hoenn/mossdeep-gym': ['gym','#387d81',3],
+  'hoenn/mossdeep-space': ['lab','#387d81',3],
+  'hoenn/sootopolis-gym': ['gym','#387d81',3],
+  'hoenn/sootopolis-villa-4': ['cottage','#387d81',3],
+  'hoenn/sootopolis-villa-5': ['cottage','#387d81',3],
+  'hoenn/pacifidlog-raft-1': ['cottage','#387d81',3],
+  'hoenn/pacifidlog-raft-3': ['cottage','#387d81',3],
+  'hoenn/pacifidlog-raft-4': ['cottage','#387d81',3],
+  'hoenn/pacifidlog-raft-5': ['cottage','#387d81',3],
+  'hoenn/pacifidlog-raft-6': ['cottage','#387d81',3],
+  'hoenn/pokemon-league-exterior': ['hall','#387d81',3],
+  'hoenn/sky-pillar-exterior': ['ruin','#387d81',3],
+  'hoenn/weather-institute-exterior': ['lab','#387d81',3],
+  'hoenn/safari-zone-exterior': ['gate','#387d81',3],
+  'hoenn/cable-car-base-exterior': ['cottage','#387d81',3],
+  'hoenn/battle-frontier-exterior': ['gate','#387d81',3],
+  'hoenn/briney-dock-exterior': ['cottage','#387d81',3],
+  'hoenn/slateport-harbor-exterior': ['port','#387d81',3],
+  'hoenn/lilycove-harbor-exterior': ['port','#387d81',3],
+  'johto/cherrygrove-guide-house': ['cottage','#997142',3],
+  'johto/olivine-cafe': ['cottage','#377679',4],
+  'johto/cianwood-studio': ['cottage','#586ca1',3],
+  'johto/blackthorn-move-house': ['cottage','#606192',4],
+  'kanto/fuji-house': ['cottage','#78628a',3],
+  'kanto/psychic-house': ['cottage','#88567a',4],
+  'kanto/copycat-house': ['cottage','#bf7c72',3],
+  'kanto/celadon-restaurant': ['cottage','#ba6943',5],
+  'kanto/mt-moon-square-shop': ['cottage','#537b70',3],
+  'johto/sprout-tower': ['pagoda','#357969',3],
+  'johto/bell-tower': ['pagoda','#a44e34',5],
+  'johto/burned-tower': ['ruin','#67504c',2],
+  'johto/embedded-tower-exterior': ['ruin','#84766a',3],
+  'johto/slowpoke-well': ['well','#b96760',0],
+  'johto/goldenrod-radio-tower': ['radio','#b55c3d',4],
+  'kanto/lavender-radio-tower': ['radio','#83659d',3],
+  'kanto/pokemon-tower': ['memorial','#63527d',6],
+  'johto/olivine-lighthouse': ['lantern','#b54739',3],
+  'johto/goldenrod-department-store': ['store','#d38637',5],
+  'kanto/celadon-department-store': ['store','#318072',4],
+  'kanto/silph-co': ['office','#427490',6],
+  'kanto/celadon-condominiums': ['office','#537b57',4],
+  'johto/goldenrod-station': ['station','#94614b',3],
+  'kanto/saffron-station': ['station','#486d82',4],
+  'johto/olivine-port-exterior': ['port','#387d81',3],
+  'kanto/vermilion-port-exterior': ['port','#b75438',4],
+  'johto/elm-lab': ['lab','#397974',2],
+  'kanto/oak-lab': ['lab','#a36949',3],
+  'kanto/power-plant-exterior': ['lab','#84775a',4],
+  'johto/global-terminal': ['dome','#4376aa',3],
+  'johto/pokeathlon-dome-exterior': ['dome','#ac5637',5],
+  'johto/battle-frontier-exterior': ['dome','#5a779c',6],
+  'kanto/indigo-plateau-exterior': ['hall','#655c91',6],
+  'kanto/pewter-museum': ['hall','#846f56',5],
+  'johto/dance-theater': ['hall','#a13f44',4],
+  'kanto/soul-house': ['hall','#695779',3],
+  'kanto/fighting-dojo': ['hall','#79533e',2],
+  'johto/violet-academy': ['hall','#55798a',4],
+  'kanto/trainer-house': ['hall','#478486',3],
+  'kanto/pokemon-fan-club': ['dome','#bc6459',2],
+  'johto/bell-gate': ['gate','#a44937',3],
+  'johto/goldenrod-tunnel': ['gate','#597281',1],
+  'johto/goldenrod-tunnel-north': ['gate','#677d89',2],
+  'johto/cliff-edge-gate-exterior': ['gate','#7e5947',3],
+  'johto/safari-zone-gate-exterior': ['gate','#698240',4],
+  'kanto/league-reception-gate-exterior': ['gate','#525176',4],
+  'kanto/cycling-road-north-gate-exterior': ['gate','#4b8292',2],
+  'kanto/cycling-road-south-gate-exterior': ['gate','#64799b',2],
+  'kanto/pal-park': ['gate','#478255',5],
+  'johto/kurts-house': ['cottage','#526771',2],
+  'johto/cianwood-pharmacy': ['cottage','#457951',3],
+  'johto/team-rocket-hq': ['cottage','#876144',4],
+  'johto/moomoo-farm-exterior': ['cottage','#a44735',5],
+  'johto/day-care-exterior': ['cottage','#c48a35',3],
+  'johto/mr-pokemon-house-exterior': ['cottage','#556aa1',2],
+  'kanto/sea-cottage-exterior': ['cottage','#407892',4],
+  'johto/goldenrod-game-corner': ['dome','#825997',3],
+  'kanto/celadon-game-corner': ['dome','#a24c67',4],
+  'johto/goldenrod-flower-shop': ['cottage','#ba5a87',4],
+  'johto/goldenrod-bike-shop': ['cottage','#377e85',3],
+  'kanto/red-home': ['cottage','#b85547',2],
+  'kanto/blue-home': ['cottage','#426992',2],
+  'johto/new-bark-player-home': ['cottage','#a65042',3],
+  'johto/new-bark-neighbor-home': ['cottage','#50769b',3],
+  'johto/violet-gym': ['gym','#6695ad',1],
+  'johto/azalea-gym': ['gym','#718946',2],
+  'johto/goldenrod-gym': ['gym','#bd7288',3],
+  'johto/ecruteak-gym': ['gym','#635783',4],
+  'johto/cianwood-gym': ['gym','#a35839',5],
+  'johto/olivine-gym': ['gym','#657780',6],
+  'johto/mahogany-gym': ['gym','#438da4',7],
+  'johto/blackthorn-gym': ['gym','#655394',8],
+  'kanto/pewter-gym': ['gym','#827059',1],
+  'kanto/cerulean-gym': ['gym','#3d83ad',2],
+  'kanto/vermilion-gym': ['gym','#b59032',3],
+  'kanto/celadon-gym': ['gym','#49814e',4],
+  'kanto/fuchsia-gym': ['gym','#8c619b',5],
+  'kanto/saffron-gym': ['gym','#ab5769',6],
+  'kanto/seafoam-gym-exterior': ['gym','#b94832',7],
+  'kanto/viridian-gym': ['gym','#81654c',8],
+};
 
-const moonGarden: readonly (readonly Point[])[] = [
-  [[-13.4, 4.4], [-15.1, 4.2], [-16.8, 2], [-16.8, -3.1], [-15.2, -5], [-8.8, -5.2], [-7.7, -4.3], [-7.7, -1.2]],
-  [[-7.7, .9], [-7.8, 3.1], [-9.3, 4.4], [-11.5, 4.4]],
-];
-
-export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExterior, origin: Point,
-  cell: number, opacity: number, selection?: string, exteriors?: readonly Exterior[], resolveCave?: CaveResolver): void {
-  ctx.save();
-  ctx.globalAlpha *= opacity;
-  ctx.translate(...origin);
-  ctx.scale(cell, cell);
-  if (town.townId === 'kanto/mt-moon-square') {
-    for (const run of moonGarden) paintFence(ctx, run);
-  }
-  // The summit has a private shop spur, unlike shared town streets.
-  const showStreets = town.townId !== 'kanto/mt-moon-square' || !exteriors
-    || exteriors.some(item => item.ref.id === 'kanto/mt-moon-square-shop');
-  if (showStreets) {
-    let streets = streetPaths.get(town);
-    if (!streets) {
-      streets = new Path2D();
-      for (const path of town.paths) {
-        streets.moveTo(...path[0]);
-        for (const point of path.slice(1)) streets.lineTo(...point);
-      }
-      streetPaths.set(town, streets);
-    }
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#5b694967';
-    ctx.lineWidth = townStreetWidth;
-    ctx.stroke(streets);
-    ctx.strokeStyle = '#e6d2a7';
-    ctx.lineWidth = .59;
-    ctx.stroke(streets);
-  }
-  if (exteriors) {
-    for (const item of exteriors) {
-      const kind = (item.style?.assetId as RoofKind | undefined) ?? 'house';
-      paintRoof(ctx, {
-        kind,
-        center: [item.center[0] - town.center[0], item.center[1] - town.center[1]],
-        size: item.size,
-        roofColor: item.style?.roofColor,
-      }, item.ref.id === selection, resolveCave);
-    }
-  } else {
-    for (const building of town.buildings) paintRoof(ctx, building, building.id === selection, resolveCave);
-  }
-  ctx.restore();
-}
-
-/** Windows use the same facade rectangles as paintRoof, including edited positions. */
-export function paintTownLights(ctx: CanvasRenderingContext2D, town: TownExterior, origin: Point,
-  cell: number, opacity: number, glow: (ctx: CanvasRenderingContext2D, point: Point, radius: number, opacity: number) => void,
-  exteriors?: readonly Exterior[]): void {
-  const buildings = exteriors ? exteriors.map(item => ({ kind: item.style?.assetId ?? 'house',
-    center: [item.center[0] - town.center[0], item.center[1] - town.center[1]] as Point, size: item.size })) : town.buildings;
-  ctx.save();
-  ctx.translate(...origin);
-  ctx.scale(cell, cell);
-  ctx.globalAlpha *= opacity;
-  for (const { kind, center: [cx, cy], size: [width, height] } of buildings) {
-    if (kind === 'cave-entrance') continue;
-    const y = cy - height / 2 + height * .76 + .13;
-    for (const x of [cx - width / 2 + .35, cx + width / 2 - .78]) {
-      glow(ctx, [x + .215, y + height * .055], .72, .7);
-      ctx.fillStyle = '#ffe0a3';
-      ctx.fillRect(x, y, .43, height * .11);
-    }
-  }
-  ctx.restore();
-}
+export function hasLandmark(id: string) { return Object.hasOwn(designs, id); }

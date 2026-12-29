@@ -2,6 +2,9 @@
 
 English | [中文](../zh_CN/docs/procedural-terrain-architecture.md) · [Terrain texture rollout](terrain-texture-plan.md) · [Atlas design](design.md)
 
+The [GPU terrain compositor](gpu-terrain.md) describes the separate #143 baked-tile compositing pilot. The semantic field experiment below retains its independent gates.
+The [API 1.12 pilot measurements](gpu-terrain.md#follow-up-implementation-api-112) compare hybrid and compact reconstruction; the compact visual gate remains open.
+
 ## Positioning & baseline policy
 
 **The current baked L1–L8 pyramid plus sparse L16/L32 patches remains the stable production baseline.** Hybrid procedural synthesis is designed as the **next-generation close-up architecture** and is **not a mandatory blocker for Stage 3 (Hoenn)** until proven on a single `64 × 64` cell pilot (New Bark Town) against the baked L32 baseline on image quality, GPU + CPU memory, frame timing, and slow networks.

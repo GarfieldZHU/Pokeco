@@ -11,6 +11,13 @@ export type Variety = {
 export type Species = { id: number; slug: string; generation: number; names: Record<string, string>; varieties: Variety[] };
 export type Pokedex = { source: string; species: Species[] };
 
+export function dexHref(id: number): string { return `#pokedex/${id}`; }
+
+export function speciesIdFromHash(hash: string): number | undefined {
+  const id = /^#pokedex\/(\d+)(?:\?.*)?$/.exec(hash)?.[1];
+  return id === undefined ? undefined : Number(id);
+}
+
 export const STAT_KEYS = ['hp', 'attack', 'defense', 'special-attack', 'special-defense', 'speed'] as const;
 export type BaseStats = (number | null)[];
 export type Learnset = [move: number, method: number, level: number | null, enhancement?: number];

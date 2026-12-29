@@ -10,6 +10,7 @@ The examples use `client`, `map`, and `manifest` from [Mount the Web SDK](integr
 | Markers, lines, and zones | `setOverlay`, `removeOverlay`, and `updateOverlay` on API 1.1 |
 | Host UI and activation behavior | `on`, `project`, `unproject`, and the `activation` mount option |
 | Built-in layers and spatial inspection | `listLayers`, `setLayerVisibility`, `queryRenderedFeatures`, `queryFeatures` on API 1.1 |
+| Town buildings and category overrides | `focusTownExterior`, `listBuildingCategories`, `setBuildingCategoryVisibility`, `listBuildings`, `updateBuildings`, and `buildingchange` (`building-controls.v1`) |
 
 ## Choose the view and focus a feature
 

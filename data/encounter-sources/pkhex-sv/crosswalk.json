@@ -1,0 +1,430 @@
+{
+  "locations": {
+    "6": {
+      "location": 828,
+      "sourceName": "South Province (Area One)"
+    },
+    "8": {
+      "location": 817,
+      "sourceName": "Mesagoza"
+    },
+    "10": {
+      "location": 820,
+      "sourceName": "Pokémon League"
+    },
+    "12": {
+      "location": 829,
+      "sourceName": "South Province (Area Two)"
+    },
+    "14": {
+      "location": 831,
+      "sourceName": "South Province (Area Four)"
+    },
+    "16": {
+      "location": 833,
+      "sourceName": "South Province (Area Six)"
+    },
+    "18": {
+      "location": 832,
+      "sourceName": "South Province (Area Five)"
+    },
+    "20": {
+      "location": 830,
+      "sourceName": "South Province (Area Three)"
+    },
+    "22": {
+      "location": 847,
+      "sourceName": "West Province (Area One)"
+    },
+    "24": {
+      "location": 850,
+      "sourceName": "Asado Desert"
+    },
+    "26": {
+      "location": 848,
+      "sourceName": "West Province (Area Two)"
+    },
+    "28": {
+      "location": 849,
+      "sourceName": "West Province (Area Three)"
+    },
+    "30": {
+      "location": 844,
+      "sourceName": "Tagtree Thicket"
+    },
+    "32": {
+      "location": 842,
+      "sourceName": "East Province (Area Three)"
+    },
+    "34": {
+      "location": 840,
+      "sourceName": "East Province (Area One)"
+    },
+    "36": {
+      "location": 841,
+      "sourceName": "East Province (Area Two)"
+    },
+    "38": {
+      "location": 859,
+      "sourceName": "Glaseado Mountain"
+    },
+    "40": {
+      "location": 857,
+      "sourceName": "Casseroya Lake"
+    },
+    "44": {
+      "location": 856,
+      "sourceName": "North Province (Area Three)"
+    },
+    "46": {
+      "location": 854,
+      "sourceName": "North Province (Area One)"
+    },
+    "48": {
+      "location": 855,
+      "sourceName": "North Province (Area Two)"
+    },
+    "56": {
+      "location": 834,
+      "sourceName": "South Paldean Sea"
+    },
+    "58": {
+      "location": 851,
+      "sourceName": "West Paldean Sea"
+    },
+    "60": {
+      "location": 843,
+      "sourceName": "East Paldean Sea"
+    },
+    "62": {
+      "location": 863,
+      "sourceName": "North Paldean Sea"
+    },
+    "64": {
+      "location": 836,
+      "sourceName": "Inlet Grotto"
+    },
+    "67": {
+      "location": 838,
+      "sourceName": "Alfornada Cavern"
+    },
+    "69": {
+      "location": 858,
+      "sourceName": "Dalizapa Passage"
+    },
+    "70": {
+      "location": 835,
+      "sourceName": "Poco Path"
+    },
+    "72": {
+      "location": 817,
+      "sourceName": "Mesagoza"
+    },
+    "76": {
+      "location": 824,
+      "sourceName": "Cascarrafa"
+    },
+    "78": {
+      "location": 822,
+      "sourceName": "Levincia"
+    },
+    "80": {
+      "location": 815,
+      "sourceName": "Cabo Poco"
+    },
+    "82": {
+      "location": 816,
+      "sourceName": "Los Platos"
+    },
+    "84": {
+      "location": 818,
+      "sourceName": "Cortondo"
+    },
+    "86": {
+      "location": 821,
+      "sourceName": "Artazon"
+    },
+    "88": {
+      "location": 825,
+      "sourceName": "Porto Marinada"
+    },
+    "90": {
+      "location": 826,
+      "sourceName": "Medali"
+    },
+    "92": {
+      "location": 823,
+      "sourceName": "Zapapico"
+    },
+    "94": {
+      "location": 827,
+      "sourceName": "Montenevera"
+    },
+    "96": {
+      "location": 819,
+      "sourceName": "Alfornada"
+    },
+    "99": {
+      "location": 865,
+      "sourceName": "Caph Squad’s Base"
+    },
+    "101": {
+      "location": 852,
+      "sourceName": "Segin Squad’s Base"
+    },
+    "103": {
+      "location": 864,
+      "sourceName": "Ruchbah Squad’s Base"
+    },
+    "105": {
+      "location": 845,
+      "sourceName": "Schedar Squad’s Base"
+    },
+    "107": {
+      "location": 846,
+      "sourceName": "Navi Squad’s Base"
+    },
+    "109": {
+      "location": 860,
+      "sourceName": "Socarrat Trail"
+    },
+    "124": {
+      "location": 866,
+      "sourceName": "Area Zero"
+    },
+    "130": {
+      "location": 837,
+      "sourceName": "Naranja Academy"
+    },
+    "131": {
+      "location": 1057,
+      "sourceName": "Uva Academy"
+    },
+    "132": {
+      "location": 1065,
+      "sourceName": "Kitakami Road",
+      "feature": "kitakami/kitakami-road",
+      "region": "kitakami"
+    },
+    "134": {
+      "location": 1069,
+      "sourceName": "Mossui Town",
+      "feature": "kitakami/mossui-town",
+      "region": "kitakami"
+    },
+    "136": {
+      "location": 1058,
+      "sourceName": "Apple Hills",
+      "region": "kitakami"
+    },
+    "138": {
+      "location": 1067,
+      "sourceName": "Loyalty Plaza",
+      "feature": "kitakami/loyalty-plaza",
+      "region": "kitakami"
+    },
+    "140": {
+      "location": 1073,
+      "sourceName": "Reveler’s Road",
+      "feature": "kitakami/revelers-road",
+      "region": "kitakami"
+    },
+    "142": {
+      "location": 1064,
+      "sourceName": "Kitakami Hall",
+      "feature": "kitakami/kitakami-hall",
+      "region": "kitakami"
+    },
+    "144": {
+      "location": 1070,
+      "sourceName": "Oni Mountain",
+      "feature": "kitakami/oni-mountain",
+      "region": "kitakami"
+    },
+    "146": {
+      "location": 1061,
+      "sourceName": "Dreaded Den",
+      "feature": "kitakami/dreaded-den",
+      "region": "kitakami"
+    },
+    "148": {
+      "location": 1071,
+      "sourceName": "Oni’s Maw",
+      "region": "kitakami"
+    },
+    "152": {
+      "location": 1060,
+      "sourceName": "Crystal Pool",
+      "feature": "kitakami/crystal-pool",
+      "region": "kitakami"
+    },
+    "156": {
+      "location": 1075,
+      "sourceName": "Wistful Fields",
+      "region": "kitakami"
+    },
+    "158": {
+      "location": 1068,
+      "sourceName": "Mossfell Confluence",
+      "region": "kitakami"
+    },
+    "160": {
+      "location": 1062,
+      "sourceName": "Fellhorn Gorge",
+      "region": "kitakami"
+    },
+    "162": {
+      "location": 1072,
+      "sourceName": "Paradise Barrens",
+      "region": "kitakami"
+    },
+    "164": {
+      "location": 1066,
+      "sourceName": "Kitakami Wilds",
+      "region": "kitakami"
+    },
+    "166": {
+      "location": 1074,
+      "sourceName": "Timeless Woods",
+      "region": "kitakami"
+    },
+    "168": {
+      "location": 1063,
+      "sourceName": "Infernal Pass",
+      "region": "kitakami"
+    },
+    "170": {
+      "location": 1059,
+      "sourceName": "Chilling Waterhead",
+      "region": "kitakami"
+    },
+    "174": {
+      "location": 1085,
+      "sourceName": "Savanna Biome",
+      "feature": "terarium/savanna",
+      "region": "terarium"
+    },
+    "176": {
+      "location": 1080,
+      "sourceName": "Coastal Biome",
+      "feature": "terarium/coastal",
+      "region": "terarium"
+    },
+    "178": {
+      "location": 1076,
+      "sourceName": "Canyon Biome",
+      "feature": "terarium/canyon",
+      "region": "terarium"
+    },
+    "180": {
+      "location": 1083,
+      "sourceName": "Polar Biome",
+      "feature": "terarium/polar",
+      "region": "terarium"
+    },
+    "182": {
+      "location": 1078,
+      "sourceName": "Central Plaza",
+      "feature": "terarium/central-plaza",
+      "region": "terarium"
+    },
+    "184": {
+      "location": 1086,
+      "sourceName": "Savanna Plaza",
+      "region": "terarium"
+    },
+    "186": {
+      "location": 1081,
+      "sourceName": "Coastal Plaza",
+      "region": "terarium"
+    },
+    "188": {
+      "location": 1077,
+      "sourceName": "Canyon Plaza",
+      "region": "terarium"
+    },
+    "190": {
+      "location": 1084,
+      "sourceName": "Polar Plaza",
+      "region": "terarium"
+    },
+    "192": {
+      "location": 1079,
+      "sourceName": "Chargestone Cavern",
+      "region": "terarium"
+    },
+    "194": {
+      "location": 1087,
+      "sourceName": "Torchlit Labyrinth",
+      "region": "terarium"
+    },
+    "198": {
+      "location": 900198,
+      "sourceName": "Area Zero Underdepths",
+      "names": {
+        "en": "Area Zero Underdepths",
+        "zh": "零之大空洞",
+        "ja": "ゼロの大空洞"
+      },
+      "feature": "paldea/underdepths-terapagos-chamber"
+    },
+    "50": {
+      "location": 900050,
+      "sourceName": "Great Crater of Paldea",
+      "names": {
+        "en": "Great Crater of Paldea",
+        "zh": "帕底亚巨坑",
+        "ja": "パルデアの大穴"
+      }
+    }
+  },
+  "varieties": {
+    "27/1": "sandshrew-alola",
+    "37/1": "vulpix-alola",
+    "50/1": "diglett-alola",
+    "51/1": "dugtrio-alola",
+    "74/1": "geodude-alola",
+    "75/1": "graveler-alola",
+    "79/1": "slowpoke-galar",
+    "88/1": "grimer-alola",
+    "89/1": "muk-alola",
+    "103/1": "exeggutor-alola",
+    "194/1": "wooper-paldea",
+    "211/1": "qwilfish-hisui",
+    "744/1": "rockruff-own-tempo",
+    "849/1": "toxtricity-low-key",
+    "876/1": "indeedee-female",
+    "916/1": "oinkologne-female",
+    "678/1": "meowstic-female",
+    "58/1": "growlithe-hisui",
+    "901/1": "ursaluna-bloodmoon",
+    "128/1": "tauros-paldea-combat-breed",
+    "128/2": "tauros-paldea-blaze-breed",
+    "128/3": "tauros-paldea-aqua-breed",
+    "550/1": "basculin-blue-striped",
+    "550/2": "basculin-white-striped",
+    "741/1": "oricorio-pom-pom",
+    "741/2": "oricorio-pau",
+    "741/3": "oricorio-sensu",
+    "745/1": "lycanroc-midnight",
+    "745/2": "lycanroc-dusk",
+    "931/1": "squawkabilly-blue-plumage",
+    "931/2": "squawkabilly-yellow-plumage",
+    "931/3": "squawkabilly-white-plumage",
+    "978/1": "tatsugiri-droopy",
+    "978/2": "tatsugiri-stretchy",
+    "52/2": "meowth-galar",
+    "670/1": "floette",
+    "670/2": "floette",
+    "670/3": "floette",
+    "670/4": "floette"
+  },
+  "references": [
+    "https://github.com/kwsch/PKHeX/blob/2a98ea6c4effad00c8db8100ebc4505e0fa2ae34/PKHeX.Core/Legality/Encounters/Templates/Gen9/EncounterSlot9.cs",
+    "https://github.com/kwsch/PKHeX/blob/2a98ea6c4effad00c8db8100ebc4505e0fa2ae34/PKHeX.Core/Legality/Encounters/Templates/Gen9/AreaWeather9.cs",
+    "https://bulbapedia.bulbagarden.net/wiki/Snacksworth",
+    "https://bulbapedia.bulbagarden.net/wiki/Gift_Pok%C3%A9mon",
+    "https://bulbapedia.bulbagarden.net/wiki/List_of_in-game_event_Pok%C3%A9mon_in_Pok%C3%A9mon_Scarlet_and_Violet",
+    "https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths"
+  ]
+}
