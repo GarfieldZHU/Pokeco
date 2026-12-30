@@ -266,6 +266,9 @@ export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExter
 // Artistic anchors in fitted facade coordinates. No implication of opening hours.
 const windows: ExteriorLight[] = [{at:[.26,.78]}, {at:[.74,.78]}];
 const illustrationLights: Record<string, ExteriorLight[]> = {
+  'platinum/fossil-hall': [{at:[.5,.85]}, {at:[.16,.89],radius:.13}, {at:[.84,.89],radius:.13}],
+  'platinum/global-terminal': [{at:[.5,.91]}, {at:[.5,.32],radius:.22,kind:'portal'}],
+  'platinum/veilstone-store': [{at:[.5,.94]}, {at:[.22,.56],radius:.18}, {at:[.78,.56],radius:.18}],
   'platinum/beacon': [{at:[.32,.17], radius:.52, kind:'lighthouse'}, {at:[.66,.82], radius:.14}],
 };
 const profiles: Partial<Record<Shape, ExteriorLight[]>> = {
@@ -325,11 +328,11 @@ const illustrations = new Map(Object.entries({
   'sinnoh/sandgem-lab': 'lab',
   'sinnoh/sandgem-assistant': 'flowers',
   'sinnoh/jubilife-tv': 'platinum/tv',
-  'sinnoh/jubilife-terminal': 'arcade',
+  'sinnoh/jubilife-terminal': 'platinum/global-terminal',
   'sinnoh/jubilife-school': 'emerald/school',
   'sinnoh/jubilife-poketch': 'office',
   'sinnoh/jubilife-condominiums': 'goldenrod',
-  'sinnoh/oreburgh-museum': 'museum',
+  'sinnoh/oreburgh-museum': 'platinum/fossil-hall',
   'sinnoh/oreburgh-gym': 'emerald/stone',
   'sinnoh/floaroma-flowers': 'flowers',
   'sinnoh/floaroma-home': 'blue',
@@ -350,7 +353,7 @@ const illustrations = new Map(Object.entries({
   'sinnoh/solaceon-news': 'office',
   'sinnoh/solaceon-seals': 'flowers',
   'sinnoh/veilstone-warehouse': 'arcade',
-  'sinnoh/veilstone-store': 'emerald/lily',
+  'sinnoh/veilstone-store': 'platinum/veilstone-store',
   'sinnoh/veilstone-gym': 'orange',
   'sinnoh/veilstone-headquarters': 'platinum/headquarters',
   'sinnoh/veilstone-game': 'arcade',

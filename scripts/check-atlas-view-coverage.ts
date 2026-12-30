@@ -199,7 +199,7 @@ try {
       assert.deepEqual(result.failures, [], `${width}px map coverage`);
       assert.ok(!result.overflows, `${width}px viewport overflow`);
       assert.ok(result.rendered >= 81 && result.transfers >= 183 && result.crops >= 17 && result.exteriors >= 80, 'Published view coverage fell below the audit baseline');
-      for (const file of ['bell.webp', 'ruin.webp', 'well.webp', 'goldenrod.webp', 'celadon.webp', 'tree.webp', 'raft.webp', 'space.webp', 'tent.webp', 'gondola.webp', 'temple.webp', 'library.webp', 'tv.webp', 'beacon.webp', 'villa.webp']) {
+      for (const file of ['bell.webp', 'ruin.webp', 'well.webp', 'goldenrod.webp', 'celadon.webp', 'tree.webp', 'raft.webp', 'space.webp', 'tent.webp', 'gondola.webp', 'temple.webp', 'library.webp', 'tv.webp', 'beacon.webp', 'villa.webp', 'fossil-hall.webp', 'global-terminal.webp', 'veilstone-store.webp']) {
         assert.ok(illustrations.has(file), 'No image request for ' + file);
       }
       console.log(JSON.stringify({ width, ...result }));

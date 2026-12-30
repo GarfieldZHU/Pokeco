@@ -20,6 +20,8 @@ Use [building overrides](day-night-lighting.md) to set `style.lights` per buildi
 
 The v17 atlas promotes 76 lots and adds 10 selectable buildings across [17 settlements](sinnoh-survey.md). Nine original AI-assisted illustrations in `data/buildings/platinum/` use the project MIT license. Other buildings reuse existing façades. Streets stay visible with buildings off. The review overlay reads the same inventory. Each ID carries three localized names. Selection uses the center, access checks use the doorstep. Door orientation and dimensions are schematic. No new interior scenes are implied.
 
+Three original OpenAI-assisted illustrations under MIT distinguish the [Global Terminal](https://bulbapedia.bulbagarden.net/wiki/Global_Terminal), [Oreburgh Mining Museum](https://bulbapedia.bulbagarden.net/wiki/Oreburgh_Mining_Museum) and [Veilstone Department Store](https://bulbapedia.bulbagarden.net/wiki/Veilstone_Department_Store). The globe, fossil relief, terrace and window lights are illustrative. They preserve the existing footprint, door and selection ID. Do not infer additional accessible rooms from the artwork.
+
 ## HeartGold / SoulSilver exteriors · #39
 
 The v17 atlas maps 124 buildings across all 20 Johto and Kanto settlements and 20 exteriors at 18 independent sites, including a shop and two mouths at Mt. Moon Square. Of 144 exteriors, 79 have individual designs including all 16 Gyms. Others share residential, service or cave artwork. Counts describe the atlas. The total number of game residences and exact door tiles still need an edition survey.

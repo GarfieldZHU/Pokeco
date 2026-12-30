@@ -20,6 +20,8 @@
 
 v17 图集把 76 处预留转为可选择的建筑，新增 10 栋，共覆盖 [17 个聚落](sinnoh-survey.md)。九张原创 AI 辅助插画位于 `data/buildings/platinum/`，按项目 MIT 许可提供。其他建筑复用现有立面。建筑开关保留地面街道，审核页按同一清单生成。三语名称随建筑 ID 存储。建筑中心用于选取，门前点用于核对通路。门向与尺寸为示意，不新增室内场景。
 
+新增三张 OpenAI 辅助原创立面，按 MIT 许可提供，分别用于[全球终端](https://bulbapedia.bulbagarden.net/wiki/Global_Terminal)、[炭坑博物馆](https://bulbapedia.bulbagarden.net/wiki/Oreburgh_Mining_Museum)和[帷幕百货公司](https://bulbapedia.bulbagarden.net/wiki/Veilstone_Department_Store)。地球仪、化石浮雕、露台和窗灯为示意设计，沿用现有占地、门槛和选择 ID。图中楼层不代表可进入的室内场景。
+
 ## 《心金／魂银》建筑层 · #39
 
 v17 图集覆盖城都与关都的 20 个城镇，共 124 栋。另有 18 个独立地点的 20 个外景，含月见山广场的商店和两处洞口。144 个外景中，79 个有独立设计 ID，包括 16 座道馆。其余复用民居、中心、商店或洞口。下表统计本图集已绘数量。原作的民居总数和逐格入口仍需对照版本资料核实。
