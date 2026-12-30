@@ -220,3 +220,14 @@ node scripts/check-gpu-terrain.ts
 The v19 (#172) adds 35 original vector exteriors across 13 settlements. This brings the local inventory to 93 sites and 355 buildings, covering 66 of 116 settlement entries. The other 50 include [Black City](https://bulbapedia.bulbagarden.net/wiki/Black_City) and [White Forest](https://bulbapedia.bulbagarden.net/wiki/White_Forest), which share cell [689,306] and are shown separately by the edition selector (#181). See the town sources in `town-buildings.json` for facility identities. Footprints, street paths and door lights are schematic. The v18 baseline had 80 sites and 320 buildings. Village Bridge houses, the lower railway, seasonal marshes, sequel entrances and L16/L32 tiles remain open.
 
 Check the beach walk, Surf and dive boundaries at [Undella Bay](https://bulbapedia.bulbagarden.net/wiki/Undella_Bay). At [Skyarrow Bridge](https://bulbapedia.bulbagarden.net/wiki/Skyarrow_Bridge), check the four main-span towers over water and the cable fade on zoom. Shorelines and tower positions are schematic.
+
+## District geometry before baking · #195–198, #200
+
+These edits use the existing vector sheets. The sources establish connections and landmarks. Polygon vertices, road widths, station offsets and translations of descriptive labels are schematic. Keep them editable in `data/world/regional-layouts/` and keep transport conditions in `data/world/editions/`.
+
+- X/Y · [Lumiose](https://bulbapedia.bulbagarden.net/wiki/Lumiose_City) links five road gates with a ring around Prism Tower, four avenues and canal crossings. Keep the Z-A scene separate. [Snowbelle](https://bulbapedia.bulbagarden.net/wiki/Snowbelle_City) has a local snow field beside Route 20.
+- Sun/Moon · [Seafolk Village](https://bulbapedia.bulbagarden.net/wiki/Seafolk_Village) connects floating facilities to Poni by wooden walkways. The ferry retains its own restrictions.
+- Sword/Shield · [Wyndon](https://bulbapedia.bulbagarden.net/wiki/Wyndon) keeps its main station and stadium apart from the tower monorail. Supply `tower-access` for the key or postgame. The station carries the Rose Tower name. The landmark retains Battle Tower for encounter matching. Automatic story-dependent naming remains open.
+- Scarlet/Violet · [Levincia](https://bulbapedia.bulbagarden.net/wiki/Levincia) joins the two districts across the inlet. Keep the eastern swim requirement. Historical harbor use provides no evidence for a ferry.
+
+Run `node --test tests/regional-landforms.test.ts`, then rebuild and run `node scripts/check-atlas-api.ts`. Recheck the district centers at 320, 360 and 1366 px before authoring roofs or baking tiles.

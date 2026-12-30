@@ -11,6 +11,7 @@
     "galar"
   ],
   "sources": {
+    "wyndon": "https://bulbapedia.bulbagarden.net/wiki/Wyndon",
     "mine-exits": "https://bulbapedia.bulbagarden.net/wiki/Galar_Mine",
     "region": "https://bulbapedia.bulbagarden.net/wiki/Galar#Locations",
     "official": "https://swordshield.pokemon.com/en-us/",
@@ -33,6 +34,7 @@
     "route-10": "https://bulbapedia.bulbagarden.net/wiki/Galar_Route_10"
   },
   "conditions": {
+    "tower-access": {"en":"Monorail Key obtained or Champion","name":"已取得单轨列车钥匙或已成为冠军","source":"wyndon"},
     "rotom-water": {
       "en": "Rotom Bike water mode unlocked",
       "name": "洛托姆自行车已获得水上模式",
@@ -71,7 +73,7 @@
     {"id":"galar/route-9-tunnel","kind":"landmark","name":"9号隧道","en":"Route 9 Tunnel","source":"playthrough"},
     {"id":"galar/circhester-bay","kind":"landmark","name":"战竞湾","en":"Circhester Bay","source":"playthrough"},
     {"id":"galar/wyndon-stadium","kind":"landmark","name":"宫门竞技场","en":"Wyndon Stadium","source":"playthrough"},
-    {"id":"galar/battle-tower","kind":"landmark","name":"对战塔","en":"Battle Tower","source":"playthrough"},
+    {"id":"galar/battle-tower","kind":"landmark","name":"对战塔","en":"Battle Tower","source":"wyndon"},
     {"id":"galar/energy-plant","kind":"landmark","name":"能源工厂入口","en":"Energy Plant Entrance","source":"playthrough"},
     {"id":"galar/wedgehurst-station","kind":"facility","name":"木杆镇车站","en":"Wedgehurst Station","source":"rail"},
     {"id":"galar/meetup-spot","kind":"facility","name":"集汇空地","en":"Meetup Spot","source":"rail"},
@@ -136,7 +138,10 @@
     {"id":"galar/wild-east-trail","kind":"connector","name":"巨人镜池至拳关丘陵","en":"Giant’s Mirror to Hammerlocke Hills","source":"wild"},
     {"id":"galar/wild-west-trail","kind":"connector","name":"沙尘洼地至巨人帽岩","en":"Dusty Bowl to Giant’s Cap","source":"wild"},
     {"id":"galar/outrage-lake-access","kind":"connector","name":"逆鳞湖水路","en":"Lake of Outrage Crossing","source":"wild"},
-    {"id":"galar/mine-route-4","kind":"facility","name":"伽勒尔矿山 · 4号道路口","en":"Galar Mine · Route 4 exit","source":"mine-exits"}
+    {"id":"galar/mine-route-4","kind":"facility","name":"伽勒尔矿山 · 4号道路口","en":"Galar Mine · Route 4 exit","source":"mine-exits"},
+    {"id":"galar/wyndon-plaza-platform","kind":"facility","name":"宫门市广场站","en":"Wyndon Plaza Platform","source":"wyndon"},
+    {"id":"galar/tower-platform","kind":"facility","name":"洛兹大厦站","en":"Rose Tower Platform","source":"wyndon"},
+    {"id":"galar/wyndon-monorail","kind":"transport","name":"宫门市单轨列车","en":"Wyndon Monorail","source":"wyndon"}
   ],
   "nodes": [
     {"id":"galar/postwick","kind":"entry","place":"galar/postwick"},
@@ -198,7 +203,9 @@
     {"id":"galar/r10-summit","kind":"junction"},
     {"id":"galar/axew-shore","kind":"junction"},
     {"id":"galar/outrage-shore","kind":"junction"},
-    {"id":"galar/wild-gate","kind":"junction"}
+    {"id":"galar/wild-gate","kind":"junction"},
+    {"id":"galar/wyndon-plaza-platform","kind":"station","place":"galar/wyndon-plaza-platform"},
+    {"id":"galar/tower-platform","kind":"station","place":"galar/tower-platform"}
   ],
   "ways": [
     {"feature":"galar/route-1","paths":[{"mode":"walk","direction":"both","nodes":["galar/postwick","galar/wedgehurst"]}]},
@@ -222,7 +229,7 @@
     {"feature":"galar/hammerlocke-station-approach","paths":[{"mode":"walk","direction":"both","nodes":["galar/hammerlocke","galar/hammerlocke-station"]}]},
     {"feature":"galar/wyndon-station-approach","paths":[{"mode":"walk","direction":"both","nodes":["galar/wyndon","galar/wyndon-station"]}]},
     {"feature":"galar/wyndon-stadium-approach","paths":[{"mode":"walk","direction":"both","nodes":["galar/wyndon","galar/wyndon-stadium"]}]},
-    {"feature":"galar/wyndon-tower-approach","paths":[{"mode":"walk","direction":"both","nodes":["galar/wyndon","galar/battle-tower"]}]},
+    {"feature":"galar/wyndon-tower-approach","paths":[{"mode":"walk","direction":"both","nodes":["galar/wyndon","galar/wyndon-plaza-platform"]},{"mode":"walk","direction":"both","nodes":["galar/tower-platform","galar/battle-tower"]}]},
     {"feature":"galar/hammerlocke-vault-approach","paths":[{"mode":"walk","direction":"both","nodes":["galar/hammerlocke","galar/energy-plant"]}]},
     {"feature":"galar/southern-rail","paths":[{"mode":"rail","direction":"both","nodes":["galar/wedgehurst-station","galar/meetup-spot"]}]},
     {"feature":"galar/motostoke-rail","paths":[{"mode":"rail","direction":"both","nodes":["galar/meetup-spot","galar/motostoke-station"]}]},
@@ -238,7 +245,8 @@
     {"feature":"galar/bridge-field-nursery-trail","paths":[{"mode":"walk","direction":"both","nodes":["galar/bridge-field","galar/wild-nursery"]}]},
     {"feature":"galar/wild-east-trail","paths":[{"mode":"walk","direction":"both","nodes":["galar/stony-wilderness","galar/giants-mirror","galar/hammerlocke-hills","galar/hammerlocke"]}]},
     {"feature":"galar/wild-west-trail","paths":[{"mode":"walk","direction":"both","nodes":["galar/stony-wilderness","galar/dusty-bowl","galar/giants-cap","galar/hammerlocke-hills"]}]},
-    {"feature":"galar/outrage-lake-access","paths":[{"mode":"surf","direction":"both","nodes":["galar/giants-cap","galar/outrage-shore","galar/lake-of-outrage"],"requires":["rotom-water"]}]}
+    {"feature":"galar/outrage-lake-access","paths":[{"mode":"surf","direction":"both","nodes":["galar/giants-cap","galar/outrage-shore","galar/lake-of-outrage"],"requires":["rotom-water"]}]},
+    {"feature":"galar/wyndon-monorail","paths":[{"mode":"rail","direction":"both","nodes":["galar/wyndon-plaza-platform","galar/tower-platform"],"requires":["tower-access"]}]}
   ],
   "exclusions": [],
   "indexed": [

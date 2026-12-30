@@ -59,7 +59,12 @@
     "paldea/east-shore": [812,319],
     "paldea/west-shore": [114,238],
     "paldea/north-shore": [455,76],
-    "paldea/gate-junction": [363,218]
+    "paldea/gate-junction": [363,218],
+    "paldea/levincia-north": [791,279],
+    "paldea/levincia-south": [791,308],
+    "paldea/levincia-north-center": [798,279],
+    "paldea/levincia-south-center": [786,308],
+    "paldea/aquiesta": [785,279]
   },
   "layers": [
     {"terrain":"shallows","polygon":[[75,210],[92,176],[141,155],[154,119],[190,99],[222,71],[267,68],[318,80],[348,62],[392,70],[429,52],[470,59],[505,56],[547,66],[583,53],[624,60],[663,84],[706,93],[735,117],[753,144],[784,150],[808,184],[815,215],[845,238],[862,274],[851,308],[833,324],[834,350],[810,379],[777,401],[761,437],[730,462],[701,469],[682,502],[646,512],[600,507],[574,527],[538,536],[493,553],[452,552],[420,531],[387,527],[354,504],[319,519],[285,508],[257,518],[216,504],[181,509],[146,477],[140,439],[108,421],[101,389],[116,364],[104,336],[117,309],[102,288],[106,260],[77,246]]},
@@ -84,16 +89,22 @@
     {"terrain":"foothill","polygon":[[737,161],[764,171],[786,187],[792,220],[773,243],[743,249],[720,230],[715,204]]},
     {"terrain":"sand","polygon":[[653,230],[683,222],[718,225],[744,241],[749,262],[722,282],[681,269],[657,255]]},
     {"terrain":"forest","polygon":[[656,345],[686,331],[705,341],[724,340],[749,356],[744,381],[717,410],[687,421],[664,406],[644,382]]},
-    {"terrain":"city","polygon":[[429,378],[450,371],[462,379],[461,395],[443,401],[429,395]]}
+    {"terrain":"city","polygon":[[429,378],[450,371],[462,379],[461,395],[443,401],[429,395]]},
+    {"terrain":"shallows","polygon":[[774,286],[797,281],[816,285],[852,276],[849,302],[812,311],[785,303],[774,299]]},
+    {"terrain":"water","polygon":[[778,289],[807,286],[836,288],[863,282],[858,297],[805,303],[778,298]]},
+    {"terrain":"city","polygon":[[776,273],[786,269],[804,272],[813,277],[812,284],[795,286],[779,285]]},
+    {"terrain":"city","polygon":[[777,301],[801,301],[813,306],[805,314],[791,317],[778,312]]},
+    {"terrain":"city","polygon":[[789,283],[794,283],[794,288],[798,291],[798,296],[794,299],[794,304],[789,304],[789,299],[785,296],[785,291],[789,288]]}
   ],
   "overrides": [
     {"feature":"paldea/mesagoza-artazon-corridor","from":"paldea/east-gate","to":"paldea/south-province-area-three","via":[[542,380],[542,375]]},
     {"feature":"paldea/southern-wetlands-crossing","from":"paldea/south-province-area-five","to":"paldea/east-province-area-one","via":[[638,454],[638,422],[712,422],[712,356]]},
-    {"feature":"paldea/artazon-levincia-corridor","from":"paldea/levincia","to":"paldea/east-province-area-three","via":[[791,265],[746,265],[746,237]]},
+    {"feature":"paldea/artazon-levincia-corridor","from":"paldea/levincia-north","to":"paldea/east-province-area-three","via":[[791,265],[746,265],[746,237]]},
     {"feature":"paldea/casseroya-approach","from":"paldea/west-province-area-two","to":"paldea/casseroya-shore","via":[[204,184],[258,184]]},
     {"feature":"paldea/casseroya-approach","from":"paldea/casseroya-shore","to":"paldea/medali","via":[[258,198],[327,198]]},
     {"feature":"paldea/northeastern-highlands","from":"paldea/fury-falls","to":"paldea/north-province-area-one","via":[[699,166],[699,121]]},
     {"feature":"paldea/northeastern-highlands","from":"paldea/north-province-area-two","to":"paldea/fury-falls","via":[[756,169]]},
-    {"feature":"paldea/dalizapa-crossing","from":"paldea/gate-junction","to":"paldea/dalizapa-passage","via":[[399,218],[399,200],[538,200]]}
+    {"feature":"paldea/dalizapa-crossing","from":"paldea/gate-junction","to":"paldea/dalizapa-passage","via":[[399,218],[399,200],[538,200]]},
+    {"feature":"paldea/artazon-levincia-corridor","from":"paldea/east-province-area-two","to":"paldea/levincia-south","via":[[775,321],[775,315],[791,315]]}
   ]
 }

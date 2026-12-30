@@ -274,6 +274,7 @@ export function survey(sheet: RegionalSheet, exteriors: readonly TownExterior[] 
   }
   function classify(s: Segment, x: number, y: number): [RoadMaterial, number] {
     if (s.mode === 'bike') return ['cycle', 1];
+    if (s.feature === 'alola/seafolk-boardwalk' || s.feature === 'alola/seafolk-port-approach') return ['wood', 1.25];
     if (s.feature.endsWith('-bridge') || s.feature.endsWith('-drawbridge')) return ['wood', 0.84];
     if (/^sinnoh\/route-21[67]$/.test(s.feature)) return ['snow', 0.88];
     if (s.feature === 'hoenn/route-113') return ['ash', 1];

@@ -610,7 +610,7 @@ try {
   assert.ok(results.nextCursor);
   const cityTerrain = {
     kanto: ['viridian-city', 'land'], johto: ['new-bark-town', 'land'], hoenn: ['sootopolis-city', 'lagoon'],
-    sinnoh: ['snowpoint-city', 'snow'], unova: ['castelia-city', 'land'], kalos: ['lumiose-city', 'land'],
+    sinnoh: ['snowpoint-city', 'snow'], unova: ['castelia-city', 'land'], kalos: ['lumiose-city', 'city'],
     alola: ['hauoli-city', 'land'], galar: ['motostoke', 'land'], paldea: ['mesagoza', 'city'],
   } as const;
   for (const [region, sheetId, sceneId, slug, query, width, height, mode, localId] of [
@@ -1002,6 +1002,10 @@ try {
   assert.equal(legacyDive.coordinates, undefined);
   assert.ok(manifest.capabilities.includes('route-planning.v1'));
   assert.equal((await client.listRoutingEditions()).length, 8);
+  const towerTrip = { edition: 'sword-shield', from: 'galar/wyndon', to: 'galar/battle-tower' };
+  assert.deepEqual((await client.planRoute(towerTrip)).missing, ['tower-access']);
+  assert.equal((await client.planRoute({ ...towerTrip, prerequisites: ['tower-access'] })).status, 'verified');
+  assert.equal((await client.planRoute({ ...towerTrip, to: 'galar/wyndon-stadium' })).status, 'verified');
   const boundary = {
     edition: 'hgss', from: 'johto/violet-city', to: 'johto/route-32-cave-junction', modes: ['walk'],
   } as const;

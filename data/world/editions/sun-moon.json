@@ -11,6 +11,7 @@
     "alola"
   ],
   "sources": {
+    "seafolk": "https://bulbapedia.bulbagarden.net/wiki/Seafolk_Village",
     "reverse-world": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Sun_and_Moon/Part_31",
     "region": "https://bulbapedia.bulbagarden.net/wiki/Alola#Locations",
     "official": "https://www.pokemon.com/uk/pokemon-video-games/pokemon-sun-and-pokemon-moon",
@@ -69,7 +70,7 @@
     {"id":"alola/malie-city","kind":"settlement","name":"马利埃静市","en":"Malie City","source":"region","overview":"alola/malie-city"},
     {"id":"alola/tapu-village","kind":"settlement","name":"卡璞村","en":"Tapu Village","source":"region"},
     {"id":"alola/po-town","kind":"settlement","name":"魄镇","en":"Po Town","source":"region"},
-    {"id":"alola/seafolk-village","kind":"settlement","name":"海洋居民之村","en":"Seafolk Village","source":"region"},
+    {"id":"alola/seafolk-village","kind":"settlement","name":"海洋居民之村","en":"Seafolk Village","source":"seafolk"},
     {"id":"alola/hauoli-cemetery","kind":"landmark","name":"好奥乐墓园","en":"Hau'oli Cemetery","source":"melemele"},
     {"id":"alola/verdant-cavern","kind":"landmark","name":"葱郁洞窟","en":"Verdant Cavern","source":"melemele"},
     {"id":"alola/melemele-meadow","kind":"landmark","name":"美乐美乐花园","en":"Melemele Meadow","source":"melemele"},
@@ -169,7 +170,11 @@
     {"id":"alola/akala-aether-ferry","kind":"transport","name":"阿卡拉岛—以太乐园渡轮","en":"Akala–Aether Ferry","source":"aether"},
     {"id":"alola/ulaula-aether-ferry","kind":"transport","name":"乌拉乌拉岛—以太乐园渡轮","en":"Ula’ula–Aether Ferry","source":"aether"},
     {"id":"alola/aether-poni-ferry","kind":"transport","name":"以太乐园—波尼岛渡轮","en":"Aether–Poni Ferry","source":"aether"},
-    {"id":"alola/exeggutor-ferry","kind":"transport","name":"椰蛋树岛渡船","en":"Exeggutor Island Ferry","source":"poni"}
+    {"id":"alola/exeggutor-ferry","kind":"transport","name":"椰蛋树岛渡船","en":"Exeggutor Island Ferry","source":"poni"},
+    {"id":"alola/seafolk-boardwalk","kind":"connector","name":"船居栈桥","en":"Seafolk Boardwalk","source":"seafolk"},
+    {"id":"alola/floating-restaurant","kind":"facility","name":"海上餐厅","en":"Floating Restaurant","source":"seafolk"},
+    {"id":"alola/steelix-ship","kind":"landmark","name":"大钢蛇船","en":"Steelix Ship","source":"seafolk"},
+    {"id":"alola/seafolk-center","kind":"facility","name":"海洋居民之村宝可梦中心","en":"Seafolk Pokémon Center","source":"seafolk"}
   ],
   "nodes": [
     {"id":"alola/hauoli-city","kind":"entry","place":"alola/hauoli-city"},
@@ -262,7 +267,13 @@
     {"id":"alola/r15-north","kind":"junction"},
     {"id":"alola/r16-entry","kind":"junction"},
     {"id":"alola/r16-house","kind":"junction"},
-    {"id":"alola/r17-entry","kind":"junction"}
+    {"id":"alola/r17-entry","kind":"junction"},
+    {"id":"alola/seafolk-quay","kind":"junction"},
+    {"id":"alola/seafolk-deck","kind":"junction"},
+    {"id":"alola/floating-restaurant","kind":"entry","place":"alola/floating-restaurant"},
+    {"id":"alola/steelix-ship","kind":"entry","place":"alola/steelix-ship"},
+    {"id":"alola/seafolk-center","kind":"entry","place":"alola/seafolk-center"},
+    {"id":"alola/seafolk-fork","kind":"junction"}
   ],
   "ways": [
     {"feature":"alola/route-1","paths":[{"mode":"walk","direction":"both","nodes":["alola/hauoli-city","alola/trainer-school","alola/r1-hill","alola/iki-town","alola/r1-east","alola/r3-meadow"]},{"mode":"walk","direction":"both","nodes":["alola/r1-hill","alola/ten-carat-hill"]},{"mode":"walk","direction":"both","nodes":["alola/r1-hill","alola/r1-sea"]}]},
@@ -296,8 +307,8 @@
     {"feature":"alola/lake-shrine-trail","paths":[{"mode":"walk","direction":"both","nodes":["alola/ulaula-meadow","alola/lake-of-the-sunne"],"requires":["moon-only"]}]},
     {"feature":"alola/moone-lake-trail","paths":[{"mode":"walk","direction":"both","nodes":["alola/ulaula-meadow","alola/lake-of-the-moone"],"requires":["sun-only"]}]},
     {"feature":"alola/league-ascent","paths":[{"mode":"walk","direction":"both","nodes":["alola/tapu-village","alola/mount-lanakila","alola/pokemon-league"]}]},
-    {"feature":"alola/seafolk-port-approach","paths":[{"mode":"walk","direction":"both","nodes":["alola/seafolk-village","alola/seafolk-port"]}]},
-    {"feature":"alola/western-poni-trail","paths":[{"mode":"walk","direction":"both","nodes":["alola/seafolk-village","alola/poni-wilds","alola/ancient-poni-path"]}]},
+    {"feature":"alola/seafolk-port-approach","paths":[{"mode":"walk","direction":"both","nodes":["alola/seafolk-village","alola/seafolk-deck","alola/seafolk-port"]}]},
+    {"feature":"alola/western-poni-trail","paths":[{"mode":"walk","direction":"both","nodes":["alola/seafolk-quay","alola/poni-wilds","alola/ancient-poni-path"]}]},
     {"feature":"alola/hope-ruins-trail","paths":[{"mode":"walk","direction":"both","nodes":["alola/ancient-poni-path","alola/poni-breaker-coast","alola/ruins-of-hope"]}]},
     {"feature":"alola/poni-canyon-ascent","paths":[{"mode":"walk","direction":"both","nodes":["alola/ancient-poni-path","alola/vast-poni-canyon","alola/altar-of-the-sunne"],"requires":["sun-only"]}]},
     {"feature":"alola/moone-altar-ascent","paths":[{"mode":"walk","direction":"both","nodes":["alola/vast-poni-canyon","alola/altar-of-the-moone"],"requires":["moon-only"]}]},
@@ -308,7 +319,8 @@
     {"feature":"alola/akala-aether-ferry","paths":[{"mode":"ferry","direction":"both","nodes":["alola/heahea-port","alola/aether-paradise"]}]},
     {"feature":"alola/ulaula-aether-ferry","paths":[{"mode":"ferry","direction":"both","nodes":["alola/malie-port","alola/aether-paradise"]}]},
     {"feature":"alola/aether-poni-ferry","paths":[{"mode":"ferry","direction":"both","nodes":["alola/aether-paradise","alola/seafolk-port"]}]},
-    {"feature":"alola/exeggutor-ferry","paths":[{"mode":"ferry","direction":"both","nodes":["alola/seafolk-port","alola/exeggutor-island"]}]}
+    {"feature":"alola/exeggutor-ferry","paths":[{"mode":"ferry","direction":"both","nodes":["alola/seafolk-port","alola/exeggutor-island"]}]},
+    {"feature":"alola/seafolk-boardwalk","paths":[{"mode":"walk","direction":"both","nodes":["alola/seafolk-quay","alola/seafolk-fork","alola/seafolk-village","alola/floating-restaurant"]},{"mode":"walk","direction":"both","nodes":["alola/seafolk-fork","alola/seafolk-center"]},{"mode":"walk","direction":"both","nodes":["alola/seafolk-deck","alola/steelix-ship"]}]}
   ],
   "exclusions": [],
   "indexed": [
