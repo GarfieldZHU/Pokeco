@@ -33,6 +33,14 @@
     "winds-waves": "『ウインド・ウェーブ』の地方"
   },
   "views": {
+    "platinum-victory-north": "チャンピオンロード・北1階",
+    "platinum-victory-b1f": "チャンピオンロード・地下1階",
+    "platinum-victory-middle": "チャンピオンロード・中央1階",
+    "platinum-victory-2f": "チャンピオンロード・2階",
+    "platinum-victory-south": "チャンピオンロード・南1階",
+    "platinum-coronet-snow-exit": "テンガンざん・雪道出口",
+    "platinum-coronet-lake": "テンガンざん・地底湖",
+    "platinum-coronet-north": "テンガンざん・北1階",
     "platinum-iron-upper": "こうてつじま・上層",
     "platinum-iron-lower": "こうてつじま・地下2階",
     "platinum-iron-depths": "こうてつじま・地下3階",
@@ -137,6 +145,16 @@
     "za-hyperspace-primordial-sea": "異次元・始まりの海・カイオーガ"
   },
   "places": {
+    "sinnoh/victory-falls": "滝上の階段",
+    "sinnoh/victory-lake": "地下水路への階段",
+    "sinnoh/victory-down": "岩場の下り階段",
+    "sinnoh/victory-up": "西の上り階段",
+    "sinnoh/r223-cave": "チャンピオンロード南口",
+    "sinnoh/coronet-snow-stair": "北の階段",
+    "sinnoh/coronet-lake-stair": "地底湖への階段",
+    "sinnoh/coronet-snow": "216ばんどうろ出口",
+    "sinnoh/coronet-north-west": "211ばんどうろ西口",
+    "sinnoh/coronet-north-east": "211ばんどうろ東口",
     "paldea/levincia-north-center": "ハッコウシティ北ポケモンセンター",
     "paldea/levincia-south-center": "ハッコウシティ南ポケモンセンター",
     "paldea/aquiesta": "ハッコウシティ北部のスーパー",

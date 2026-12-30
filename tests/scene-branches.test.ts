@@ -65,6 +65,14 @@ for (const [id, anchor, gates] of [
   ['iron-upper','iron-island',[]],
   ['iron-lower','iron-lift',[]],
   ['iron-depths', 'iron-descent', ['iron-island-galactic-cleared']],
+  ['coronet-north','coronet-north-east',[]],
+  ['coronet-lake','coronet-lake-stair',['strength', 'verity-mars']],
+  ['coronet-snow-exit','coronet-snow-stair',[]],
+  ['victory-south','r223-cave',[]],
+  ['victory-2f','victory-up',['rock-climb']],
+  ['victory-middle','victory-down',['rock-smash', 'strength']],
+  ['victory-b1f','victory-lake',['rock-climb']],
+  ['victory-north','victory-falls',['surf', 'waterfall']],
   ['coronet-south','mt-coronet',[]],
   ['victory-east','victory-road',['hall-of-fame','national-dex']],
   ...Array.from({length: 7}, (_, i) => ['ruins-' + (i + 1), i ? 'ruins-' + i : 'solaceon-ruins', []] as const),
@@ -128,7 +136,7 @@ test('Sinnoh keeps the southern crossing open while gating the snow pass and Rou
     return new Set(path.requires);
   }
   assert.equal(gates('mt-coronet','coronet-south-east').size, 0);
-  assert.deepEqual(gates('coronet-north-passage','coronet-snow'),new Set(['rock-smash','strength','verity-mars']));
+  assert.deepEqual(gates('coronet-north-passage','coronet-snow'),new Set(['strength','verity-mars']));
   assert.deepEqual(gates('spear-pillar','spear-pillar'),new Set(['surf','rock-climb']));
   for (const [feature,end] of [['victory-road','r224-gate'],['route-224','white-rock']])
     assert.deepEqual(gates(feature,end),new Set(['hall-of-fame','national-dex']));

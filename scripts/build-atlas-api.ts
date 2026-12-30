@@ -90,7 +90,7 @@ async function publishSheetPyramid(
 ): Promise<void> {
   const input = sheetInput(worldSheets, style, townBuildings, sheetId);
   if (input.review) {
-    const { places, segments, layers, size } = input.sheet;
+    const { places, segments, layers, size } = worldSheets.find(s => s.id === sheetId)!.sheet;
     await writeFile(join(assets, 'platinum-review.json'), JSON.stringify({
       ...input.review, places, segments, layers, size,
     }));

@@ -4,7 +4,7 @@ English | [中文](../zh_CN/docs/sinnoh-survey.md)
 
 [Open Canalave in the review atlas](https://garfieldzhu.github.io/Pokeco/sinnoh-review.html#sinnoh/canalave-city). The review overlay and main map read the same exterior inventory. Hide footprints to inspect the underlying streets.
 
-The edition inventory covers 89 named entries and 97 segments. The table links to place references. Use the Generation IV Platinum sections. Building identities and access relationships inform these plans. Dimensions, street alignments, doors, cliff projections and bank shapes are authored estimates. The list covers selected buildings, with no claim of a full census or surveyed game coordinates.
+The edition inventory covers 99 named entries and 97 segments. The table links to place references. Use the Generation IV Platinum sections. Building identities and access relationships inform these plans. Dimensions, street alignments, doors, cliff projections and bank shapes are authored estimates. The list covers selected buildings, with no claim of a full census or surveyed game coordinates.
 
 | Settlement and reference | Lots | Local IDs |
 | --- | ---: | --- |
@@ -67,14 +67,14 @@ Follow [local staging](terrain-assets.md) to bake four 96 × 96 cell patches sta
 
 ## Underground survey · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156)
 
-Seventeen aligned diagrams cover selected passages at seven Platinum sites. Coordinates are authored on the regional grid. Add each local cell to its scene origin to compare entrances. Interior bends and distances are schematic.
+Twenty-five aligned diagrams cover selected passages at seven Platinum sites. Coordinates are authored on the regional grid. Add each local cell to its scene origin to compare entrances. Interior bends and distances are schematic.
 
 - [Wayward Cave](https://bulbapedia.bulbagarden.net/wiki/Wayward_Cave) has two disconnected approaches below Cycling Road. Cut opens the approach. Rock Smash is needed for the partner branch. Bike ramps belong to the hidden basement. The Diamond/Pearl Strength gate is absent in Platinum.
 - [Ravaged Path](https://bulbapedia.bulbagarden.net/wiki/Ravaged_Path) connects both Route 204 mouths via Rock Smash. The northern bank is a Surf detour.
 - [Oreburgh Gate](https://bulbapedia.bulbagarden.net/wiki/Oreburgh_Gate) keeps the main east–west crossing open. Rock Smash gates the stair descent only. Both floors share the stair cell.
-- [Mt. Coronet](https://bulbapedia.bulbagarden.net/wiki/Mt._Coronet) south 1F connects Routes 207 and 208 freely. The northern snow approach checks Rock Smash, Strength and the Lake Verity story event. The summit path records Surf and Rock Climb as prerequisites and stays unreviewed.
+- [Mt. Coronet](https://bulbapedia.bulbagarden.net/wiki/Mt._Coronet) south 1F connects Routes 207 and 208 freely. The east approach to the snow route checks Strength and the Lake Verity story event. Rock Smash accesses optional items. The summit path records Surf and Rock Climb as prerequisites and stays unreviewed.
 - [Iron Island](https://bulbapedia.bulbagarden.net/wiki/Iron_Island) combines the entrance and B1F in the upper diagram. The west passage ends there. The east lift leads to B2F with Riley to the west and workers to the east. Clearing Team Galactic opens the lower lift to B3F. The Iron Ruins doorway is marked without simulating the encounter. The last lift and one-way ledge return to the regional island anchor. Only the upper mine can be entered from the surface.
-- [Victory Road](https://bulbapedia.bulbagarden.net/wiki/Victory_Road_(Sinnoh)) opens the eastern branch after both the Hall of Fame and the National Dex. The return adds no gate.
+- [Victory Road](https://bulbapedia.bulbagarden.net/wiki/Victory_Road_(Sinnoh)) links the south 1F approach to 2F, central 1F, B1F and northern 1F. It opens the eastern branch after both the Hall of Fame and the National Dex. The return adds no gate.
 - [Solaceon Ruins](https://bulbapedia.bulbagarden.net/wiki/Solaceon_Ruins) follows six stair choices to HM05. The seven chambers use puzzle order and schematic stair spacing.
 
 Each of the eight survey records in `coverage-evidence.json` states its limits. Only edition paths and transfers carry machine-readable gates. Remaining work includes northern and summit floors, Victory Road’s main passage, ruin dead ends and one-way ledges. Turnback Cave keeps its portal approach without inventing a fixed room sequence.
@@ -84,3 +84,9 @@ Each of the eight survey records in `coverage-evidence.json` states its limits. 
 Select a town in the [review](https://garfieldzhu.github.io/Pokeco/sinnoh-review.html). Toggle **实际外景** for production elevations and **夜间灯光** for the night pass. Leave **建筑占地** on to compare footprints or turn it off to isolate the selected door. Click a lot or activate its list button with Enter. The readout gives three names, the stable ID and separate center and south threshold in sheet coordinates. **核对来源** follows the selected record. These offsets are schematic, including the light positions.
 
 The review uses the same town records, facade painter and light profiles as the atlas. The API check compares every reviewed facade with the renderer and every projected door with the exterior audit. The browser check exercises selection, clear, canvas hit, night and footprint toggles at 1366, 360 and 320 CSS pixels. The review only loads elevations for the current town on demand. It keeps up to 32 decoded terrain tiles.
+
+### Cave transfers and terrain registration
+
+The [north approach](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Platinum/Part_14) separates the Route 211 entrances, the lake and the Route 216 exit. The [League approach](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Platinum/Part_19) records five required field moves. Floor changes mark checkpoints for the preceding passage. The drawings simplify optional detours and do not predict Feebas tiles. Turnback Cave has a separate portal diagram outside the 25-floor survey.
+
+Ten additional markers use existing cave endpoints. The baker excludes these labels from both terrain paint and its input key. A detached marker fails the build. The review, world, route graph and regional views keep the markers. Run the scene branch suite and API checks before comparing all returns in the browser.

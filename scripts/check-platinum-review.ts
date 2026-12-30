@@ -42,7 +42,7 @@ try {
     await settle();
     const ids = await select.locator('option').evaluateAll(items => items.map(item => (item as HTMLOptionElement).value));
     assert.equal(ids.length, new Set(ids).size);
-    assert.equal(ids.length, 89);
+    assert.equal(ids.length, 99);
     assert.equal(ids.filter(id => /route-2\d\d$/.test(id)).length, 30);
     const mode = (value: string) => page.waitForFunction(value =>
       document.querySelector('canvas')!.dataset.mode === value, value);
