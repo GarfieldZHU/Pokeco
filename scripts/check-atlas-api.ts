@@ -601,7 +601,7 @@ try {
   assert.ok(results.nextCursor);
   const cityTerrain = {
     kanto: ['viridian-city', 'land'], johto: ['new-bark-town', 'land'], hoenn: ['sootopolis-city', 'lagoon'],
-    sinnoh: ['snowpoint-city', 'snow'], unova: ['castelia-city', 'land'], kalos: ['lumiose-city', 'land'],
+    sinnoh: ['snowpoint-city', 'snow'], unova: ['castelia-city', 'land'], kalos: ['lumiose-city', 'city'],
     alola: ['hauoli-city', 'land'], galar: ['motostoke', 'land'], paldea: ['mesagoza', 'city'],
   } as const;
   for (const [region, sheetId, sceneId, slug, query, width, height, mode, localId] of [

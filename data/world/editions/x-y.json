@@ -11,6 +11,7 @@
     "kalos"
   ],
   "sources": {
+    "lumiose-xy": "https://bulbapedia.bulbagarden.net/wiki/Lumiose_City",
     "snowbelle": "https://bulbapedia.bulbagarden.net/wiki/Snowbelle_City",
     "anistar": "https://bulbapedia.bulbagarden.net/wiki/Anistar_City",
     "region": "https://bulbapedia.bulbagarden.net/wiki/Kalos#Locations",
@@ -100,7 +101,7 @@
     {"id":"kalos/lumiose-station","kind":"facility","name":"密阿雷车站","en":"Lumiose Station","source":"tmv"},
     {"id":"kalos/kiloude-station","kind":"facility","name":"奇楠车站","en":"Kiloude Station","source":"tmv"},
     {"id":"kalos/santalune-forest","kind":"landmark","name":"白檀森林","en":"Santalune Forest","source":"playthrough"},
-    {"id":"kalos/prism-tower","kind":"landmark","name":"棱镜塔","en":"Prism Tower","source":"playthrough"},
+    {"id":"kalos/prism-tower","kind":"landmark","name":"棱镜塔","en":"Prism Tower","source":"lumiose-xy"},
     {"id":"kalos/shabboneau-castle","kind":"landmark","name":"逊毕勒城","en":"Shabboneau Castle","source":"playthrough"},
     {"id":"kalos/parfum-palace","kind":"landmark","name":"巴尔法姆香殿","en":"Parfum Palace","source":"playthrough"},
     {"id":"kalos/battle-chateau","kind":"landmark","name":"对战城塞","en":"Battle Chateau","source":"playthrough"},
@@ -147,7 +148,9 @@
     {"id":"kalos/route-20","kind":"route","name":"20号道路","en":"Route 20 · Winding Woods","source":"route-20"},
     {"id":"kalos/route-21","kind":"route","name":"21号道路","en":"Route 21 · Dernière Way","source":"route-21"},
     {"id":"kalos/route-22","kind":"route","name":"22号道路","en":"Route 22 · Détourner Way","source":"route-22"},
-    {"id":"kalos/tmv-rail","kind":"transport","name":"密阿雷—奇楠列车","en":"TMV","source":"tmv"}
+    {"id":"kalos/tmv-rail","kind":"transport","name":"密阿雷—奇楠列车","en":"TMV","source":"tmv"},
+    {"id":"kalos/lumiose-ring","kind":"connector","name":"密阿雷环道","en":"Lumiose plaza circuit","source":"lumiose-xy"},
+    {"id":"kalos/lumiose-avenues","kind":"connector","name":"密阿雷大道","en":"Lumiose avenues","source":"lumiose-xy"}
   ],
   "nodes": [
     {"id":"kalos/vaniville-town","kind":"entry","place":"kalos/vaniville-town"},
@@ -210,14 +213,19 @@
     {"id":"kalos/r15-r16","kind":"junction"},
     {"id":"kalos/r16-lost-hotel","kind":"junction"},
     {"id":"kalos/r18-terminus","kind":"junction"},
-    {"id":"kalos/r22-chamber","kind":"junction"}
+    {"id":"kalos/r22-chamber","kind":"junction"},
+    {"id":"kalos/lumiose-13","kind":"junction"},
+    {"id":"kalos/lumiose-14","kind":"junction"},
+    {"id":"kalos/lumiose-16","kind":"junction"},
+    {"id":"kalos/lumiose-4","kind":"junction"},
+    {"id":"kalos/lumiose-5","kind":"junction"}
   ],
   "ways": [
     {"feature":"kalos/route-1","paths":[{"mode":"walk","direction":"both","nodes":["kalos/vaniville-town","kalos/aquacorde-town"]}]},
     {"feature":"kalos/route-2","paths":[{"mode":"walk","direction":"both","nodes":["kalos/aquacorde-town","kalos/santalune-forest"]}]},
     {"feature":"kalos/route-3","paths":[{"mode":"walk","direction":"both","nodes":["kalos/santalune-forest","kalos/santalune-city"]}]},
-    {"feature":"kalos/route-4","paths":[{"mode":"walk","direction":"both","nodes":["kalos/santalune-city","kalos/lumiose-city"]}]},
-    {"feature":"kalos/route-5","paths":[{"mode":"walk","direction":"both","nodes":["kalos/lumiose-city","kalos/camphrier-town"]}]},
+    {"feature":"kalos/route-4","paths":[{"mode":"walk","direction":"both","nodes":["kalos/santalune-city","kalos/lumiose-4"]}]},
+    {"feature":"kalos/route-5","paths":[{"mode":"walk","direction":"both","nodes":["kalos/lumiose-5","kalos/camphrier-town"]}]},
     {"feature":"kalos/prism-tower","paths":[{"mode":"walk","direction":"both","nodes":["kalos/lumiose-city","kalos/prism-tower"]}]},
     {"feature":"kalos/shabboneau-castle","paths":[{"mode":"walk","direction":"both","nodes":["kalos/camphrier-town","kalos/shabboneau-castle"]}]},
     {"feature":"kalos/route-6","paths":[{"mode":"walk","direction":"both","nodes":["kalos/r7-r6","kalos/parfum-palace"]}]},
@@ -239,13 +247,13 @@
     ]},
     {"feature":"kalos/sea-spirits-den","paths":[{"mode":"walk","direction":"both","nodes":["kalos/sea-spirits-den/shore","kalos/sea-spirits-den"]}]},
     {"feature":"kalos/coumarine-monorail","paths":[{"mode":"rail","direction":"both","nodes":["kalos/coumarine-city","kalos/coumarine-hill"]}]},
-    {"feature":"kalos/route-13","paths":[{"mode":"walk","direction":"both","nodes":["kalos/coumarine-hill","kalos/r13-power","kalos/lumiose-city"]}]},
+    {"feature":"kalos/route-13","paths":[{"mode":"walk","direction":"both","nodes":["kalos/coumarine-hill","kalos/r13-power","kalos/lumiose-13"]}]},
     {"feature":"kalos/kalos-power-plant","paths":[{"mode":"walk","direction":"both","nodes":["kalos/r13-power","kalos/kalos-power-plant"]}]},
-    {"feature":"kalos/route-14","paths":[{"mode":"walk","direction":"both","nodes":["kalos/lumiose-city","kalos/laverre-city"]}]},
+    {"feature":"kalos/route-14","paths":[{"mode":"walk","direction":"both","nodes":["kalos/lumiose-14","kalos/laverre-city"]}]},
     {"feature":"kalos/poke-ball-factory","paths":[{"mode":"walk","direction":"both","nodes":["kalos/laverre-city","kalos/poke-ball-factory"]}]},
     {"feature":"kalos/route-15","paths":[{"mode":"walk","direction":"both","nodes":["kalos/laverre-city","kalos/r15-lost-hotel","kalos/r15-r16","kalos/dendemille-town"]}]},
     {"feature":"kalos/lost-hotel","paths":[{"mode":"cave","direction":"both","nodes":["kalos/r15-lost-hotel","kalos/lost-hotel"]},{"mode":"cave","direction":"both","nodes":["kalos/r16-lost-hotel","kalos/lost-hotel-south"]}]},
-    {"feature":"kalos/route-16","paths":[{"mode":"walk","direction":"both","nodes":["kalos/lumiose-city","kalos/r16-lost-hotel","kalos/r15-r16"]}]},
+    {"feature":"kalos/route-16","paths":[{"mode":"walk","direction":"both","nodes":["kalos/lumiose-16","kalos/r16-lost-hotel","kalos/r15-r16"]}]},
     {"feature":"kalos/frost-cavern","paths":[{"mode":"walk","direction":"both","nodes":["kalos/dendemille-town","kalos/frost-cavern"]}]},
     {"feature":"kalos/route-17","paths":[{"mode":"trail","direction":"both","nodes":["kalos/dendemille-town","kalos/anistar-city"],"requires":["mamoswine"]}]},
     {"feature":"kalos/route-18","paths":[{"mode":"walk","direction":"both","nodes":["kalos/anistar-city","kalos/r18-terminus","kalos/couriway-town"]}]},
@@ -260,7 +268,9 @@
     {"feature":"kalos/kiloude-station","paths":[{"mode":"walk","direction":"both","nodes":["kalos/kiloude-station","kalos/kiloude-city"]}]},
     {"feature":"kalos/tmv-rail","paths":[{"mode":"rail","direction":"both","nodes":["kalos/lumiose-station","kalos/kiloude-station"],"requires":["tmv-pass"]}]},
     {"feature":"kalos/battle-maison","paths":[{"mode":"walk","direction":"both","nodes":["kalos/kiloude-city","kalos/battle-maison"]}]},
-    {"feature":"kalos/friend-safari","paths":[{"mode":"walk","direction":"both","nodes":["kalos/kiloude-city","kalos/friend-safari"]}]}
+    {"feature":"kalos/friend-safari","paths":[{"mode":"walk","direction":"both","nodes":["kalos/kiloude-city","kalos/friend-safari"]}]},
+    {"feature":"kalos/lumiose-ring","paths":[{"mode":"walk","direction":"both","nodes":["kalos/lumiose-13","kalos/lumiose-14","kalos/lumiose-16","kalos/lumiose-4","kalos/lumiose-5","kalos/lumiose-13"]}]},
+    {"feature":"kalos/lumiose-avenues","paths":[{"mode":"walk","direction":"both","nodes":["kalos/lumiose-city","kalos/lumiose-4"]},{"mode":"walk","direction":"both","nodes":["kalos/lumiose-city","kalos/lumiose-5"]},{"mode":"walk","direction":"both","nodes":["kalos/lumiose-city","kalos/lumiose-13"]},{"mode":"walk","direction":"both","nodes":["kalos/lumiose-city","kalos/lumiose-16"]}]}
   ],
   "exclusions": [
     {"id":"kalos/legends-za-world","name":"《传说 Z-A》密阿雷市（单独版本）","en":"Lumiose City in Pokémon Legends: Z-A (separate edition)","source":"region"}

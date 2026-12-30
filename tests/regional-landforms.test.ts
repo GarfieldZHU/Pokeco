@@ -20,3 +20,20 @@ test('Snowbelle has a local winter surface, separate from the northern range and
   assert.equal(surface([650,175]),'snow');
   for (const id of [19,20,21]) assert.ok(paths('kalos/route-'+id)[0].nodes.includes('kalos/snowbelle-city'));
 });
+
+test('Lumiose connects five XY gates around Prism Tower without using the ZA edition',()=>{
+  const {surface,nodes,paths} = district('x-y');
+  const ring = paths('kalos/lumiose-ring')[0].nodes;
+  assert.equal(ring[0],ring.at(-1));
+  assert.equal(new Set(ring).size,5);
+  for(const n of [4,5,13,14,16]){
+    const gate='kalos/lumiose-'+n;
+    assert.ok(ring.includes(gate));
+    assert.ok(paths('kalos/route-'+n)[0].nodes.includes(gate));
+    assert.equal(surface(nodes[gate]),'city');
+  }
+  assert.equal(paths('kalos/lumiose-avenues').length,4);
+  assert.equal(surface(nodes['kalos/prism-tower']),'city');
+  assert.equal(surface([441,259]),'water');
+  assert.equal(surface([455,274]),'water');
+});
