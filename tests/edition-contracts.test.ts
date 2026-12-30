@@ -6,7 +6,7 @@ import { BuildingRegistry } from '../typescript/building-controls.ts';
 import { lightStrength } from '../typescript/map-lighting.ts';
 import { townBuildingOpacity, type TownExterior } from '../typescript/town-buildings.ts';
 import { localTimePeriod } from '../typescript/time-of-day.ts';
-import { landMode } from '../typescript/road-model.ts';
+import { inside, landMode } from '../typescript/road-model.ts';
 
 const read = <T>(name: string): T => JSON.parse(readFileSync(new URL('../data/world/' + name + '.json', import.meta.url), 'utf8'));
 const inventory = read<{sources: Record<string,string>; towns: TownExterior[]}>('town-buildings');
@@ -102,3 +102,29 @@ test('lighting transitions never change the LOD fade thresholds', () => {
     assert.ok(values.every((n,i) => !i || n >= values[i-1]));
   }
 });
+
+// A settlement over open water needs an explicit landing or a floating layout.
+// Read the topmost layer in the same cell-centre convention as the renderer.
+const waterTowns = new Map([
+  ['hoenn/sootopolis-city', 'lagoon'], ['hoenn/pacifidlog-town', 'shallows'],
+]);
+for (const sheetId of Object.keys(sheets)) {
+  test(sheetId + ' settlement anchors have a supporting surface', () => {
+    const edition = read<Edition>('editions/' + sheetId);
+    const layout = read<Layout>('regional-layouts/' + sheetId);
+    const surface = (x: number, y: number) =>
+      layout.layers.findLast(l => inside([x + .5, y + .5], l.polygon))?.terrain ?? 'ocean';
+    for (const {id} of edition.places.filter(p => p.kind === 'settlement')) {
+      const terrain = surface(...layout.nodes[id]);
+      if (waterTowns.has(id)) assert.equal(terrain, waterTowns.get(id), id);
+      else assert.ok(!['lake','water','lagoon','shallows','deep_sea','ocean','waterfall'].includes(terrain), id);
+    }
+    if (sheetId !== 'x-y') return;
+    const [x,y] = layout.nodes['kalos/anistar-city'];
+    assert.equal(surface(x,y), 'city');
+    for (let west = x; west >= x - 10; west--) assert.equal(surface(west,y),'city');
+    for (let south = y; south <= y + 12; south++) assert.equal(surface(x + 1,south),'city');
+    assert.equal(surface(x,y - 14),'city');
+    for (const [dx,dy] of [[-7,-9],[6,-10],[13,0],[7,8]]) assert.equal(surface(x+dx,y+dy),'lake');
+  });
+}
