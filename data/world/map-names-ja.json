@@ -137,6 +137,10 @@
     "za-hyperspace-primordial-sea": "異次元・始まりの海・カイオーガ"
   },
   "places": {
+    "paldea/levincia-north-center": "ハッコウシティ北ポケモンセンター",
+    "paldea/levincia-south-center": "ハッコウシティ南ポケモンセンター",
+    "paldea/aquiesta": "ハッコウシティ北部のスーパー",
+    "paldea/levincia-streets": "ハッコウシティ市街",
     "galar/wyndon-plaza-platform": "シュートシティ広場駅",
     "galar/tower-platform": "タワー駅",
     "galar/wyndon-monorail": "シュートシティのモノレール",

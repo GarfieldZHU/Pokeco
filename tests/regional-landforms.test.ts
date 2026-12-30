@@ -61,3 +61,17 @@ test('Wyndon separates national rail, plaza monorail and stadium access', () => 
     assert.equal(surface(nodes[key]), 'city', key);
   }
 });
+
+test('Levincia crosses a tidal inlet and retains swim access without a ferry', () => {
+  const { paths, surface, nodes } = district('scarlet-violet');
+  const corridor = paths('paldea/artazon-levincia-corridor')[0];
+  assert.deepEqual(corridor.nodes.slice(1, 6), ['paldea/east-province-area-two', 'paldea/levincia-south',
+    'paldea/levincia', 'paldea/levincia-north', 'paldea/east-province-area-three']);
+  for (let y = 279; y <= 308; y++) assert.equal(surface([791, y]), 'city');
+  for (let x = 799; x < 850; x++) assert.equal(surface([x, 293]), 'water');
+  for (const branch of paths('paldea/levincia-streets')) {
+    assert.equal(branch.mode, 'walk');
+    for (const key of branch.nodes) assert.equal(surface(nodes[key]), 'city');
+  }
+  assert.deepEqual(paths('paldea/east-sea-crossing')[0].requires, ['swim']);
+});

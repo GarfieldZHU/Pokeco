@@ -11,6 +11,7 @@
     "paldea"
   ],
   "sources": {
+    "levincia": "https://bulbapedia.bulbagarden.net/wiki/Levincia",
     "region": "https://bulbapedia.bulbagarden.net/wiki/Paldea#Locations",
     "official": "https://scarletviolet.pokemon.com/en-us/",
     "playthrough": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Scarlet_and_Violet",
@@ -46,7 +47,7 @@
     {"id":"paldea/cascarrafa","kind":"settlement","name":"玻瓶市","en":"Cascarrafa","source":"region"},
     {"id":"paldea/porto-marinada","kind":"settlement","name":"渍沁镇","en":"Porto Marinada","source":"region"},
     {"id":"paldea/medali","kind":"settlement","name":"锦汇镇","en":"Medali","source":"region"},
-    {"id":"paldea/levincia","kind":"settlement","name":"酿光市","en":"Levincia","source":"region","overview":"paldea/levincia"},
+    {"id":"paldea/levincia","kind":"settlement","name":"酿光市","en":"Levincia","source":"levincia","overview":"paldea/levincia"},
     {"id":"paldea/zapapico","kind":"settlement","name":"穴扎镇","en":"Zapapico","source":"region"},
     {"id":"paldea/montenevera","kind":"settlement","name":"冰柜镇","en":"Montenevera","source":"region"},
     {"id":"paldea/south-province-area-one","kind":"landmark","name":"南第1区","en":"South Province (Area One)","source":"south"},
@@ -122,7 +123,11 @@
     {"id":"paldea/west-coast-access","kind":"connector","name":"西区海岸入口","en":"West Coast Access","source":"west"},
     {"id":"paldea/west-sea-crossing","kind":"connector","name":"西帕底亚海水路","en":"West Paldean Sea Access","source":"west"},
     {"id":"paldea/north-coast-access","kind":"connector","name":"北区海岸入口","en":"North Coast Access","source":"north"},
-    {"id":"paldea/north-sea-crossing","kind":"connector","name":"北帕底亚海水路","en":"North Paldean Sea Access","source":"north"}
+    {"id":"paldea/north-sea-crossing","kind":"connector","name":"北帕底亚海水路","en":"North Paldean Sea Access","source":"north"},
+    {"id":"paldea/levincia-north-center","kind":"facility","name":"酿光市北宝可梦中心","en":"Levincia North Pokémon Center","source":"levincia"},
+    {"id":"paldea/levincia-south-center","kind":"facility","name":"酿光市南宝可梦中心","en":"Levincia South Pokémon Center","source":"levincia"},
+    {"id":"paldea/aquiesta","kind":"facility","name":"酿光市北区超市","en":"Aquiesta Supermarket","source":"levincia"},
+    {"id":"paldea/levincia-streets","kind":"connector","name":"酿光市街道","en":"Levincia Streets","source":"levincia"}
   ],
   "nodes": [
     {"id":"paldea/cabo-poco","kind":"entry","place":"paldea/cabo-poco"},
@@ -182,7 +187,12 @@
     {"id":"paldea/east-shore","kind":"junction"},
     {"id":"paldea/west-shore","kind":"junction"},
     {"id":"paldea/north-shore","kind":"junction"},
-    {"id":"paldea/gate-junction","kind":"junction"}
+    {"id":"paldea/gate-junction","kind":"junction"},
+    {"id":"paldea/levincia-north","kind":"junction"},
+    {"id":"paldea/levincia-south","kind":"junction"},
+    {"id":"paldea/levincia-north-center","kind":"entry","place":"paldea/levincia-north-center"},
+    {"id":"paldea/levincia-south-center","kind":"entry","place":"paldea/levincia-south-center"},
+    {"id":"paldea/aquiesta","kind":"entry","place":"paldea/aquiesta"}
   ],
   "ways": [
     {"feature":"paldea/poco-mesagoza-corridor","paths":[{"mode":"walk","direction":"both","nodes":["paldea/cabo-poco","paldea/poco-path","paldea/south-province-area-one","paldea/los-platos","paldea/south-gate","paldea/mesagoza"]}]},
@@ -200,7 +210,7 @@
     {"feature":"paldea/cortondo-cascarrafa-corridor","paths":[{"mode":"walk","direction":"both","nodes":["paldea/cortondo","paldea/west-province-area-one","paldea/cascarrafa"]}]},
     {"feature":"paldea/desert-port-corridor","paths":[{"mode":"walk","direction":"both","nodes":["paldea/cascarrafa","paldea/asado-desert","paldea/porto-marinada","paldea/west-province-area-two","paldea/west-province-area-three","paldea/medali"]}]},
     {"feature":"paldea/western-highroad","paths":[{"mode":"walk","direction":"both","nodes":["paldea/cascarrafa","paldea/west-province-area-three"]}]},
-    {"feature":"paldea/artazon-levincia-corridor","paths":[{"mode":"walk","direction":"both","nodes":["paldea/east-province-area-one","paldea/east-province-area-two","paldea/levincia","paldea/east-province-area-three","paldea/zapapico"]}]},
+    {"feature":"paldea/artazon-levincia-corridor","paths":[{"mode":"walk","direction":"both","nodes":["paldea/east-province-area-one","paldea/east-province-area-two","paldea/levincia-south","paldea/levincia","paldea/levincia-north","paldea/east-province-area-three","paldea/zapapico"]}]},
     {"feature":"paldea/dalizapa-crossing","paths":[{"mode":"trail","direction":"both","nodes":["paldea/medali","paldea/gate-junction","paldea/dalizapa-passage","paldea/zapapico"]}]},
     {"feature":"paldea/tagtree-approach","paths":[{"mode":"trail","direction":"both","nodes":["paldea/east-province-area-three","paldea/tagtree-thicket","paldea/north-province-area-one"]}]},
     {"feature":"paldea/northeastern-highlands","paths":[{"mode":"trail","direction":"both","nodes":["paldea/east-province-area-three","paldea/north-province-area-two","paldea/fury-falls","paldea/north-province-area-one"]}]},
@@ -219,7 +229,8 @@
     {"feature":"paldea/west-coast-access","paths":[{"mode":"trail","direction":"both","nodes":["paldea/porto-marinada","paldea/west-shore"]}]},
     {"feature":"paldea/west-sea-crossing","paths":[{"mode":"surf","direction":"both","nodes":["paldea/west-shore","paldea/west-paldean-sea"],"requires":["swim"]}]},
     {"feature":"paldea/north-coast-access","paths":[{"mode":"trail","direction":"both","nodes":["paldea/north-province-area-three","paldea/north-shore"]}]},
-    {"feature":"paldea/north-sea-crossing","paths":[{"mode":"surf","direction":"both","nodes":["paldea/north-shore","paldea/north-paldean-sea"],"requires":["swim"]}]}
+    {"feature":"paldea/north-sea-crossing","paths":[{"mode":"surf","direction":"both","nodes":["paldea/north-shore","paldea/north-paldean-sea"],"requires":["swim"]}]},
+    {"feature":"paldea/levincia-streets","paths":[{"mode":"walk","direction":"both","nodes":["paldea/aquiesta","paldea/levincia-north","paldea/levincia-north-center"]},{"mode":"walk","direction":"both","nodes":["paldea/levincia-south","paldea/levincia-south-center"]}]}
   ],
   "exclusions": [],
   "indexed": [
