@@ -227,7 +227,7 @@ node scripts/check-gpu-terrain.ts
 
 - 《Ｘ／Ｙ》· [密阿雷市](https://bulbapedia.bulbagarden.net/wiki/Lumiose_City)以环路连接五处出入口，保留棱镜塔、四条大道及运河过街点。Z-A 场景独立维护。[映雪市](https://bulbapedia.bulbagarden.net/wiki/Snowbelle_City)在 20 号道路林地旁单独布置积雪。
 - 《太阳／月亮》· [海洋居民之村](https://bulbapedia.bulbagarden.net/wiki/Seafolk_Village)以木栈桥连接波尼岛与船上设施，渡轮仍有独立通行条件。
-- 《剑／盾》· [宫门市](https://bulbapedia.bulbagarden.net/wiki/Wyndon)的车站、竞技场和市内单轨分开。持钥匙或通关后可传入 `tower-access`。同一地标并列大厦与对战塔两名，随剧情自动切换仍待实现。
+- 《剑／盾》· [宫门市](https://bulbapedia.bulbagarden.net/wiki/Wyndon)的车站、竞技场和市内单轨分开。持钥匙或通关后可传入 `tower-access`。单轨站保留洛兹大厦名称，地标使用对战塔以匹配遭遇记录，随剧情自动切换仍待实现。
 - 《朱／紫》· [酿光市](https://bulbapedia.bulbagarden.net/wiki/Levincia)南北街区经中央区跨越海湾。保留东侧游泳条件，港口历史不足以推定有渡轮。
 
 运行 `node --test tests/regional-landforms.test.ts`，重新构建后运行 `node scripts/check-atlas-api.ts`。绘制建筑或烘焙前在 320、360 和 1366 像素下复核各城区。

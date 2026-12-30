@@ -184,6 +184,9 @@ assert.equal(condition('story-progress-beat-team-galactic-iron-island')?.zh, '�
 assert.match(condition('other-dialga-or-palkia-in-party')?.ja ?? '', /ディアルガかパルキア/);
 assert.match(condition('other-dialga-palkia-in-party')?.ja ?? '', /ディアルガとパルキア/);
 
+// The monorail station name must not displace the reviewed Battle Tower encounter label.
+assert.deepEqual(index.locations.find(location => location.id === 881)?.areaNames?.[861],
+  { en: 'Battle Tower', zh: '对战塔', ja: 'バトルタワー' });
 assert.equal(index.locations.find(location => location.id === 152)?.areaNames?.[294]?.ja, '1 階');
 const expectedAliases = JSON.parse(await readFile(new URL('../data/world/encounter-location-aliases.json', import.meta.url), 'utf8')) as Record<string, string>;
 for (const { id, identifier } of await readTable(snapshot, 'locations')) {

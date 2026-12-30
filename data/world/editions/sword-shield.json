@@ -73,7 +73,7 @@
     {"id":"galar/route-9-tunnel","kind":"landmark","name":"9号隧道","en":"Route 9 Tunnel","source":"playthrough"},
     {"id":"galar/circhester-bay","kind":"landmark","name":"战竞湾","en":"Circhester Bay","source":"playthrough"},
     {"id":"galar/wyndon-stadium","kind":"landmark","name":"宫门竞技场","en":"Wyndon Stadium","source":"playthrough"},
-    {"id":"galar/battle-tower","kind":"landmark","name":"洛兹大厦／对战塔","en":"Rose Tower / Battle Tower","source":"wyndon"},
+    {"id":"galar/battle-tower","kind":"landmark","name":"对战塔","en":"Battle Tower","source":"wyndon"},
     {"id":"galar/energy-plant","kind":"landmark","name":"能源工厂入口","en":"Energy Plant Entrance","source":"playthrough"},
     {"id":"galar/wedgehurst-station","kind":"facility","name":"木杆镇车站","en":"Wedgehurst Station","source":"rail"},
     {"id":"galar/meetup-spot","kind":"facility","name":"集汇空地","en":"Meetup Spot","source":"rail"},
@@ -140,7 +140,7 @@
     {"id":"galar/outrage-lake-access","kind":"connector","name":"逆鳞湖水路","en":"Lake of Outrage Crossing","source":"wild"},
     {"id":"galar/mine-route-4","kind":"facility","name":"伽勒尔矿山 · 4号道路口","en":"Galar Mine · Route 4 exit","source":"mine-exits"},
     {"id":"galar/wyndon-plaza-platform","kind":"facility","name":"宫门市广场站","en":"Wyndon Plaza Platform","source":"wyndon"},
-    {"id":"galar/tower-platform","kind":"facility","name":"大厦站","en":"Tower Platform","source":"wyndon"},
+    {"id":"galar/tower-platform","kind":"facility","name":"洛兹大厦站","en":"Rose Tower Platform","source":"wyndon"},
     {"id":"galar/wyndon-monorail","kind":"transport","name":"宫门市单轨列车","en":"Wyndon Monorail","source":"wyndon"}
   ],
   "nodes": [
