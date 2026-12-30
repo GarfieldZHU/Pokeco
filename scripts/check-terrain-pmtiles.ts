@@ -1,3 +1,5 @@
+import { chromium } from 'playwright';
+import { TerrainRangeSource } from './terrain-range-source.ts';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
@@ -102,8 +104,18 @@ for (const sheet of sheets.filter(s => s.pyramid)) {
     }
     const loose = new Map(tiles.map(t => [t.path, t.bytes]));
     let requests = 0, transferred = 0;
+    const origin = createServer((_, response) => response.end('<!doctype html>'));
+    origin.listen(0, '127.0.0.1');
+    await once(origin, 'listening');
+    const pageAddress = origin.address();
+    assert.ok(pageAddress && typeof pageAddress === 'object');
+    const allowed = 'http://127.0.0.1:' + pageAddress.port;
     const server = createServer((req, res) => {
         const path = req.url ?? '';
+        if (req.headers.origin === allowed) {
+            res.setHeader('Access-Control-Allow-Origin', allowed);
+            res.setHeader('Access-Control-Expose-Headers', 'ETag, Content-Range');
+        }
         if (path === '/atlas.pmtiles') {
             const range = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range ?? '');
             if (!range) {
@@ -169,9 +181,37 @@ for (const sheet of sheets.filter(s => s.pyramid)) {
         start = performance.now();
         await Promise.all(high.map(t => fetch(url + t.path).then(r => r.arrayBuffer())));
         const individual = { requests, bytes: transferred, ms: Number((performance.now() - start).toFixed(2)) };
-        console.log(JSON.stringify({ sheet: sheet.id, tiles: tiles.length, original, archive: archive.length, sha256: hash(archive), cold: archived, warm, individual }));
+        const browser = await chromium.launch();
+        let batched;
+        try {
+            const page = await browser.newPage();
+            await page.goto(allowed);
+            await page.addScriptTag({path: resolve('node_modules/pmtiles/dist/pmtiles.js')});
+            await page.addScriptTag({content: 'window.TerrainRangeSource = ' + TerrainRangeSource.toString()});
+            requests = transferred = 0;
+            const digests = await page.evaluate(async ({base, coords}) => {
+                const api = window as unknown as {pmtiles: {PMTiles: typeof PMTiles}; TerrainRangeSource: typeof TerrainRangeSource};
+                const source = new api.TerrainRangeSource(base + 'atlas.pmtiles');
+                const reader = new api.pmtiles.PMTiles(source);
+                await reader.getHeader();
+                return Promise.all(coords.map(async ({x,y,z}) => {
+                    const tile = await reader.getZxy(z,x,y);
+                    if (!tile) throw Error('Missing archive tile');
+                    const digest = await crypto.subtle.digest('SHA-256', tile.data);
+                    return Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2,'0')).join('');
+                }));
+            }, {base: url, coords: high.map(({x,y,z}) => ({x,y,z}))});
+            assert.deepEqual(digests, high.map(tile => tile.sha));
+            batched = {requests, bytes: transferred};
+            assert.ok(requests < archived.requests && transferred <= archived.bytes);
+            const source = new TerrainRangeSource(url + 'atlas.pmtiles');
+            await assert.rejects(source.getBytes(0, 10, undefined, 'stale'), /archive changed/);
+            await assert.rejects(new TerrainRangeSource(url + high[0].path).getBytes(0, 10), /Invalid terrain range/);
+        } finally { await browser.close(); }
+        console.log(JSON.stringify({ batched, sheet: sheet.id, tiles: tiles.length, original, archive: archive.length, sha256: hash(archive), cold: archived, warm, individual }));
     }
     finally {
         server.close();
+        origin.close();
     }
 }

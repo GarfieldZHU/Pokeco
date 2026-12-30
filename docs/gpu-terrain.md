@@ -97,3 +97,9 @@ Use `node scripts/check-terrain-effects.ts [--metal|--browser=firefox|--browser=
 - [MDN pixel storage modes](https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/pixelStorei)
 - [Protomaps PMTiles concepts](https://docs.protomaps.com/pmtiles/)
 - [Protomaps storage requirements](https://docs.protomaps.com/pmtiles/cloud-storage)
+
+### Cross-origin archive pilot · #143
+
+`node scripts/check-terrain-pmtiles.ts` uses two loopback origins and Chromium with the official reader. The experimental source joins overlapping or adjacent reads from the same microtask up to 512 KiB, isolates abortable requests, and rejects a stale ETag, a 200 response or an incorrect Content-Range. No runtime delivery change. On v19 the first 16 highest-level tiles took 17 cold requests per archive without batching. With batching, HGSS / Emerald / Platinum / Black–White took 2 / 4 / 2 / 3 with no increase in transferred bytes. All 950 archive entries were compared with loose files in Node, plus 64 browser comparisons. These are request counts on a test server. Production CORS and device frame times remain unverified.
+
+On Chromium DPR 2, the New Bark compact comparison gave 7.95 mean error and 5.45% strong differences. Keep L16/L32 until both thresholds (5 and 2.5%) pass.
