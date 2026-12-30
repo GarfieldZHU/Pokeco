@@ -37,7 +37,8 @@ export function platinumReview(sheet: RegionalSheet, style: TerrainStyle, invent
     if (!plan?.buildings.length) throw Error('Missing survey ' + townId);
     const center: Point = [cell[0] + .5, cell[1] + .5];
     const paths = plan.paths;
-    const buildings = plan.buildings.map(({ id, names, kind, center: offset, size }) => {
+    const buildings = plan.buildings.map(building => {
+      const { id, names, center: offset, size } = building;
       const [x, y] = offset;
       const door: Point = [x, y + size[1] / 2];
       const street = door[1] + 1;
@@ -47,9 +48,9 @@ export function platinumReview(sheet: RegionalSheet, style: TerrainStyle, invent
         if (!marker || x + cell[0] !== marker.cell[0] || street + cell[1] !== marker.cell[1])
           errors.push('Unregistered entrance ' + id);
       }
-      return { id, center: offset, size, kind, door, label: names.zh };
+      return { ...building, door, label: names.zh };
     });
-    const town = { sheetId: 'platinum', townId, name, source: plan.buildings[0].source, center, buildings, paths };
+    const town = { ...plan, name, source: plan.buildings[0].source, center, buildings, paths };
     try {
       validateTownExterior(town, center, sheet, style, true);
     } catch (error) { errors.push(String(error)); }
