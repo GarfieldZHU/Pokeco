@@ -157,7 +157,7 @@ for (const language of ['zh', 'ja'] as const) {
   assert.equal(locales.methods[language].fallback, 0);
   assert.equal(locales.versions[language].fallback, 0);
   assert.ok(locales.conditions[language].reviewed >= 240);
-  assert.ok(locales.areas[language].reviewed >= 170);
+  assert.ok(locales.areas[language].fallback <= 956);
 }
 assert.equal(index.methods.find(value => value.id === 5)?.names?.ja, 'なみのり');
 assert.equal(index.conditions.find(value => value.id === 3)?.names?.zh, '清晨');
@@ -167,8 +167,11 @@ assert.equal(condition('item-lunar-wing')?.ja, 'みかづきのはねをバッ�
 assert.equal(condition('weekday-tuesday')?.zh, '星期二');
 assert.equal(condition('trash-can-type-thursday')?.ja, '揺れるゴミ箱を調べる（木曜日）');
 assert.equal(condition('berry-tree-type-purple')?.ja, '紫のきのみの木を調べる');
-assert.ok(locales.conditions.zh.fallback <= 76);
-assert.ok(locales.conditions.ja.fallback <= 76);
+for (const locale of ['en', 'zh', 'ja'] as const) assert.equal(locales.conditions[locale].fallback, 0);
+assert.equal(condition('other-caught-articuno')?.en, 'Caught Articuno');
+assert.equal(condition('story-progress-beat-team-galactic-iron-island')?.zh, '在钢铁岛击败银河队');
+assert.match(condition('other-dialga-or-palkia-in-party')?.ja ?? '', /ディアルガかパルキア/);
+assert.match(condition('other-dialga-palkia-in-party')?.ja ?? '', /ディアルガとパルキア/);
 
 assert.equal(index.locations.find(location => location.id === 152)?.areaNames?.[294]?.ja, '1 階');
 const expectedAliases = JSON.parse(await readFile(new URL('../data/world/encounter-location-aliases.json', import.meta.url), 'utf8')) as Record<string, string>;

@@ -1,7 +1,7 @@
 import type { AtlasNames } from '../typescript/atlas-types.ts';
 import type { CsvRow } from './pokeapi-csv.ts';
 
-export type ReviewedNames = Pick<Required<AtlasNames>, 'zh' | 'ja'>;
+export type ReviewedNames = Pick<Required<AtlasNames>, 'zh' | 'ja'> & { en?: string };
 
 export function numericalCondition(slug: string): ReviewedNames | undefined {
   const minutes = /^time-minute-(\d{2})-to-(\d{2})$/.exec(slug);
@@ -50,6 +50,32 @@ export function itemCondition(slug: string, items: ReadonlyMap<string, AtlasName
   return { zh: `背包中有${names.zh}`, ja: `${names.ja}をバッグに入れている` };
 }
 
+const areaTerms = new Map<string, [string, string]>([
+  ['main', ['主要区域', 'メインエリア']], ['outside', ['室外', '屋外']], ['inside', ['室内', '屋内']],
+  ['entrance', ['入口', '入口']], ['hidden-grotto', ['隐藏洞穴', '隠し穴']], ['west-gate', ['西侧关口', '西ゲート']],
+  ['pokemon-center', ['宝可梦中心', 'ポケモンセンター']], ['gym', ['道馆', 'ジム']],
+  ['east', ['东侧', '東側']], ['west', ['西侧', '西側']], ['north', ['北侧', '北側']], ['south', ['南侧', '南側']],
+  ['summit', ['山顶', '山頂']], ['roof', ['屋顶', '屋上']], ['underwater', ['水下', '水中']],
+  ['waterfall', ['瀑布', '滝']], ['cave', ['洞穴', '洞窟']], ['forest', ['森林', '森']],
+  ['all-areas', ['全部区域', '全エリア']], ['contest-hall', ['华丽大赛会场', 'コンテスト会場']],
+]);
+
+export function areaTerm(slug: string, english: string, parent: AtlasNames): ReviewedNames | undefined {
+  if (!slug && english && english === parent.en && parent.zh && parent.ja) {
+    return { zh: parent.zh, ja: parent.ja };
+  }
+  const term = areaTerms.get(slug);
+  if (term) return { zh: term[0], ja: term[1] };
+  const den = /^max-den-([a-z])$/.exec(slug);
+  if (den) {
+    const letter = den[1].toUpperCase();
+    return { zh: '极巨巢穴 ' + letter, ja: 'ダイマックスの巣 ' + letter };
+  }
+  const area = /^area-([1-9]\d*)$/.exec(slug);
+  if (area) return { zh: '区域 ' + area[1], ja: 'エリア ' + area[1] };
+  return floorNames(slug);
+}
+
 export function floorNames(slug: string): ReviewedNames | undefined {
   const floor = /^(b?)([1-9]\d*)f$/.exec(slug);
   if (floor) return { zh: `${floor[1] ? '地下 ' : ''}${floor[2]} 层`, ja: `${floor[1] ? '地下 ' : ''}${floor[2]} 階` };
@@ -68,8 +94,8 @@ export function resolveEncounterNames(rows: readonly CsvRow[], dataset: Label, r
   const labels = new Map(rows.map(row => {
     const names = dataset(row);
     const choices = review(row);
-    const result = { ...names, en: names.en || row.identifier.replaceAll('-', ' ') };
-    counts.en[names.en ? 'dataset' : 'fallback']++;
+    const result = { ...names, en: names.en || choices?.en || row.identifier.replaceAll('-', ' ') };
+    counts.en[names.en ? 'dataset' : choices?.en ? 'reviewed' : 'fallback']++;
     for (const language of ['zh', 'ja'] as const) {
       if (names[language]) counts[language].dataset++;
       else if (choices) {
