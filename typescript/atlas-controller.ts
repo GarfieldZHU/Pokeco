@@ -286,7 +286,7 @@ export class MapController implements AtlasController {
   }
 
   name(id: string, names: AtlasNames | { name: string; en: string }, layer = 'places'): string {
-    return localizedName(names, this.language(layer), this.data.japanese?.[id]);
+    return localizedName(names, this.language(layer), this.data.japanese?.[id] ?? this.data.regionNamesJa?.[id]);
   }
 
   currentData(): ViewData { return this.viewData; }

@@ -131,7 +131,7 @@ try {
   }
   const bundled = await createAtlasClient({ manifestUrl });
   const bootstrapStart = requests.length;
-  const { worldSheets, japanese, surfacePatches, scenes, views: bundledViews } = await bundled.rendererAssets();
+  const { worldSheets, regionNamesJa, japanese, surfacePatches, scenes, views: bundledViews } = await bundled.rendererAssets();
   assert.equal(worldSheets.length, 8);
   assert.ok(surfacePatches);
   assert.deepEqual(requests.slice(bootstrapStart).sort(), ['renderer.json', manifest.wasm].sort());
@@ -197,6 +197,11 @@ try {
     }
   }
   const jaNames = japanese ?? await bundled.japaneseNames();
+  assert.ok(regionNamesJa);
+  for (const id of ['johto', 'kanto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola', 'galar', 'paldea']) {
+    assert.ok(regionNamesJa[id], id);
+    assert.equal(regionNamesJa[id], jaNames[id]);
+  }
   for (const feature of ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola', 'galar', 'paldea']) {
     assert.ok(jaNames[feature], feature);
   }
