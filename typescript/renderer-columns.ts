@@ -29,33 +29,57 @@ function records<T extends object>({lengths, keys, values}: ReturnType<typeof co
   }));
 }
 
-// Keep related records within gzip's 32 KiB window. No coordinate rounding
-// or ID substitution. Only the demo and its pinned data use this wire format.
-export function packRenderer({views, worldSheets, ...base}: RendererBootstrap) {
+// The compact wire format belongs to the versioned demo. The public API still
+// receives the full bootstrap. World transfers mirror registered sheet entries.
+export function packRenderer({views, scenes, worldSheets, townBuildings, ...base}: RendererBootstrap) {
+  const definitions = new Map<string, number>();
+  const viewLayers = views.map(view => (view.layers ?? []).map(layer => {
+    const key = JSON.stringify(layer);
+    if (!definitions.has(key)) definitions.set(key, definitions.size);
+    return definitions.get(key)!;
+  }));
+  const layerTable = [...definitions.keys()].map(key => JSON.parse(key) as NonNullable<typeof views[number]['layers']>[number]);
   return {
     ...base,
+    scenes: scenes.map(({layers, routes, ...scene}) => scene),
+    sceneLayers: columns(scenes.map(s => s.layers)),
+    sceneRoutes: columns(scenes.map(s => s.routes)),
+    townBuildings: columns([townBuildings]),
     views: views.map(({layers, transfers, ...view}) => view),
-    viewLayers: views.map(v => v.layers),
-    transfers: columns(views.map(v => v.transfers)),
+    viewLayers, layerTable,
+    transfers: columns(views.map(v => v.view.kind === 'world' ? undefined : v.transfers)),
     worldSheets: worldSheets.map(({sheet: {places, segments, layers, ...sheet}, ...item}) => ({...item, sheet})),
     places: columns(worldSheets.map(v => v.sheet.places)),
     segments: columns(worldSheets.map(v => v.sheet.segments)),
-    layers: worldSheets.map(v => v.sheet.layers),
+    layers: columns(worldSheets.map(v => v.sheet.layers)),
   };
 }
 
 export function unpackRenderer(data: ReturnType<typeof packRenderer>): RendererBootstrap {
-  const { views, viewLayers, transfers: links, worldSheets, places: points, segments: paths, layers, ...base } = data;
+  const { views, viewLayers, layerTable, transfers: links, worldSheets, places: points, segments: paths,
+    layers, scenes, sceneLayers, sceneRoutes, townBuildings, ...base } = data;
   const transfers = records(links), places = records(points), segments = records(paths);
-  if (viewLayers.length !== views.length || transfers.length !== views.length ||
-      [places, segments, layers].some(column => column.length !== worldSheets.length)) {
+  if (!layers?.lengths || viewLayers.length !== views.length || transfers.length !== views.length ||
+      [places, segments, layers.lengths].some(column => column.length !== worldSheets.length) ||
+      [sceneLayers, sceneRoutes].some(c => c.lengths.length !== scenes.length) || townBuildings.lengths.length !== 1) {
     throw new Error('Renderer columns have different row counts');
   }
+  const terrain = records(layers), floors = records(sceneLayers), routes = records(sceneRoutes);
+  const world = views.findIndex(v => v.view.kind === 'world');
+  if (world >= 0) transfers[world] = views.flatMap(({view, surfaceDetail}, i) => {
+    if (!(view.kind === 'region' && worldSheets.some(s => s.id === view.sheetId)) && surfaceDetail?.kind !== 'inset') return [];
+    return (transfers[i] ?? []).map(t => ({...t, from: {...t.from, view: {kind:'world' as const}}}));
+  });
   return {
     ...base,
-    views: views.map((view, i) => ({ ...view, layers: viewLayers[i], ...(transfers[i] && {transfers: transfers[i]}) })),
+    townBuildings: records(townBuildings)[0],
+    scenes: scenes.map((s,i) => ({...s, layers: floors[i]!, routes: routes[i]!})),
+    views: views.map((view, i) => ({ ...view, layers: viewLayers[i].map(id => {
+      if (!layerTable[id]) throw Error('Unknown renderer layer');
+      return structuredClone(layerTable[id]);
+    }), ...(transfers[i] && {transfers: transfers[i]}) })),
     worldSheets: worldSheets.map((item, i) => ({
-      ...item, sheet: {...item.sheet, places: places[i]!, segments: segments[i]!, layers: layers[i]},
+      ...item, sheet: {...item.sheet, places: places[i]!, segments: segments[i]!, layers: terrain[i]!},
     })),
   };
 }
