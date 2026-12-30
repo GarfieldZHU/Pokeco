@@ -1,3 +1,4 @@
+import type { UnovaEdition } from './unova-edition.js';
 import { unpackRenderer } from './renderer-columns.js';
 import type { TownExterior } from './town-buildings.js';
 import type { SurfacePatch } from './surface-detail.js';
@@ -25,7 +26,7 @@ export type RendererBootstrap = {
   japanese?: Readonly<Record<string, string>>;
   views: readonly PublishedView[];
 };
-type Discovery = { manifestUrl: URL; manifest?: AtlasManifestV1 };
+type Discovery = { unova?: UnovaEdition; manifestUrl: URL; manifest?: AtlasManifestV1 };
 type GeometryInput = ({ wasmUrl: URL; wasmBytes?: never } | { wasmBytes: BufferSource; wasmUrl?: never }) & RequestOptions;
 type Search = RequestOptions & { text: string; view?: ViewRef; kinds?: readonly string[]; limit?: number; cursor?: string };
 type Request = { controller: AbortController; promise: Promise<unknown>; users: number; ready: boolean };
@@ -110,7 +111,7 @@ function assetUrl(base: URL, path: string): URL {
 
 const paths = { views: 'views.json', catalog: 'catalog.json', wasm: 'world.wasm' };
 
-export async function createAtlasClient({ manifestUrl, manifest }: Discovery, { signal }: RequestOptions = {}): Promise<AtlasClient> {
+export async function createAtlasClient({ manifestUrl, manifest, unova }: Discovery, { signal }: RequestOptions = {}): Promise<AtlasClient> {
   checkAbort(signal);
   const release = manifest ?? await json(manifestUrl, signal) as AtlasManifestV1;
   if (!release || typeof release.apiVersion !== 'string' || !/^1\.\d+\.\d+$/.test(release.apiVersion)
@@ -130,16 +131,17 @@ export async function createAtlasClient({ manifestUrl, manifest }: Discovery, { 
   }
   return new AtlasClient(base, release, release.releaseId, release.capabilities.includes('continuous-world.v1'),
     release.capabilities.includes('terrain-style.v1'), release.capabilities.includes('renderer-bootstrap.v1'),
-    release.capabilities.includes('route-planning.v1'));
+    release.capabilities.includes('route-planning.v1'), false, unova);
 }
 
 // The Demo is already loaded from a pinned bundle and uses its own module URL as the base.
-export function createBundledClient(): AtlasClient {
+export function createBundledClient(unova?: UnovaEdition): AtlasClient {
   const base = new URL('./', import.meta.url);
-  return new AtlasClient(base, paths, base.pathname.split('/').at(-2) ?? '', true, true, true, true, true);
+  return new AtlasClient(base, paths, base.pathname.split('/').at(-2) ?? '', true, true, true, true, true, unova);
 }
 
 export class AtlasClient {
+  readonly unova?: UnovaEdition;
   readonly releaseId: string;
   private readonly base: URL;
   private readonly paths: typeof paths;
@@ -157,7 +159,11 @@ export class AtlasClient {
   private disposed = false;
 
   constructor(base: URL, resourcePaths: typeof paths, releaseId: string, continuousWorld = false,
-    styledTerrain = false, bundledRenderer = false, routing = false, compact = false) {
+    styledTerrain = false, bundledRenderer = false, routing = false, compact = false, unova?: UnovaEdition) {
+    if (unova !== undefined && !['black', 'black-market', 'white'].includes(unova)) {
+      throw new AtlasError('INVALID_ARGUMENT', 'Unsupported Unova edition');
+    }
+    this.unova = unova;
     this.compact = compact;
     this.base = new URL(base);
     this.paths = { views: resourcePaths.views, catalog: resourcePaths.catalog, wasm: resourcePaths.wasm };
@@ -235,13 +241,18 @@ export class AtlasClient {
     return structuredClone(await this.published(view, signal));
   }
 
+  includesPlace(id?: string): boolean {
+    return !this.unova || id !== (this.unova === 'white' ? 'unova/black-city' : 'unova/white-forest');
+  }
+
   private async catalog(signal?: AbortSignal): Promise<readonly AtlasFeature[]> {
     const markers = await this.read<readonly AtlasFeature[]>(this.paths.catalog, signal);
     if (!Array.isArray(markers) || markers.some(marker => !marker?.ref || !marker.names || !Array.isArray(marker.placements))) {
       throw new AtlasError('INCOMPATIBLE_VERSION', 'Invalid atlas feature catalog');
     }
+    const visible = this.unova ? markers.filter(item => this.includesPlace(item.ref.id)) : markers;
     if (!this.indexedCatalog) {
-      this.indexedCatalog = markers.map((item: AtlasFeature) => {
+      this.indexedCatalog = visible.map((item: AtlasFeature) => {
         this.featureByKey.set(JSON.stringify([item.ref.namespace, item.ref.id]), item);
         const placementsByView = Map.groupBy(item.placements, placement => viewKey(placement.view));
         for (const [key, placements] of placementsByView) {
@@ -255,7 +266,7 @@ export class AtlasClient {
         };
       });
     }
-    return markers;
+    return visible;
   }
 
   async getFeature(ref: FeatureRef, { signal }: RequestOptions = {}): Promise<AtlasFeature | null> {
@@ -363,8 +374,10 @@ export class AtlasClient {
       || data.views.some(item => !item?.view || !Array.isArray(item.bounds))) {
       throw new AtlasError('INCOMPATIBLE_VERSION', 'The compiled map schema is incompatible');
     }
-    this.bootstrap = data;
-    return { ...data, geometry, terrainRoot: assetUrl(this.base, 'terrain/') };
+    const scoped = this.unova ? (await import('./unova-edition.js')).editionBootstrap(data, this.unova) : data;
+    this.assertUsable(signal);
+    this.bootstrap = scoped;
+    return { ...scoped, geometry, terrainRoot: assetUrl(this.base, 'terrain/') };
   }
 
   async japaneseNames(signal?: AbortSignal): Promise<Record<string, string>> {
@@ -382,7 +395,9 @@ export class AtlasClient {
       if (!sheet?.size || !Array.isArray(sheet.places) || !Array.isArray(sheet.segments)) {
         throw new AtlasError('INCOMPATIBLE_VERSION', 'The regional sheet is incompatible');
       }
-      return { kind: 'region', id: view.sheetId, sheet, tiles: assetUrl(this.base, record.tiles).href };
+      const scoped = this.unova && view.sheetId === 'black-white'
+        ? (await import('./unova-edition.js')).editionSheet(sheet, this.unova) : sheet;
+      return { kind: 'region', id: view.sheetId, sheet: scoped, tiles: assetUrl(this.base, record.tiles).href };
     }
     if (view.kind === 'scene') {
       let scenes = this.bootstrap?.scenes;
@@ -427,6 +442,15 @@ export class AtlasClient {
     this.assertUsable(signal);
     if (graph?.id !== edition || !Array.isArray(graph.nodes) || !Array.isArray(graph.ways)) {
       throw new AtlasError('INCOMPATIBLE_VERSION', 'Invalid routing graph');
+    }
+    if (edition === 'black-white' && this.unova) {
+      if (![snapshot.from, snapshot.to].every(id => this.includesPlace(id))) {
+        throw new AtlasError('NOT_MAPPED', 'Town unavailable in this edition');
+      }
+      const active = this.unova === 'white' ? 'white-only' : 'black-only';
+      snapshot.prerequisites = [...(snapshot.prerequisites ?? []).filter(id => id !== 'white-only' && id !== 'black-only'), active];
+      return routeInGraph({ ...graph, ways: graph.ways.map((way: RouteGraph['ways'][number]) => ({ ...way,
+        paths: way.paths.filter(path => path.nodes.every(id => this.includesPlace(id))) })) }, snapshot);
     }
     return routeInGraph(graph, snapshot);
   }

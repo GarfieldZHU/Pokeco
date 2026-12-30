@@ -21,7 +21,8 @@ if (!languageParam) {
   try { language = canonicalLocale(localStorage.getItem('pokeco-map-language')) ?? 'zh'; } catch { /* Storage is optional. */ }
 }
 
-const atlasClient = createBundledClient();
+const edition = new URLSearchParams(location.search).get('unova');
+const atlasClient = createBundledClient(edition === 'black' || edition === 'black-market' || edition === 'white' ? edition : undefined);
 let dex: ReturnType<typeof createPokedexApp> | undefined;
 let routeRevision = 0;
 const atlas = createAtlasApp(atlasClient, language, next => {
