@@ -37,7 +37,7 @@ All six pairs measured 16.7 ms P50. The largest P95 increase was 5.2%, with zero
 
 ### Local acceptance candidate · #140 and #160
 
-With staged terrain, run `POKECO_TERRAIN_STAGE=1 node scripts/build-web.ts` to use the rebaked HGSS base and close views. The public manifest stays on v18. The table describes the local candidate pending Pages verification.
+Restore the HGSS base and close-up with the v19 manifest. Repeat the local checks above on Pages after deployment.
 
 - Of 320 exteriors, 284 doors meet streets directly, 14 use authored approaches, seven use short spurs, six meet regional roads and six use steps. The two Mt. Moon mouths and the Victory Road exit at the Hoenn league retain cave semantics. These categories describe atlas geometry and grant no travel permissions.
 - Regional centerlines use short local paths via facade corners only where obstructed. Original logical edges remain intact. CI checks exported regional centerlines against building interiors, checks door alignment and probes all 1,179 runs in each of surface and schematic modes. This does not cover every shoulder, roof overhang or edited exterior.

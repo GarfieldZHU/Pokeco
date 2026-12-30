@@ -201,7 +201,7 @@ API 测试从每个湖泊外扩两格的边框向内搜索相连的水格。烘�
 
 按[本地暂存流程](terrain-assets.md)构建。城都 32 号道路的双弯与河口、47 号道路双瀑通海口、枯叶湾与 12 号道路之间的外湾均为项目推算轮廓。按原有版本路网保留桥头和港口。烘焙时在侵蚀后的水域逐段验证连通性。丰缘流星瀑布和 119 号道路水帘通过岸影、噪声、扇形水雾及双层波纹衔接上下游。水流方向仅为美术表现。神奥部分见[校对表](sinnoh-survey.md)。
 
-## 合众《黑／白》v19 候选版 · #172
+## 合众《黑／白》v19 · #172
 
 预览按 896 × 576 格生成 L1、L2、L4、L8 四级底图。WebP 文件仅写入 `target/terrain-stage/black-white`，不属于 v18 清单。预览前需有暂存版城都关都、丰缘和神奥资产。先构建矢量版，为烘焙提供最新几何。
 
@@ -215,6 +215,8 @@ node scripts/check-unova-preview.ts
 node scripts/check-gpu-terrain.ts
 ```
 
-[村庄桥](https://bulbapedia.bulbagarden.net/wiki/Village_Bridge)下为河道，[圆筒桥](https://bulbapedia.bulbagarden.net/wiki/Tubeline_Bridge)下有铁路，不能只凭桥名推定河流。五桥资料收录在 `editions/black-white.json`。河道走势、沙丘纹理、芦苇密度和岸线偏移均为本项目示意。切片前按局部距离场将湿地和沙地过渡到草地。重点检查奇幻桥西岸、18 号道路和迷幻森林的步行落点。验收脚本将八处地点、两种渲染器和三种宽度的截图写入 `target/unova-review`。
+[村庄桥](https://bulbapedia.bulbagarden.net/wiki/Village_Bridge)下为河道，[圆筒桥](https://bulbapedia.bulbagarden.net/wiki/Tubeline_Bridge)下有铁路，不能只凭桥名推定河流。五桥资料收录在 `editions/black-white.json`。河道走势、沙丘纹理、芦苇密度和岸线偏移均为本项目示意。切片前按局部距离场将湿地和沙地过渡到草地。重点检查奇幻桥西岸、18 号道路和迷幻森林的步行落点。验收脚本将九处地点、两种渲染器和三种宽度的截图写入 `target/unova-review`。
 
-合众《黑／白》v19 候选版（#172）为 13 个聚落新增 35 栋原创矢量外景。全图本地累计 93 处、355 栋，覆盖 116 个城镇条目中的 66 个。剩余 50 个包括共用 [689,306] 的[黑色市](https://bulbapedia.bulbagarden.net/wiki/Black_City)与[白色森林](https://bulbapedia.bulbagarden.net/wiki/White_Forest)，按版本选择显示（#181）。设施身份依据见 `town-buildings.json` 的各镇来源，占地、街道和门灯均为示意。已发布基线为 80 处、320 栋。 村庄桥民居、下层铁路、季节湿地、续作入口和 L16/L32 瓦片仍待补齐。
+合众《黑／白》v19（#172）为 13 个聚落新增 35 栋原创矢量外景。全图本地累计 93 处、355 栋，覆盖 116 个城镇条目中的 66 个。剩余 50 个包括共用 [689,306] 的[黑色市](https://bulbapedia.bulbagarden.net/wiki/Black_City)与[白色森林](https://bulbapedia.bulbagarden.net/wiki/White_Forest)，按版本选择显示（#181）。设施身份依据见 `town-buildings.json` 的各镇来源，占地、街道和门灯均为示意。v18 基线为 80 处、320 栋。 村庄桥民居、下层铁路、季节湿地、续作入口和 L16/L32 瓦片仍待补齐。
+
+在[涟漪湾](https://bulbapedia.bulbagarden.net/wiki/Undella_Bay)核对沙滩步行、冲浪和潜水区域。在[矢车森林以西的大桥](https://bulbapedia.bulbagarden.net/wiki/Skyarrow_Bridge)核对水上主跨的四座桥塔和随缩放渐显的缆索。岸线和塔位为示意。

@@ -4,7 +4,7 @@ English | [中文](../zh_CN/docs/issue-roadmap.md)
 
 [Sinnoh survey](sinnoh-survey.md) · Tiles, close-ups, cave floors and buildings · [#154](https://github.com/GarfieldZHU/Pokeco/issues/154) · [#155](https://github.com/GarfieldZHU/Pokeco/issues/155) · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156) · [#157](https://github.com/GarfieldZHU/Pokeco/issues/157)
 
-The [v18 terrain manifest](terrain-assets.md) covers 826 files in eight packages.
+The [v19 terrain manifest](terrain-assets.md) covers 1,002 files in nine packages.
 
 ## Release and review status
 

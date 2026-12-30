@@ -4,7 +4,7 @@
 
 [神奥校对](sinnoh-survey.md) · 瓦片、近景、洞窟楼层与建筑 · [#154](https://github.com/GarfieldZHU/Pokeco/issues/154) · [#155](https://github.com/GarfieldZHU/Pokeco/issues/155) · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156) · [#157](https://github.com/GarfieldZHU/Pokeco/issues/157)
 
-[v18 地形清单](terrain-assets.md) 共 8 包 826 个文件。
+[v19 地形清单](terrain-assets.md) 共 9 包 1,002 个文件。
 
 ## 发布与验收进度
 
