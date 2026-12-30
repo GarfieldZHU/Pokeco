@@ -253,11 +253,14 @@ try {
           return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'WebGL2 renderer available';
         }));
       }
+      const bakedUnova = await cpu.page.evaluate(() => !!window.pokecoTestMap!()!.renderer.diagnostics()
+        .worldSheets.find(s => s.id === 'black-white')?.texture);
       const views = [{ name: 'world' }, { name: 'johto', sheet: 'hgss', point: [365, 316] as Point, scale: 20 },
         { name: 'hoenn', sheet: 'emerald', point: [750, 225] as Point, scale: 20 },
         { name: 'closeup', sheet: 'hgss', point: [316, 334] as Point, scale: 65 },
         { name: 'sinnoh-summit', sheet: 'platinum', point: [452, 311] as Point, scale: 90 },
-        { name: 'unova-vector', sheet: 'black-white', point: [448, 288] as Point, scale: 20, vector: true }];
+        { name: bakedUnova ? 'unova' : 'unova-vector', sheet: 'black-white', point: [448, 288] as Point, scale: 20, vector: !bakedUnova },
+        { name: 'kalos-vector', sheet: 'x-y', point: [420, 300] as Point, scale: 25, vector: true }];
       const parity = [];
       for (const view of views) {
         if (view.sheet) {

@@ -350,6 +350,8 @@ try {
       cell => isWater(hgss, cell), 'Whirl Islands ' + [x, y]);
   }
   for (const { feature, points, mode } of hgss.segments) {
+    if (['johto/route-40', 'johto/route-36', 'kanto/route-14', 'johto/battle-frontier'].includes(feature) && mode === 'walk')
+      checkCells(points, cell => !isWater(hgss, cell), feature);
     if (feature === 'johto/ss-aqua' && mode === 'ferry') checkCells(points.slice(1,-1), cell => isWater(hgss, cell), feature);
     if (['johto/route-48', 'kanto/route-25', 'johto/route-41', 'johto/route-47'].includes(feature) &&
         ['walk', 'trail'].includes(mode) && points[0][1] < 285)
@@ -373,6 +375,13 @@ try {
   const falls = hgss.segments.find(item => item.feature === 'kanto/route-27' && item.mode === 'surf')!;
   checkCells(falls.points, cell => !onLand(cell), 'Route 27 west of Tohjo Falls');
   const unova = worldSheets.find(item => item.id === 'black-white')!.sheet;
+  for (const [x,y] of [[552,104], [331,242], [531,250]]) {
+    assert.equal(terrainAt(unova, [x+.5,y+.5]), 'water', 'Dry bridge at ' + [x,y]);
+  }
+  for (const segment of unova.segments) {
+    if (segment.mode !== 'walk' || /-(bridge|drawbridge)$/.test(segment.feature)) continue;
+    checkCells(segment.points, p => !isWater(unova,p), segment.feature);
+  }
   for (const x of [476.5, 484.5]) {
     assert.equal(terrainAt(unova, [x, 337.5]), 'water', 'Skyarrow Bridge needs a water channel between its approaches');
   }
@@ -418,9 +427,9 @@ try {
   }
   assert.equal(hgss.segments.filter(segment => segment.feature === 'kanto/route-20' && segment.mode === 'surf').length, 2);
   for (const segment of hgss.segments.filter(item => item.offshore_only ||
-    item.mode === 'surf' && ['johto/route-47', 'kanto/route-19', 'kanto/route-20', 'kanto/route-21'].includes(item.feature))) {
+    item.mode === 'surf' && ['johto/route-40', 'johto/route-47', 'kanto/route-19', 'kanto/route-20', 'kanto/route-21'].includes(item.feature))) {
     const points = segment.offshore_only ? segment.points.slice(1, -1) : segment.points;
-    const permitted = segment.feature === 'kanto/route-21' ? [shore] :
+    const permitted = segment.feature === 'johto/route-40' ? [[80,205]] as Point[] : segment.feature === 'kanto/route-21' ? [shore] :
       segment.feature === 'kanto/route-20' ? [[537, 431], [553, 427], [560, 417]] as Point[] : [];
     const landfalls: Point[] = permitted.filter(cell => sameCell(points[0], cell) || sameCell(points.at(-1)!, cell))
       .map(([x, y]) => [x + .5, y + .5]);

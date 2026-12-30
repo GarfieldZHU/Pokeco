@@ -57,6 +57,8 @@ The preview and L1, L2, L4 and L8 cover the surface. Routes, buildings and Dive 
 
 ### HGSS coastal and landmark audit · #140
 
+The staged HGSS layout moves the shore transitions on [Route 40](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_40) and [Route 47](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_47) to (80,205) and (44,305). [Route 36](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_36) and [Kanto Route 14](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_14) bend around water. Coordinates and turns are schematic. Offline restores verified 129 base files and 126 close files pending batch publication.
+
 The v17 atlas preserves Vermilion Bay and the Route 12 bridgeheads. [Route 41](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_41) now has four separate rocky islands with gated cave approaches. The main Surf lane turns west south of the islands and ends at a walk into Cianwood. The [Route 47](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_47) cliff corridor joins the upper cave to the Safari Zone approach. S.S. Aqua uses the eastern channel. Vector tests check each water ring and the baker floods the final L8 mask.
 
 The [cape and pond](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_25), [Alph court](https://bulbapedia.bulbagarden.net/wiki/Ruins_of_Alph) and [park grove](https://bulbapedia.bulbagarden.net/wiki/National_Park) interpret HGSS landmarks. Local erosion, whirlpool positions, shore handoffs and pavers are schematic. Buildings remain under #39. See the v17 release checks below.
@@ -198,3 +200,23 @@ Follow the [archive rehearsal](terrain-assets.md) and run `pnpm run build`. Run 
 ## Local river and waterfall pass · #151
 
 Use [local staging](terrain-assets.md). The Route 32 bends and estuary, Route 47 outlets and outer bay between Vermilion and Route 12 are schematic. The edition graph retains bridge heads and ports. The baker verifies connectivity after erosion. Meteor Falls and Route 119 use bank shadows, eroded curtains, impact spray and two ripple bands. Flow direction is illustrative. See the [Sinnoh survey](sinnoh-survey.md) for the close-ups.
+
+## Unova · Black and White v19 · #172
+
+The v19 adds an 896 × 576 cell sheet at L1, L2, L4 and L8. Keep its generated WebP tiles under `target/terrain-stage/black-white`. This directory is outside v18. The preview assumes the staged HGSS, Emerald and Platinum packages are already available. Start with a vector build so the bake receives current geometry.
+
+```sh
+export POKECO_TERRAIN_STAGE=1
+POKECO_UNOVA_PREVIEW=0 node scripts/build-web.ts
+export POKECO_UNOVA_PREVIEW=1
+node scripts/bake-hgss.ts --sheet black-white
+node scripts/build-web.ts
+node scripts/check-unova-preview.ts
+node scripts/check-gpu-terrain.ts
+```
+
+[Village Bridge](https://bulbapedia.bulbagarden.net/wiki/Village_Bridge) spans a river. [Tubeline Bridge](https://bulbapedia.bulbagarden.net/wiki/Tubeline_Bridge) has a lower railway. Do not infer a river solely from the bridge name. The five named bridge sources live in `editions/black-white.json`. The river course, dunes, reed density and bank offsets are original schematic choices. Local distance fields blend the marsh and sand into grass before slicing. Check the west approach to Marvelous Bridge, Route 18 and Lostlorn Forest on land. The local review writes nine views in two renderers at three widths to `target/unova-review`.
+
+The v19 (#172) adds 35 original vector exteriors across 13 settlements. This brings the local inventory to 93 sites and 355 buildings, covering 66 of 116 settlement entries. The other 50 include [Black City](https://bulbapedia.bulbagarden.net/wiki/Black_City) and [White Forest](https://bulbapedia.bulbagarden.net/wiki/White_Forest), which share cell [689,306] and are shown separately by the edition selector (#181). See the town sources in `town-buildings.json` for facility identities. Footprints, street paths and door lights are schematic. The v18 baseline had 80 sites and 320 buildings. Village Bridge houses, the lower railway, seasonal marshes, sequel entrances and L16/L32 tiles remain open.
+
+Check the beach walk, Surf and dive boundaries at [Undella Bay](https://bulbapedia.bulbagarden.net/wiki/Undella_Bay). At [Skyarrow Bridge](https://bulbapedia.bulbagarden.net/wiki/Skyarrow_Bridge), check the four main-span towers over water and the cable fade on zoom. Shorelines and tower positions are schematic.

@@ -1,9 +1,12 @@
+import { riverBridges, landingDecks } from './map-lines.js';
+import { prepareTruss } from './bridge-art.js';
 import {
   approaches,
-  approach,
+  streetAccess,
   landMode,
   roadId,
   survey,
+  suspensionReach,
   validateRoadStyle,
   type RoadStyle,
   type RoadMaterial,
@@ -19,12 +22,13 @@ const colors: Record<RoadMaterial, string> = {
   gravel: '#beaa90',
   grass: '#c6b979',
   wood: '#bb8c5f',
+  steel: '#a7b8c0',
   sand: '#eed299',
   ash: '#b5aba7',
   snow: '#e1edf2',
   cycle: '#d19983',
 };
-type Part = Run & { path: Path2D; mode: string; feature: string; bounds: number[] };
+type Part = Run & { truss?: ReturnType<typeof prepareTruss>; path: Path2D; mode: string; feature: string; bounds: number[] };
 const between = (v: number) => Math.max(0, Math.min(1, v));
 const unit = 16;
 function tile(material: RoadMaterial, color: string, size: number) {
@@ -49,6 +53,13 @@ function tile(material: RoadMaterial, color: string, size: number) {
         c.fillStyle = random() > 0.5 ? '#ffeed52a' : '#43382612';
         c.fillRect(x + 1, y + 2, 15, 6);
       }
+  }
+  if (material === 'steel') {
+    c.fillStyle = '#ffffff30';
+    c.fillRect(0, 0, 64, 1);
+    c.fillStyle = '#31495436';
+    c.fillRect(0, 63, 64, 1);
+    return canvas;
   }
   for (let i = 0; i < 175; i++) {
     const x = random() * 64,
@@ -85,16 +96,21 @@ export function createRoads(
       lanes.moveTo(x, y);
       for (const point of path.slice(1)) lanes.lineTo(...point);
     }
-    const items = buildings ?? [];
+    const items = buildings ?? town.buildings.map(b => ({
+      ref: { id: b.id, namespace: 'pokeco' }, size: b.size,
+      center: [b.center[0]+town.center[0], b.center[1]+town.center[1]],
+      entrances: [[0,b.size[1]/2]],
+    }));
     for (const b of items) {
       if (b.ref.namespace !== 'pokeco' || !b.entrances.length) continue;
       const [dx, dy] = b.entrances[0];
       if (dy !== b.size[1] / 2 || Math.abs(dx) > b.size[0] / 2) continue;
       const door: Point = [b.center[0] - town.center[0] + dx, b.center[1] - town.center[1] + dy];
       const id = b.ref.id;
-      const points = approach(id, door);
+      const { kind, path: points } = streetAccess(town, id, door);
+      if (kind === 'street') continue;
       if (!points.length) continue;
-      const blocked = points.slice(1).some(([x, y], i) => {
+      const blocked = kind !== 'spur' && points.slice(1).some(([x, y], i) => {
         const [a, b] = points[i];
         return items.some((item) => {
           const u = item.center[0] - town.center[0],
@@ -108,10 +124,10 @@ export function createRoads(
       });
       if (blocked) continue;
       doors.push(door);
-      if (publicFeatures.has(id)) continue;
+      if (kind === 'axis' && publicFeatures.has(id)) continue;
       const [[x, y], [u, v]] = points;
       const length = Math.hypot(u - x, v - y);
-      const t = Math.min(0.45, 0.56 / length);
+      const t = kind === 'spur' ? 0 : Math.min(0.45, 0.56 / length);
       lanes.moveTo(x + (u - x) * t, y + (v - y) * t);
       for (const p of points.slice(1)) lanes.lineTo(...p);
     }
@@ -125,7 +141,7 @@ export function createRoads(
     ctx.strokeStyle = '#81664c';
     ctx.stroke(lanes);
     ctx.lineWidth = 0.62;
-    ctx.strokeStyle = '#e4cc9f';
+    ctx.strokeStyle = town.townId === 'hoenn/pacifidlog-town' ? '#cda56e' : '#e4cc9f';
     ctx.stroke(lanes);
     for (const [x, y] of doors) {
       ctx.fillStyle = '#927659';
@@ -144,9 +160,10 @@ export function createRoads(
     if (existing) return existing;
     const result: Part[] = [],
       seen = new Set<string>();
-    const { runs } = survey(
+    const { runs, ground } = survey(
       sheet,
       towns.filter((t) => t.sheetId === id),
+      [...riverBridges, ...landingDecks],
     );
     for (const segment of segments) {
       const key = roadId(segment);
@@ -169,6 +186,10 @@ export function createRoads(
         }
         result.push({
           ...run,
+          truss: run.structure && prepareTruss(
+            run.structure === 'suspension' ? suspensionReach(run.points, ground) : run.points,
+            run.structure, run.width, unit,
+          ),
           path,
           mode: segment.mode,
           feature: segment.feature,
@@ -197,10 +218,10 @@ export function createRoads(
     if (pixels < 3) return false;
     const visible = parts(id, sheet, segments).filter(
       ({ mode, bounds: [x, y, u, v] }) =>
-        origin[0] + (u + 2) * pixels >= 0 &&
-        origin[1] + (v + 2) * pixels >= 0 &&
-        origin[0] + (x - 2) * pixels <= viewport[0] &&
-        origin[1] + (y - 2) * pixels <= viewport[1] &&
+        origin[0] + (u + 3) * pixels >= 0 &&
+        origin[1] + (v + 3) * pixels >= 0 &&
+        origin[0] + (x - 3) * pixels <= viewport[0] &&
+        origin[1] + (y - 3) * pixels <= viewport[1] &&
         show('route:' + mode),
     );
     const resolution = ctx.getTransform().a * unit;
@@ -218,13 +239,17 @@ export function createRoads(
     ctx.setLineDash([]);
     // Cases first, then cores. No transverse outlines at forks or material boundaries.
     for (const run of visible) {
-      ctx.lineCap = Object.hasOwn(approaches, run.feature) ? 'butt' : 'round';
+      // An unresolved wet interval is a guide line, never paved ground.
+      ctx.setLineDash(run.fallback ? [.42 * unit, .32 * unit] : []);
+      ctx.lineCap = run.fallback || Object.hasOwn(approaches, run.feature) ? 'butt' : 'round';
       ctx.lineWidth = (width(run, pixels) + 2 * Math.max(1 / pixels, run.shoulder)) * unit;
-      ctx.strokeStyle = run.fallback ? '#274849b0' : run.material === 'snow' ? '#70879b' : '#78654b';
+      ctx.strokeStyle = run.fallback ? '#274849b0' : run.material === 'steel' ? '#415764' : run.material === 'snow' ? '#70879b' : '#78654b';
       ctx.stroke(run.path);
     }
     for (const run of visible) {
-      ctx.lineCap = Object.hasOwn(approaches, run.feature) ? 'butt' : 'round';
+      // An unresolved wet interval is a guide line, never paved ground.
+      ctx.setLineDash(run.fallback ? [.42 * unit, .32 * unit] : []);
+      ctx.lineCap = run.fallback || Object.hasOwn(approaches, run.feature) ? 'butt' : 'round';
       const w = width(run, pixels);
       const color = run.fallback ? '#f6deb0' : (run.color ?? colors[run.material]);
       ctx.lineWidth = w * unit;
@@ -246,7 +271,17 @@ export function createRoads(
     }
     ctx.lineCap = 'butt';
     for (const run of visible) {
-      if (run.fallback || (!level && run.mode !== 'bike')) continue;
+      if (run.fallback) continue;
+      if (run.truss) {
+        if (texture && style.mode !== 'schematic' && pixels > 4) {
+          ctx.save();
+          ctx.globalAlpha *= Math.min(1, (pixels - 4) / 3);
+          run.truss(ctx, pixels);
+          ctx.restore();
+        }
+        continue;
+      }
+      if (!level && run.mode !== 'bike') continue;
       const deck = run.material === 'wood',
         bike = run.mode === 'bike';
       const spacing = ((deck ? 0.5 : bike ? 1.15 : 0.82) * unit) / run.density;

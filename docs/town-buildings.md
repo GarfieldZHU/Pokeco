@@ -4,6 +4,8 @@ English | [中文](../zh_CN/docs/town-buildings.md) · [Map design](map-design.m
 
 The current eight surface edition sheets contain 116 settlement entries. Showing each game's known facilities is feasible with a reviewed exterior inventory for each edition. The pinned PokéAPI data helps match and localize places. Its location and area endpoints describe geography and encounters at the named-place level. Building footprints and town streets need edition-specific references and authored map positions. [PokéAPI location schema](https://pokeapi.co/v2#locations-group)
 
+Local Black/White preview (#172) adds 35 original vector exteriors across 13 settlements. This brings the local inventory to 93 sites and 355 buildings, covering 66 of 116 settlement entries. The other 50 include [Black City](https://bulbapedia.bulbagarden.net/wiki/Black_City) and [White Forest](https://bulbapedia.bulbagarden.net/wiki/White_Forest), which share cell [689,306] and await edition selection (#181). See the town sources in `town-buildings.json` for facility identities. Footprints, street paths and door lights are schematic. The published baseline has 80 sites and 320 buildings.
+
 ## Audit data
 
 Read `exterior-audit.json` relative to the release assets directory. Each site records settlement or field scope, source links, footprints, centers and south-edge thresholds in sheet coordinates. Thresholds are schematic. A null game total means no complete census. The browser audit isolates roofs from road and place hits, checks every footprint and restores it pixel for pixel. Physical-device and game layout checks remain separate.

@@ -89,10 +89,11 @@ export function validateTownExterior(town: Pick<TownExterior, 'sheetId' | 'townI
     }
   }
 
-  const access = sheet.segments.filter(segment => ['walk', 'trail', 'bike'].includes(segment.mode))
+  const access = sheet.segments.filter(segment => ['walk', 'trail', 'bike'].includes(segment.mode) ||
+    (town.townId === 'unova/anville-town' && segment.feature === 'unova/anville-subway' && segment.mode === 'rail'))
     .flatMap(segment => pairs(segment.points.map(([x, y]): Point => [x + .5, y + .5])));
   const roads = town.paths.flatMap(path => pairs(path.map(absolute)));
-  if (town.sheetId === 'emerald') {
+  if (town.sheetId === 'emerald' || town.sheetId === 'black-white') {
     // A contact at the doorstep is expected. Interior crossings are not.
     for (const building of town.buildings) {
       const [x, y] = absolute(building.center);

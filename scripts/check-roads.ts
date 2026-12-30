@@ -10,8 +10,9 @@ const release = JSON.parse(await readFile('dist/release.json', 'utf8'));
 type IndexSheet = {
   id: string;
   unverified: string[];
-  segments: { key: string; runs: { points: number[][]; width: number; shoulder: number }[] }[];
-  entrances: { approach: number[][]; door: number[] }[];
+  segments: { key: string; feature: string; runs: { fallback: boolean; points: number[][]; width: number; shoulder: number }[] }[];
+  berths: { door: number[]; points: number[][] }[];
+  entrances: { id: string; kind: string; approach: number[][]; door: number[] }[];
 };
 const index: { sheets: IndexSheet[] } = JSON.parse(
   await readFile('dist/' + release.assets + '/roads.json', 'utf8'),
@@ -22,16 +23,31 @@ for (const sheet of index.sheets) {
   assert.deepEqual(sheet.unverified, [], sheet.id);
   for (const { runs } of sheet.segments)
     for (const run of runs) {
+      if (run.fallback) assert.ok(run.width === .45 && run.shoulder === 0, 'Paved unresolved crossing');
       assert.ok(run.width >= 0.45 && run.width <= 2);
       assert.ok(run.shoulder >= 0 && run.shoulder <= 0.25);
     }
 }
 const hgss = index.sheets.find((s) => s.id === 'hgss')!;
-const doors = hgss.entrances.filter((e) => e.approach.length);
-assert.ok(doors.length >= 14);
+const entrances = index.sheets.flatMap(s => s.entrances);
+const doors = entrances.filter(e => e.approach.length);
+assert.ok(doors.length >= 317);
+assert.deepEqual(entrances.filter(e => !e.approach.length).map(e => [e.kind,e.id]).sort(), [
+  ['cave','hoenn/pokemon-league-exterior'],
+  ['cave','kanto/mt-moon-northeast-cave-entrance'],
+  ['cave','kanto/mt-moon-southeast-cave-entrance'],
+]);
 for (const door of doors) {
   const [x, y] = door.approach.at(-1)!;
   assert.ok(Math.hypot(x - door.door[0], y - door.door[1]) < 1e-9, 'Detached entrance');
+}
+assert.equal(hgss.berths.length, 2);
+for (const {door: [x,y],points: [[a,b],[u,v]]} of hgss.berths) {
+  assert.ok(x === a && x === u && b <= y && y < v, 'Door outside pier');
+  assert.ok(hgss.segments.some(s => s.key.startsWith('johto/ss-aqua:walk:') &&
+    s.runs.some(r => r.points.some(([px,py]) => px === x && py >= b && py < v))), 'No walking handoff');
+  assert.ok(hgss.entrances.some(e => e.id.endsWith('-port-exterior') &&
+    e.door[0] === x+.5 && e.door[1] === y+.5), 'Pier detached from port entrance');
 }
 const violet = hgss.segments.find((s) => s.key === 'johto/route-36:walk:166,187>187,211')!;
 const forecourt = violet.runs.flatMap((r) => r.points).filter(([x]) => x >= 179);
@@ -41,9 +57,32 @@ for (let i = 1; i < forecourt.length; i++)
   assert.ok(forecourt[i][0] >= forecourt[i - 1][0], 'Route 36 doubles back');
 
 // A world transfer can enter a separate scene or focus an inset in place.
-const { views }: RendererBootstrap = JSON.parse(
+const { views, townBuildings }: RendererBootstrap = JSON.parse(
   await readFile('dist/' + release.assets + '/renderer.json', 'utf8'),
 );
+// Check the emitted paths independently of the detour solver. Clip each
+// centerline against the open interior, allowing exact door contacts.
+for (const town of townBuildings ?? []) {
+  const sheet = index.sheets.find(s => s.id === town.sheetId)!;
+  for (const b of town.buildings) {
+    const center = b.center.map((v,i) => v + town.center[i] - .5);
+    for (const {key,runs} of sheet.segments) for (const {points} of runs)
+      for (let j = 1; j < points.length; j++) {
+        let lo = 0, hi = 1;
+        for (const axis of [0,1]) {
+          const p = points[j-1][axis] - center[axis], d = points[j][axis] - points[j-1][axis];
+          const h = b.size[axis]/2 - 1e-5;
+          if (!d) {
+            if (Math.abs(p) >= h) hi = 0;
+          } else {
+            lo = Math.max(lo, (-h*Math.sign(d)-p)/d);
+            hi = Math.min(hi, (h*Math.sign(d)-p)/d);
+          }
+        }
+        assert.ok(lo >= hi, key + ' crosses ' + b.id);
+      }
+  }
+}
 const insets = new Set(
   views.flatMap((v) => (v.surfaceDetail?.kind === 'inset' && v.view.kind === 'scene' ? [v.view.sceneId] : [])),
 );
@@ -110,6 +149,54 @@ try {
           await map.setRoadStyle({ mode });
           document.getElementById('review-roads')?.remove();
         }, mode);
+        if (width === 1366 && dpr === 1 && mode !== 'legacy') {
+          const probes = index.sheets.flatMap(({id,segments}) => segments.flatMap(({feature,runs}) =>
+            runs.map(({points}) => {
+              const k = Math.floor(points.length / 2);
+              const [x,y] = points[k], [u,v] = points[k-1];
+              return { id, feature, x: (x+u+1)/2, y: (y+v+1)/2 };
+            })));
+          await page.evaluate(async probes => {
+            const map = window.pokecoTestMap!()!, r = map.renderer;
+            const sheets = r.diagnostics().worldSheets;
+            for (const [i,{id,feature,x,y}] of probes.entries()) {
+              const s = sheets.find(entry => entry.id === id)!;
+              const center = s.project([x,y]);
+              map.setCamera({ center, scale: Math.min(15/(r.fitScale*s.cell), r.maxCameraScale) }, { animate: false });
+              if (!map.queryRenderedFeatures(map.project(center)).some(f => f.id === feature))
+                throw Error('Missed road run ' + feature + ' at ' + [x,y]);
+              if (i % 60 === 59) await new Promise(requestAnimationFrame);
+            }
+          }, probes);
+          console.log('Verified',probes.length,mode,'run picks');
+        }
+        if (width !== 360) {
+          await page.evaluate(() => {
+            const map = window.pokecoTestMap!()!, r = map.renderer;
+            const sheets = r.diagnostics().worldSheets;
+            for (const [id, feature, x, y] of [
+              ['hgss', 'johto/ss-aqua', 77.9, 204.5],
+              ['hgss', 'johto/ss-aqua', 616.9, 318],
+              ['black-white', 'unova/skyarrow-bridge', 484.5, 337.5],
+              ['black-white', 'unova/driftveil-drawbridge', 348.5, 242.5],
+              ['black-white', 'unova/tubeline-bridge', 357.5, 90.5],
+              ['black-white', 'unova/village-bridge', 540.5, 103.5],
+              ['black-white', 'unova/marvelous-bridge', 554.5, 269.5],
+            ] as const) {
+              const s = sheets.find((entry) => entry.id === id)!;
+              const center = s.project([x, y]);
+              const layer = id === 'hgss' ? 'route:ferry' : 'route:walk';
+              for (const pixels of [6, 17, 32]) {
+                map.setCamera({ center, scale: Math.min(pixels / (s.cell * r.fitScale), r.maxCameraScale) }, { animate: false });
+                const hit = () => map.queryRenderedFeatures(map.project(center)).some((f) => f.id === feature);
+                if (!hit()) throw Error('Missing crossing ' + feature);
+                map.setLayerVisibility(layer, false);
+                if (hit()) throw Error('Hidden crossing still active ' + feature);
+                map.setLayerVisibility(layer, true);
+              }
+            }
+          });
+        }
         for (const [i, feature] of samples.entries()) {
           await page.evaluate(
             ({ feature, i }) => {

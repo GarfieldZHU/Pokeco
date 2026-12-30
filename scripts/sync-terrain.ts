@@ -104,6 +104,13 @@ const PACKAGE_SPECS = [
     quality: 83,
   },
   {
+    id: 'unova-base',
+    target: 'black-white',
+    generator: 'scripts/bake-hgss.ts --sheet black-white',
+    format: 'webp',
+    quality: 83,
+  },
+  {
     id: 'sinnoh-closeup',
     target: 'platinum/closeup',
     generator: 'scripts/bake-hgss-closeup.ts --platinum',

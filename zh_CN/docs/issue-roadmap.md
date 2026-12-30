@@ -4,7 +4,7 @@
 
 [神奥校对](sinnoh-survey.md) · 瓦片、近景、洞窟楼层与建筑 · [#154](https://github.com/GarfieldZHU/Pokeco/issues/154) · [#155](https://github.com/GarfieldZHU/Pokeco/issues/155) · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156) · [#157](https://github.com/GarfieldZHU/Pokeco/issues/157)
 
-[v18 地形清单](terrain-assets.md) 共 8 包 826 个文件。
+[v19 地形清单](terrain-assets.md) 共 9 包 1,002 个文件。
 
 ## 发布与验收进度
 
@@ -67,6 +67,7 @@
 | P1 | [#96](https://github.com/GarfieldZHU/Pokeco/issues/96) | HGSS 纹理接入、切片接缝和性能验收 |
 | P2 | [#138](https://github.com/GarfieldZHU/Pokeco/issues/138) | [ORAS 丰缘地理校准](hoenn-surface-plan.md)，v16 线上及路线验收 |
 | P2 | [#140](https://github.com/GarfieldZHU/Pokeco/issues/140) | [HGSS 海岸与地标](terrain-texture-plan.md#hgss-海岸与地标复核--140)，四岛、山崖与地标已在本地重烘，待发布及线上验收 |
+| P2 | [#168](https://github.com/GarfieldZHU/Pokeco/issues/168) · [#170](https://github.com/GarfieldZHU/Pokeco/issues/170) | 合众五桥与水流号两港已本地修复，待发布复验 |
 | P2 | [#141](https://github.com/GarfieldZHU/Pokeco/issues/141) | [瀑布材质](terrain-material-guide.md)，v16 线上验收 |
 | P2 | [#142](https://github.com/GarfieldZHU/Pokeco/issues/142) | [连通水系](terrain-material-guide.md)，v16 线上验收 |
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | 逐版本地区及 DLC 覆盖 |
