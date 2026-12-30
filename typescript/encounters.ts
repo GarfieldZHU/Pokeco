@@ -207,7 +207,8 @@ export class EncounterPanel {
     this.dock.hidden = true;
     this.summary.textContent = this.t('正在载入生态分布…');
     try {
-      const index = await loadIndex();
+      const full = await loadIndex();
+      const index = this.client.unova ? { ...full, locations: full.locations.filter(l => this.client.includesPlace(l.featureId)) } : full;
       const rows = next.species && index.speciesAvailable.includes(next.species)
         ? await loadRows('species', next.species) : [];
       if (revision !== this.revision || this.lifetime.signal.aborted) return;

@@ -2,6 +2,18 @@
 
 [English](../../docs/api.md) | 中文 · [地图设计](map-design.md) · [追踪 Issue #2](https://github.com/GarfieldZHU/Pokeco/issues/2)
 
+## 合众版本选择
+
+在合众地区索引选择版本，或用 `createAtlasClient({ manifestUrl, unova: 'white' })` 指定。演示页通过 `?unova=white#map` 重新载入，刷新和浏览器返回均保留版本。API 客户端创建后固定版本，切换时新建客户端。省略参数保留合并索引，不叠放外景。
+
+| 参数 | [689,306] 的地点与常驻设施 |
+| --- | --- |
+| `black` | [黑色市](https://bulbapedia.bulbagarden.net/wiki/Black_City)，不足四位训练家，宝可梦中心 |
+| `black-market` | 黑色市，至少四位训练家，宝可梦中心及市场 |
+| `white` | [白色森林](https://bulbapedia.bulbagarden.net/wiki/White_Forest)，宝可梦中心及市长之家 |
+
+地图、搜索和路由按初版黑白分流，共用道路只画一次。建筑位置为示意。白色森林的草丛、池塘和遭遇取决于居民名单，选择版本不会生成物种或加入续作设施。原始目录保留两个地点。
+
 ## 从这里开始
 
 [接入指南](integration.md)介绍 iframe、浏览器 SDK、无界面 JavaScript 与独立 Wasm。[自定义指南](customization.md)包含覆盖层、事件、图层和 iframe 消息桥示例。本页为 API 契约与版本化能力参考。
