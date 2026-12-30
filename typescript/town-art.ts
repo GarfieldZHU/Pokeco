@@ -1,3 +1,4 @@
+import { roofBatchSpan } from './roof-batch.js';
 import { designs, landings, paintCaveExterior, townStreetWidth, hasLandmark,
   type Shape, type Building, type RoofKind, type RoofKindWithRoof, type TownExterior, type CaveResolver } from './town-buildings.js';
 import type { Exterior, ExteriorLight, Point } from './atlas-types.js';
@@ -87,27 +88,27 @@ function paintSteps(ctx: CanvasRenderingContext2D, [x, y]: Point, [u, v]: Point)
 // Keep a single batch inside the existing painter order. Small facades fit
 // the sprite atlas with a transparent guard band. Larger art stays native.
 function batchRoofs(ctx: CanvasRenderingContext2D, town: TownExterior, cell: number,
-  items: readonly Exterior[], selection: string | undefined, getBatch: () => import('./gpu-sprites.js').GpuSprites | undefined) {
-  if (items.length < 3 || items.some(b => b.ref.id === selection || b.style?.assetId === 'cave-entrance'
-    || Math.max(...b.size) * cell > 74)) return false;
-  const batch = getBatch();
-  if (!batch) return false;
-  const points = items.map(b => ({
-    x: (b.center[0] - town.center[0]) * cell, y: (b.center[1] - town.center[1]) * cell,
-  }));
-  const x = Math.floor(Math.min(...points.map(p => p.x))) - 40;
-  const y = Math.floor(Math.min(...points.map(p => p.y))) - 40;
-  const width = Math.ceil(Math.max(...points.map(p => p.x))) + 40 - x;
-  const height = Math.ceil(Math.max(...points.map(p => p.y))) + 40 - y;
+  items: readonly Exterior[], batch: import('./gpu-sprites.js').GpuSprites) {
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+  for (const b of items) {
+    const dx = (b.center[0] - town.center[0]) * cell;
+    const dy = (b.center[1] - town.center[1]) * cell;
+    left = Math.min(left, dx);
+    top = Math.min(top, dy);
+    right = Math.max(right, dx);
+    bottom = Math.max(bottom, dy);
+  }
+  const x = Math.floor(left) - 40, y = Math.floor(top) - 40;
+  const width = Math.ceil(right) + 40 - x, height = Math.ceil(bottom) + 40 - y;
   const dpr = Math.ceil(ctx.getTransform().a / cell - 1e-6);
   if (width * height * dpr ** 2 > 1024 * 1024) return false;
-  const sprites = items.map((b, i) => {
+  const sprites = items.map(b => {
     const asset = b.style?.assetId ?? 'house';
     const color = b.style?.roofColor;
     const ready = artwork.has(illustrations.get(asset) ?? '');
     return {
       key: JSON.stringify([asset, color, b.size, cell, ready]),
-      x: points[i].x - x, y: points[i].y - y,
+      x: (b.center[0] - town.center[0]) * cell - x, y: (b.center[1] - town.center[1]) * cell - y,
       paint(brush: CanvasRenderingContext2D) {
         brush.scale(cell, cell);
         if (hasLandmark(asset)) drawLandmark(brush, asset, [0,0], b.size, false, color);
@@ -208,12 +209,19 @@ export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExter
     ctx.stroke(streets);
     ctx.restore();
   }
-  if (exteriors && getBatch && opacity === 1 && batchRoofs(ctx, town, cell, exteriors, selection, getBatch)) {
-    ctx.restore();
-    return;
-  }
   if (exteriors) {
-    for (const item of exteriors) {
+    const span = getBatch && opacity === 1 && exteriors.length >= 3
+      ? roofBatchSpan(exteriors, cell, selection) : undefined;
+    for (let i = 0; i < exteriors.length; i++) {
+      if (span && i === span.start) {
+        const batch = getBatch?.();
+        const run = span.end === exteriors.length && !i ? exteriors : exteriors.slice(i,span.end);
+        if (batch && batchRoofs(ctx, town, cell, run, batch)) {
+          i = span.end - 1;
+          continue;
+        }
+      }
+      const item = exteriors[i];
       const asset = item.style?.assetId;
       if (asset && hasLandmark(asset)) {
         drawLandmark(ctx, asset, [item.center[0] - town.center[0], item.center[1] - town.center[1]],
