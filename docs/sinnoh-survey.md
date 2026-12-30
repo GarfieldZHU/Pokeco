@@ -90,3 +90,7 @@ The review uses the same town records, facade painter and light profiles as the 
 The [north approach](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Platinum/Part_14) separates the Route 211 entrances, the lake and the Route 216 exit. The [League approach](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Platinum/Part_19) records five required field moves. Floor changes mark checkpoints for the preceding passage. The drawings simplify optional detours and do not predict Feebas tiles. Turnback Cave has a separate portal diagram outside the 25-floor survey.
 
 Ten additional markers use existing cave endpoints. The baker excludes these labels from both terrain paint and its input key. A detached marker fails the build. The review, world, route graph and regional views keep the markers. Run the scene branch suite and API checks before comparing all returns in the browser.
+
+### Encounter floors
+
+The pinned PokéAPI location areas identify eleven floors or approaches on Mt. Coronet, Victory Road, Oreburgh Gate, Wayward Cave and Iron Island. The crosswalk in `data/world/encounter-anchors.json` retains the area names and points at an existing locator in the Platinum diagram. The point identifies a floor, not a spawn tile. Each area has Diamond, Pearl and Platinum rows. Version filters still select the encounters. A species absent on the mapped floor gets no cave-wide fallback pin there. Victory Road 1F spans three diagrams and remains unsplit until more precise evidence is available.

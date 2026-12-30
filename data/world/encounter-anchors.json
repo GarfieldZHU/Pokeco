@@ -1,4 +1,15 @@
 [
-  {"location":"hoenn-route-124","area":"underwater","feature":"hoenn/route-124-underwater","scene":"hoenn-route-124-seabed"},
-  {"location":"hoenn-route-126","area":"underwater","feature":"hoenn/route-126-underwater","scene":"hoenn-route-126-layer"}
+  {"location":"hoenn-route-124","area":"underwater","feature":"hoenn/route-124-underwater","scene":"hoenn-route-124-seabed","useFeatureName":true},
+  {"location":"hoenn-route-126","area":"underwater","feature":"hoenn/route-126-underwater","scene":"hoenn-route-126-layer","useFeatureName":true},
+  {"location":"mt-coronet","area":"1f-route-207","feature":"sinnoh/mt-coronet","scene":"platinum-coronet-south"},
+  {"location":"mt-coronet","area":"1f-route-216","feature":"sinnoh/coronet-snow","scene":"platinum-coronet-snow-exit"},
+  {"location":"mt-coronet","area":"1f-route-211","feature":"sinnoh/coronet-north-west","scene":"platinum-coronet-north"},
+  {"location":"mt-coronet","area":"b1f","feature":"sinnoh/coronet-lake-stair","scene":"platinum-coronet-lake"},
+  {"location":"sinnoh-victory-road","area":"2f","feature":"sinnoh/victory-up","scene":"platinum-victory-2f"},
+  {"location":"sinnoh-victory-road","area":"b1f","feature":"sinnoh/victory-lake","scene":"platinum-victory-b1f"},
+  {"location":"oreburgh-gate","area":"1f","feature":"sinnoh/oreburgh-gate","scene":"platinum-oreburgh-gate"},
+  {"location":"oreburgh-gate","area":"b1f","feature":"sinnoh/oreburgh-ramps","scene":"platinum-oreburgh-b1f"},
+  {"location":"wayward-cave","area":"1f","feature":"sinnoh/wayward-cave","scene":"platinum-wayward-main"},
+  {"location":"wayward-cave","area":"b1f","feature":"sinnoh/wayward-hidden","scene":"platinum-wayward-hidden"},
+  {"location":"iron-island","area":"b3f","feature":"sinnoh/iron-descent","scene":"platinum-iron-depths"}
 ]
