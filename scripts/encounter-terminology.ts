@@ -51,6 +51,9 @@ export function itemCondition(slug: string, items: ReadonlyMap<string, AtlasName
 }
 
 const areaTerms = new Map<string, [string, string]>([
+  ['exterior-snowfall', ['室外 · 降雪', '屋外・雪']], ['exterior-blizzard', ['室外 · 暴风雪', '屋外・吹雪']],
+  ['4f-small-room', ['4 层小房间', '4 階の小部屋']], ['1f-from-exterior', ['1 层室外入口', '屋外から入る1階']],
+  ['b1f-left', ['地下 1 层左侧', '地下 1 階左側']], ['b1f-right', ['地下 1 层右侧', '地下 1 階右側']],
   ['main', ['主要区域', 'メインエリア']], ['outside', ['室外', '屋外']], ['inside', ['室内', '屋内']],
   ['entrance', ['入口', '入口']], ['hidden-grotto', ['隐藏洞穴', '隠し穴']], ['west-gate', ['西侧关口', '西ゲート']],
   ['pokemon-center', ['宝可梦中心', 'ポケモンセンター']], ['gym', ['道馆', 'ジム']],
@@ -64,6 +67,14 @@ export function areaTerm(slug: string, english: string, parent: AtlasNames): Rev
   if (!slug && english && english === parent.en && parent.zh && parent.ja) {
     return { zh: parent.zh, ja: parent.ja };
   }
+  const room = /^(b?[1-9]\d*f)-([a-z])$/.exec(slug);
+  if (room) {
+    const level = floorNames(room[1])!;
+    const code = room[2].toUpperCase();
+    return { zh: level.zh + ' ' + code, ja: level.ja + ' ' + code };
+  }
+  const approach = /^1f-route-(207|211|216)$/.exec(slug);
+  if (approach) return { zh: '1 层 · ' + approach[1] + ' 号道路', ja: '1 階 · ' + approach[1] + '番道路' };
   const term = areaTerms.get(slug);
   if (term) return { zh: term[0], ja: term[1] };
   const den = /^max-den-([a-z])$/.exec(slug);

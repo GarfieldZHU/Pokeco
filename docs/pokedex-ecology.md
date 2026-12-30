@@ -6,7 +6,9 @@ English | [中文](../zh_CN/docs/pokedex-ecology.md) · [Roadmap](issue-roadmap.
 
 For the pinned snapshot, all 66 methods, 363 conditions and 53 versions have Chinese and Japanese labels. The build prefers each upstream language independently. Project translations in `data/world/encounter-terminology.json` use the condition identifier and the pinned English description. For the three bird captures without English text, the identifier supplies the meaning. Preserve alternatives, joint party requirements and event order.
 
-Of 1,541 area records, 2 have upstream or mapped Chinese and Japanese names, 583 use reviewed rules, and 956 still fall back. Empty area identifiers only reuse a parent translation when the English names match exactly. Den letters and floor numbers stay distinct. These are labels, not new placements. Inspect `encounters/locale-coverage.json` after building and run `node scripts/check-encounters.ts` for both indexes. [Remaining area work](https://github.com/GarfieldZHU/Pokeco/issues/50).
+Of 1,541 area records, 2 have upstream or mapped Chinese and Japanese names, 760 use reviewed rules, and 779 still fall back. Empty area identifiers only reuse a parent translation when the English names match exactly. Den letters and floor numbers stay distinct. These are labels, not new placements. Inspect `encounters/locale-coverage.json` after building and run `node scripts/check-encounters.ts` for both indexes. [Remaining area work](https://github.com/GarfieldZHU/Pokeco/issues/50).
+
+The [Great Crater of Paldea](https://bulbapedia.bulbagarden.net/wiki/Great_Crater_of_Paldea) records for Rayquaza use the existing surface landmark for both DLC editions. The marker denotes the named location. The exact cliff position is unknown in atlas coordinates. The separate Area Zero and Underdepths scenes retain their own entrances.
 
 API 1.14 adds [time filtering](day-night-lighting.md). Map and distribution links share the period, visual switch and filter through `time`, `lighting` and `matchTime`.
 

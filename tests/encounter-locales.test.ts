@@ -27,3 +27,12 @@ test('upstream labels override translations independently in each language', () 
   assert.equal(counts.zh.reviewed, 1);
   assert.equal(counts.ja.dataset, 1);
 });
+
+test('Sinnoh lettered floors and mountain approaches never collapse into the parent', () => {
+  for (const locale of ['zh','ja'] as const) {
+    assert.match(areaTerm('b3f-c','',parent)![locale], /3.*C$/);
+    assert.match(areaTerm('1f-route-216','',parent)![locale], /216/);
+    assert.notEqual(areaTerm('exterior-snowfall','',parent)![locale], areaTerm('exterior-blizzard','',parent)![locale]);
+  }
+  assert.equal(areaTerm('b1f-unknown','',parent), undefined);
+});
