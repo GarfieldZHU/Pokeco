@@ -35,6 +35,7 @@
   "views": {
     "platinum-iron-upper": "こうてつじま・上層",
     "platinum-iron-lower": "こうてつじま・地下2階",
+    "platinum-iron-depths": "こうてつじま・地下3階",
     "platinum-coronet-south": "テンガンざん・南1階",
     "platinum-victory-east": "チャンピオンロード・東側",
     "platinum-ruins-1": "ズイのいせき· 1",
@@ -140,6 +141,9 @@
     "sinnoh/iron-lift": "リフト",
     "sinnoh/iron-workers": "作業員の通路",
     "sinnoh/iron-partner": "ゲンの通路",
+    "sinnoh/iron-descent": "下りリフト",
+    "sinnoh/iron-ruins-door": "くろがねのいせき入口",
+    "sinnoh/iron-ascent": "出口リフト",
     "sinnoh/coronet-west-mouth": "207ばんどうろ口",
     "sinnoh/coronet-east-mouth": "208ばんどうろ口",
     "sinnoh/coronet-climb": "2階への岩壁",

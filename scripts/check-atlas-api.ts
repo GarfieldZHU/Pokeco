@@ -831,12 +831,18 @@ try {
     const end = anchor(b, destination);
     assert.ok(start && end && Math.hypot(start[0] - end[0], start[1] - end[1]) < 1e-8, id);
   }
+  const mineExit = (await client.getView(sceneView('platinum-iron-depths'))).transfers?.find(t => t.id === 'iron-island-ledge-exit');
+  assert.ok(mineExit);
+  assert.equal(mineExit.reverseId, undefined);
+  assert.deepEqual(mineExit.to.view, { kind: 'region', sheetId: 'platinum' });
+  assert.ok(!worldTransfers.some(t => t.to.view.kind === 'scene' && t.to.view.sceneId === 'platinum-iron-depths'));
   for (const [cave, previous, requires] of [
     ['wayward-main', null, ['cut']], ['wayward-hidden', null, ['cut']],
     ['ravaged-path', null, []], ['oreburgh-gate', null, []],
     ['oreburgh-b1f', 'oreburgh-gate', ['rock-smash']],
     ['coronet-south', null, []], ['victory-east', null, ['hall-of-fame', 'national-dex']],
     ['iron-upper', null, []], ['iron-lower', 'iron-upper', []],
+    ['iron-depths', 'iron-lower', ['iron-island-galactic-cleared']],
     ...Array.from({length: 7}, (_, i) => ['ruins-' + (i+1), i ? 'ruins-' + i : null, []] as const),
   ] as const) {
     const target = sceneView('platinum-' + cave);

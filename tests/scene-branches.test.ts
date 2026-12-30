@@ -64,6 +64,7 @@ for (const [id, anchor, gates] of [
   ['ravaged-path','ravaged-path',[]],
   ['iron-upper','iron-island',[]],
   ['iron-lower','iron-lift',[]],
+  ['iron-depths', 'iron-descent', ['iron-island-galactic-cleared']],
   ['coronet-south','mt-coronet',[]],
   ['victory-east','victory-road',['hall-of-fame','national-dex']],
   ...Array.from({length: 7}, (_, i) => ['ruins-' + (i + 1), i ? 'ruins-' + i : 'solaceon-ruins', []] as const),
@@ -131,4 +132,21 @@ test('Sinnoh keeps the southern crossing open while gating the snow pass and Rou
   assert.deepEqual(gates('spear-pillar','spear-pillar'),new Set(['surf','rock-climb']));
   for (const [feature,end] of [['victory-road','r224-gate'],['route-224','white-rock']])
     assert.deepEqual(gates(feature,end),new Set(['hall-of-fame','national-dex']));
+});
+
+test('Iron Island returns over the ledge without exposing a surface shortcut', () => {
+  const edition = world('editions/platinum');
+  const [condition] = transfers.find(t => t.id === 'iron-depths-entry')!.requires;
+  const citation = edition.conditions[condition];
+  assert.equal(edition.sources[citation.source], 'https://bulbapedia.bulbagarden.net/wiki/Iron_Island');
+  const exit = transfers.find(t => t.id === 'iron-island-ledge-exit')!;
+  const {scene,edges} = network('platinum-iron-depths');
+  assert.equal(exit.from.view.sceneId, scene.id);
+  assert.equal(exit.to.feature, 'sinnoh/iron-island');
+  assert.ok(!('returnNames' in exit));
+  assert.ok(!transfers.some(t => t.to.view.sceneId === scene.id && !t.from.view.sceneId));
+  const lift = scene.places.find(p => p.location === exit.from.feature)!.cell;
+  assert.deepEqual(lift.map((v,i) => v + scene.grid!.origin[i]), sinnoh[exit.to.feature]);
+  for (const place of scene.places) assert.equal(edges.get(place.cell.join())?.size, 1, place.location);
+  assert.equal([...edges.values()].filter(neighbors => neighbors.size === 3).length, 1);
 });

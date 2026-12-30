@@ -3,6 +3,7 @@
   "maps": {
     "scene:platinum-iron-upper": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
     "scene:platinum-iron-lower": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
+    "scene:platinum-iron-depths": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
     "scene:platinum-coronet-south": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
     "scene:platinum-victory-east": {"coast":2.5,"contour":2,"route":2,"grain":1.1},
     "scene:platinum-ruins-1": {"coast":2.5,"contour":2,"route":2,"grain":1.1},

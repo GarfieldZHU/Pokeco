@@ -88,6 +88,11 @@
       "name": "可使用攀瀑",
       "source": "victory-road"
     },
+    "iron-island-galactic-cleared": {
+      "en": "Team Galactic has left the Iron Island lift",
+      "name": "银河队已离开钢铁岛升降台",
+      "source": "iron-island"
+    },
     "hall-of-fame": {
       "en": "Hall of Fame recorded",
       "name": "已进入名人堂",
@@ -396,6 +401,9 @@
     {"id":"sinnoh/iron-lift","name":"矿井升降台","en":"Mine lift","source":"iron-island"},
     {"id":"sinnoh/iron-workers","name":"工人支洞","en":"Workers’ gallery","source":"iron-island"},
     {"id":"sinnoh/iron-partner","name":"同行矿道","en":"Riley’s gallery","source":"iron-island"},
+    {"id":"sinnoh/iron-descent","name":"下行升降台","en":"Lower lift","source":"iron-island"},
+    {"id":"sinnoh/iron-ruins-door","name":"钢铁遗迹入口","en":"Iron Ruins entrance","source":"iron-island"},
+    {"id":"sinnoh/iron-ascent","name":"出口升降台","en":"Exit lift","source":"iron-island"},
     {"id":"sinnoh/coronet-west-mouth","name":"207号道路口","en":"Route 207 mouth","source":"coronet"},
     {"id":"sinnoh/coronet-east-mouth","name":"208号道路口","en":"Route 208 mouth","source":"coronet"},
     {"id":"sinnoh/coronet-climb","name":"登山岩壁","en":"Climb to 2F","source":"coronet"},

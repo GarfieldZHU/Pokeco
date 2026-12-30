@@ -67,17 +67,17 @@ Follow [local staging](terrain-assets.md) to bake four 96 × 96 cell patches sta
 
 ## Underground survey · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156)
 
-Sixteen aligned diagrams cover selected passages at seven Platinum sites. Coordinates are authored on the regional grid. Add each local cell to its scene origin to compare entrances. Interior bends and distances are schematic.
+Seventeen aligned diagrams cover selected passages at seven Platinum sites. Coordinates are authored on the regional grid. Add each local cell to its scene origin to compare entrances. Interior bends and distances are schematic.
 
 - [Wayward Cave](https://bulbapedia.bulbagarden.net/wiki/Wayward_Cave) has two disconnected approaches below Cycling Road. Cut opens the approach. Rock Smash is needed for the partner branch. Bike ramps belong to the hidden basement. The Diamond/Pearl Strength gate is absent in Platinum.
 - [Ravaged Path](https://bulbapedia.bulbagarden.net/wiki/Ravaged_Path) connects both Route 204 mouths via Rock Smash. The northern bank is a Surf detour.
 - [Oreburgh Gate](https://bulbapedia.bulbagarden.net/wiki/Oreburgh_Gate) keeps the main east–west crossing open. Rock Smash gates the stair descent only. Both floors share the stair cell.
 - [Mt. Coronet](https://bulbapedia.bulbagarden.net/wiki/Mt._Coronet) south 1F connects Routes 207 and 208 freely. The northern snow approach checks Rock Smash, Strength and the Lake Verity story event. The summit path records Surf and Rock Climb as prerequisites and stays unreviewed.
-- [Iron Island](https://bulbapedia.bulbagarden.net/wiki/Iron_Island) combines the entrance and B1F in the upper diagram. The west passage ends there. The east lift leads to B2F with Riley to the west and workers to the east.
+- [Iron Island](https://bulbapedia.bulbagarden.net/wiki/Iron_Island) combines the entrance and B1F in the upper diagram. The west passage ends there. The east lift leads to B2F with Riley to the west and workers to the east. Clearing Team Galactic opens the lower lift to B3F. The Iron Ruins doorway is marked without simulating the encounter. The last lift and one-way ledge return to the regional island anchor. Only the upper mine can be entered from the surface.
 - [Victory Road](https://bulbapedia.bulbagarden.net/wiki/Victory_Road_(Sinnoh)) opens the eastern branch after both the Hall of Fame and the National Dex. The return adds no gate.
 - [Solaceon Ruins](https://bulbapedia.bulbagarden.net/wiki/Solaceon_Ruins) follows six stair choices to HM05. The seven chambers use puzzle order and schematic stair spacing.
 
-Each of the eight survey records in `coverage-evidence.json` states its limits. Only edition paths and transfers carry machine-readable gates. Remaining work includes northern and summit floors, the mine exit, Victory Road’s main passage, ruin dead ends and one-way ledges. Turnback Cave keeps its portal approach without inventing a fixed room sequence.
+Each of the eight survey records in `coverage-evidence.json` states its limits. Only edition paths and transfers carry machine-readable gates. Remaining work includes northern and summit floors, Victory Road’s main passage, ruin dead ends and one-way ledges. Turnback Cave keeps its portal approach without inventing a fixed room sequence.
 
 ## Inspect individual exteriors · #157
 
