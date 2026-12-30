@@ -469,7 +469,7 @@ function checkSinnohLandings(scene: RegionalSheet, mask: Uint8Array, w: number, 
 
 function checkWaterRoutes(scene: RegionalSheet, mask: Uint8Array, w: number, radius: number) {
   for (const route of scene.segments.filter(({ mode }) => mode === 'surf' || mode === 'ferry')) {
-    if (!scene.regions.includes('hoenn') && !scene.regions.includes('sinnoh') && !['johto/ss-aqua', 'johto/route-41', 'johto/route-42', 'kanto/route-27',
+    if (!scene.regions.includes('hoenn') && !scene.regions.includes('sinnoh') && !['unova/undella-bay', 'johto/ss-aqua', 'johto/route-41', 'johto/route-42', 'kanto/route-27',
       'kanto/route-10', 'kanto/cerulean-cave-access'].includes(route.feature)) continue;
     // Check both the authored cell-centre path and the visible rounded line.
     for (const rounding of [0, radius]) {
@@ -784,11 +784,16 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
       mask[i] = source[i + dy * w + dx];
     }
   }
-  const water = hoenn ? mask.slice() : undefined;
+  const water = hoenn || unova ? mask.slice() : undefined;
   if (water) {
     // Deep patches and the lagoon are water for shoreline distance. Keep
     // the bathymetry separately so their boundaries never acquire beaches.
     for (let i = 0; i < mask.length; i++) {
+      if (unova) {
+        // Keep dune and marsh IDs intact. Only the Dive patch is deep water.
+        if (mask[i] === 10) mask[i] = 2;
+        continue;
+      }
       if (mask[i] === 12) mask[i] = 3;
       else if (mask[i] >= 10) mask[i] = 2;
       if (mask[i] === 9) mask[i] = 7;
@@ -815,6 +820,9 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
   }
   if (sinnoh) checkSinnohLandings(scene, mask, w, style.route ?? 4);
   else if (unova && !patch) {
+    for (let x = 821 * unit; x < w; x++) {
+      if (mask[(216 * unit + 4) * w + x] >= 3) throw Error('Undella Bay is landlocked at pixel ' + x);
+    }
     // Sample the eroded output, not only the pre-bake vector polygons.
     for (const [x,y] of [[552,104], [484,337], [331,242], [531,250]]) {
       if (mask[(y * unit + 4) * w + x * unit + 4] >= 3) throw new Error('Dry Unova channel at ' + [x,y]);
@@ -830,7 +838,8 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
   const upland = distance(mask, w, h, (k) => k >= 5 && k <= 8);
   const peak = distance(mask, w, h, (k) => k === 7 || k === 8);
   const shoal = distance(mask, w, h, (k) => k === 1);
-  const snowOrTrench = water ? distance(water, w, h, k => k === 10) : distance(mask, w, h, k => k === 8);
+  const snowOrTrench = hoenn && water ? distance(water, w, h, k => k === 10) : distance(mask, w, h, k => k === 8);
+  const trench = unova && water ? distance(water, w, h, k => k === 10) : snowOrTrench;
   const moon = mtMoonRelief(scene);
   const height = new Float32Array(w * h);
   const picture = ctx.createImageData(outW, outH),
@@ -958,8 +967,8 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
         if (water?.[i] === 11) {
           ramp(lagoonInk, .08 + .83 * (1 - Math.exp(-t / 54)) + wash * .09, rgba, p, shimmer);
         } else if (water?.[i] === 10) {
-          const drop = smooth(clamp((sample(snowOrTrench) + 26 * wash + 4 * fine) / 82));
-          const edge = smooth(clamp(sample(snowOrTrench) / 38)) * smooth(clamp(d / 48));
+          const drop = smooth(clamp((sample(trench) + 26 * wash + 4 * fine) / 82));
+          const edge = smooth(clamp(sample(trench) / 38)) * smooth(clamp(d / 48));
           ramp(trenchInk, drop * .73 + .21 * wash + fine * .05, rgba, p, shimmer * .64);
           if (edge < 1) {
             const tint = [rgba[p], rgba[p + 1], rgba[p + 2]];
@@ -1134,7 +1143,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
         }
         if (k === 3 && Math.max(ash, sand) > .45) mask[i] = 9;
       }
-      if (water?.[i] === 12) {
+      if (hoenn && water?.[i] === 12) {
         // Warm pale sand over the authored small-bar land footprint.
         // Exclude mainland grass and trees, retain tiny beach stones.
         const shade = 15 * wash + 5 * fine + grain - 9 * Math.abs(noise(x / 22, y / 15));
@@ -1219,13 +1228,13 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
     const edge = Math.min(x, y, w - 1 - x, h - 1 - y);
     const depth = fieldAt(coast, x, y);
     const shelf = hoenn && output.mask[i] === 1 ? smooth(clamp(fieldAt(shoal, x, y) / 72)) : 0;
-    const dive = water?.[i] === 10 ? smooth(clamp(fieldAt(snowOrTrench, x, y) / 44)) : 0;
+    const dive = water?.[i] === 10 ? smooth(clamp(fieldAt(trench, x, y) / 44)) : 0;
     const visibility = smooth(clamp(edge / 73)) * Math.max(shelf, dive, smooth(clamp((315 - depth) / 238)));
     result.data[i * 4 + 3] = Math.round(visibility * 255);
   }
   paintFalls(scene, result, output.mask, density, originX, originY);
   ctx.putImageData(result, 0, 0);
-  if (water) {
+  if (hoenn && water) {
     // Routes 132–134. The tapered foam tips point west. Leave the calm
     // water above Sealed Chamber and the northern approach to Slateport open.
     ctx.save();

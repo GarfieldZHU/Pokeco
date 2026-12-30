@@ -10,7 +10,7 @@ const areas = [
   ['village-bridge',552.5,104.5], ['tubeline-bridge',365.5,91.5],
   ['skyarrow-bridge',484.5,337.5], ['marvelous-bridge',531.5,250.5],
   ['driftveil-drawbridge',331.5,241.5], ['desert-resort',369.5,287.5],
-  ['moor-of-icirrus',331.5,111.5], ['lostlorn-forest',486.5,199.5],
+  ['undella-bay',807.5,220.5], ['moor-of-icirrus',331.5,111.5], ['lostlorn-forest',486.5,199.5],
 ] as const;
 const server = previewServer();
 const browser = await chromium.launch({executablePath: process.env.POKECO_CHROMIUM});

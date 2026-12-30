@@ -33,3 +33,16 @@ test('BW land approaches do not end in water and desert and marsh retain distinc
   assert.equal(surface(sheet.nodes['unova/desert-resort']),'sand');
   assert.equal(surface(sheet.nodes['unova/moor-of-icirrus']),'marsh');
 });
+
+test('Undella beach separates walking from Surf and the dive patch opens to the eastern sea', () => {
+  const town = 'unova/undella-town', beach = 'unova/bay-beach', bay = 'unova/undella-bay';
+  const road = game.ways.find(w => w.feature === town)!.paths[0];
+  const surf = game.ways.find(w => w.feature === bay)!.paths[0];
+  assert.deepEqual(road, {mode:'walk',direction:'both',nodes:[town,beach],requires:['postgame']});
+  assert.deepEqual(surf, {mode:'surf',direction:'both',nodes:[beach,bay],requires:['surf','postgame']});
+  assert.equal(surface(sheet.nodes[beach]),'sand');
+  assert.equal(surface(sheet.nodes[bay]),'deep_sea');
+  for (let x=784; x<=797; x++) assert.ok(wet([x,227]),String(x));
+  for (let y=216; y<=227; y++) assert.ok(wet([797,y]),String(y));
+  for (let x=797; x<896; x++) assert.ok(wet([x,216]),String(x));
+});
