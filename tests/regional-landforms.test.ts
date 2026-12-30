@@ -37,3 +37,14 @@ test('Lumiose connects five XY gates around Prism Tower without using the ZA edi
   assert.equal(surface([441,259]),'water');
   assert.equal(surface([455,274]),'water');
 });
+
+test('Seafolk Village boards from land and keeps its two ferry routes separate from wooden walks',()=>{
+  const {surface,nodes,paths} = district('sun-moon');
+  for(const key of ['seafolk-village','seafolk-port','floating-restaurant','steelix-ship','seafolk-center'])
+    assert.equal(surface(nodes['alola/'+key]),'city');
+  assert.equal(surface([112,460]),'shallows');
+  assert.equal(surface([121,437]),'land');
+  assert.ok(paths('alola/seafolk-boardwalk').every(p=>p.mode==='walk'));
+  assert.deepEqual(paths('alola/seafolk-port-approach')[0].nodes,['alola/seafolk-village','alola/seafolk-deck','alola/seafolk-port']);
+  assert.equal(paths('alola/aether-poni-ferry')[0].mode,'ferry');
+});

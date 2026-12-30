@@ -92,7 +92,13 @@
     "alola/r15-north": [630,362],
     "alola/r16-entry": [647,355],
     "alola/r16-house": [666,358],
-    "alola/r17-entry": [662,329]
+    "alola/r17-entry": [662,329],
+    "alola/seafolk-quay": [121,441],
+    "alola/seafolk-deck": [118,464],
+    "alola/floating-restaurant": [101,456],
+    "alola/steelix-ship": [132,464],
+    "alola/seafolk-center": [132,450],
+    "alola/seafolk-fork": [121,450]
   },
   "layers": [
     {"terrain":"shallows","polygon":[[48,144],[63,106],[91,75],[116,48],[147,37],[187,42],[219,58],[260,77],[281,108],[279,151],[250,186],[239,225],[210,237],[170,232],[141,251],[106,249],[72,229],[48,196]]},
@@ -116,7 +122,7 @@
     {"terrain":"sand","polygon":[[710,350],[740,348],[765,357],[776,379],[761,399],[724,392],[708,374]]},
     {"terrain":"volcanic","polygon":[[777,364],[790,349],[808,349],[820,362],[816,380],[798,386],[781,378]]},
     {"terrain":"shallows","polygon":[[85,425],[103,389],[129,373],[153,349],[163,321],[184,296],[215,285],[245,290],[270,286],[291,311],[299,347],[294,381],[274,413],[239,427],[226,449],[195,460],[164,469],[148,489],[123,493],[95,476],[83,453]]},
-    {"terrain":"land","polygon":[[97,428],[110,398],[138,383],[163,353],[174,325],[190,307],[215,297],[242,302],[267,299],[280,316],[287,348],[284,378],[265,403],[232,418],[220,438],[191,448],[158,457],[141,478],[126,481],[105,469],[94,451]]},
+    {"terrain":"land","polygon":[[97,428],[110,398],[138,383],[163,353],[174,325],[190,307],[215,297],[242,302],[267,299],[280,316],[287,348],[284,378],[265,403],[232,418],[220,438],[191,448],[158,457],[147,462],[141,452],[128,443],[119,441],[107,443],[94,451]]},
     {"terrain":"mountain","polygon":[[164,354],[174,326],[196,313],[221,308],[235,319],[229,344],[205,361],[181,372]]},
     {"terrain":"forest","polygon":[[224,337],[242,319],[268,316],[281,341],[277,360],[258,374],[235,368]]},
     {"terrain":"foothill","polygon":[[193,392],[219,379],[253,379],[274,387],[261,402],[230,413],[209,430],[191,432]]},
@@ -124,16 +130,23 @@
     {"terrain":"land","polygon":[[55,526],[68,521],[82,526],[84,536],[77,547],[65,550],[54,544],[52,533]]},
     {"terrain":"shallows","polygon":[[420,349],[434,331],[461,329],[479,342],[486,368],[470,391],[439,394],[415,375]]},
     {"terrain":"city","polygon":[[428,353],[439,340],[456,339],[470,348],[475,366],[464,381],[441,383],[427,371]]},
-    {"terrain":"land","polygon":[[438,351],[449,346],[459,350],[465,363],[456,374],[443,374],[435,365]]}
+    {"terrain":"land","polygon":[[438,351],[449,346],[459,350],[465,363],[456,374],[443,374],[435,365]]},
+    {"terrain":"city","polygon":[[113,454],[119,454],[119,459],[113,459]]},
+    {"terrain":"city","polygon":[[114,473],[123,473],[123,477],[114,477]]},
+    {"terrain":"city","polygon":[[92,456],[96,452],[108,452],[110,456],[108,460],[96,460]]},
+    {"terrain":"city","polygon":[[124,464],[128,461],[138,461],[140,464],[138,467],[128,467]]},
+    {"terrain":"city","polygon":[[126,450],[130,447],[136,447],[138,450],[136,453],[130,453]]}
   ],
   "overrides": [
-    {"feature":"alola/western-poni-trail","from":"alola/seafolk-village","to":"alola/poni-wilds","via":[[121,456],[121,409]]},
+    {"feature":"alola/western-poni-trail","from":"alola/seafolk-quay","to":"alola/poni-wilds","via":[[121,409]]},
     {"feature":"alola/route-7","from":"alola/royal-avenue","to":"alola/r7-shore","via":[[534,200],[534,171],[546,171]]},
     {"feature":"alola/league-ascent","from":"alola/mount-lanakila","to":"alola/pokemon-league","via":[[698,351]]},
     {"feature":"alola/route-15","from":"alola/r15-islet","to":"alola/r15-north","via":[[631,383],[631,375],[630,375]]},
     {"feature":"alola/melemele-akala-ferry","from":"alola/hauoli-marina","to":"alola/heahea-port","via":[[94,260],[293,260],[293,149]]},
     {"feature":"alola/akala-aether-ferry","from":"alola/heahea-port","to":"alola/aether-paradise","via":[[367,149],[367,321],[448,321]]},
     {"feature":"alola/ulaula-aether-ferry","from":"alola/malie-port","to":"alola/aether-paradise","via":[[806,253],[605,253],[605,365]]},
-    {"feature":"alola/aether-poni-ferry","from":"alola/aether-paradise","to":"alola/seafolk-port","via":[[448,504],[118,504]]}
+    {"feature":"alola/aether-poni-ferry","from":"alola/aether-paradise","to":"alola/seafolk-port","via":[[448,504],[118,504]]},
+    {"feature":"alola/seafolk-boardwalk","from":"alola/seafolk-fork","to":"alola/seafolk-village","via":[[121,456]]},
+    {"feature":"alola/seafolk-port-approach","from":"alola/seafolk-village","to":"alola/seafolk-deck","via":[[116,464]]}
   ]
 }
