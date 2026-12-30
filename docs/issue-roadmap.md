@@ -6,7 +6,18 @@ English | [中文](../zh_CN/docs/issue-roadmap.md)
 
 The [v18 terrain manifest](terrain-assets.md) covers 826 files in eight packages.
 
-The v17 atlas covers [#157, 86 Sinnoh exteriors](town-buildings.md) and [#158 Whirl Islands and #159 Hoenn currents](terrain-texture-plan.md). Keep open until deployment verification.
+## Release and review status
+
+The [merged 509f0f2 baseline](https://github.com/GarfieldZHU/Pokeco/commit/509f0f2) uses API 1.14 and terrain v18. It includes the [Sinnoh building review](sinnoh-survey.md), mixed GPU roof batches, HUD-aware labels and Japanese overview names during dictionary loading. The baseline covers 109 views, 257 directed transfers and 320 exteriors across 80 sites. The [Iron Island survey](sinnoh-survey.md) adds one view and three transfers. Verify the [Pages commit](https://garfieldzhu.github.io/Pokeco/release.json) before comparing counts.
+
+The published [layer audit](layered-atlas.md) closed #59 and #62. Unresolved census and field checks stay with #39, #156 and #157. See [GPU measurements](gpu-terrain.md) for the limits of semantic tiles. Keep Canvas2D and high-resolution terrain available. New terrain and bridge art remains local pending a separate asset release.
+
+| Order | Regional work | Tracking |
+| --- | --- | --- |
+| 1 | Unova bridges, seasonal marsh and Black City / White Forest | [#172](https://github.com/GarfieldZHU/Pokeco/issues/172), [#181](https://github.com/GarfieldZHU/Pokeco/issues/181) |
+| 2–5 | Kalos, Alola, Galar, Paldea | [#173](https://github.com/GarfieldZHU/Pokeco/issues/173), [#174](https://github.com/GarfieldZHU/Pokeco/issues/174), [#175](https://github.com/GarfieldZHU/Pokeco/issues/175), [#176](https://github.com/GarfieldZHU/Pokeco/issues/176) |
+
+## Milestone references
 
 [Pokédex and encounter rollout schedule](pokedex-ecology.md)
 
@@ -16,7 +27,7 @@ The v17 atlas covers [#157, 86 Sinnoh exteriors](town-buildings.md) and [#158 Wh
 | P1 | [#162](https://github.com/GarfieldZHU/Pokeco/issues/162) | [Water and bridge audit](terrain-texture-plan.md) |
 | P1 | [#160](https://github.com/GarfieldZHU/Pokeco/issues/160) | [Road system](road-system.md) · Road widths, regional materials, entrance alignment and acceptance plan |
 | P1 | [#2](https://github.com/GarfieldZHU/Pokeco/issues/2) | [Atlas API](api.md) and [map implementation plan](map-design.md) for hosts, Wasm and advanced map functions |
-| P2 | [#125](https://github.com/GarfieldZHU/Pokeco/issues/125) | [Day and night](day-night-lighting.md) · Local 1.14 candidate pending published verification |
+| P2 | [#125](https://github.com/GarfieldZHU/Pokeco/issues/125) | [Day and night](day-night-lighting.md) · API 1.14 pending published verification |
 | P2 | [#143](https://github.com/GarfieldZHU/Pokeco/issues/143) | [GPU terrain compositor and staged rendering modernization](gpu-terrain.md) |
 | P2 | [#149](https://github.com/GarfieldZHU/Pokeco/issues/149) | [Packed spatial query index and benchmark](spatial-index.md) |
 | P1 | [#31](https://github.com/GarfieldZHU/Pokeco/issues/31) | Versioned ESM, Wasm geometry, controller, overlays and events |

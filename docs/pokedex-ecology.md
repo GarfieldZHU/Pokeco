@@ -8,7 +8,7 @@ For the pinned snapshot, all 66 methods, 363 conditions and 53 versions have Chi
 
 Of 1,541 area records, 2 have upstream or mapped Chinese and Japanese names, 583 use reviewed rules, and 956 still fall back. Empty area identifiers only reuse a parent translation when the English names match exactly. Den letters and floor numbers stay distinct. These are labels, not new placements. Inspect `encounters/locale-coverage.json` after building and run `node scripts/check-encounters.ts` for both indexes. [Remaining area work](https://github.com/GarfieldZHU/Pokeco/issues/50).
 
-The local 1.14 candidate adds [time filtering](day-night-lighting.md). Map and distribution links share the period, visual switch and filter through `time`, `lighting` and `matchTime`.
+API 1.14 adds [time filtering](day-night-lighting.md). Map and distribution links share the period, visual switch and filter through `time`, `lighting` and `matchTime`.
 
 The public release includes the distribution focus update and the map's Simplified Chinese, English and Japanese selector. The Pokédex profile and moves stay in Chinese. Some encounter method, condition and area names fall back to English. [Published coverage](https://github.com/GarfieldZHU/Pokeco/wiki/Atlas-Coverage) · [Translation follow-up #50](https://github.com/GarfieldZHU/Pokeco/issues/50)
 

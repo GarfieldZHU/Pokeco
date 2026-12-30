@@ -6,7 +6,18 @@
 
 [v18 地形清单](terrain-assets.md) 共 8 包 826 个文件。
 
-v17 覆盖 [#157 神奥 86 栋外景](town-buildings.md) 和 [#158 漩涡列岛、#159 丰缘西向水流](terrain-texture-plan.md)。上线验收前保持开放。
+## 发布与验收进度
+
+[合并基线 509f0f2](https://github.com/GarfieldZHU/Pokeco/commit/509f0f2) 使用 API 1.14 和 v18 地形，包含[神奥逐栋审核](sinnoh-survey.md)、GPU 混合屋顶批次、避开 HUD 的标签布局和日语词典加载期间的地区名称。基线有 109 个视图、257 次定向转场、80 处共 320 栋外景。[钢铁岛勘测](sinnoh-survey.md)另增 1 个视图和 3 次转场。对比数量前先核对 [Pages 提交](https://garfieldzhu.github.io/Pokeco/release.json)。
+
+[跨层审核](layered-atlas.md)已关闭 #59、#62。未完成的逐栋普查、楼层与设备验证见 #39、#156、#157。[GPU 实测](gpu-terrain.md)说明语义瓦片的质量限制，保留 Canvas2D 和高清地形。新地形与桥梁美术仍在本地，等待独立资产发布。
+
+| 顺序 | 地区工作 | 追踪 |
+| --- | --- | --- |
+| 1 | 合众五桥、季节湿地和黑色市／白色森林 | [#172](https://github.com/GarfieldZHU/Pokeco/issues/172)、[#181](https://github.com/GarfieldZHU/Pokeco/issues/181) |
+| 2–5 | 卡洛斯、阿罗拉、伽勒尔、帕底亚 | [#173](https://github.com/GarfieldZHU/Pokeco/issues/173)、[#174](https://github.com/GarfieldZHU/Pokeco/issues/174)、[#175](https://github.com/GarfieldZHU/Pokeco/issues/175)、[#176](https://github.com/GarfieldZHU/Pokeco/issues/176) |
+
+## 里程碑索引
 
 [图鉴与生态分布交付排期](pokedex-ecology.md)
 
