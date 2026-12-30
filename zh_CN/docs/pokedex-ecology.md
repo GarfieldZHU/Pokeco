@@ -12,7 +12,7 @@
 
 本地 1.14 支持[按时段查询](day-night-lighting.md)。地图与分布页通过 `time`、`lighting`、`matchTime` 传递时段、光照和筛选状态。
 
-已发布分布自动取景和地图的简体中文、英语、日语切换。图鉴资料与招式页面使用中文。部分遭遇方式、条件及分区名称显示英文。[线上覆盖](https://github.com/GarfieldZHU/Pokeco/wiki/Atlas-Coverage#中文) · [翻译跟踪 #50](https://github.com/GarfieldZHU/Pokeco/issues/50)
+已发布分布自动取景和地图的简体中文、英语、日语切换。图鉴资料与招式页面使用中文。尚未翻译的分区名称可能显示英文。[线上覆盖](https://github.com/GarfieldZHU/Pokeco/wiki/Atlas-Coverage#中文) · [翻译跟踪 #50](https://github.com/GarfieldZHU/Pokeco/issues/50)
 
 设备视觉、窄屏阅读顺序及版本对照见[掌上图鉴体验设计](atlas-dex-experience.md#图鉴方向)。
 
@@ -31,7 +31,7 @@
 
 ## 数据与交互
 
-固定 PokéAPI 快照的 **117,585 条遭遇、847 个物种、627 个地点**完整保留。独立注明许可的 [PKHeX 26.12.02 快照](../../data/encounter-sources/pkhex-sv/README.md) 补充 11,393 条来源记录，另有 2 条[独立核实的活动主机版本记录](../../data/encounter-sources/reviewed-events/manifest.json)，合并索引达到 **128,980 条、955 个物种、693 个有记录地点**，其中 498 个有地图落点。原有记录及 ID 保持一致。每条记录保留来源、游戏版本或版本组、品种、等级、方式、分区和条件。
+固定 PokéAPI 快照的 **117,585 条遭遇、847 个物种、627 个地点**完整保留。独立注明许可的 [PKHeX 26.12.02 快照](../../data/encounter-sources/pkhex-sv/README.md) 补充 11,393 条来源记录，另有 2 条[独立核实的活动主机版本记录](../../data/encounter-sources/reviewed-events/manifest.json)，合并索引达到 **128,980 条、955 个物种、693 个有记录地点**。原有记录及 ID 保持一致。每条记录保留来源、游戏版本或版本组、品种、等级、方式、分区和条件。
 
 PKHeX 野外合法性表覆盖帕底亚、北上乡及生态巨蛋。该来源使用朱／紫共用的版本组，所以版本筛选加入三个明确标注共用证据的选项（本项目 ID `90001`、`90002`、`90003`，独立于 PokéAPI 版本 ID）。野外记录显示原有地点、允许的时段和天气掩码，以及适用的形态、性别条件。这一级证据仅支持版本组层面的合法遭遇资料，具体版本限定、生成坐标及概率仍待独立来源确认。
 
@@ -41,7 +41,12 @@ PKHeX 野外合法性表覆盖帕底亚、北上乡及生态巨蛋。该来源�
 
 图例区分地点定位、已绘遭遇分区和所选线路。选择线路会显示已绘线段及周边，遭遇记录保留游戏版本和分区名称。已登记坐标的分区可以单独定位，丰缘 124 和 126 号水路的水下标记会打开已配准的海底场景。参考资料按[水面和水下](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_124)及[栖息地分区和版本](https://bulbapedia.bulbagarden.net/wiki/Safari_Zone_(Johto))区分遭遇。
 
-同一构建在资源目录生成 `encounters/coverage.json`，按版本及来源统计遭遇记录、物种、地点、落点和方式。53 个真实版本 ID 中，现在有 47 个存在至少一条来源记录，晶灿钻石、明亮珍珠、传说 阿尔宙斯、传说 Z-A、超次元爆涌及 Champions 六个版本保持 `no_source_data`。三个版本组证据选项通过 `scope` 和 `versionIds` 单独标明。报告列出 70 个仍无遭遇索引的物种，其中 60 个具有来源中的进化前身。波荡水、铁斑叶各有独立核实的五星限时团体战主机版本记录，保留待绘地点状态。进化关系和幻兽、传说标记属于来源元数据，实际取得方式仍需相应遭遇证据。待绘落点清单逐地点列出缺坐标的版本 ID。693 个记录地点中，195 个完全没有已绘落点，按版本精确统计仍有 197 个地点的 440 个地点／版本组合需要补绘。后续资料与地图缺口由 [#145](https://github.com/GarfieldZHU/Pokeco/issues/145)、[#146](https://github.com/GarfieldZHU/Pokeco/issues/146) 追踪。
+同一构建在资源目录生成 `encounters/coverage.json`，按版本及来源统计遭遇记录、物种、地点、落点和方式。53 个真实版本 ID 中，现在有 47 个存在至少一条来源记录，晶灿钻石、明亮珍珠、传说 阿尔宙斯、传说 Z-A、超次元爆涌及 Champions 六个版本保持 `no_source_data`。三个版本组证据选项通过 `scope` 和 `versionIds` 单独标明。报告列出 70 个仍无遭遇索引的物种，其中 60 个具有来源中的进化前身。波荡水、铁斑叶各有独立核实的五星限时团体战主机版本记录，保留待绘地点状态。进化关系和幻兽、传说标记属于来源元数据，实际取得方式仍需相应遭遇证据。待绘落点清单逐地点列出缺坐标的版本 ID。有些地点只绘制了部分版本，因此逐版本核对时还要计入这些地点。后续资料与地图缺口由 [#145](https://github.com/GarfieldZHU/Pokeco/issues/145)、[#146](https://github.com/GarfieldZHU/Pokeco/issues/146) 追踪。
+
+| 有记录地点 | 至少一个版本有落点 | 完全未绘 | 存在版本缺口的地点 | 缺失的地点与版本组合 |
+| --- | --- | --- | --- | --- |
+| 693 | 504 | 189 | 191 | 412 |
+
 
 `encounters/index.json` 提供补充来源的记录 ID 范围、固定版本、许可文件与清单相对路径。原 PokéAPI 记录沿用 BSD 许可，PKHeX 衍生记录独立沿用 GNU GPL v3。来源清单、许可副本、交叉映射及审核报告随版本发布。原创活动事实标注采用 MIT，地图和图鉴的相关遭遇记录中展示来源链接。[补充资料包](../../data/encounter-sources/pkhex-sv/README.md) 说明可复核导入、数据校验及精度限制。
 

@@ -105,6 +105,17 @@ assert.deepEqual(coverage.supplementalSources, index.supplementalSources);
 assert.equal(coverage.versions.length, index.versions.length);
 assert.equal(coverage.versions.reduce((total, version) => total + version.rows, 0), records.size);
 assert.ok(coverage.speciesWithoutRecords.length);
+// The catalogue also contains landmarks with no encounter records.
+const recorded = index.locations.filter(location => location.versions.length > 0);
+const mapped = recorded.filter(location => location.placements.length > 0).length;
+const gaps = coverage.missingPlacements ?? [];
+const missingPairs = gaps.reduce((sum, gap) => sum + gap.versions.length, 0);
+const placementRow = `| ${recorded.length} | ${mapped} | ${recorded.length - mapped} | ${gaps.length} | ${missingPairs} |`;
+for (const path of ['docs/pokedex-ecology.md', 'zh_CN/docs/pokedex-ecology.md']) {
+  const guide = await readFile(new URL('../' + path, import.meta.url), 'utf8');
+  assert.ok(guide.split(/\r?\n/).includes(placementRow), `Update placement counts in ${path} to ${placementRow}`);
+}
+
 const reportedMissing = new Set(coverage.speciesWithoutRecords);
 assert.deepEqual(coverage.missingSpeciesEvidence, index.missingSpeciesEvidence);
 assert.deepEqual(new Set(coverage.missingSpeciesEvidence?.map(item => item.id)), reportedMissing);
