@@ -42,6 +42,18 @@ try {
         return view?.kind === 'scene' && view.sceneId === 'sv-area-zero-underdepths';
       });
       await page.locator('#map-ecology .ecology-records .ecology-supplemental-source').waitFor();
+      // The surface landmark must leave the DLC underground scene in either edition.
+      for (const version of [43, 53]) {
+        await page.goto(base + `?lang=${language}#map/ecology?location=900050&version=${version}&species=384`);
+        await page.waitForFunction(() => {
+          const map = window.pokecoTestMap?.();
+          if (!map || map.getState().view.kind !== 'world') return false;
+          const anchor = map.renderer.featurePoint('paldea/great-crater-of-paldea');
+          const { center } = map.getState().camera;
+          return Boolean(anchor && Math.hypot(center[0] - anchor[0], center[1] - anchor[1]) < 1);
+        });
+        await ecology.locator('.ecology-records .ecology-supplemental-source').waitFor();
+      }
       await page.goto(base + `?lang=${language}#map/ecology?location=1085&version=90003`);
       await page.waitForFunction(() => {
         const map = window.pokecoTestMap?.();

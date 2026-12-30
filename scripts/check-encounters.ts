@@ -157,7 +157,7 @@ for (const language of ['zh', 'ja'] as const) {
   assert.equal(locales.methods[language].fallback, 0);
   assert.equal(locales.versions[language].fallback, 0);
   assert.ok(locales.conditions[language].reviewed >= 240);
-  assert.ok(locales.areas[language].fallback <= 956);
+  assert.ok(locales.areas[language].fallback <= 779);
 }
 assert.equal(index.methods.find(value => value.id === 5)?.names?.ja, 'なみのり');
 assert.equal(index.conditions.find(value => value.id === 3)?.names?.zh, '清晨');
@@ -238,6 +238,17 @@ assert.equal(byLocation.get(196)?.region, 'alola');
 assert.equal(byLocation.get(196)?.featureId, 'alola/trainer-school');
 assert.deepEqual(byLocation.get(159)?.placements.map(spot => spot.view), [{ kind: 'world' }]);
 assert.ok(byLocation.get(900198)?.placements.some(spot => spot.view.kind === 'scene' && spot.view.sceneId === 'sv-area-zero-underdepths'));
+const crater = byLocation.get(900050)!;
+assert.equal(crater.featureId, 'paldea/great-crater-of-paldea');
+assert.deepEqual(crater.versions, [43, 53]);
+assert.deepEqual(crater.placements.map(p => p.view.kind).sort(), ['region', 'world']);
+const craterRows = await json<Encounter[]>('encounters/places/900050.json');
+assert.deepEqual(craterRows.map(row => row[3]).sort(), [43, 53]);
+for (const row of craterRows) {
+  assert.equal(row[2], 900050);
+  assert.equal(row[4], 384);
+  assert.equal(row[7], 70);
+}
 assert.deepEqual(byLocation.get(900300)?.placements, []);
 assert.ok((await json<Encounter[]>('encounters/species/1009.json')).some(row => row[3] === 40 && row[1] === 900300 && row[7] === 75));
 assert.ok((await json<Encounter[]>('encounters/species/1010.json')).some(row => row[3] === 41 && row[1] === 900300 && row[7] === 75));
