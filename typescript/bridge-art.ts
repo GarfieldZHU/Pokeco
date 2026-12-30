@@ -27,7 +27,8 @@ export function prepareTruss(points: readonly Point[], kind: BridgeDesign['struc
       const [x, y] = points[i - 1], [u, v] = points[i];
       if (y !== v || Math.abs(u - x) < 4) continue;
       const start = Math.min(x, u) + .5, length = Math.abs(u - x);
-      const spans = lift ? 1 : Math.max(1, Math.round(length / (stone ? 3.4 : tube ? 5 : 19)));
+      // Three suspended spans have two interior piers, each with paired towers.
+      const spans = kind === 'suspension' ? 3 : lift ? 1 : Math.max(1, Math.round(length / (stone ? 3.4 : tube ? 5 : 19)));
       const step = length / spans;
       for (const side of [-1, 1]) {
         const base = y + .5 + side * width / 2;

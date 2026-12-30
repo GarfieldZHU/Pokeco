@@ -213,6 +213,32 @@ function clearStreet(points: readonly Point[], blocks: Block[]): readonly Point[
 }
 
 type Crossing = { feature: string; points: readonly Point[]; solar?: boolean };
+// Select the longest uninterrupted straight crossing after rounding the road.
+// The approach to the forest retains the deck but carries no suspension cables.
+export function suspensionReach(points: readonly Point[], ground: (x:number,y:number) => string | undefined): Point[] {
+  let best: Point[] = [], longest = 0;
+  for (let i = 1; i < points.length; i++) {
+    const [x,y] = points[i-1], [u,v] = points[i];
+    if (x !== u && y !== v) continue;
+    const length = Math.abs(u-x) + Math.abs(v-y);
+    if (length < 4) continue;
+    const dx = Math.sign(u-x), dy = Math.sign(v-y);
+    const at = (d:number): Point => [x+d*dx,y+d*dy];
+    let start = 0;
+    for (let d = 0; d <= length; d++) {
+      const [a,b] = at(d);
+      const terrain = ground(a+.5,b+.5);
+      if (terrain !== 'water' && terrain !== 'shallows' && terrain !== 'deep_sea') {
+        start = d+1;
+      } else if (d-start >= 4 && d-start > longest) {
+        longest = d-start;
+        best = [at(start),at(d)];
+      }
+    }
+  }
+  return best;
+}
+
 export function survey(sheet: RegionalSheet, exteriors: readonly TownExterior[] = [], crossings: readonly Crossing[] = []) {
   const blocks: Block[] = exteriors.flatMap(town => town.buildings.filter(b => b.kind !== 'cave-entrance').map(b => {
     const x = town.center[0] + b.center[0] - .5, y = town.center[1] + b.center[1] - .5;

@@ -102,7 +102,7 @@
   ],
   "overrides": [
     {"feature":"unova/undella-bay","from":"unova/bay-beach","to":"unova/undella-bay","via":[[797,227],[797,216]]},
-    {"feature":"unova/skyarrow-bridge","from":"unova/skyarrow-east","to":"unova/castelia-city","via":[[503,349],[503,337],[466,337],[466,343]]},
+    {"feature":"unova/skyarrow-bridge","from":"unova/skyarrow-east","to":"unova/castelia-city","via":[[503,349],[503,337],[445,337],[445,343]]},
     {"feature":"unova/anville-subway","from":"unova/gear-station","to":"unova/anville-town","via":[[421,218],[312,218],[312,184],[118,184],[118,85]]},
     {"feature":"unova/route-17","from":"unova/r1-r17","to":"unova/r17-lab","via":[[632,461],[632,486],[599,486],[599,500]]}
   ]

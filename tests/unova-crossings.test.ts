@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { bridgeDesigns, inside } from '../typescript/road-model.ts';
+import { bridgeDesigns, inside, suspensionReach } from '../typescript/road-model.ts';
 import type { Point } from '../typescript/atlas-types.ts';
 
 const load = (id: string) => JSON.parse(readFileSync(new URL('../data/world/' + id + '/black-white.json', import.meta.url), 'utf8'));
@@ -45,4 +45,12 @@ test('Undella beach separates walking from Surf and the dive patch opens to the 
   for (let x=784; x<=797; x++) assert.ok(wet([x,227]),String(x));
   for (let y=216; y<=227; y++) assert.ok(wet([797,y]),String(y));
   for (let x=797; x<896; x++) assert.ok(wet([x,216]),String(x));
+});
+
+test('Skyarrow cables stop at the channel even when the route runs into the forest', () => {
+  const points: Point[] = [[529,349],[503,349],[503,337],[445,337],[445,343],[435,343]];
+  const ground = (x:number,y:number) => surface([x-.5,y-.5]);
+  assert.deepEqual(suspensionReach(points,ground), [[492,337],[451,337]]);
+  assert.deepEqual(suspensionReach([...points].reverse(),ground), [[451,337],[492,337]]);
+  assert.deepEqual(suspensionReach(points,()=> 'forest'), []);
 });

@@ -6,6 +6,7 @@ import {
   landMode,
   roadId,
   survey,
+  suspensionReach,
   validateRoadStyle,
   type RoadStyle,
   type RoadMaterial,
@@ -159,7 +160,7 @@ export function createRoads(
     if (existing) return existing;
     const result: Part[] = [],
       seen = new Set<string>();
-    const { runs } = survey(
+    const { runs, ground } = survey(
       sheet,
       towns.filter((t) => t.sheetId === id),
       [...riverBridges, ...landingDecks],
@@ -185,7 +186,10 @@ export function createRoads(
         }
         result.push({
           ...run,
-          truss: run.structure && prepareTruss(run.points, run.structure, run.width, unit),
+          truss: run.structure && prepareTruss(
+            run.structure === 'suspension' ? suspensionReach(run.points, ground) : run.points,
+            run.structure, run.width, unit,
+          ),
           path,
           mode: segment.mode,
           feature: segment.feature,
@@ -267,11 +271,17 @@ export function createRoads(
     }
     ctx.lineCap = 'butt';
     for (const run of visible) {
-      if (run.fallback || (!level && run.mode !== 'bike')) continue;
+      if (run.fallback) continue;
       if (run.truss) {
-        if (pixels >= 8) run.truss(ctx, pixels);
+        if (texture && style.mode !== 'schematic' && pixels > 4) {
+          ctx.save();
+          ctx.globalAlpha *= Math.min(1, (pixels - 4) / 3);
+          run.truss(ctx, pixels);
+          ctx.restore();
+        }
         continue;
       }
+      if (!level && run.mode !== 'bike') continue;
       const deck = run.material === 'wood',
         bike = run.mode === 'bike';
       const spacing = ((deck ? 0.5 : bike ? 1.15 : 0.82) * unit) / run.density;
