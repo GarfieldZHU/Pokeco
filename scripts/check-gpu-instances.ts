@@ -42,7 +42,8 @@ try {
     // Compare the actual foreground, including streets, signs, and lamps.
     // At 11 CSS pixels per cell these towns use fully visible, small roofs.
     for (const id of ['johto/new-bark-town','kanto/pallet-town','hoenn/littleroot-town','sinnoh/twinleaf-town',
-      'johto/cherrygrove-city','kanto/viridian-city','hoenn/petalburg-city','sinnoh/jubilife-city']) {
+      'johto/cherrygrove-city','kanto/viridian-city','hoenn/petalburg-city','sinnoh/jubilife-city',
+      'unova/nuvema-town','unova/striaton-city']) {
         await page.evaluate(id => {
             const map = window.pokecoTestMap!()!;
             map.focusTownExterior(id, { animate: false });

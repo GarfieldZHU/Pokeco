@@ -129,6 +129,24 @@ function makeMask(scene: RegionalSheet, profile: Profile, w: number, h: number, 
   return { mask, clear };
 }
 // Symmetric distance to the nearest change in class. Off-map pixels are unknown.
+// Restrict temporary blend fields to the actual biome, with a grass rim.
+// A full 7168 × 4608 Float32 plane would cost 126 MiB per material.
+function biomeEdge(mask: Uint8Array, w: number, h: number, kind: number) {
+  let left = w, right = -1, top = h, bottom = -1;
+  for (let i = mask.indexOf(kind); i !== -1; i = mask.indexOf(kind, i+1)) {
+    const x = i % w, y = Math.floor(i / w);
+    left = Math.min(left,x); right = Math.max(right,x);
+    top = Math.min(top,y); bottom = Math.max(bottom,y);
+  }
+  if (right < left) return () => 0;
+  const width = right-left+3, height = bottom-top+3;
+  const local = new Uint8Array(width*height);
+  for (let y = top; y <= bottom; y++)
+    local.set(mask.subarray(y*w+left, y*w+right+1), (y-top+1)*width+1);
+  const field = distance(local,width,height,k => k === kind);
+  return (x: number,y: number) => field[(Math.floor(y)-top+1)*width + Math.floor(x)-left+1] ?? 0;
+}
+
 function distance(mask: Uint8Array, w: number, h: number, test: (k: number) => boolean) {
   const field = new Float32Array(mask.length);
   const classify = kinds.map((_, i) => +test(i));
@@ -451,7 +469,7 @@ function checkSinnohLandings(scene: RegionalSheet, mask: Uint8Array, w: number, 
 
 function checkWaterRoutes(scene: RegionalSheet, mask: Uint8Array, w: number, radius: number) {
   for (const route of scene.segments.filter(({ mode }) => mode === 'surf' || mode === 'ferry')) {
-    if (!scene.regions.includes('hoenn') && !scene.regions.includes('sinnoh') && !['johto/ss-aqua', 'johto/route-41', 'johto/route-42', 'kanto/route-27',
+    if (!scene.regions.includes('hoenn') && !scene.regions.includes('sinnoh') && !['unova/undella-bay', 'johto/ss-aqua', 'johto/route-41', 'johto/route-42', 'kanto/route-27',
       'kanto/route-10', 'kanto/cerulean-cave-access'].includes(route.feature)) continue;
     // Check both the authored cell-centre path and the visible rounded line.
     for (const rounding of [0, radius]) {
@@ -739,6 +757,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
   const { mask, clear } = makeMask(scene, style, w, h, towns);
   const hoenn = scene.regions.includes('hoenn');
   const sinnoh = scene.regions.includes('sinnoh');
+  const unova = scene.regions.includes('unova');
   const hgss = scene.regions.includes('johto');
   const islandBluff = (x: number, y: number) => hgss && (
     (x >= 538 * unit && x < 561 * unit && y >= 409 * unit && y < 426 * unit) ||
@@ -765,11 +784,16 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
       mask[i] = source[i + dy * w + dx];
     }
   }
-  const water = hoenn ? mask.slice() : undefined;
+  const water = hoenn || unova ? mask.slice() : undefined;
   if (water) {
     // Deep patches and the lagoon are water for shoreline distance. Keep
     // the bathymetry separately so their boundaries never acquire beaches.
     for (let i = 0; i < mask.length; i++) {
+      if (unova) {
+        // Keep dune and marsh IDs intact. Only the Dive patch is deep water.
+        if (mask[i] === 10) mask[i] = 2;
+        continue;
+      }
       if (mask[i] === 12) mask[i] = 3;
       else if (mask[i] >= 10) mask[i] = 2;
       if (mask[i] === 9) mask[i] = 7;
@@ -795,7 +819,18 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
     }
   }
   if (sinnoh) checkSinnohLandings(scene, mask, w, style.route ?? 4);
-  else if (!patch) checkRiverSystems(scene, mask, w, hoenn);
+  else if (unova && !patch) {
+    for (let x = 821 * unit; x < w; x++) {
+      if (mask[(216 * unit + 4) * w + x] >= 3) throw Error('Undella Bay is landlocked at pixel ' + x);
+    }
+    // Sample the eroded output, not only the pre-bake vector polygons.
+    for (const [x,y] of [[552,104], [484,337], [331,242], [531,250]]) {
+      if (mask[(y * unit + 4) * w + x * unit + 4] >= 3) throw new Error('Dry Unova channel at ' + [x,y]);
+    }
+    for (const [x,y] of [[486,199], [515,511], [511,250], [529,103], [576,105]]) {
+      if (mask[(y * unit + 4) * w + x * unit + 4] < 3) throw new Error('Submerged Unova approach at ' + [x,y]);
+    }
+  } else if (!patch) checkRiverSystems(scene, mask, w, hoenn);
   checkWaterRoutes(scene, mask, w, style.route ?? 4);
   const coast = distance(mask, w, h, (k) => k < 3);
   const woods = distance(mask, w, h, (k) => k === 4);
@@ -803,7 +838,8 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
   const upland = distance(mask, w, h, (k) => k >= 5 && k <= 8);
   const peak = distance(mask, w, h, (k) => k === 7 || k === 8);
   const shoal = distance(mask, w, h, (k) => k === 1);
-  const snowOrTrench = water ? distance(water, w, h, k => k === 10) : distance(mask, w, h, k => k === 8);
+  const snowOrTrench = hoenn && water ? distance(water, w, h, k => k === 10) : distance(mask, w, h, k => k === 8);
+  const trench = unova && water ? distance(water, w, h, k => k === 10) : snowOrTrench;
   const moon = mtMoonRelief(scene);
   const height = new Float32Array(w * h);
   const picture = ctx.createImageData(outW, outH),
@@ -885,6 +921,9 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
     return mix(mix(field[a], field[a + 1], u - left),
       mix(field[a + w], field[a + w + 1], u - left), v - top);
   };
+  const tint = new Uint8ClampedArray(4);
+  const duneEdge = unova && biomeEdge(mask,w,h,12);
+  const moorEdge = unova && biomeEdge(mask,w,h,13);
   const [islandX, islandY, islandEndX, islandEndY] = cinnabar.bounds.map(v => v * unit);
   const volcano = hgss && originX * ratio < islandEndX && originY * ratio < islandEndY &&
     (originX + outW) * ratio > islandX && (originY + outH) * ratio > islandY
@@ -928,8 +967,8 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
         if (water?.[i] === 11) {
           ramp(lagoonInk, .08 + .83 * (1 - Math.exp(-t / 54)) + wash * .09, rgba, p, shimmer);
         } else if (water?.[i] === 10) {
-          const drop = smooth(clamp((sample(snowOrTrench) + 26 * wash + 4 * fine) / 82));
-          const edge = smooth(clamp(sample(snowOrTrench) / 38)) * smooth(clamp(d / 48));
+          const drop = smooth(clamp((sample(trench) + 26 * wash + 4 * fine) / 82));
+          const edge = smooth(clamp(sample(trench) / 38)) * smooth(clamp(d / 48));
           ramp(trenchInk, drop * .73 + .21 * wash + fine * .05, rgba, p, shimmer * .64);
           if (edge < 1) {
             const tint = [rgba[p], rgba[p + 1], rgba[p + 2]];
@@ -948,6 +987,14 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
         }
       } else if (volcano && x > islandX && x < islandEndX && y > islandY && y < islandEndY) {
         volcano((x - islandX) * cinnabar.units / unit, (y - islandY) * cinnabar.units / unit, rgba, p, grain);
+      } else if (unova && k === 12) {
+        // Desert Resort. Long windward faces, narrow slip faces, fine ripples.
+        const lee = y * .074 + x * .028 + 2.2 * wash;
+        const ridge = Math.sin(lee) - .38 * Math.sin(2 * lee);
+        ramp(bankInk, .63 + .16 * ridge + .035 * Math.sin(lee * 9 + fine) + .18 * wash, rgba, p, grain);
+      } else if (unova && k === 13) {
+        const pool = noise(x / 41, y / 24) + .3 * wash;
+        ramp(peatInk, .47 + .36 * pool, rgba, p, grain + (pool < -.24 ? 5 * noise(x / 19, y / 2) : 0));
       } else if (sinnoh && k === 13) {
         // Six reed basins flank the Great Marsh tram corridor. Keep the
         // boardwalks in the material field, outside the navigable route graph.
@@ -1065,6 +1112,16 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
         }
         if (k === 9) ramp(lavaInk, 0.48 + wash * .32 + patches * .16, rgba, p, grain);
       }
+      if (unova && (k === 12 || k === 13)) {
+        const edge = k === 12 ? duneEdge : moorEdge;
+        const distance = edge && edge(x,y);
+        if (distance !== false && distance < 64) {
+          const weight = smooth(clamp(distance / (38 + 20 * wash + 7 * fine)));
+          const shade = clamp(1 - sample(woods) / 44) * .19 + clamp(1 - sample(upland) / 45) * .16;
+          ramp(grassInk, .564 + wash * .28 - shade, tint, 0, grain);
+          for (let c = 0; c < 3; c++) rgba[p+c] = mix(tint[c],rgba[p+c],weight);
+        }
+      }
       if (hoenn && !pyreArea(x, y) && (k === 7 || k === 6) && (x < 610 * unit || hoennCompactIsland(x, y)) && d > 10 && sample(relief) < 35) {
         const edgeWidth = hoennCompactIsland(x, y) ? 17 : 35;
         const fade = smooth(clamp((sample(relief) + wash * edgeWidth * .4 + fine * 3) / edgeWidth));
@@ -1086,7 +1143,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
         }
         if (k === 3 && Math.max(ash, sand) > .45) mask[i] = 9;
       }
-      if (water?.[i] === 12) {
+      if (hoenn && water?.[i] === 12) {
         // Warm pale sand over the authored small-bar land footprint.
         // Exclude mainland grass and trees, retain tiny beach stones.
         const shade = 15 * wash + 5 * fine + grain - 9 * Math.abs(noise(x / 22, y / 15));
@@ -1159,7 +1216,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
   if (hgss) for (let y = islandY; y < islandEndY; y++) for (let x = islandX; x < islandEndX; x++) {
     if (mask[y * w + x] === 3) mask[y * w + x] = 9;
   }
-  decorate(hoenn, sinnoh, ctx, clear, w, h, mask, coast, woods, rand, patch && [
+  decorate(hgss, hoenn, sinnoh, ctx, clear, w, h, mask, coast, woods, rand, patch && [
     originX * ratio, originY * ratio, (originX + outW) * ratio, (originY + outH) * ratio,
   ]);
   ctx.resetTransform();
@@ -1171,13 +1228,13 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
     const edge = Math.min(x, y, w - 1 - x, h - 1 - y);
     const depth = fieldAt(coast, x, y);
     const shelf = hoenn && output.mask[i] === 1 ? smooth(clamp(fieldAt(shoal, x, y) / 72)) : 0;
-    const dive = water?.[i] === 10 ? smooth(clamp(fieldAt(snowOrTrench, x, y) / 44)) : 0;
+    const dive = water?.[i] === 10 ? smooth(clamp(fieldAt(trench, x, y) / 44)) : 0;
     const visibility = smooth(clamp(edge / 73)) * Math.max(shelf, dive, smooth(clamp((315 - depth) / 238)));
     result.data[i * 4 + 3] = Math.round(visibility * 255);
   }
   paintFalls(scene, result, output.mask, density, originX, originY);
   ctx.putImageData(result, 0, 0);
-  if (water) {
+  if (hoenn && water) {
     // Routes 132–134. The tapered foam tips point west. Leave the calm
     // water above Sealed Chamber and the northern approach to Slateport open.
     ctx.save();
@@ -1251,12 +1308,11 @@ const peatInk = palette('316469 538a80 82ac83 b2b976 99904e 787445');
 const ashInk = palette('393c49 55505b 766970 9c8880 b49d8d d6bd9f');
 const lavaInk = palette('563e42 86594a b6714a d39861 f0c279');
 const bankInk = palette('674e46 a7805a d39f67 f4d796 f7e6a1');
-function decorate(hoenn: boolean, sinnoh: boolean, ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h: number, mask: Uint8Array, coast: Float32Array, woods: Float32Array, rand: () => number, clip?: readonly [number, number, number, number]) {
+function decorate(hgss: boolean, hoenn: boolean, sinnoh: boolean, ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h: number, mask: Uint8Array, coast: Float32Array, woods: Float32Array, rand: () => number, clip?: readonly [number, number, number, number]) {
   // Skip drawing off-patch primitives, but consume their random values as usual.
   const visible = (x: number, y: number, reach: number) => !clip ||
     (x + reach >= clip[0] && y + reach >= clip[1] && x - reach < clip[2] && y - reach < clip[3]);
   const pick = (a: string[]) => a[Math.floor(rand() * a.length)];
-  const hgss = !hoenn && !sinnoh;
   function oval(x: number, y: number, rx: number, ry: number, col: string, turn = 0) {
     if (!visible(x, y, Math.max(rx, ry) + 1)) return;
     ctx.fillStyle = col;
@@ -1356,6 +1412,12 @@ function decorate(hoenn: boolean, sinnoh: boolean, ctx: CanvasRenderingContext2D
       }
     }
     if (k >= 3 && d < 10 && rand() < 0.14) boulder(x, y, 1 + rand() ** 3 * 5);
+    if (k === 13 && !sinnoh && !clear[i] && noise(x/41,y/24) > .14) {
+      oval(x,y,2.8,.85,'#415d4780');
+      stroke(x-1,y,x-2,y-3,'#5b703c',.9);
+      stroke(x,y,x+.4,y-4,'#e3d681',1);
+      stroke(x+1,y,x+2.5,y-2.4,'#74884b',1);
+    }
     if ((k === 3 || k === 5) && d > 13) {
       const group = noise(x / 57, y / 35);
       if (group < -0.3 && rand() < 0.7) continue;

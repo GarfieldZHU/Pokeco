@@ -75,7 +75,7 @@ await map.setRoadStyle({ mode: 'schematic' });
 await map.setRoadStyle({ mode: 'legacy' });
 ```
 
-按全局、版本图、要素、路段逐字段覆盖。仅顶层接受模式。以格为单位的芯宽 `width` 为 0.45–2，单侧路肩 `shoulder` 为 0–0.25，纹理密度 `density` 为 0.25–3，颜色为 `#RRGGBB`。净空可限制实际宽度。材质支持 `earth gravel stone wood ash sand snow grass cycle`。从清单的 `assetBase` 读取 `roads.json` 的 `sheets[].segments[].key`，仅陆路支持样式覆盖。详见[道路系统](road-system.md)。
+按全局、版本图、要素、路段逐字段覆盖。仅顶层接受模式。以格为单位的芯宽 `width` 为 0.45–2，单侧路肩 `shoulder` 为 0–0.25，纹理密度 `density` 为 0.25–3，颜色为 `#RRGGBB`。净空可限制实际宽度。材质支持 `earth gravel stone wood steel ash sand snow grass cycle`。从清单的 `assetBase` 读取 `roads.json` 的 `sheets[].segments[].key`，仅陆路支持样式覆盖。详见[道路系统](road-system.md)。
 
 ## 发现与版本兼容
 

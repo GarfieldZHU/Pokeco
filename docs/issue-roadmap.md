@@ -4,7 +4,7 @@ English | [中文](../zh_CN/docs/issue-roadmap.md)
 
 [Sinnoh survey](sinnoh-survey.md) · Tiles, close-ups, cave floors and buildings · [#154](https://github.com/GarfieldZHU/Pokeco/issues/154) · [#155](https://github.com/GarfieldZHU/Pokeco/issues/155) · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156) · [#157](https://github.com/GarfieldZHU/Pokeco/issues/157)
 
-The [v18 terrain manifest](terrain-assets.md) covers 826 files in eight packages.
+The [v19 terrain manifest](terrain-assets.md) covers 1,002 files in nine packages.
 
 ## Release and review status
 
@@ -67,6 +67,7 @@ The live release `56a680a` passed 83-view, 189-transfer verification. The option
 | P1 | [#96](https://github.com/GarfieldZHU/Pokeco/issues/96) | HGSS texture integration, seam checks and performance gates |
 | P2 | [#138](https://github.com/GarfieldZHU/Pokeco/issues/138) | [ORAS Hoenn geography](hoenn-surface-plan.md), v16 deployment and route verification |
 | P2 | [#140](https://github.com/GarfieldZHU/Pokeco/issues/140) | [HGSS coast and landmark audit](terrain-texture-plan.md#hgss-coastal-and-landmark-audit--140), islands, cliffs and landmarks rebaked locally. Publication and live verification pending |
+| P2 | [#168](https://github.com/GarfieldZHU/Pokeco/issues/168) · [#170](https://github.com/GarfieldZHU/Pokeco/issues/170) | Five Unova bridges and two S.S. Aqua berths fixed locally, awaiting published verification |
 | P2 | [#141](https://github.com/GarfieldZHU/Pokeco/issues/141) | [Waterfall material](terrain-material-guide.md), v16 deployment verification |
 | P2 | [#142](https://github.com/GarfieldZHU/Pokeco/issues/142) | [Connected waterways](terrain-material-guide.md), v16 deployment verification |
 | P2 | [#5](https://github.com/GarfieldZHU/Pokeco/issues/5) | Edition coverage |

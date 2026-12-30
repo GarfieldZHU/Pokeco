@@ -150,7 +150,7 @@ export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExter
     const visible = (id: string) => !exteriors || exteriors.some(item => item.ref.id === id
       && town.buildings.some(b => b.id === id && b.center.every((number, i) => number + town.center[i] === item.center[i])));
     if (town.townId === 'hoenn/lavaridge-town') {
-      if (visible('hoenn/lavaridge-spa') && visible('hoenn/lavaridge-center')) paintSteps(ctx, [2, -6.5], [2, -5.3]);
+      if (visible('hoenn/lavaridge-spa') && visible('hoenn/lavaridge-center')) paintSteps(ctx, [2, -6.3], landings.get('hoenn/lavaridge-spa')!);
     } else {
       for (const { id, center, size } of town.buildings) {
         const landing = landings.get(id);

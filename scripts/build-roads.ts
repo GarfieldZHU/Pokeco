@@ -1,7 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { approach, approaches, roadId, survey, landMode } from '../typescript/road-model.ts';
-import { roundRoute, riverBridges } from '../typescript/map-lines.ts';
+import { streetAccess, approaches, roadId, survey, landMode } from '../typescript/road-model.ts';
+import { landings } from '../typescript/town-buildings.ts';
+import { roundRoute, riverBridges, landingDecks, ferryLandings } from '../typescript/map-lines.ts';
 import { terrainProfile } from '../typescript/terrain-style.ts';
 import type { RendererBootstrap } from '../typescript/atlas-client.ts';
 
@@ -32,6 +33,7 @@ export async function writeRoads(assets: string) {
     const { runs } = survey(
       sheet,
       data.townBuildings?.filter((t) => t.sheetId === id),
+      [...riverBridges, ...landingDecks],
     );
     const degree = new Map<string, number>(),
       occupied = new Map<string, string>();
@@ -79,17 +81,31 @@ export async function writeRoads(assets: string) {
       overlaps: [...overlaps],
       terminals: [...degree].filter(([, n]) => n === 1).map(([p]) => p),
       unverified: segments.filter((s) => !s.route || !s.source).map((s) => s.key),
-      bridges: riverBridges.filter((b) => segments.some((s) => s.feature === b.feature)),
+      berths: ferryLandings(sheet),
+      bridges: [...riverBridges, ...landingDecks].filter((b) => segments.some((s) => s.feature === b.feature)),
       entrances: towns.flatMap((t) =>
-        t.buildings.map((b) => ({
-          id: b.id,
-          source: b.source,
-          approach: approach(b.id, [b.center[0], b.center[1] + b.size[1] / 2]).map(([x, y]) => [
-            x + t.center[0],
-            y + t.center[1],
-          ]),
-          door: [t.center[0] + b.center[0], t.center[1] + b.center[1] + b.size[1] / 2],
-        })),
+        t.buildings.map((b) => {
+          const local = [b.center[0], b.center[1] + b.size[1] / 2] as const;
+          const door = [t.center[0] + local[0], t.center[1] + local[1]];
+          const landing = landings.get(b.id);
+          const access = landing ? { kind: 'steps', path: [landing, local] } : streetAccess(t, b.id, local);
+          let kind = b.kind === 'cave-entrance' ? 'cave' : access.kind;
+          const approach = access.path.map(([x,y]) => [x+t.center[0],y+t.center[1]]);
+          if (kind === 'unverified') {
+            for (const { runs } of segments) for (const { points } of runs) {
+              const end = points.findIndex(([x,y]) => Math.hypot(x+.5-door[0], y+.5-door[1]) < 1e-6);
+              if (end < 0 || approach.length) continue;
+              const [x,y] = points[end ? end-1 : 1];
+              kind = 'regional';
+              approach.push([x+.5,y+.5],door);
+            }
+          }
+          // Victory Road opens at the league. Its interior is not a surface street.
+          if (kind === 'unverified' && segments.some(s => s.mode === 'cave' &&
+            [s.points[0],s.points.at(-1)!].some(([x,y]) => x+.5 === door[0] && y+.5 === door[1])))
+            kind = 'cave';
+          return { id: b.id, source: b.source, kind, approach, door };
+        }),
       ),
       missingExteriors: sheet.places
         .filter((p) => p.kind === 'settlement' && !towns.some((t) => t.townId === p.id))

@@ -1,6 +1,6 @@
 import { paintCaveExterior, townBuildingOpacity } from './town-buildings.js';
 import type { SheetTexture, TileSink } from './sheet-texture.js';
-import { landingDecks, sinnohEntrances, caveFace, type CaveFace, riverBridges, roundRoute, contourCorners, traceLine } from './map-lines.js';
+import { ferryLandings, landingDecks, sinnohEntrances, caveFace, type CaveFace, riverBridges, roundRoute, contourCorners, traceLine } from './map-lines.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { Point } from './map-gestures.js';
 import { CELL_PIXELS } from './scene.js';
@@ -84,7 +84,8 @@ function prepareBridge(bridge: typeof riverBridges[number], points: readonly Poi
   const gold = bridge.feature === 'kanto/route-24';
   const steel = bridge.solar || port;
   const wood = bridge.feature.startsWith('hoenn/');
-  const span = landingDecks.includes(bridge) ? 1.08 : gold || steel ? 1.58 : 1.34;
+  const berth = bridge.feature === 'johto/ss-aqua';
+  const span = berth || landingDecks.includes(bridge) ? 1.08 : gold || steel ? 1.58 : 1.34;
   const rail = steel ? '#465965' : wood ? '#654c39' : '#674735';
   const top = bridge.solar ? '#4887a3' : port ? '#a6b1b4' : gold ? '#e6b267' : wood ? '#b98e61' : '#cba373';
   const edge = steel ? '#c3dae1' : gold ? '#ffe5a0' : '#f0ce98';
@@ -117,6 +118,37 @@ function prepareBridge(bridge: typeof riverBridges[number], points: readonly Poi
       band(bridge.solar ? '#bdedf7' : steel ? '#596d799e' : '#62422a82', .72, .065, steel ? .86 : .37);
       if (pixels >= 12) band('#fff6d354', .66, .04, steel ? .885 : .395);
       if (bridge.solar) band('#c6edf2', .045);
+    }
+    if (berth && pixels >= 5) {
+      // A mooring ring marks the sea end without extending the sailing line inland.
+      ctx.translate(...points.at(-1)!);
+      ctx.scale(CELL_PIXELS, CELL_PIXELS);
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      const [x,y] = points[0], [u,v] = points.at(-1)!;
+      ctx.rotate(Math.atan2(v-y,u-x) - Math.PI/2);
+      ctx.fillStyle = rail;
+      ctx.fillRect(-.94,-.56,1.88,.95);
+      ctx.fillStyle = top;
+      ctx.fillRect(-.86,-.48,1.72,.77);
+      ctx.fillStyle = edge;
+      ctx.fillRect(-.86,.18,1.72,.08);
+      for (const side of [-.71,.71]) {
+        ctx.fillStyle = '#493e34';
+        ctx.fillRect(side-.1,-.31,.2,.36);
+        ctx.fillStyle = '#fff3c6';
+        ctx.fillRect(side-.1,-.31,.2,.1);
+      }
+      ctx.arc(0, 0, .44, 0, 2 * Math.PI);
+      ctx.fillStyle = '#205671';
+      ctx.fill();
+      ctx.strokeStyle = '#fff4cf';
+      ctx.lineWidth = .13;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, .16, 0, 2 * Math.PI);
+      ctx.fillStyle = '#b1ebea';
+      ctx.fill();
     }
     ctx.restore();
   };
@@ -235,6 +267,7 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     const face = caveFace(sheet.layers, profile.contour, [cell[0] + .5, cell[1] + .5], 2.5);
     return face ? [{ cell, face }] : [];
   });
+  const berths = ferryLandings(sheet).map(deck => prepareBridge(deck, deck.points.map(sheetPoint)));
   const bridgeDecks = [...riverBridges, ...landingDecks].filter(bridge => sheet.segments.some(s => s.feature === bridge.feature))
     .map(bridge => prepareBridge(bridge, roundRoute(bridge.points, profile.route).map(sheetPoint)));
   let routes: Map<Mode, Path2D> | undefined;
@@ -321,6 +354,7 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
       ctx.stroke(path);
     }
     ctx.setLineDash([]);
+    if (show('route:ferry')) for (const paint of berths) paint(ctx, zoom);
     if (show('route:walk')) for (const paint of bridgeDecks) paint(ctx, zoom);
     if (showMouths) for (const { cell, face } of mouths) paintCaveMouth(ctx, cell, mouthOpacity, face);
     ctx.fillStyle = '#234169';

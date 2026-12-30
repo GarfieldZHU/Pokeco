@@ -11,9 +11,9 @@ The build joins edition records to layout anchors in `roads.json`. Logical edges
 | Sheet | Edges | Runs | Edges with fallback | Settlements without exteriors |
 |---|---:|---:|---:|---:|
 | black-white |72|110|3|15|
-| emerald |116|123|3|0|
-| hgss |190|264|13|0|
-| platinum |97|183|13|0|
+| emerald |116|121|0|0|
+| hgss |190|251|2|0|
+| platinum |97|174|1|0|
 | scarlet-violet |66|142|3|12|
 | sun-moon |93|153|3|9|
 | sword-shield |68|113|0|11|
@@ -29,11 +29,30 @@ On Canvas2D world maps above 2.5 million backing pixels, two successive camera c
 
 | CSS px | DPR 1 | DPR 2 |
 |---|---|---|
-| 1366 | 17.5 → 17.1 | 17.4 → 17.5 |
-| 360 | 17.5 → 17.5 | 17.5 → 17.5 |
-| 320 | 17.5 → 17.5 | 17.7 → 17.6 |
+| 1366 | 17.3 → 18.2 | 17.1 → 17.2 |
+| 360 | 16.8 → 17.2 | 17.3 → 18.1 |
+| 320 | 17.9 → 18.3 | 18.2 → 17.3 |
 
-This pilot checks 14 approaches across five HGSS settlements. Remaining exteriors, 41 edges with fallback spans including bridges, landmark treatments and post-deployment mobile verification remain open under #160.
+All six pairs measured 16.7 ms P50. The largest P95 increase was 5.2%, with zero frames over 25 ms. Navigation to initial map readiness took 177–262 ms. Peak sampled JS heap was 23.1 MB, excluding GPU resources. [Both ports with roofs hidden](assets/roads/berths.png) show the ferry enabled above and hidden below.
+
+### Local acceptance candidate · #140 and #160
+
+Restore the HGSS base and close-up with the v19 manifest. Repeat the local checks above on Pages after deployment.
+
+- Of 320 exteriors, 284 doors meet streets directly, 14 use authored approaches, seven use short spurs, six meet regional roads and six use steps. The two Mt. Moon mouths and the Victory Road exit at the Hoenn league retain cave semantics. These categories describe atlas geometry and grant no travel permissions.
+- Regional centerlines use short local paths via facade corners only where obstructed. Original logical edges remain intact. CI checks exported regional centerlines against building interiors, checks door alignment and probes all 1,179 runs in each of surface and schematic modes. This does not cover every shoulder, roof overhang or edited exterior.
+- 18 unresolved wet spans on 15 edges use thin dashed guides without pavement. These cover both Johto 47 landings, Sinnoh 227, Unova 16/18 and Lostlorn Forest, Kalos 9/17/18, Alola 5/15 and Seafolk Village, and Paldea wetlands and Socarrat Trail. See `runs[].fallback` and `source` in `roads.json` for intervals and references. The longest is 31 cells in the southern Paldea wetlands and still needs source review.
+
+## Landmark bridges and ferry berths · #168 and #170
+
+The Black/White bridge profiles in `typescript/road-model.ts` use the route centerline. Surface mode adds original vector details at 8 CSS pixels per cell and finer ribs at 12. Schematic mode retains the deck colors. Classic retains its existing route symbols. Widths, spacing, tower positions, palette and projected elevations are schematic. No new water geometry or travel permissions are inferred.
+
+- [Skyarrow](https://bulbapedia.bulbagarden.net/wiki/Skyarrow_Bridge) uses suspension cables and tower pairs. [Driftveil](https://bulbapedia.bulbagarden.net/wiki/Driftveil_Drawbridge) uses a red lifting span with a transverse joint.
+- [Tubeline](https://bulbapedia.bulbagarden.net/wiki/Tubeline_Bridge) uses short steel trusses. [Village](https://bulbapedia.bulbagarden.net/wiki/Village_Bridge) has repeated masonry arches. [Marvelous](https://bulbapedia.bulbagarden.net/wiki/Marvelous_Bridge) has long through arches.
+
+The HeartGold/SoulSilver [Olivine](https://bulbapedia.bulbagarden.net/wiki/Olivine_City) and [Vermilion](https://bulbapedia.bulbagarden.net/wiki/Vermilion_City) berths cover the walk endpoints and port doors. Each boarding platform, bollard pair and mooring ring aligns with the adjacent offshore waypoint. The berth shape and mooring rings are atlas symbols. The ferry visibility switch controls drawing and picking independently of buildings. It does not extend the sailing line across land or add a walk edge.
+
+[Local crossing samples](assets/roads/crossings.png) include the five bridges, Route 119 as a wooden control and both ports.
 
 ## Design targets and remaining acceptance
 
