@@ -198,3 +198,14 @@ Follow the [archive rehearsal](terrain-assets.md) and run `pnpm run build`. Run 
 ## Local river and waterfall pass · #151
 
 Use [local staging](terrain-assets.md). The Route 32 bends and estuary, Route 47 outlets and outer bay between Vermilion and Route 12 are schematic. The edition graph retains bridge heads and ports. The baker verifies connectivity after erosion. Meteor Falls and Route 119 use bank shadows, eroded curtains, impact spray and two ripple bands. Flow direction is illustrative. See the [Sinnoh survey](sinnoh-survey.md) for the close-ups.
+
+## District geometry before baking · #195–198, #200
+
+These edits use the existing vector sheets. The sources establish connections and landmarks. Polygon vertices, road widths, station offsets and translations of descriptive labels are schematic. Keep them editable in `data/world/regional-layouts/` and keep transport conditions in `data/world/editions/`.
+
+- X/Y · [Lumiose](https://bulbapedia.bulbagarden.net/wiki/Lumiose_City) links five road gates with a ring around Prism Tower, four avenues and canal crossings. Keep the Z-A scene separate. [Snowbelle](https://bulbapedia.bulbagarden.net/wiki/Snowbelle_City) has a local snow field beside Route 20.
+- Sun/Moon · [Seafolk Village](https://bulbapedia.bulbagarden.net/wiki/Seafolk_Village) connects floating facilities to Poni by wooden walkways. The ferry retains its own restrictions.
+- Sword/Shield · [Wyndon](https://bulbapedia.bulbagarden.net/wiki/Wyndon) keeps its main station and stadium apart from the tower monorail. Supply `tower-access` for the key or postgame. Both tower names share a single landmark. Automatic story-dependent naming remains open.
+- Scarlet/Violet · [Levincia](https://bulbapedia.bulbagarden.net/wiki/Levincia) joins the two districts across the inlet. Keep the eastern swim requirement. Historical harbor use provides no evidence for a ferry.
+
+Run `node --test tests/regional-landforms.test.ts`, then rebuild and run `node scripts/check-atlas-api.ts`. Recheck the district centers at 320, 360 and 1366 px before authoring roofs or baking tiles.

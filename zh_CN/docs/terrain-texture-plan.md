@@ -198,3 +198,14 @@ API 测试从每个湖泊外扩两格的边框向内搜索相连的水格。烘�
 ## 河道与瀑布本地精修 · #151
 
 按[本地暂存流程](terrain-assets.md)构建。城都 32 号道路的双弯与河口、47 号道路双瀑通海口、枯叶湾与 12 号道路之间的外湾均为项目推算轮廓。按原有版本路网保留桥头和港口。烘焙时在侵蚀后的水域逐段验证连通性。丰缘流星瀑布和 119 号道路水帘通过岸影、噪声、扇形水雾及双层波纹衔接上下游。水流方向仅为美术表现。神奥部分见[校对表](sinnoh-survey.md)。
+
+## 烘焙前的城区矢量校正 · #195–198、#200
+
+资料用于核实地点与连接关系。多边形顶点、路宽、站点偏移和描述性译名为示意。几何在 `data/world/regional-layouts/` 编辑，通行条件在 `data/world/editions/` 编辑。
+
+- 《Ｘ／Ｙ》· [密阿雷市](https://bulbapedia.bulbagarden.net/wiki/Lumiose_City)以环路连接五处出入口，保留棱镜塔、四条大道及运河过街点。Z-A 场景独立维护。[映雪市](https://bulbapedia.bulbagarden.net/wiki/Snowbelle_City)在 20 号道路林地旁单独布置积雪。
+- 《太阳／月亮》· [海洋居民之村](https://bulbapedia.bulbagarden.net/wiki/Seafolk_Village)以木栈桥连接波尼岛与船上设施，渡轮仍有独立通行条件。
+- 《剑／盾》· [宫门市](https://bulbapedia.bulbagarden.net/wiki/Wyndon)的车站、竞技场和市内单轨分开。持钥匙或通关后可传入 `tower-access`。同一地标并列大厦与对战塔两名，随剧情自动切换仍待实现。
+- 《朱／紫》· [酿光市](https://bulbapedia.bulbagarden.net/wiki/Levincia)南北街区经中央区跨越海湾。保留东侧游泳条件，港口历史不足以推定有渡轮。
+
+运行 `node --test tests/regional-landforms.test.ts`，重新构建后运行 `node scripts/check-atlas-api.ts`。绘制建筑或烘焙前在 320、360 和 1366 像素下复核各城区。
