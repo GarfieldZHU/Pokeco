@@ -128,6 +128,24 @@ export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExter
   ctx.globalAlpha *= opacity;
   ctx.translate(...origin);
   ctx.scale(cell, cell);
+  // Leave the east–west carriageway and the two door aprons unobstructed.
+  if (town.townId === 'unova/black-city' && (!exteriors || exteriors.length)) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(-5.7, -4.6, 11.4, 4.04, [.65, .65, .18, .18]);
+    ctx.fillStyle = '#3f5054';
+    ctx.fill();
+    ctx.clip();
+    for (let y = 0; y < 6; y++) {
+      for (let x = 0; x < 15; x++) {
+        ctx.fillStyle = ['#66747b','#627076','#586870'][(x + y*2) % 3];
+        ctx.fillRect(-6 + x*.86 - y%2*.43, -4.5 + y*.65, .82, .61);
+      }
+    }
+    ctx.fillStyle = '#b2b9a3';
+    for (const x of [-5.6,-.5,4.9]) ctx.fillRect(x,-.79,.7,.15);
+    ctx.restore();
+  }
   if (town.townId === 'hoenn/sootopolis-city' || town.townId === 'hoenn/lavaridge-town') {
     const visible = (id: string) => !exteriors || exteriors.some(item => item.ref.id === id
       && town.buildings.some(b => b.id === id && b.center.every((number, i) => number + town.center[i] === item.center[i])));

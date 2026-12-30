@@ -2,6 +2,18 @@
 
 English | [中文](../zh_CN/docs/api.md) · [Map design](map-design.md) · [Tracking issue #2](https://github.com/GarfieldZHU/Pokeco/issues/2)
 
+## Unova edition selection
+
+Pass `unova` to `createAtlasClient({ manifestUrl, unova: 'white' })` or choose a version in the Unova index. The demo opens a new document with `?unova=white#map`, so refresh and browser history restore the selected version. API clients keep the choice for their lifetime. Create a new client when switching. Omit the option for the combined index, which adds no overlapping exteriors.
+
+| Value | Visible site at [689,306] |
+| --- | --- |
+| `black` | [Black City](https://bulbapedia.bulbagarden.net/wiki/Black_City), fewer than four Trainers, Pokémon Center |
+| `black-market` | Black City with at least four Trainers, Pokémon Center and market |
+| `white` | [White Forest](https://bulbapedia.bulbagarden.net/wiki/White_Forest), Pokémon Center and Mayor’s House |
+
+The demo and client filter the original Black/White site, search and routing. The shared route geometry is drawn once. Building positions are schematic. A resident roster is needed to determine White Forest grass, pools and encounters. The selector never adds species or sequel facilities. Raw catalog files retain both records.
+
 ## Where to start
 
 Use the [integration guide](integration.md) for iframe, browser SDK, headless JavaScript, and standalone Wasm setup. Use the [customization guide](customization.md) for overlays, events, filters, and controlled iframe examples. This page documents the API contracts and versioned capabilities.

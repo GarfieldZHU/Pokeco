@@ -841,6 +841,27 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
       const unit = currentLocale === 'zh' ? ' 个地点' : count === 1 && currentLocale === 'en' ? ' place' : t('地点数');
       status.textContent = count ? count + unit : t('未找到匹配的地点');
     };
+    if (sheet.regions.includes('unova')) {
+      const locale = map?.language() ?? language;
+      const titles = locale === 'zh' ? ['共址 · 黑色市／白色森林','黑 · 不足4位训练家','黑 · 至少4位训练家','白 · 白色森林']
+        : locale === 'ja' ? ['共通地点 · ブラック／ホワイト','ブラック · 4人未満','ブラック · 4人以上','ホワイト · ホワイトフォレスト']
+        : ['Shared site · Black / White','Black · under 4 Trainers','Black · 4+ Trainers','White · White Forest'];
+      const select = element('select', 'region-search');
+      select.id = 'unova-edition';
+      select.setAttribute('aria-label', titles[0]);
+      ['', 'black', 'black-market', 'white'].forEach((v,i) => select.append(new Option(titles[i],v)));
+      select.value = atlasClient.unova ?? '';
+      select.addEventListener('change', () => {
+        const url = new URL(location.href);
+        url.searchParams.set('unova', select.value || 'both');
+        url.hash = 'map';
+        location.assign(url);
+      });
+      section.append(select);
+      if (atlasClient.unova === 'white') section.append(element('p','region-search-status', locale === 'zh'
+        ? '草丛、水域与野生宝可梦随居民变化。' : locale === 'ja' ? '住民によって草むら・水辺・野生ポケモンが変わります。'
+        : 'Grass, water and wild Pokémon depend on residents.'));
+    }
     section.append(search, status, list);
     search.addEventListener('input', renderPlaces);
     renderPlaces();
@@ -1014,6 +1035,11 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
       ecologyToggle.disabled = false;
       const pilot = new URLSearchParams(location.search).get('terrain');
       if (location.hash.startsWith('#map/ecology')) void showMapEcology(encounterLink(location.hash));
+      else if (atlasClient.unova || params.get('unova') === 'both') {
+        const edition = regionalMapFor('unova');
+        if (edition) openWorldSheet(edition);
+        if (atlasClient.unova) map.focusTownExterior(atlasClient.unova === 'white' ? 'unova/white-forest' : 'unova/black-city', { animate: false });
+      }
       else if (pilot && map.renderer.hasTexturedWorldSheet(pilot)) map.renderer.focusWorldSheet(pilot);
       else if (pilot && scenes.some(scene => scene.id === pilot && scene.texture?.version === 1)) {
         await map.setView({ kind: 'scene', sceneId: pilot });
