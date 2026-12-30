@@ -11,6 +11,7 @@
     "kalos"
   ],
   "sources": {
+    "anistar": "https://bulbapedia.bulbagarden.net/wiki/Anistar_City",
     "region": "https://bulbapedia.bulbagarden.net/wiki/Kalos#Locations",
     "official": "https://www.pokemon.jp/special/moyadoga/guide/world6.html",
     "playthrough": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_X_and_Y",
@@ -89,7 +90,7 @@
     {"id":"kalos/shalour-city","kind":"settlement","name":"娑罗市","en":"Shalour City","source":"region"},
     {"id":"kalos/laverre-city","kind":"settlement","name":"香薰市","en":"Laverre City","source":"region"},
     {"id":"kalos/dendemille-town","kind":"settlement","name":"风絮镇","en":"Dendemille Town","source":"region"},
-    {"id":"kalos/anistar-city","kind":"settlement","name":"百刻市","en":"Anistar City","source":"region"},
+    {"id":"kalos/anistar-city","kind":"settlement","name":"百刻市","en":"Anistar City","source":"anistar"},
     {"id":"kalos/couriway-town","kind":"settlement","name":"连理镇","en":"Couriway Town","source":"region"},
     {"id":"kalos/snowbelle-city","kind":"settlement","name":"映雪市","en":"Snowbelle City","source":"region","overview":"kalos/snowbelle-city"},
     {"id":"kalos/kiloude-city","kind":"settlement","name":"奇楠市","en":"Kiloude City","source":"region"},
