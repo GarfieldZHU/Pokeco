@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { checkOverrides, exportOverride, resolveOverrideFile } from '../scripts/editor-cli.ts';
 import type { MapOverrideV1 } from '../typescript/map-override.ts';
-import { GOLDEN_OVERRIDE, GOLDEN_SHEET, GOLDEN_TOWNS } from './editor-consistency.test.ts';
+import { GOLDEN_OVERRIDE, GOLDEN_SHEET, GOLDEN_TOWNS } from './editor-fixtures.ts';
 
 test('editor-cli resolves sheet IDs, validates overrides via Rust Wasm, and exports normalized JSON', async t => {
   const tempRoot = await mkdtemp(join(tmpdir(), 'pokeco-editor-cli-'));

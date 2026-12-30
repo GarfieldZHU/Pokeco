@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 import { loadSheetOverrides } from '../scripts/build-atlas-api.ts';
 import { vectorEditorServer } from '../scripts/vector-editor.ts';
 import type { MapOverrideV1 } from '../typescript/map-override.ts';
-import { GOLDEN_SHEET, GOLDEN_TOWNS } from './editor-consistency.test.ts';
+import { GOLDEN_SHEET, GOLDEN_TOWNS } from './editor-fixtures.ts';
 
 const runFile = promisify(execFile);
 
