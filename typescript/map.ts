@@ -18,7 +18,7 @@ import { fieldViewScale, interpolateCamera, MapGestures, OverviewZoom, zoomCamer
 import { prepareWorldSheet, type WorldSheetData } from './world-sheets.js';
 import { caveFace, type CaveFace, traceContour } from './map-lines.js';
 import { encodeRouteLines, jsRenderGeometry, type LabelAnchor, type RenderGeometry, type RouteLines, type ScreenBox as Bounds } from './render-geometry.js';
-import { worldRegionOutlineOpacity, worldTownMarkerOpacity } from './map-display.js';
+import { frameTown, worldRegionOutlineOpacity, worldTownMarkerOpacity } from './map-display.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { Bounds as WorldBounds, EventSource, Exterior, FeatureRef, SurfaceCoordinates } from './atlas-types.js';
 import { fillRipples, OCEAN_BASE, paintOcean } from './world-ocean.js';
@@ -791,7 +791,18 @@ export class AtlasMap {
     const scale = (town.radius > 16
       ? Math.min(...this.viewport.map((pixels, axis) => pixels / town.span[axis]))
       : Math.min(...this.viewport) / Math.max(...town.span)) / (town.unit * this.fit);
-    this.updateCamera({ focus, scale }, animate, source);
+    const initial = Math.min(this.maxCameraScale, scale);
+    const frame = frameTown(this.viewport, initial * town.unit * this.fit, town.offset,
+      town.town.buildings, this.hudBounds.map(box => {
+        // The scale strip can grow during a zoom (86px bar plus compass and padding).
+        const extra = box.width > box.height ? Math.max(0, 128 - box.width) : 0;
+        return { ...box, x: box.x - extra, width: box.width + extra };
+      }));
+    const zoom = initial * frame.ratio;
+    this.updateCamera({
+      focus: [focus[0] + frame.dx / (zoom * this.fit), focus[1] + frame.dy / (zoom * this.fit)],
+      scale: zoom,
+    }, animate, source);
     return true;
   }
 
@@ -812,7 +823,7 @@ export class AtlasMap {
   focusedTownExterior(): string | undefined {
     const [width, height] = this.viewport;
     return this.visibleTowns().find(({ plot, screen: [x, y], cell, opacity }) => opacity >= .45
-      && Math.abs(x + plot.offset[0] * cell - width / 2) < cell * 7
+      && Math.abs(x + plot.offset[0] * cell - width / 2) < Math.max(cell * 7, this.hudBounds.length && plot.radius > 16 ? Math.min(cell * 12 + 1, width / 4 + 1) : 0)
       && Math.abs(y + plot.offset[1] * cell - height / 2) < cell * 7)?.plot.town.townId;
   }
 

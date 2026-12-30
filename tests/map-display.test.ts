@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { scaleBar, worldRegionOutlineOpacity, worldTownMarkerOpacity } from '../typescript/map-display.ts';
+import { frameTown, scaleBar, worldRegionOutlineOpacity, worldTownMarkerOpacity } from '../typescript/map-display.ts';
 
 test('world town markers share one overview, regional, and close-up scale policy', () => {
   assert.equal(worldTownMarkerOpacity(1), 0);
@@ -29,4 +29,32 @@ test('region highlights remain visible at overview scale and clear the close coa
   assert.equal(worldRegionOutlineOpacity(4.5), 1);
   assert.equal(worldRegionOutlineOpacity(6.25), .5);
   assert.equal(worldRegionOutlineOpacity(8), 0);
+});
+
+test('town framing preserves the camera without controls and pans only obstructed roofs', () => {
+  const hud = [{ x: 240, y: 130, width: 44, height: 120 }];
+  const roofs = [{ center: [5, 4], size: [2, 2] }];
+  const centered = { dx: 0, dy: 0, ratio: 1 };
+  assert.deepEqual(frameTown([300, 260], 20, [0, 0], roofs, []), centered);
+  assert.deepEqual(frameTown([300, 260], 20, [5, 4], roofs, hud), centered);
+  assert.deepEqual(frameTown([300, 260], 20, [0, 0], roofs, hud), { dx: 32, dy: 0, ratio: 1 });
+});
+
+test('a tight fit clears the scale and zoom buttons without clipping the opposite roof', () => {
+  const hud = [{ x: 245, y: 130, width: 44, height: 120 }, { x: 130, y: 220, width: 110, height: 30 }];
+  const roofs = [[-6, -5], [6, 5]].map(center => ({ center, size: [2, 2] }));
+  const { dx, dy, ratio } = frameTown([300, 260], 20, [0, 0], roofs, hud);
+  assert.ok(ratio < 1 && ratio >= .7);
+  assert.ok(150 - dx - 140 * ratio >= 2 && 130 - dy - 120 * ratio >= 2);
+  assert.ok(150 - dx + 140 * ratio < 245 && 130 - dy + 120 * ratio < 220);
+});
+
+test('Snowpoint keeps its distant temple and visible shop without fading the town', () => {
+  const roofs = [{center:[2,-33], size:[3,2]}, {center:[3,6], size:[3,2]}, {center:[-5,6], size:[4,3]}];
+  const cell = 260 / 44.5;
+  const result = frameTown([294,260], cell, [.25,-13.25], roofs,
+    [{x:105,y:216,width:128,height:34}, {x:236,y:130,width:48,height:120}]);
+  assert.equal(result.ratio, 1);
+  assert.ok(result.dx <= 12 * cell && 147 - result.dx + 4.25 * cell < 105);
+  assert.ok(130 - result.dy - 20.75 * cell > 0);
 });

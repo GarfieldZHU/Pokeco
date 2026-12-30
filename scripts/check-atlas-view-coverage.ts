@@ -142,6 +142,9 @@ try {
 
             if (map.renderer.focusedTownExterior() !== town.townId)
               throw new Error('Town did not retain focus');
+            const origin = canvas.getBoundingClientRect();
+            const controls = Array.from(canvas.parentElement!.querySelectorAll(':scope > .map-hud > *'),
+              node => node.getBoundingClientRect()).filter(box => box.width && box.height);
             const shown = pixels();
             const roofs = town.buildings.map(building => {
               const point = map.renderer.featurePoint(building.id);
@@ -153,6 +156,11 @@ try {
               const [w, h] = building.size.map(size => size * scale / 2);
               if (x-w < 0 || y-h < 0 || x+w > canvas.clientWidth || y+h > canvas.clientHeight)
                 throw new Error('Clipped ' + building.id);
+              const px = origin.left + x, py = origin.top + y;
+              if (controls.some(box => px + w > box.left && px - w < box.right && py + h > box.top && py - h < box.bottom))
+                throw new Error('HUD overlaps ' + building.id);
+              if (document.elementFromPoint(px, py)?.closest('.map-hud'))
+                throw new Error('HUD intercepts ' + building.id);
               return { id: building.id, x, y, w, h };
             });
             map.setLayerVisibility('buildings', false);
