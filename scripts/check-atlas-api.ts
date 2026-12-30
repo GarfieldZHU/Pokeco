@@ -497,7 +497,7 @@ try {
   }
   for (const deck of [...riverBridges, ...landingDecks]) {
     const { feature, points } = deck;
-    const [sheet] = anchors.find(([s]) => s.segments.some(r => r.feature === feature))!;
+    const {sheet} = worldSheets.find(({sheet}) => sheet.segments.some(r => r.feature === feature))!;
     const roads = sheet.segments.filter(r => r.feature === feature && r.mode === 'walk');
     const wet = ([x, y]: Point) => isWater(sheet, [x + .5, y + .5]);
     assert.ok(!wet(points[0]), 'Wet approach ' + feature);

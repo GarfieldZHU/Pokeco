@@ -117,6 +117,10 @@ export function caveFace(layers: readonly { terrain: string; polygon: readonly P
 // Wet spans only. Both the baker and the route overlay use these cell-centre
 // polylines so a bridge never exempts the rest of its road from validation.
 export const riverBridges: readonly { feature: string; points: readonly Point[]; solar?: boolean }[] = [
+  // Schematic street crossings over the Saison Canal in the X/Y sheet.
+  { feature: 'kalos/lumiose-ring', points: [[429, 252], [429, 249]] },
+  { feature: 'kalos/lumiose-avenues', points: [[435, 256], [433, 256]] },
+  { feature: 'kalos/lumiose-avenues', points: [[452, 276], [459, 276]] },
   { feature: 'sinnoh/route-215', points: [[602, 264], [620, 264]] },
   { feature: 'sinnoh/route-222', points: [[793, 419], [793, 406]], solar: true },
   { feature: 'sinnoh/canalave-port', points: [[109, 345], [100, 345]] },

@@ -54,7 +54,7 @@
     "paldea/west-paldean-sea": [75,255],
     "paldea/north-paldean-sea": [435,46],
     "paldea/casseroya-shore": [258,178],
-    "paldea/casseroya-north-shore": [237,113],
+    "paldea/casseroya-north-shore": [235,113],
     "paldea/south-shore": [573,488],
     "paldea/east-shore": [812,319],
     "paldea/west-shore": [114,238],
@@ -98,7 +98,8 @@
   ],
   "overrides": [
     {"feature":"paldea/mesagoza-artazon-corridor","from":"paldea/east-gate","to":"paldea/south-province-area-three","via":[[542,380],[542,375]]},
-    {"feature":"paldea/southern-wetlands-crossing","from":"paldea/south-province-area-five","to":"paldea/east-province-area-one","via":[[638,454],[638,422],[712,422],[712,356]]},
+    {"feature":"paldea/southern-wetlands-crossing","from":"paldea/south-province-area-three","to":"paldea/south-province-area-five","via":[[583,451],[587,451]]},
+    {"feature":"paldea/southern-wetlands-crossing","from":"paldea/south-province-area-five","to":"paldea/east-province-area-one","via":[[587,466],[638,466],[638,422],[712,422],[712,356]]},
     {"feature":"paldea/artazon-levincia-corridor","from":"paldea/levincia-north","to":"paldea/east-province-area-three","via":[[791,265],[746,265],[746,237]]},
     {"feature":"paldea/casseroya-approach","from":"paldea/west-province-area-two","to":"paldea/casseroya-shore","via":[[204,184],[258,184]]},
     {"feature":"paldea/casseroya-approach","from":"paldea/casseroya-shore","to":"paldea/medali","via":[[258,198],[327,198]]},

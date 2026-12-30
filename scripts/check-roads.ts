@@ -1,3 +1,4 @@
+import { auditRoadRuns } from './audit-road-runs.ts';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdir, readFile } from 'node:fs/promises';
@@ -10,7 +11,7 @@ const release = JSON.parse(await readFile('dist/release.json', 'utf8'));
 type IndexSheet = {
   id: string;
   unverified: string[];
-  segments: { key: string; feature: string; runs: { fallback: boolean; points: number[][]; width: number; shoulder: number }[] }[];
+  segments: Parameters<typeof auditRoadRuns>[0];
   berths: { door: number[]; points: number[][] }[];
   entrances: { id: string; kind: string; approach: number[][]; door: number[] }[];
 };
@@ -21,6 +22,7 @@ assert.equal(index.sheets.length, 8);
 assert.ok(index.sheets.flatMap((s) => s.segments).length >= 761);
 for (const sheet of index.sheets) {
   assert.deepEqual(sheet.unverified, [], sheet.id);
+  auditRoadRuns(sheet.segments);
   for (const { runs } of sheet.segments)
     for (const run of runs) {
       if (run.fallback) assert.ok(run.width === .45 && run.shoulder === 0, 'Paved unresolved crossing');
