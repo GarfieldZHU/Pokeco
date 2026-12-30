@@ -27,7 +27,7 @@ export async function ensureEditorWasm(wasmPath = DEFAULT_EDITOR_WASM): Promise<
   if (wasmPath === DEFAULT_EDITOR_WASM) {
     await runFile('cargo', [
       'build', '--locked', '--package', 'pokeco-editor', '--lib',
-      '--target', 'wasm32-unknown-unknown', '--profile', 'atlas',
+      '--target', 'wasm32-unknown-unknown', '--profile', 'atlas', '--target-dir', 'target',
     ], { cwd: ROOT });
   }
   return wasmPath;
