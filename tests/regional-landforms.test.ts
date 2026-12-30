@@ -48,3 +48,16 @@ test('Seafolk Village boards from land and keeps its two ferry routes separate f
   assert.deepEqual(paths('alola/seafolk-port-approach')[0].nodes,['alola/seafolk-village','alola/seafolk-deck','alola/seafolk-port']);
   assert.equal(paths('alola/aether-poni-ferry')[0].mode,'ferry');
 });
+
+test('Wyndon separates national rail, plaza monorail and stadium access', () => {
+  const { paths, surface, nodes } = district('sword-shield');
+  const [rail] = paths('galar/wyndon-monorail');
+  assert.equal(rail.mode, 'rail');
+  assert.deepEqual(rail.requires, ['tower-access']);
+  assert.deepEqual(rail.nodes, ['galar/wyndon-plaza-platform', 'galar/tower-platform']);
+  assert.ok(!paths('galar/wyndon-rail')[0].nodes.includes(rail.nodes[0]));
+  assert.equal(paths('galar/wyndon-stadium-approach')[0].mode, 'walk');
+  for (const key of [...rail.nodes, 'galar/wyndon-stadium', 'galar/battle-tower']) {
+    assert.equal(surface(nodes[key]), 'city', key);
+  }
+});

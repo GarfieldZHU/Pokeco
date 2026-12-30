@@ -993,6 +993,10 @@ try {
   assert.equal(legacyDive.coordinates, undefined);
   assert.ok(manifest.capabilities.includes('route-planning.v1'));
   assert.equal((await client.listRoutingEditions()).length, 8);
+  const towerTrip = { edition: 'sword-shield', from: 'galar/wyndon', to: 'galar/battle-tower' };
+  assert.deepEqual((await client.planRoute(towerTrip)).missing, ['tower-access']);
+  assert.equal((await client.planRoute({ ...towerTrip, prerequisites: ['tower-access'] })).status, 'verified');
+  assert.equal((await client.planRoute({ ...towerTrip, to: 'galar/wyndon-stadium' })).status, 'verified');
   const boundary = {
     edition: 'hgss', from: 'johto/violet-city', to: 'johto/route-32-cave-junction', modes: ['walk'],
   } as const;

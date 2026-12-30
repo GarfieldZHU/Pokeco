@@ -137,6 +137,9 @@
     "za-hyperspace-primordial-sea": "異次元・始まりの海・カイオーガ"
   },
   "places": {
+    "galar/wyndon-plaza-platform": "シュートシティ広場駅",
+    "galar/tower-platform": "タワー駅",
+    "galar/wyndon-monorail": "シュートシティのモノレール",
     "alola/seafolk-boardwalk": "海の民の村の桟橋",
     "alola/floating-restaurant": "海のレストラン",
     "alola/steelix-ship": "ハガネール船",
@@ -214,7 +217,7 @@
     "galar/axews-eye": "キバ湖の瞳",
     "galar/axews-eye-access": "キバ湖の瞳への横断路",
     "galar/ballonlea": "アラベスクタウン",
-    "galar/battle-tower": "バトルタワー",
+    "galar/battle-tower": "ローズタワー／バトルタワー",
     "galar/bridge-field": "ハシノマ原っぱ",
     "galar/bridge-field-nursery-trail": "ハシノマ原っぱの預かり屋への道",
     "galar/circhester": "キルクスタウン",
