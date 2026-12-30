@@ -370,6 +370,7 @@
     },
     "50": {
       "location": 900050,
+      "feature": "paldea/great-crater-of-paldea",
       "sourceName": "Great Crater of Paldea",
       "names": {
         "en": "Great Crater of Paldea",
@@ -423,6 +424,7 @@
     "https://github.com/kwsch/PKHeX/blob/2a98ea6c4effad00c8db8100ebc4505e0fa2ae34/PKHeX.Core/Legality/Encounters/Templates/Gen9/EncounterSlot9.cs",
     "https://github.com/kwsch/PKHeX/blob/2a98ea6c4effad00c8db8100ebc4505e0fa2ae34/PKHeX.Core/Legality/Encounters/Templates/Gen9/AreaWeather9.cs",
     "https://bulbapedia.bulbagarden.net/wiki/Snacksworth",
+    "https://bulbapedia.bulbagarden.net/wiki/Great_Crater_of_Paldea",
     "https://bulbapedia.bulbagarden.net/wiki/Gift_Pok%C3%A9mon",
     "https://bulbapedia.bulbagarden.net/wiki/List_of_in-game_event_Pok%C3%A9mon_in_Pok%C3%A9mon_Scarlet_and_Violet",
     "https://bulbapedia.bulbagarden.net/wiki/Area_Zero_Underdepths"

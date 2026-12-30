@@ -86,8 +86,6 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
     }
     areaFeatures.set(area.id, { ...feature, placements });
   }
-  const areaLabels = resolveEncounterNames(areas, row => areaFeatures.get(row.id)?.names ?? labelArea(row.id, '', true),
-    row => areaTerm(row.identifier, labelArea(row.id, '', true).en, labelLocation(row.location_id, '', true)));
   const speciesByVariety = new Map(pokemon.map(row => [row.id, row.species_id]));
   const varietySlug = new Map(pokemon.map(row => [row.id, row.identifier]));
   const methodBySlot = new Map(slots.map(row => [row.id, row.encounter_method_id]));
@@ -168,19 +166,27 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
     });
     scopedLocations.set(+location.id, { placements, featureId: feature, placementSource: source, ...(region ? { region } : {}) });
   }
-  const mapped: EncounterLocation[] = locations.map(location => {
+  // Resolve each location once. Empty area identifiers may borrow the reviewed
+  // parent name only when the source confirms the same English label.
+  const parents = new Map(locations.map(location => {
     const region = regionSlug.get(location.region_id) ?? null;
     const identifier = region && location.identifier.startsWith(region + '-')
       ? location.identifier.slice(region.length + 1) : location.identifier;
     const exactId = region ? region + '/' + identifier : '';
     const feature = byFeature.get(explicitFeatures.get(location.id) ?? aliases[location.identifier] ?? exactId);
     const scopedLocation = scopedLocations.get(+location.id);
+    const names = (scopedLocation && byFeature.get(scopedLocation.featureId)?.names) ?? feature?.names ?? labelLocation(location.id, location.identifier.replaceAll('-', ' '));
+    return [location.id, { region, feature, scopedLocation, names }] as const;
+  }));
+  const areaLabels = resolveEncounterNames(areas, row => areaFeatures.get(row.id)?.names ?? labelArea(row.id, '', true),
+    row => areaTerm(row.identifier, labelArea(row.id, '', true).en, parents.get(row.location_id)!.names));
+  const mapped: EncounterLocation[] = locations.map(location => {
+    const { region, feature, scopedLocation, names } = parents.get(location.id)!;
     const locationAreas = areasByLocation.get(location.id) ?? [];
     const areaAnchors = Object.fromEntries(locationAreas.flatMap(area => {
       const anchor = areaFeatures.get(area.id);
       return anchor ? [[+area.id, { featureId: anchor.ref.id, placements: anchor.placements.map(({ view, anchor: point }) => ({ view, anchor: point })) }]] : [];
     }));
-    const names = (scopedLocation && byFeature.get(scopedLocation.featureId)?.names) ?? feature?.names ?? labelLocation(location.id, location.identifier.replaceAll('-', ' '));
     const areaNames = Object.fromEntries(locationAreas.map(area => [
       +area.id, areaLabels.labels.get(area.id)!,
     ]));
