@@ -5,7 +5,7 @@ import type { Atlas } from '../typescript/map.ts';
 import { viewKey, type AtlasFeature, type AtlasNames } from '../typescript/atlas-types.ts';
 import { encounterPlacementMatches, type EncounterCoverage, type Encounter, type EncounterIndex, type EncounterLocation, type EncounterOption } from '../typescript/encounter-data.ts';
 import { readTable, type CsvRow } from './pokeapi-csv.ts';
-import { floorNames, itemCondition, numericalCondition, resolveEncounterNames, speciesCondition, type ReviewedNames } from './encounter-terminology.ts';
+import { areaTerm, itemCondition, numericalCondition, resolveEncounterNames, speciesCondition, type ReviewedNames } from './encounter-terminology.ts';
 import { PKHEX_SOURCE, readSupplementalEncounters } from './build-pkhex-encounters.ts';
 import { EVENTS_SOURCE, readReviewedEncounters } from './build-reviewed-encounters.ts';
 
@@ -87,7 +87,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
     areaFeatures.set(area.id, { ...feature, placements });
   }
   const areaLabels = resolveEncounterNames(areas, row => areaFeatures.get(row.id)?.names ?? labelArea(row.id, '', true),
-    row => floorNames(row.identifier));
+    row => areaTerm(row.identifier, labelArea(row.id, '', true).en, labelLocation(row.location_id, '', true)));
   const speciesByVariety = new Map(pokemon.map(row => [row.id, row.species_id]));
   const varietySlug = new Map(pokemon.map(row => [row.id, row.identifier]));
   const methodBySlot = new Map(slots.map(row => [row.id, row.encounter_method_id]));
