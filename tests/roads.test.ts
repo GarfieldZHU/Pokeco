@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { ferryLandings } from '../typescript/map-lines.ts';
-import { approach, roadId, survey, validateRoadStyle, type RoadStyle } from '../typescript/road-model.ts';
+import { laneElbows, approach, roadId, survey, validateRoadStyle, type RoadStyle } from '../typescript/road-model.ts';
 import type { RegionalSheet } from '../typescript/regional.ts';
 import type { TownExterior } from '../typescript/town-buildings.ts';
 
@@ -163,4 +163,13 @@ test('S.S. Aqua berths follow the two clipped ends without changing the ferry pa
   assert.deepEqual(landings({ ...ferry, offshore_only: false }), []);
   assert.deepEqual(landings({ ...ferry, feature: 'other/ferry' }), []);
   assert.deepEqual(landings({ ...ferry, mode: 'walk' }), []);
+});
+
+test('street elbows join separate legs without extending a door or an unrelated street', () => {
+  const legs: [number, number][][] = [[[0,0],[0,1]], [[2,1],[0,1]], [[4,3],[4,4]]];
+  assert.deepEqual(laneElbows('test', legs), [[[0,.5],[0,1],[1,1]]]);
+  assert.deepEqual(laneElbows('sinnoh/canalave-city', legs), laneElbows('test', legs));
+  const library: [number, number][][] = [[[-16,-4.5],[-16,0]]];
+  assert.deepEqual(laneElbows('test', library), []);
+  assert.deepEqual(laneElbows('sinnoh/canalave-city', library)[0].at(-1), [-15.235,.765]);
 });

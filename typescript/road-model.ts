@@ -465,3 +465,28 @@ export function streetAccess(town: TownExterior, id: string, door: Point) {
     intersects(start!,door,{x,y,w:w/2,h:h/2,door}))) return { kind: 'spur', path: [start,door] };
   return { kind: 'unverified', path: [] };
 }
+
+// Butt caps stop at thresholds. Add short overlapping elbows at shared
+// endpoints so separately surveyed legs get a real join in both paint passes.
+export function laneElbows(townId: string, paths: readonly (readonly Point[])[]): Point[][] {
+  const arms = new Map<string, Point>();
+  const joins: Point[][] = [];
+  function add(p: Point, q: Point) {
+    const key = p.join(',');
+    const mid: Point = [(p[0]+q[0])/2, (p[1]+q[1])/2];
+    const prior = arms.get(key);
+    if (prior) joins.push([prior, p, mid]);
+    else arms.set(key, mid);
+  }
+  for (const path of paths) {
+    if (path.length < 2) continue;
+    add(path[0], path[1]);
+    add(path.at(-1)!, path.at(-2)!);
+  }
+  // The library lane ends at the unrounded west bend. Meet the existing
+  // curved centerline on land, without moving the deck or changing routing.
+  if (townId === 'sinnoh/canalave-city' && arms.has('-16,0')) {
+    joins.push([arms.get('-16,0')!, [-16,0], [-15.235,.765]]);
+  }
+  return joins;
+}

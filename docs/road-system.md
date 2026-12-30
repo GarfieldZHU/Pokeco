@@ -118,3 +118,7 @@ These proposed samples require edition and gap checks against the [coverage matr
 The X/Y [Saison Canal](https://bulbapedia.bulbagarden.net/wiki/Saison_Canal) now has three schematic street crossings. Glittering Cave and Brooklet Hill use dry approaches. The Route 15 and Casseroya transitions stay at the waterline, and the south Paldea trail skirts the wetland. These are atlas coordinates inferred from the terrain polygons, not game tiles. Feature sources and conditions are in each edition's roads and places.
 
 `node scripts/check-roads.ts --matrix` checks adjacent material endpoints and cumulative distances before rendering. The only permitted water fallback is an unpaved connection within two cells of a shared Surf endpoint. The current three are the two Route 47 shorelines and the Route 226/227 junction. A repeated road key requires identical geometry and mutually exclusive Black and White variants. Shared partial street alignments still require review.
+
+### Street joins
+
+Surface streets use short overlapping elbows where surveyed legs share an endpoint. Door caps stay flat. A cached path holds the public lanes and each draw adds only the active entrances. At Canalave Library a short link reaches the rounded west bank turn. The road check compares its endpoint with the emitted port centerline, without changing the bridge, routing graph or terrain pack.

@@ -1,3 +1,4 @@
+import { laneElbows } from '../typescript/road-model.ts';
 import { auditRoadRuns } from './audit-road-runs.ts';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -62,6 +63,12 @@ for (let i = 1; i < forecourt.length; i++)
 const { views, townBuildings }: RendererBootstrap = JSON.parse(
   await readFile('dist/' + release.assets + '/renderer.json', 'utf8'),
 );
+const canalave = townBuildings!.find(t => t.townId === 'sinnoh/canalave-city')!;
+const bend = laneElbows(canalave.townId, canalave.paths).find(([, [x,y]]) => x === -16 && y === 0)!.at(-1)!;
+const port = index.sheets.find(s => s.id === canalave.sheetId)!;
+assert.ok(port.segments.some(s => s.feature === 'sinnoh/canalave-port' && s.runs.some(run =>
+  !run.fallback && run.points.some(([x,y]) => Math.hypot(x + .5 - canalave.center[0] - bend[0],
+    y + .5 - canalave.center[1] - bend[1]) < 1e-6))), 'Canalave Library lane misses the dry bend');
 // Check the emitted paths independently of the detour solver. Clip each
 // centerline against the open interior, allowing exact door contacts.
 for (const town of townBuildings ?? []) {
