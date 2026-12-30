@@ -201,9 +201,9 @@ Follow the [archive rehearsal](terrain-assets.md) and run `pnpm run build`. Run 
 
 Use [local staging](terrain-assets.md). The Route 32 bends and estuary, Route 47 outlets and outer bay between Vermilion and Route 12 are schematic. The edition graph retains bridge heads and ports. The baker verifies connectivity after erosion. Meteor Falls and Route 119 use bank shadows, eroded curtains, impact spray and two ripple bands. Flow direction is illustrative. See the [Sinnoh survey](sinnoh-survey.md) for the close-ups.
 
-## Unova · Black and White local preview · #172
+## Unova · Black and White v19 candidate · #172
 
-The opt-in preview adds an 896 × 576 cell sheet at L1, L2, L4 and L8. Keep its generated WebP tiles under `target/terrain-stage/black-white`. This directory is outside v18. The preview assumes the staged HGSS, Emerald and Platinum packages are already available. Start with a vector build so the bake receives current geometry.
+The v19 candidate adds an 896 × 576 cell sheet at L1, L2, L4 and L8. Keep its generated WebP tiles under `target/terrain-stage/black-white`. This directory is outside v18. The preview assumes the staged HGSS, Emerald and Platinum packages are already available. Start with a vector build so the bake receives current geometry.
 
 ```sh
 export POKECO_TERRAIN_STAGE=1
@@ -217,4 +217,4 @@ node scripts/check-gpu-terrain.ts
 
 [Village Bridge](https://bulbapedia.bulbagarden.net/wiki/Village_Bridge) spans a river. [Tubeline Bridge](https://bulbapedia.bulbagarden.net/wiki/Tubeline_Bridge) has a lower railway. Do not infer a river solely from the bridge name. The five named bridge sources live in `editions/black-white.json`. The river course, dunes, reed density and bank offsets are original schematic choices. Local distance fields blend the marsh and sand into grass before slicing. Check the west approach to Marvelous Bridge, Route 18 and Lostlorn Forest on land. The local review writes eight views in two renderers at three widths to `target/unova-review`.
 
-Local Black/White preview (#172) adds 35 original vector exteriors across 13 settlements. This brings the local inventory to 93 sites and 355 buildings, covering 66 of 116 settlement entries. The other 50 include [Black City](https://bulbapedia.bulbagarden.net/wiki/Black_City) and [White Forest](https://bulbapedia.bulbagarden.net/wiki/White_Forest), which share cell [689,306] and await edition selection (#181). See the town sources in `town-buildings.json` for facility identities. Footprints, street paths and door lights are schematic. The published baseline has 80 sites and 320 buildings. Village Bridge houses, the lower railway, seasonal marshes, sequel entrances and L16/L32 tiles remain open.
+The v19 candidate (#172) adds 35 original vector exteriors across 13 settlements. This brings the local inventory to 93 sites and 355 buildings, covering 66 of 116 settlement entries. The other 50 include [Black City](https://bulbapedia.bulbagarden.net/wiki/Black_City) and [White Forest](https://bulbapedia.bulbagarden.net/wiki/White_Forest), which share cell [689,306] and are shown separately by the edition selector (#181). See the town sources in `town-buildings.json` for facility identities. Footprints, street paths and door lights are schematic. The published baseline has 80 sites and 320 buildings. Village Bridge houses, the lower railway, seasonal marshes, sequel entrances and L16/L32 tiles remain open.

@@ -2,6 +2,10 @@
 
 English | [中文](../zh_CN/docs/terrain-assets.md) · [Terrain texture rollout](terrain-texture-plan.md) · [Hybrid procedural terrain](procedural-terrain-architecture.md) · [Tracking issue #105](https://github.com/GarfieldZHU/Pokeco/issues/105)
 
+## v19 candidate
+
+Keep the draft private until at least 4 January 2027 in Shanghai. v17 and v18 consumed both weekly slots. HGSS base and close-up plus the new Unova base contain 431 files. Six unchanged packages bring the total to nine archives and 1,002 files. Recheck each size, SHA-256 and the release window before publishing. Clean builds need the three local archives while the draft is private. Merge the manifest and matching source only after publication.
+
 ## Local terrain staging · #151 and #155
 
 Set `POKECO_TERRAIN_STAGE=1` to read and write regional sheets in `target/terrain-stage/`. Restore and hash checks still use the manifest files in `data/terrain/`. A first build can report missing or stale tiles and use vectors to generate current renderer.json. After baking, rebuild and check that there are no fallback warnings. With matching staged files, only the environment settings, build and preview are needed. Here `--publish` writes local close-up files only.

@@ -10,8 +10,8 @@ export const terrainRoot = new URL(process.env.POKECO_TERRAIN_STAGE === '1'
   ? '../target/terrain-stage/' : '../data/terrain/', import.meta.url);
 
 // Unpublished pyramids must never become dependencies of a v18 release build.
-export const previewUnova = process.env.POKECO_TERRAIN_STAGE === '1' && process.env.POKECO_UNOVA_PREVIEW === '1';
-export const bakedSheetIds = ['hgss', 'emerald', 'platinum', ...(previewUnova ? ['black-white'] : [])];
+const omitUnova = process.env.POKECO_TERRAIN_STAGE === '1' && process.env.POKECO_UNOVA_PREVIEW === '0';
+export const bakedSheetIds = ['hgss', 'emerald', 'platinum', ...(omitUnova ? [] : ['black-white'])];
 
 export function sheetInput(
   sheets: readonly WorldSheetData[], style: TerrainStyle, buildings: readonly TownExterior[], sheetId = 'hgss',

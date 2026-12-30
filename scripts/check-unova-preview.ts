@@ -1,4 +1,4 @@
-// Run against the optional local BW pyramid, never the immutable v18 restore.
+// Verify the restored BW pyramid and both rendering paths.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdir } from 'node:fs/promises';

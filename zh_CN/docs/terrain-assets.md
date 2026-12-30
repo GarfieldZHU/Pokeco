@@ -2,6 +2,10 @@
 
 [English](../../docs/terrain-assets.md) | 中文 · [地形纹理升级计划](terrain-texture-plan.md) · [低分场与实时程序化合成](procedural-terrain-architecture.md) · [跟踪 Issue #105](https://github.com/GarfieldZHU/Pokeco/issues/105)
 
+## v19 候选包
+
+上海时间 2027 年 1 月 4 日前保持草稿。v17、v18 已使用当周两个额度。重新打包城都关都基础和近景，新增合众基础，共 431 个文件。保留六个未变化的包。完整清单为九包、1,002 个文件。公开前重新核对每个归档的大小、SHA-256 和发布额度。草稿期间，干净环境须用本地归档恢复三个新包。发布后再合并清单和配套代码。
+
 ## 本地累计资产 · #151 和 #155
 
 `POKECO_TERRAIN_STAGE=1` 将地区底图的读写限定在 `target/terrain-stage/`。正式清单的恢复与哈希验证仍读取 `data/terrain/`。首次构建可能提示缺少或过期的地形并生成矢量底图，用来获取最新的 renderer.json。烘焙后再构建一次，确认没有回退提示。已有匹配的暂存瓦片时仅需导出环境变量，再构建与预览。这里的 `--publish` 只写本机近景文件。
