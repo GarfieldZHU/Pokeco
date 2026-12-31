@@ -1,4 +1,19 @@
 import type { RendererBootstrap } from './atlas-client.js';
+import type { Point } from './atlas-types.js';
+
+// Regional geometry uses integer cells. Reset at every ring and segment so
+// decoding remains independent of sheet order. No quantization is permitted.
+function deltas(points: readonly Point[]) {
+  return points.map(([x,y],i): Point => {
+    if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) throw Error('Expected integer regional geometry');
+    return i ? [x-points[i-1][0],y-points[i-1][1]] : [x,y];
+  });
+}
+
+function absolute(points: readonly Point[]) {
+  let x = 0, y = 0;
+  return points.map(([dx,dy]): Point => [x += dx, y += dy]);
+}
 
 // A null group is absent, an empty group is present. Null cells encode
 // omitted properties. Fail the build if a schema starts using real nulls.
@@ -50,8 +65,8 @@ export function packRenderer({views, scenes, worldSheets, townBuildings, ...base
     transfers: columns(views.map(v => v.view.kind === 'world' ? undefined : v.transfers)),
     worldSheets: worldSheets.map(({sheet: {places, segments, layers, ...sheet}, ...item}) => ({...item, sheet})),
     places: columns(worldSheets.map(v => v.sheet.places)),
-    segments: columns(worldSheets.map(v => v.sheet.segments)),
-    layers: columns(worldSheets.map(v => v.sheet.layers)),
+    segments: columns(worldSheets.map(v => v.sheet.segments.map(s => ({...s, points:deltas(s.points)})))),
+    layers: columns(worldSheets.map(v => v.sheet.layers.map(l => ({...l, polygon:deltas(l.polygon)})))),
   };
 }
 
@@ -79,7 +94,8 @@ export function unpackRenderer(data: ReturnType<typeof packRenderer>): RendererB
       return structuredClone(layerTable[id]);
     }), ...(transfers[i] && {transfers: transfers[i]}) })),
     worldSheets: worldSheets.map((item, i) => ({
-      ...item, sheet: {...item.sheet, places: places[i]!, segments: segments[i]!, layers: terrain[i]!},
+      ...item, sheet: {...item.sheet, places: places[i]!, segments: segments[i]!.map(s => ({...s, points:absolute(s.points)})),
+        layers: terrain[i]!.map(l => ({...l, polygon:absolute(l.polygon)}))},
     })),
   };
 }

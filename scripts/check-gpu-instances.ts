@@ -7,7 +7,7 @@ import { terrainFrame } from './terrain-frame.ts';
 import type * as Sprites from '../typescript/gpu-sprites.ts';
 import type * as Encounters from '../typescript/encounter-map.ts';
 import type * as Roofs from '../typescript/town-art.ts';
-import type { OverlayFeature, Point } from '../typescript/atlas-types.ts';
+import type { Exterior, OverlayFeature, Point } from '../typescript/atlas-types.ts';
 const server = previewServer();
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
@@ -85,6 +85,61 @@ try {
         assert.ok(result.draws && result.mean < 1 && result.strong < .005, id);
         await terrainFrame(page);
     }
+    // Force real overlap. Whole-screen averages can hide a misplaced roof.
+    // The selected lot must stay above/below its neighbours in painter order.
+    const overlap = await page.evaluate(async assets => {
+        const { createGpuSprites } = await import(new URL(assets + '/gpu-sprites.js', location.href).href) as typeof Sprites;
+        const { paintTownExterior } = await import(new URL(assets + '/town-art.js', location.href).href) as typeof Roofs;
+        const town = window.pokecoTestMap!()!.data.townBuildings!.find(t => t.townId === 'sinnoh/jubilife-city')!;
+        const canvas = document.createElement('canvas');
+        canvas.width = 480;
+        canvas.height = 240;
+        document.body.append(canvas);
+        const ctx = canvas.getContext('2d')!;
+        ctx.scale(2,2);
+        const gpu = createGpuSprites(canvas, () => {});
+        if (!gpu) throw Error('Missing roof context');
+        const lots = ['#a64f37','#327673','#496d97','#96775c','#bf7432'].map((roofColor,i): Exterior => ({
+            sheetId:town.sheetId, ref:{namespace:'pokeco',id:'roof-'+i}, category:'house', names:{zh:'屋',en:'House'},
+            center:[town.center[0]+(i-2)*2,town.center[1]], size:[4,4], entrances:[],style:{assetId:'house',roofColor}
+        }));
+        const draw = gpu.draw.bind(gpu);
+        let calls = 0;
+        gpu.draw = (items,crop) => {
+            if (items.length !== 3) throw Error('Unexpected batch size');
+            const ok = draw(items,crop);
+            if (ok) calls++;
+            return ok;
+        };
+        function capture(items: Exterior[], batch:boolean) {
+            ctx.fillStyle = '#244d52';
+            ctx.fillRect(0,0,240,120);
+            paintTownExterior(ctx,town,[120,60],12,1,'roof-0',items,undefined,false,batch ? () => gpu : undefined);
+            return ctx.getImageData(0,0,480,240).data;
+        }
+        // Oversize suffix, selected prefix, then both orders reversed.
+        lots[4].size = [6.5,4];
+        const result = [];
+        try {
+            for (const order of [lots,[...lots].reverse()]) {
+                const expected = capture(order,false);
+                const actual = capture(order,true);
+                let strong = 0;
+                for (let i=0;i<expected.length;i++) if (Math.abs(expected[i]-actual[i])>32) strong++;
+                result.push(strong/expected.length);
+            }
+            gpu.draw = () => false;
+            const fallback = capture(lots,true), reference = capture(lots,false);
+            const reversed = capture([...lots].reverse(),false);
+            const reordered = reference.some((v,i) => Math.abs(v-reversed[i]) > 32);
+            return {calls,result,reordered,exact:fallback.every((v,i) => v === reference[i])};
+        } finally {
+            gpu.destroy();
+            canvas.remove();
+        }
+    },assets);
+    console.log('Overlapping selected, batched and oversized roofs',overlap);
+    assert.ok(overlap.reordered && overlap.exact && overlap.calls === 2 && overlap.result.every(r => r < .005));
     // The exact original painters supply the atlas sprites. Stress 2,048 entities,
     // compare direct Canvas2D paint to a single WebGL2 instanced draw.
     const results = await page.evaluate(async (assets) => {
