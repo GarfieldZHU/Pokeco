@@ -117,3 +117,10 @@ Run the staged terrain bake for Emerald after geometry edits. Verify the new pac
 ### Town focus and overlays
 
 On explicit focus, the camera first tries a small translation at the original scale. It tests both upper corners (caption and minimap), the scale strip, zoom controls and viewport edges against every building footprint. It can back off in 2.5% steps, keeping roofs visible. If no solution fits, lower controls take priority. The mobile caption in its own row and a bare SDK canvas reserve no overlay space. The four browser audit sizes are 1366×900, 1080×710, 360×800 and 320×800.
+
+### Sinnoh and Unova local survey (#210, #211)
+
+The staged inventory compares all 17 Platinum and 13 mapped Black/White settlement groups with their linked city records. Changes below encode relative positions. Grid distances, exact turns and doorway cells are schematic. These masks require new base tiles and matching Platinum close-ups before deployment.
+
+- [Sandgem](https://bulbapedia.bulbagarden.net/wiki/Sandgem_Town) puts the Mart northeast, the Center beside the lab and the assistant south. [Hearthome](https://bulbapedia.bulbagarden.net/wiki/Hearthome_City) places Bebe beside the Center. [Solaceon](https://bulbapedia.bulbagarden.net/wiki/Solaceon_Town) places the seal house at the east end.
+- [Nimbasa](https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City), [Icirrus](https://bulbapedia.bulbagarden.net/wiki/Icirrus_City) and [Opelucid](https://bulbapedia.bulbagarden.net/wiki/Opelucid_City) gain their missing Centers. Drayden lives northwest of the last one. [Mistralton](https://bulbapedia.bulbagarden.net/wiki/Mistralton_City) separates the northern hangar Gym from the Move Family east of the Center. These four additions bring the local Black/White inventory to 39. No separate Mart or sequel-only facility is implied.
