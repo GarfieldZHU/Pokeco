@@ -2,7 +2,7 @@
 
 [English](../../docs/road-system.md) | 中文 · [地图架构](map-design.md) · [功能任务 #160](https://github.com/GarfieldZHU/Pokeco/issues/160)
 
-## 1.13 试用版
+## 可选铺装模式
 
 在地图图例切换经典、铺装和简图，或打开 `?roads=surface#map`。默认经典模式不请求道路模块和清单。[API](api.md) 支持逐路段调整。铺装使用程序生成的原创 Canvas 纹理，以设备像素选择 64 或 128 像素图案，每张地图最多缓存 48 项。无需下载道路贴图。
 
@@ -10,14 +10,14 @@
 
 | 版本图 | 逻辑段 | 铺装分段 | 含回退的段 | 缺少外景的城镇 |
 |---|---:|---:|---:|---:|
-| black-white |72|110|3|15|
+| black-white |72|108|0|2|
 | emerald |116|121|0|0|
 | hgss |190|251|2|0|
 | platinum |97|174|1|0|
-| scarlet-violet |66|142|3|12|
-| sun-moon |93|153|3|9|
-| sword-shield |68|113|0|11|
-| x-y |63|115|3|16|
+| scarlet-violet |71|140|0|12|
+| sun-moon |99|152|0|9|
+| sword-shield |70|111|0|11|
+| x-y |72|130|0|16|
 
 [经典](../../docs/assets/roads/legacy.png) · [铺装](../../docs/assets/roads/surface.png) · [简图](../../docs/assets/roads/schematic.png) · [若叶镇](../../docs/assets/roads/town-on.png) · [隐藏屋顶](../../docs/assets/roads/town-no-roofs.png)
 
@@ -122,3 +122,13 @@ Canvas2D 世界地图的画布超过 250 万像素时，连续两次相机变化
 ### 街道接缝
 
 路面模式下，对共用端点的街道补绘短转角，门口保留平直端面。缓存公共街道路径，每次绘制仅追加当前入口。水脉图书馆前补绘一段连接西岸弯道的短路。道路测试将落点与构建后的港口道路中心线比对，桥面、路由图和地形包保持原样。
+
+### 路面过渡与转弯
+
+[同机位近景对照](../../docs/assets/roads/joins.png)展示雪地、碎石、泥土、草径、沙地与木桥。地貌依据包括[城都 29 号道路](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_29)、[丰缘 113 号道路](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_113)、[神奥 216 号道路](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_216)和[合众 4 号道路](https://bulbapedia.bulbagarden.net/wiki/Unova_Route_4)。铺面形状与材质均为图集美术推定。
+
+每格达到 8 CSS 像素时，铺装模式用二次曲线连接相邻路面。每侧过渡段上限为相邻直段的 42% 和 1.35 格，只在较宽侧收窄。纹理按世界坐标对齐并渐变。桥头缩至最多 0.48 格，保留明确的木板边缘。独立街角合并绘制，门口和岔道端点保留原坐标。路网、通行条件和纹理相位不变。
+
+588 处相邻分段中有 579 处可插值，3 处水岸保留虚线。丰缘 127 号道路、城都 40 和 47 号道路、浅葱灯塔与对战开拓区引道共有 6 个极短或过急的转折，为避免内侧折返保留原接法。209 对重叠候选包含共用引道和版本变体，不据此推断新通路。各版本的 `missingExteriors` 列出尚无外景的城镇。
+
+部署后执行 `node scripts/check-roads.ts --matrix --live https://garfieldzhu.github.io/Pokeco/ <完整提交号>`，核对线上清单和浏览器资源版本。`target/roads` 中的截图来自桌面 Chromium 模拟视口及像素密度。

@@ -1,3 +1,4 @@
+import { roadJoin, laneCurve, continuousLanes } from './road-joins.js';
 import { townStreetWidth } from './town-buildings.js';
 import { riverBridges, landingDecks } from './map-lines.js';
 import { prepareTruss } from './bridge-art.js';
@@ -30,9 +31,58 @@ const colors: Record<RoadMaterial, string> = {
   snow: '#e1edf2',
   cycle: '#d19983',
 };
-type Part = Run & { truss?: ReturnType<typeof prepareTruss>; path: Path2D; mode: string; feature: string; bounds: number[] };
+type Part = Run & {
+  body?: Path2D;
+  cap?: Point;
+  seam?: NonNullable<ReturnType<typeof roadJoin>>;
+  next?: Run;
+  join?: ReturnType<typeof compileJoin>;
+  truss?: ReturnType<typeof prepareTruss>; path: Path2D; mode: string; feature: string; bounds: number[] };
 const between = (v: number) => Math.max(0, Math.min(1, v));
 const unit = 16;
+function world([x,y]: Point): [number,number] {
+  return [(x+.5)*unit,(y+.5)*unit];
+}
+
+function casing(run: Run) {
+  return run.fallback ? '#274849b0' : run.material === 'steel' ? '#415764'
+    : run.material === 'snow' ? '#70879b' : '#78654b';
+}
+
+function compileJoin(join: NonNullable<ReturnType<typeof roadJoin>>, next: Run) {
+  const steps = 12;
+  function ribbon(shoulder: boolean, from = 0) {
+    const path = new Path2D();
+    for (let i = from; i <= steps; i++) path.lineTo(...world(join.section(i/steps, shoulder)[0]));
+    for (let i = steps; i >= from; i--) path.lineTo(...world(join.section(i/steps, shoulder)[1]));
+    path.closePath();
+    return path;
+  }
+  // Nested fills keep the original world-space texture on both sides.
+  // Correct for source-over compositing to get a smoothstep opacity ramp.
+  const bands = [];
+  let previous = 0;
+  for (let i = 1; i < steps; i++) {
+    if (join.deck && i !== steps/2) continue;
+    const t = i/(steps-1);
+    const opacity = join.deck ? 1 : t*t*(3-2*t);
+    bands.push({path: ribbon(false,i), alpha: (opacity-previous)/(1-previous)});
+    previous = opacity;
+  }
+  return {edge: ribbon(true), core: ribbon(false), bands, next, start: join.start, end: join.end};
+}
+
+function street(path: Path2D, points: readonly Point[]) {
+  path.moveTo(...points[0]);
+  for (let i = 1; i < points.length; i++) {
+    const turn = i+1 < points.length && laneCurve(points[i-1],points[i],points[i+1]);
+    if (turn) {
+      path.lineTo(...turn[0]);
+      path.quadraticCurveTo(...points[i],...turn[1]);
+    } else path.lineTo(...points[i]);
+  }
+}
+
 function tile(material: RoadMaterial, color: string, size: number) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
@@ -95,9 +145,12 @@ export function createRoads(
       streets = new Path2D();
       const paths = town.paths.filter(([[x,y]]) => !town.buildings.some(b => Object.hasOwn(approaches, b.id)
         && Math.hypot(x - b.center[0], y - b.center[1] - b.size[1] / 2) < .001));
-      for (const path of [...paths, ...laneElbows(town.townId, paths)]) {
+      const connected = continuousLanes(paths, town.buildings.map(b =>
+        [b.center[0], b.center[1]+b.size[1]/2]));
+      for (const path of connected) street(streets, path);
+      for (const path of laneElbows(town.townId, connected)) {
         streets.moveTo(...path[0]);
-        for (const point of path.slice(1)) streets.lineTo(...point);
+        for (const p of path.slice(1)) streets.lineTo(...p);
       }
       laneCache.set(town, streets);
     }
@@ -208,7 +261,18 @@ export function createRoads(
         ...style.features?.[segment.feature],
         ...style.segments?.[key],
       };
-      for (const run of runs(segment, finish)) {
+      const spans = runs(segment, finish);
+      const joins = spans.slice(1).map((b,i) => roadJoin(spans[i],b));
+      for (const [i,run] of spans.entries()) {
+        const before = joins[i-1], after = joins[i];
+        const body = before || after ? new Path2D() : undefined;
+        if (body) {
+          // Overlap the end of the ribbon by a sub-cell sliver to avoid
+          // antialiasing cracks on fractional camera positions.
+          body.moveTo(...world(before?.end ?? run.points[0]));
+          for (const p of run.points.slice(1,-1)) body.lineTo(...world(p));
+          body.lineTo(...world(after?.start ?? run.points.at(-1)!));
+        }
         const path = new Path2D();
         const xs: number[] = [],
           ys: number[] = [];
@@ -218,7 +282,10 @@ export function createRoads(
           path.lineTo((x + 0.5) * unit, (y + 0.5) * unit);
         }
         result.push({
-          ...run,
+          ...run, body,
+          cap: body && !Object.hasOwn(approaches, segment.feature)
+            ? (!before ? run.points[0] : !after ? run.points.at(-1) : undefined) : undefined,
+          seam: after, next: after && spans[i+1],
           truss: run.structure && prepareTruss(
             run.structure === 'suspension' ? suspensionReach(run.points, ground) : run.points,
             run.structure, run.width, unit,
@@ -270,24 +337,45 @@ export function createRoads(
     levels.set(segments, level);
     ctx.save();
     ctx.setLineDash([]);
-    // Cases first, then cores. No transverse outlines at forks or material boundaries.
-    for (const run of visible) {
-      // An unresolved wet interval is a guide line, never paved ground.
-      ctx.setLineDash(run.fallback ? [.42 * unit, .32 * unit] : []);
-      ctx.lineCap = run.fallback || Object.hasOwn(approaches, run.feature) ? 'butt' : 'round';
-      ctx.lineWidth = (width(run, pixels) + 2 * Math.max(1 / pixels, run.shoulder)) * unit;
-      ctx.strokeStyle = run.fallback ? '#274849b0' : run.material === 'steel' ? '#415764' : run.material === 'snow' ? '#70879b' : '#78654b';
-      ctx.stroke(run.path);
-    }
-    for (const run of visible) {
-      // An unresolved wet interval is a guide line, never paved ground.
-      ctx.setLineDash(run.fallback ? [.42 * unit, .32 * unit] : []);
-      ctx.lineCap = run.fallback || Object.hasOwn(approaches, run.feature) ? 'butt' : 'round';
-      const w = width(run, pixels);
-      const color = run.fallback ? '#f6deb0' : (run.color ?? colors[run.material]);
-      ctx.lineWidth = w * unit;
-      ctx.strokeStyle = surface(ctx, run.material, color, run.fallback ? 0 : level, run.density, unit);
-      ctx.stroke(run.path);
+    const detail = pixels >= 8 && style.mode !== 'schematic';
+    const paint = (run: Run) => surface(ctx, run.material, run.color ?? colors[run.material], level, run.density, unit);
+    ctx.lineJoin = 'round';
+    // Cases first, then cores. Keep the uncut path for dashes and hit tests.
+    for (const edge of [true,false]) {
+      for (const run of visible) {
+        const body = detail && run.body;
+        ctx.setLineDash(run.fallback ? [.42 * unit, .32 * unit] : []);
+        ctx.lineCap = body || run.fallback || Object.hasOwn(approaches, run.feature) ? 'butt' : 'round';
+        ctx.lineWidth = (width(run, pixels) + (edge ? 2 * Math.max(1 / pixels, run.shoulder) : 0)) * unit;
+        ctx.strokeStyle = edge
+          ? casing(run)
+          : run.fallback ? '#f6deb0' : paint(run);
+        ctx.stroke(body || run.path);
+        if (!body) continue;
+        ctx.fillStyle = ctx.strokeStyle;
+        if (run.cap) {
+          ctx.beginPath();
+          ctx.arc(...world(run.cap), ctx.lineWidth/2, 0, Math.PI*2);
+          ctx.fill();
+        }
+        if (!run.seam || !run.next) continue;
+        const join = run.join ??= compileJoin(run.seam, run.next);
+        if (edge && casing(run) !== casing(join.next)) {
+          const fade = ctx.createLinearGradient(...world(join.start), ...world(join.end));
+          fade.addColorStop(0, casing(run));
+          fade.addColorStop(1, casing(join.next));
+          ctx.fillStyle = fade;
+        }
+        ctx.fill(edge ? join.edge : join.core);
+        if (edge) continue;
+        const opacity = ctx.globalAlpha;
+        ctx.fillStyle = paint(join.next);
+        for (const band of join.bands) {
+          ctx.globalAlpha = opacity * band.alpha;
+          ctx.fill(band.path);
+        }
+        ctx.globalAlpha = opacity;
+      }
     }
     ctx.lineCap = 'butt';
     for (const run of visible) {
