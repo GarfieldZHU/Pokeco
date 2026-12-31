@@ -19,7 +19,7 @@ type Layout = {size: Point; nodes: Record<string,Point>; layers: {terrain: strin
 // Lower bounds, not snapshots. Add newly promoted regions here without
 // changing the tests or the shared Johto/Kanto sheet model.
 const promoted: Record<string, [settlements: number, roofs: number, landmark: string]> = {
-  unova: [15, 35, 'nuvema-juniper'],
+  unova: [15, 39, 'nuvema-juniper'],
   johto: [10, 76, 'bell-tower'], kanto: [10, 68, 'oak-lab'],
   hoenn: [16, 90, 'mauville-gym'], sinnoh: [17, 86, 'sunyshore-lighthouse'],
 };
@@ -144,3 +144,32 @@ for (const sheetId of Object.keys(sheets)) {
     for (const [dx,dy] of [[-7,-9],[6,-10],[13,0],[7,8]]) assert.equal(surface(x+dx,y+dy),'lake');
   });
 }
+
+test('Platinum businesses and homes retain their documented neighbourhoods (#210)', () => {
+  const sites = new Map(inventory.towns.flatMap(t => t.buildings.map(b => [b.id, b.center] as const)));
+  const at = (id: string) => sites.get('sinnoh/' + id)!;
+  const mart = at('sandgem-mart');
+  for (const name of ['lab','assistant','center']) {
+    const [x,y] = at('sandgem-'+name);
+    assert.ok(mart[0] > x && mart[1] < y);
+  }
+  const seals = at('solaceon-seals');
+  assert.ok(['daycare','center','mart','news'].every(n => seals[0] > at('solaceon-'+n)[0]));
+  const [x,y] = at('hearthome-center'), [u,v] = at('hearthome-bebe');
+  assert.ok(y === v && Math.abs(x-u) <= 5);
+});
+
+test('Black/White service buildings share town access and preserve local relationships (#211)', () => {
+  for (const city of ['nimbasa','icirrus','opelucid','mistralton']) {
+    const prefix = 'unova/'+city+'-';
+    const town = inventory.towns.find(t => t.townId === prefix+'city')!;
+    const site = (name: string) => town.buildings.find(b => b.id === prefix+name)!;
+    const center = site('center');
+    assert.equal(center.kind,'center');
+    assert.equal(town.buildings.filter(b => b.kind === 'center').length,1);
+    const [x,y] = center.center;
+    assert.ok(streetAccess(town,center.id,[x,y+center.size[1]/2]).path.length);
+    if (city === 'opelucid') assert.ok(site('drayden').center[0] < x && site('drayden').center[1] < y);
+    if (city === 'mistralton') assert.ok(site('move-house').center[0] > x && site('gym').center[1] < y);
+  }
+});

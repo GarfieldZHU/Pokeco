@@ -117,3 +117,12 @@ v17 图集在 16 个城镇登记 81 个外景，另有 9 个独立地点。八�
 ### 聚落聚焦与浮层
 
 主动聚焦时，镜头优先保持比例并小幅平移，逐栋核对标题栏、小地图、比例尺、缩放控件与视口边缘。必要时每次缩小 2.5%，保持屋顶可见。无法兼顾时优先避开底部控件。手机端独占一行的标题栏与无控件的 SDK 画布不占用地图内的浮层空间。浏览器审核覆盖 1366×900、1080×710、360×800 和 320×800。
+
+### 神奥与合众本地校对（#210、#211）
+
+盘点《白金》17 个聚落和《黑／白》已绘的 13 个聚落。以下校正依据城镇资料中的相对方位，格距、道路折点和门槛位置为示意。发布前需配套更新两个地区的底图和神奥近景瓦片。
+
+- [真砂镇](https://bulbapedia.bulbagarden.net/wiki/Sandgem_Town)商店移到东北，中心与研究所相邻，助手家位于南侧。[缘之市](https://bulbapedia.bulbagarden.net/wiki/Hearthome_City)水木家移至中心旁。[随意镇](https://bulbapedia.bulbagarden.net/wiki/Solaceon_Town)贴纸屋移至最东端。
+- [雷文市](https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City)、[雪花市](https://bulbapedia.bulbagarden.net/wiki/Icirrus_City)与[双龙市](https://bulbapedia.bulbagarden.net/wiki/Opelucid_City)补齐中心。夏卡家在双龙中心西北。[吹寄市](https://bulbapedia.bulbagarden.net/wiki/Mistralton_City)机库道馆北移，中心以东补招式之家。合众本地共 39 栋，未增加独立商店或续作限定设施。
+
+暂存构建后运行 `node scripts/check-town-approaches.ts`，发布后可追加公开 Demo 地址。七城审核覆盖《白金》和《黑》《白》两版，在 1366、360、320 CSS 像素下逐栋核对白天、夜晚、隐藏、恢复四种状态。各次开关复用同一投影中心。全程隐藏标签，后两次隐藏路线，避免把共用地标当成建筑。

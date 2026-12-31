@@ -134,7 +134,7 @@ try {
       }
       return {towns:groups.length,checked};
     });
-    assert.ok(count.towns >= 13 && count.checked >= 35);
+    assert.ok(count.towns >= 13 && count.checked >= 39);
     assert.ok(tiles.size,'No Unova L8 imagery loaded');
     assert.deepEqual(errors,[]);
     console.log({width,gpu,tiles:tiles.size,areas:areas.length,...count});

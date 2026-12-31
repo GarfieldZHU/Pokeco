@@ -97,7 +97,7 @@ try {
   });
   if (process.argv[3]) assert.equal(result.commit, process.argv[3]);
   assert.equal(result.editions, 4);
-  assert.ok(result.centers >= 57 && result.marts >= 37);
+  assert.ok(result.centers >= 60 && result.marts >= 37);
   await mkdir('target/208', { recursive: true });
   await page.locator('canvas').screenshot({ path: 'target/208/' + (published ? 'live' : 'local') + '.png' });
   console.log(result);

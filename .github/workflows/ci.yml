@@ -81,6 +81,7 @@ jobs:
           node scripts/check-unova-preview.ts
           node scripts/check-platinum-review.ts
           node scripts/check-town-elevations.ts
+          node scripts/check-town-approaches.ts
           node scripts/check-hgss.ts
           node scripts/check-hgss-closeup.ts
           node scripts/check-gpu-terrain.ts
