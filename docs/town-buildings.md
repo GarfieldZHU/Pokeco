@@ -20,6 +20,8 @@ Use [building overrides](day-night-lighting.md) to set `style.lights` per buildi
 
 The v17 atlas promotes 76 lots and adds 10 selectable buildings across [17 settlements](sinnoh-survey.md). Nine original AI-assisted illustrations in `data/buildings/platinum/` use the project MIT license. Other buildings reuse existing façades. Streets stay visible with buildings off. The review overlay reads the same inventory. Each ID carries three localized names. Selection uses the center, access checks use the doorstep. Door orientation and dimensions are schematic. No new interior scenes are implied.
 
+Three original OpenAI-assisted illustrations under MIT distinguish the [Global Terminal](https://bulbapedia.bulbagarden.net/wiki/Global_Terminal), [Oreburgh Mining Museum](https://bulbapedia.bulbagarden.net/wiki/Oreburgh_Mining_Museum) and [Veilstone Department Store](https://bulbapedia.bulbagarden.net/wiki/Veilstone_Department_Store). The globe, fossil relief, terrace and window lights are illustrative. They preserve the existing footprint, door and selection ID. Do not infer additional accessible rooms from the artwork.
+
 ## HeartGold / SoulSilver exteriors · #39
 
 The v17 atlas maps 124 buildings across all 20 Johto and Kanto settlements and 20 exteriors at 18 independent sites, including a shop and two mouths at Mt. Moon Square. Of 144 exteriors, 79 have individual designs including all 16 Gyms. Others share residential, service or cave artwork. Counts describe the atlas. The total number of game residences and exact door tiles still need an edition survey.
@@ -90,3 +92,7 @@ Use [the building inventory](../data/world/town-buildings.json) for the three-la
 - Independent review found P1 approach crossings in Dewford, Mossdeep and Rustboro, duplicate lanes, and decks covering sails. The revised layout shares access lanes, ends at doors and sizes decks from effective footprints. Build validation rejects Emerald streets and walking routes crossing roof interiors. P2 corrections cover keyboard filtering, tower and department store categories, cable car scenery and specialized shops.
 
 Run the staged terrain bake for Emerald after geometry edits. Verify the new package with the three-width view audit, API checks, terrain seams and the Route 126 round trip.
+
+### Town focus and overlays
+
+On explicit focus, the camera first tries a small translation at the original scale. It tests both upper corners (caption and minimap), the scale strip, zoom controls and viewport edges against every building footprint. It can back off in 2.5% steps, keeping roofs visible. If no solution fits, lower controls take priority. The mobile caption in its own row and a bare SDK canvas reserve no overlay space. The four browser audit sizes are 1366×900, 1080×710, 360×800 and 320×800.

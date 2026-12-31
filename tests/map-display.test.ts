@@ -58,3 +58,13 @@ test('Snowpoint keeps its distant temple and visible shop without fading the tow
   assert.ok(result.dx <= 12 * cell && 147 - result.dx + 4.25 * cell < 105);
   assert.ok(130 - result.dy - 20.75 * cell > 0);
 });
+
+test('upper caption and minimap can push roofs down without moving a clear town', () => {
+  const headers = [{x:10,y:10,width:150,height:65}, {x:380,y:10,width:110,height:70}];
+  const roofs = [-9, 9].map(x => ({center:[x,-5], size:[2,2]}));
+  const frame = frameTown([500,300],20,[0,0],roofs,[],headers);
+  assert.equal(frame.ratio, 1);
+  assert.ok(30 - frame.dy >= 82);
+  assert.deepEqual(frameTown([500,300],20,[0,0],[{center:[0,0],size:[2,2]}],[],headers),
+    {dx:0,dy:0,ratio:1});
+});

@@ -3,6 +3,7 @@ import { prepareTruss } from './bridge-art.js';
 import {
   approaches,
   streetAccess,
+  laneElbows,
   landMode,
   roadId,
   survey,
@@ -77,6 +78,7 @@ export function createRoads(
 ) {
   const publicFeatures = new Set(sheets.flatMap(({ sheet }) => sheet.segments.map((s) => s.feature)));
   validateRoadStyle(style, sheets);
+  const laneCache = new WeakMap<import('./town-buildings.js').TownExterior, Path2D>();
   function lanes(
     ctx: CanvasRenderingContext2D,
     town: import('./town-buildings.js').TownExterior,
@@ -85,17 +87,19 @@ export function createRoads(
     opacity: number,
     buildings: readonly Exterior[] | undefined,
   ) {
-    const lanes = new Path2D();
     const doors: Point[] = [];
-    // Keep the surveyed shared streets and house spurs introduced with v17.
-    // Only the reviewed doors below have a replacement approach.
-    for (const path of town.paths) {
-      const [x, y] = path[0];
-      if (town.buildings.some(b => Object.hasOwn(approaches, b.id)
-        && Math.hypot(x - b.center[0], y - b.center[1] - b.size[1] / 2) < .001)) continue;
-      lanes.moveTo(x, y);
-      for (const point of path.slice(1)) lanes.lineTo(...point);
+    let streets = laneCache.get(town);
+    if (!streets) {
+      streets = new Path2D();
+      const paths = town.paths.filter(([[x,y]]) => !town.buildings.some(b => Object.hasOwn(approaches, b.id)
+        && Math.hypot(x - b.center[0], y - b.center[1] - b.size[1] / 2) < .001));
+      for (const path of [...paths, ...laneElbows(town.townId, paths)]) {
+        streets.moveTo(...path[0]);
+        for (const point of path.slice(1)) streets.lineTo(...point);
+      }
+      laneCache.set(town, streets);
     }
+    const lanes = new Path2D(streets);
     const items = buildings ?? town.buildings.map(b => ({
       ref: { id: b.id, namespace: 'pokeco' }, size: b.size,
       center: [b.center[0]+town.center[0], b.center[1]+town.center[1]],

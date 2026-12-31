@@ -229,7 +229,8 @@ export class EncounterPanel {
   hasSelectedPlacement(view: ViewRef): boolean {
     const location = this.link.location ? this.locations.get(this.link.location) : undefined;
     const key = viewKey(view);
-    return location?.placements.some(spot =>
+    const area = this.link.area && location?.areaAnchors?.[this.link.area];
+    return (area ? area.placements : location?.placements)?.some(spot =>
       viewKey(spot.view) === key && encounterPlacementMatches(spot, this.link.version)) ?? false;
   }
 
@@ -642,14 +643,18 @@ export class EncounterPanel {
     this.clusters.clear();
     this.markerRefs.clear();
     const matchingAreas = this.speciesRows && new Set(this.speciesRows.filter(row => matchesEncounter(row, this.link) && this.timeMatches(row)).map(row => row[2]));
-    const points = this.searchResults.flatMap(location => {
+    const points = this.searchResults.flatMap<{ at: Point; location: EncounterLocation; area?: number }>(location => {
       const spot = location.placements.find(item => viewKey(item.view) === currentView && encounterPlacementMatches(item, this.link.version));
+      let mappedFloor = false;
       const areas = Object.entries(location.areaAnchors ?? {}).flatMap(([id, area]) => {
         const areaId = Number(id);
         const placement = area.placements.find(item => viewKey(item.view) === currentView);
+        if (placement) mappedFloor = true;
         return placement && (!matchingAreas || matchingAreas.has(areaId)) ? [{ at: placement.anchor, location, area: areaId }] : [];
       });
-      return spot ? [{ at: spot.anchor, location, area: undefined }, ...areas] : areas;
+      // A mapped floor supersedes the cave-wide pin, even when the species only occurs elsewhere.
+      if (spot && !mappedFloor) return [{ at: spot.anchor, location }];
+      return areas;
     });
     const features: OverlayFeature[] = clustered
       ? [...Map.groupBy(points, item => item.location.region ?? 'other')].map(([region, group]) => {

@@ -13,12 +13,34 @@ export const terrainRoot = new URL(process.env.POKECO_TERRAIN_STAGE === '1'
 const omitUnova = process.env.POKECO_TERRAIN_STAGE === '1' && process.env.POKECO_UNOVA_PREVIEW === '0';
 export const bakedSheetIds = ['hgss', 'emerald', 'platinum', ...(omitUnova ? [] : ['black-white'])];
 
+const platinumMouths = new Set([
+  'sinnoh/coronet-north-east',
+  'sinnoh/r223-cave',
+  'sinnoh/oreburgh-east',
+  'sinnoh/coronet-north-west',
+  'sinnoh/coronet-snow',
+  'sinnoh/ravaged-south',
+  'sinnoh/ravaged-exit',
+  'sinnoh/coronet-west-mouth',
+  'sinnoh/coronet-east-mouth',
+  'sinnoh/victory-224',
+]);
+
 export function sheetInput(
   sheets: readonly WorldSheetData[], style: TerrainStyle, buildings: readonly TownExterior[], sheetId = 'hgss',
 ) {
   const entry = sheets.find(item => item.id === sheetId);
   if (!entry) throw new Error('Missing world sheet: ' + sheetId);
-  const { sheet } = entry;
+  // These surface markers label pre-existing cave endpoints. Keep labels out of
+  // both the paint mask and its hash. The actual cave geometry is still hashed.
+  const sheet = sheetId === 'platinum' ? { ...entry.sheet, places: entry.sheet.places.filter(place => {
+    if (!platinumMouths.has(place.id)) return true;
+    if (!entry.sheet.segments.some(s => s.mode === 'cave' && [s.points[0], s.points.at(-1)!]
+        .some(p => p[0] === place.cell[0] && p[1] === place.cell[1]))) {
+      throw new Error('Detached Platinum cave marker ' + place.id);
+    }
+    return false;
+  }) } : entry.sheet;
   const { coast, contour, route } = terrainProfile(style, 'sheet:' + sheetId);
   const towns = buildings.filter(town => town.sheetId === sheetId);
   const review = sheetId === 'platinum' ? platinumReview(sheet, style, towns) : undefined;

@@ -22,6 +22,10 @@ const packed = JSON.parse(await readFile(new URL('compact/renderer.json', releas
 assert.deepEqual(unpackRenderer(packed), JSON.parse(await readFile(new URL('renderer.json', releaseDir), 'utf8')));
 assert.throws(() => unpackRenderer({...packed, layers: []}), /row counts/);
 assert.throws(() => unpackRenderer({...packed, transfers: {...packed.transfers, values: []}}), /row counts/);
+assert.throws(() => unpackRenderer({...packed, sceneLayers: {...packed.sceneLayers, lengths: []}}), /row counts/);
+assert.throws(() => unpackRenderer({...packed, sceneRoutes: {...packed.sceneRoutes, lengths: []}}), /row counts/);
+assert.throws(() => unpackRenderer({...packed, townBuildings: {...packed.townBuildings, lengths: []}}), /row counts/);
+assert.throws(() => unpackRenderer({...packed, layerTable: []}), /Unknown renderer layer/);
 const original = globalThis.fetch;
 let delayedCatalog: (() => void) | undefined;
 const requests: string[] = [];
@@ -497,7 +501,7 @@ try {
   }
   for (const deck of [...riverBridges, ...landingDecks]) {
     const { feature, points } = deck;
-    const [sheet] = anchors.find(([s]) => s.segments.some(r => r.feature === feature))!;
+    const {sheet} = worldSheets.find(({sheet}) => sheet.segments.some(r => r.feature === feature))!;
     const roads = sheet.segments.filter(r => r.feature === feature && r.mode === 'walk');
     const wet = ([x, y]: Point) => isWater(sheet, [x + .5, y + .5]);
     assert.ok(!wet(points[0]), 'Wet approach ' + feature);
@@ -840,6 +844,23 @@ try {
     const end = anchor(b, destination);
     assert.ok(start && end && Math.hypot(start[0] - end[0], start[1] - end[1]) < 1e-8, id);
   }
+  for (const [id, target, gates] of [
+    ['oreburgh-east', 'oreburgh-gate', []],
+    ['ravaged-south', 'ravaged-path', []], ['ravaged-exit', 'ravaged-path', ['rock-smash']],
+    ['coronet-west-mouth', 'coronet-south', []], ['coronet-east-mouth', 'coronet-south', []],
+    ['coronet-north-west', 'coronet-north', ['rock-smash','strength']],
+    ['coronet-snow', 'coronet-snow-exit', ['verity-mars']],
+    ['victory-224', 'victory-east', ['hall-of-fame','national-dex']],
+  ] as const) {
+    await checkRegisteredPassage({kind: 'world'}, id.endsWith('-mouth') ? id : id + '-mouth', sceneView('platinum-' + target), gates);
+  }
+  const victory = {edition: 'platinum', from: 'sinnoh/r223-cave', to: 'sinnoh/victory-road', modes: ['cave']} as const;
+  const skills = ['rock-climb','strength','rock-smash','surf','waterfall'];
+  for (const skill of skills) {
+    const route = await client.planRoute({...victory, prerequisites: skills.filter(id => id !== skill)});
+    assert.deepEqual(route.missing, [skill]);
+  }
+  assert.equal((await client.planRoute({...victory, prerequisites: skills})).status, 'verified');
   const mineExit = (await client.getView(sceneView('platinum-iron-depths'))).transfers?.find(t => t.id === 'iron-island-ledge-exit');
   assert.ok(mineExit);
   assert.equal(mineExit.reverseId, undefined);
@@ -849,6 +870,14 @@ try {
     ['wayward-main', null, ['cut']], ['wayward-hidden', null, ['cut']],
     ['ravaged-path', null, []], ['oreburgh-gate', null, []],
     ['oreburgh-b1f', 'oreburgh-gate', ['rock-smash']],
+    ['coronet-north', null, []],
+    ['coronet-lake', 'coronet-north', ['strength', 'verity-mars']],
+    ['coronet-snow-exit', 'coronet-lake', []],
+    ['victory-south', null, []],
+    ['victory-2f', 'victory-south', ['rock-climb']],
+    ['victory-middle', 'victory-2f', ['rock-smash', 'strength']],
+    ['victory-b1f', 'victory-middle', ['rock-climb']],
+    ['victory-north', 'victory-b1f', ['surf', 'waterfall']],
     ['coronet-south', null, []], ['victory-east', null, ['hall-of-fame', 'national-dex']],
     ['iron-upper', null, []], ['iron-lower', 'iron-upper', []],
     ['iron-depths', 'iron-lower', ['iron-island-galactic-cleared']],

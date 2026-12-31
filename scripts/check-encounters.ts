@@ -235,6 +235,26 @@ for (const [location, area, scene] of [[472, 417, 'hoenn-route-124-seabed'], [47
   const rows = await json<Encounter[]>(`encounters/places/${location}.json`);
   assert.ok(rows.some(row => row[2] === area && row[3] === 9));
 }
+for (const [location, area, sceneId] of [
+  [10, 11, 'platinum-coronet-south'],
+  [10, 21, 'platinum-coronet-snow-exit'],
+  [10, 22, 'platinum-coronet-north'],
+  [10, 23, 'platinum-coronet-lake'],
+  [13, 49, 'platinum-victory-2f'],
+  [13, 50, 'platinum-victory-b1f'],
+  [15, 55, 'platinum-oreburgh-gate'],
+  [15, 56, 'platinum-oreburgh-b1f'],
+  [20, 113, 'platinum-wayward-main'],
+  [20, 114, 'platinum-wayward-hidden'],
+  [24, 125, 'platinum-iron-depths'],
+] as const) {
+  const item = byLocation.get(location)!;
+  const anchor = item.areaAnchors?.[area];
+  assert.deepEqual(anchor?.placements.map(p => p.view), [{ kind: 'scene', sceneId }]);
+  assert.ok(item.areaNames?.[area]?.zh && item.areaNames[area].ja && item.areaNames[area].en);
+  const rows = await json<Encounter[]>(`encounters/places/${location}.json`);
+  assert.deepEqual(new Set(rows.filter(row => row[2] === area).map(row => row[3])), new Set([12, 13, 14]));
+}
 assert.ok(index.locations.some(item => item.versions.length > 0 && item.placements.length === 0));
 for (const gap of coverage.missingPlacements ?? []) {
   const location = byLocation.get(gap.location)!;

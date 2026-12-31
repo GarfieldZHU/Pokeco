@@ -360,6 +360,7 @@ export class AtlasMap {
   private readonly observer: ResizeObserver;
   private hudObserver?: ResizeObserver;
   private hudBounds: Bounds[] = [];
+  private headerBounds: Bounds[] = [];
   private source: EventSource = 'api';
   private readonly gestures = new MapGestures<MapTarget>();
   private readonly zoomOut = new OverviewZoom();
@@ -547,9 +548,23 @@ export class AtlasMap {
     // the controls resize and never reserve phantom space on a bare SDK map.
     const controls = Array.from(canvas.parentElement?.querySelectorAll<HTMLElement>(
       ':scope > .map-hud > .map-controls, :scope > .map-hud > .map-aids') ?? []);
-    if (controls.length) {
+    const headers = Array.from(canvas.parentElement?.querySelectorAll<HTMLElement>(
+      ':scope > .map-caption, :scope > .atlas-minimap') ?? []);
+    if (controls.length || headers.length) {
       this.hudObserver = new ResizeObserver(() => {
         const origin = canvas.getBoundingClientRect();
+        this.headerBounds = headers.flatMap(header => {
+          const box = header.getBoundingClientRect();
+          if (!box.width || !box.height || box.bottom <= origin.top || box.top >= origin.bottom) return [];
+          // The town name replaces the world caption after focus.
+          const width = header.matches('.map-caption') ? Math.max(240, box.width) : box.width;
+          return [{ x: box.left - origin.left, y: box.top - origin.top, width, height: box.height }];
+        });
+        // On the first zoom the minimap is still hidden. Only reserve it
+        // when the caption overlays the map (phones have a separate row).
+        if (this.headerBounds.length && this.hooks.minimap?.hidden) {
+          this.headerBounds.push({x: origin.width - 136, y: 12, width: 124, height: 80});
+        }
         this.hudBounds = controls.flatMap(control => {
           const box = control.getBoundingClientRect();
           return box.width && box.height ? [{x:box.left-origin.left-2, y:box.top-origin.top-2,
@@ -557,7 +572,7 @@ export class AtlasMap {
         });
         this.requestDraw();
       });
-      for (const element of [canvas, ...controls]) this.hudObserver.observe(element);
+      for (const element of [canvas, ...controls, ...headers]) this.hudObserver.observe(element);
     }
     window.addEventListener("resize", this.resize, { signal });
     this.resize();
@@ -799,7 +814,7 @@ export class AtlasMap {
         // The scale strip can grow during a zoom (86px bar plus compass and padding).
         const extra = box.width > box.height ? Math.max(0, 128 - box.width) : 0;
         return { ...box, x: box.x - extra, width: box.width + extra };
-      }));
+      }), this.headerBounds);
     const zoom = initial * frame.ratio;
     this.updateCamera({
       focus: [focus[0] + frame.dx / (zoom * this.fit), focus[1] + frame.dy / (zoom * this.fit)],

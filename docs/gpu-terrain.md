@@ -97,3 +97,13 @@ Use `node scripts/check-terrain-effects.ts [--metal|--browser=firefox|--browser=
 - [MDN pixel storage modes](https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/pixelStorei)
 - [Protomaps PMTiles concepts](https://docs.protomaps.com/pmtiles/)
 - [Protomaps storage requirements](https://docs.protomaps.com/pmtiles/cloud-storage)
+
+### Cross-origin archive pilot · #143
+
+`node scripts/check-terrain-pmtiles.ts` uses two loopback origins and Chromium with the official reader. The experimental source joins overlapping or adjacent reads from the same microtask up to 512 KiB, isolates abortable requests, and rejects a stale ETag, a 200 response or an incorrect Content-Range. No runtime delivery change. On v19 the first 16 highest-level tiles took 17 cold requests per archive without batching. With batching, HGSS / Emerald / Platinum / Black–White took 2 / 4 / 2 / 3 with no increase in transferred bytes. All 950 archive entries were compared with loose files in Node, plus 64 browser comparisons. These are request counts on a test server. Production CORS and device frame times remain unverified.
+
+On Chromium DPR 2, the New Bark compact comparison gave 7.95 mean error and 5.45% strong differences. Keep L16/L32 until both thresholds (5 and 2.5%) pass.
+
+The versioned demo packs scene routes, terrain and town inventory in columns, interns layer descriptions and reconstructs world transfers from regional and inset entries. The independent API payload stays unchanged. CI compares the complete decoded value with `renderer.json`. On the same 118-view build this reduced the measured effects shell from 258,667 to 254,637 bytes (250 KiB budget).
+
+A Chromium Range probe against the existing Platinum preview on Pages at `421d394` returned HTTP 206 and 64 bytes for bytes 0–63. Only the same-origin reader could inspect ETag and Content-Range. An external embed fetching directly from another origin must use a host exposing both headers via `Access-Control-Expose-Headers`. This tests delivery headers only. No PMTiles archive has been deployed by this experiment.

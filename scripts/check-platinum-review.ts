@@ -16,6 +16,11 @@ try {
   for (const width of [1366, 360, 320]) {
     const page = await browser.newPage({ viewport: { width, height: 850 } });
     const errors: string[] = [];
+    const art = new Map<string, number>();
+    page.on('request', req => {
+      const path = new URL(req.url()).pathname;
+      if (path.includes('/buildings/')) art.set(path, 1 + (art.get(path) ?? 0));
+    });
     page.on('pageerror', error => errors.push(error.message));
     page.on('response', response => { if (response.status() >= 400) errors.push(response.url()); });
     await page.addInitScript(() => {
@@ -42,7 +47,7 @@ try {
     await settle();
     const ids = await select.locator('option').evaluateAll(items => items.map(item => (item as HTMLOptionElement).value));
     assert.equal(ids.length, new Set(ids).size);
-    assert.equal(ids.length, 89);
+    assert.equal(ids.length, 99);
     assert.equal(ids.filter(id => /route-2\d\d$/.test(id)).length, 30);
     const mode = (value: string) => page.waitForFunction(value =>
       document.querySelector('canvas')!.dataset.mode === value, value);
@@ -116,7 +121,15 @@ try {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id);
     }
     assert.deepEqual(errors, []);
-    console.log({ width, places: ids.length, exteriors: count });
+    for (const name of ['global-terminal','veilstone-store','fossil-hall']) {
+      assert.ok([...art.keys()].some(k => k.endsWith('/platinum/' + name + '.webp')), name);
+    }
+    for (const [path, loads] of art) assert.equal(loads, 1, 'Duplicate facade request ' + path);
+    const decodedBytes = await page.evaluate(() => performance.getEntriesByType('resource')
+      .filter(e => e.name.includes('/buildings/'))
+      .reduce((sum, e) => sum + (e as PerformanceResourceTiming).decodedBodySize, 0));
+    assert.ok(decodedBytes > 0 && decodedBytes <= 4 * 1024 * 1024, 'Facade response budget ' + decodedBytes);
+    console.log({ width, places: ids.length, exteriors: count, uniqueFacades: art.size, decodedBytes });
     await page.close();
   }
 } finally {

@@ -73,8 +73,9 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
   const areasById = new Map(areas.map(area => [area.id, area]));
   const areasByLocation = Map.groupBy(areas, area => area.location_id);
   const anchors = JSON.parse(await readFile(new URL('../data/world/encounter-anchors.json', import.meta.url), 'utf8')) as {
-    location: string; area: string; feature: string; scene: string;
+    location: string; area: string; feature: string; scene: string; useFeatureName?: boolean;
   }[];
+  const namedAreas = new Set<string>();
   const areaFeatures = new Map<string, AtlasFeature>();
   for (const anchor of anchors) {
     const location = locations.find(row => row.identifier === anchor.location);
@@ -84,6 +85,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
     if (!area || !location || !feature || !placements?.length || !anchor.feature.startsWith(regionSlug.get(location.region_id) + '/') || areaFeatures.has(area.id)) {
       throw new Error('Invalid encounter area anchor ' + anchor.location + '/' + anchor.area);
     }
+    if (anchor.useFeatureName) namedAreas.add(area.id);
     areaFeatures.set(area.id, { ...feature, placements });
   }
   const speciesByVariety = new Map(pokemon.map(row => [row.id, row.species_id]));
@@ -178,7 +180,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
     const names = (scopedLocation && byFeature.get(scopedLocation.featureId)?.names) ?? feature?.names ?? labelLocation(location.id, location.identifier.replaceAll('-', ' '));
     return [location.id, { region, feature, scopedLocation, names }] as const;
   }));
-  const areaLabels = resolveEncounterNames(areas, row => areaFeatures.get(row.id)?.names ?? labelArea(row.id, '', true),
+  const areaLabels = resolveEncounterNames(areas, row => namedAreas.has(row.id) ? areaFeatures.get(row.id)!.names : labelArea(row.id, '', true),
     row => areaTerm(row.identifier, labelArea(row.id, '', true).en, parents.get(row.location_id)!.names));
   const mapped: EncounterLocation[] = locations.map(location => {
     const { region, feature, scopedLocation, names } = parents.get(location.id)!;

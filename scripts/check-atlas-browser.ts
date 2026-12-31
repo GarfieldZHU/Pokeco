@@ -641,6 +641,15 @@ async function checkEncounterAndReadout(browser: Browser, base: string) {
       await page.locator('#dex-tab-moves').click();
       await page.locator('.dex-move-table').waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      for (const [location, area, floor] of [[20, 114, 'wayward-hidden'], [10, 23, 'coronet-lake']] as const) {
+        await page.goto(base + '?lang=en#map/ecology?location=' + location + '&area=' + area + '&version=14');
+        await page.waitForFunction(sceneId => {
+          const view = window.pokecoTestMap?.()?.getState().view;
+          return view?.kind === 'scene' && view.sceneId === sceneId;
+        }, 'platinum-' + floor);
+        await page.locator('#map-ecology .ecology-record').first().waitFor({ state: 'attached' });
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      }
       for (const [version, edition] of [[29, 'us'], [30, 'um']] as const) {
         await page.goto(base + '?lang=en#map/ecology?location=1050&version=' + version);
         await page.waitForFunction(sceneId => {
