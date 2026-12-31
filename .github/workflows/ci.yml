@@ -62,6 +62,7 @@ jobs:
           node scripts/check-render-geometry.ts
           node scripts/check-spatial-index.ts
           node scripts/check-terrain-pmtiles.ts
+          node scripts/check-archive-runtime.ts
           pnpm run data:analyze validate
           node scripts/check-atlas-api.ts
           node scripts/check-atlas-controller.ts

@@ -954,6 +954,7 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
       const effectsRequested = params.get('effects') === '1' || params.has('water') || params.has('fields') || params.has('light') || params.has('instances');
       const useGpu = params.get('gpu') === '1';
       map = await attachAtlas(canvas, { client: atlasClient, target: selectMapTarget, back: returnFromMap, minimap, locale: language,
+        terrainArchive: params.get('pmtiles') === '1',
         terrainCloseup: params.get('closeup') === '1', renderer: useGpu ? 'webgl2' : 'canvas2d',
         terrainEffects: effectsRequested ? { water: params.get('water') === '1', semanticFields: params.get('fields') === '1', instances: params.get('instances') === '1' } : undefined,
         sharedClock: demoClock });

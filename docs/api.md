@@ -2,6 +2,8 @@
 
 English | [中文](../zh_CN/docs/api.md) · [Map design](map-design.md) · [Tracking issue #2](https://github.com/GarfieldZHU/Pokeco/issues/2)
 
+**PMTiles v3 (opt-in).** Set `terrainArchive: true` at mount or open `?pmtiles=1#map`. Each textured sheet ships `terrain/<sheet>/tiles.pmtiles` inside the hashed release. Preview and L1 stay loose. L2+ loads the reader lazily, reuses the bitmap cache and groups adjacent ranges up to 512 KiB. Cancellation preserves other consumers. Invalid dimensions, range errors, a changed ETag or a two-second read timeout revert that sheet to individual WebPs for this mount. Retain both sets of files. Cross-origin hosts must expose Content-Range and ETag.
+
 ## Wyndon story progress
 
 Choose a stage in the Galar index or open `?wyndon=key#map`. Switching reloads the map and keeps the choice in browser history. Use `createAtlasClient({ manifestUrl, wyndon: 'key' })` for a client scoped to one stage. Restart pagination when switching clients.
