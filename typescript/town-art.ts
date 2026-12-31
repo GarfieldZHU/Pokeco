@@ -1,3 +1,4 @@
+import { sharedElevation, elevationFit, paintShared, serviceLights } from './town-elevations.js';
 import { roofBatchSpan } from './roof-batch.js';
 import { designs, landings, paintCaveExterior, townStreetWidth, hasLandmark,
   type Shape, type Building, type RoofKind, type RoofKindWithRoof, type TownExterior, type CaveResolver } from './town-buildings.js';
@@ -22,7 +23,7 @@ function roofPalette(kind: RoofKindWithRoof, roofColor?: string): readonly [roof
   return [roofColor, shadow, light];
 }
 
-export function paintRoof(ctx: CanvasRenderingContext2D, building: Pick<Building, 'kind' | 'center' | 'size'> & { roofColor?: string }, selected: boolean, resolveCave?: CaveResolver): void {
+export function paintRoof(ctx: CanvasRenderingContext2D, building: Pick<Building, 'kind' | 'center' | 'size'> & { roofColor?: string }, selected: boolean, resolveCave?: CaveResolver, sheetId = 'hgss'): void {
   const { kind, center, size: [width, height], roofColor } = building;
   if (kind === 'cave-entrance') {
     const face = resolveCave?.(center, building.size);
@@ -30,7 +31,7 @@ export function paintRoof(ctx: CanvasRenderingContext2D, building: Pick<Building
     return;
   }
   const color = roofPalette(kind, roofColor)[0];
-  stamp(ctx, kind, kind === 'house' ? 'cottage' : kind, color, 3, center, [width, height], selected);
+  stamp(ctx, kind, kind === 'house' ? 'cottage' : kind, color, 3, center, [width, height], selected, sheetId, roofColor);
 }
 
 // Low split rails in local cell coordinates. Break the runs at garden gates.
@@ -107,12 +108,12 @@ function batchRoofs(ctx: CanvasRenderingContext2D, town: TownExterior, cell: num
     const color = b.style?.roofColor;
     const ready = artwork.has(illustrations.get(asset) ?? '');
     return {
-      key: JSON.stringify([asset, color, b.size, cell, ready]),
+      key: JSON.stringify([town.sheetId, asset, color, b.size, cell, ready]),
       x: (b.center[0] - town.center[0]) * cell - x, y: (b.center[1] - town.center[1]) * cell - y,
       paint(brush: CanvasRenderingContext2D) {
         brush.scale(cell, cell);
-        if (hasLandmark(asset)) drawLandmark(brush, asset, [0,0], b.size, false, color);
-        else paintRoof(brush, {kind: asset as RoofKind, center: [0,0], size: b.size, roofColor: color}, false);
+        if (hasLandmark(asset)) drawLandmark(brush, asset, [0,0], b.size, false, color, town.sheetId);
+        else paintRoof(brush, {kind: asset as RoofKind, center: [0,0], size: b.size, roofColor: color}, false, undefined, town.sheetId);
       },
     };
   });
@@ -243,7 +244,7 @@ export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExter
       const asset = item.style?.assetId;
       if (asset && hasLandmark(asset)) {
         drawLandmark(ctx, asset, [item.center[0] - town.center[0], item.center[1] - town.center[1]],
-          item.size, item.ref.id === selection, item.style?.roofColor);
+          item.size, item.ref.id === selection, item.style?.roofColor, town.sheetId);
         continue;
       }
       const kind = (item.style?.assetId as RoofKind | undefined) ?? 'house';
@@ -252,13 +253,13 @@ export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExter
         center: [item.center[0] - town.center[0], item.center[1] - town.center[1]],
         size: item.size,
         roofColor: item.style?.roofColor,
-      }, item.ref.id === selection, resolveCave);
+      }, item.ref.id === selection, resolveCave, town.sheetId);
     }
   } else {
     for (const building of town.buildings) {
       if (building.assetId && hasLandmark(building.assetId)) {
-        drawLandmark(ctx, building.assetId, building.center, building.size, building.id === selection, building.roofColor);
-      } else paintRoof(ctx, building, building.id === selection, resolveCave);
+        drawLandmark(ctx, building.assetId, building.center, building.size, building.id === selection, building.roofColor, town.sheetId);
+      } else paintRoof(ctx, building, building.id === selection, resolveCave, town.sheetId);
     }
   }
   ctx.restore();
@@ -302,12 +303,13 @@ export function paintTownLights(ctx: CanvasRenderingContext2D, town: TownExterio
     const shape = designs[id]?.[0] ?? id as Shape;
     const color = custom ? b.style?.roofColor : b.roofColor;
     const original = designs[id]?.[1] ?? ROOFS[id as RoofKindWithRoof]?.[0];
-    const key = illustrations.get(id);
+    const shared = sharedElevation(id);
+    const key = !shared && illustrations.get(id);
     const art = key && (!color || color === original) ? artwork.get(key) : undefined;
     const fitted = key && art?.naturalWidth ? illustrationLights[key] : undefined;
-    const lights = (custom ? b.style?.lights : undefined) ?? fitted ?? profiles[shape] ?? windows;
+    const lights = (custom ? b.style?.lights : undefined) ?? (shared ? serviceLights : fitted) ?? profiles[shape] ?? windows;
     if (!lights.length) continue;
-    const [w,h] = facade(...b.size,art);
+    const [w,h] = shared ? elevationFit(shared,...b.size) : facade(...b.size,art);
     const left = b.center[0] - (custom ? town.center[0] : 0) - w/2;
     const top = b.center[1] - (custom ? town.center[1] : 0) + b.size[1]/2 - h;
     for (const {at:[u,v],kind = 'warm',radius = .21} of lights) {
@@ -321,22 +323,14 @@ export function paintTownLights(ctx: CanvasRenderingContext2D, town: TownExterio
 }
 
 const illustrations = new Map(Object.entries({
-  'hoenn/pacifidlog-center': 'emerald/clinic',
-  'sinnoh/twinleaf-player': 'red',
-  'sinnoh/twinleaf-rival': 'blue',
-  'sinnoh/twinleaf-home': 'blue',
-  'sinnoh/sandgem-lab': 'lab',
-  'sinnoh/sandgem-assistant': 'flowers',
+
   'sinnoh/jubilife-tv': 'platinum/tv',
   'sinnoh/jubilife-terminal': 'platinum/global-terminal',
   'sinnoh/jubilife-school': 'emerald/school',
   'sinnoh/jubilife-poketch': 'office',
   'sinnoh/jubilife-condominiums': 'goldenrod',
   'sinnoh/oreburgh-museum': 'platinum/fossil-hall',
-  'sinnoh/oreburgh-gym': 'emerald/stone',
   'sinnoh/floaroma-flowers': 'flowers',
-  'sinnoh/floaroma-home': 'blue',
-  'sinnoh/eterna-gym': 'green',
   'sinnoh/eterna-galactic': 'platinum/headquarters',
   'sinnoh/eterna-cycles': 'emerald/bike',
   'sinnoh/eterna-herbs': 'flowers',
@@ -345,62 +339,47 @@ const illustrations = new Map(Object.entries({
   'sinnoh/hearthome-contest': 'emerald/contest',
   'sinnoh/hearthome-club': 'red',
   'sinnoh/hearthome-poffin': 'flowers',
-  'sinnoh/hearthome-gym': 'purple',
   'sinnoh/hearthome-foreign': 'platinum/chapel',
   'sinnoh/hearthome-hotel': 'celadon',
-  'sinnoh/hearthome-bebe': 'blue',
   'sinnoh/solaceon-daycare': 'red',
   'sinnoh/solaceon-news': 'office',
   'sinnoh/solaceon-seals': 'flowers',
   'sinnoh/veilstone-warehouse': 'arcade',
   'sinnoh/veilstone-store': 'platinum/veilstone-store',
-  'sinnoh/veilstone-gym': 'orange',
   'sinnoh/veilstone-headquarters': 'platinum/headquarters',
   'sinnoh/veilstone-game': 'arcade',
   'sinnoh/veilstone-prizes': 'shop',
   'sinnoh/veilstone-massage': 'flowers',
-  'sinnoh/pastoria-gym': 'azure',
   'sinnoh/pastoria-reminder': 'red',
-  'sinnoh/pastoria-home': 'blue',
   'sinnoh/celestic-shop': 'shop',
   'sinnoh/celestic-elder': 'dojo',
   'sinnoh/canalave-library': 'platinum/library',
-  'sinnoh/canalave-gym': 'emerald/stone',
   'sinnoh/canalave-inn': 'blue',
-  'sinnoh/canalave-deleter': 'red',
   'sinnoh/snowpoint-gym': 'platinum/ice',
   'sinnoh/snowpoint-northeast': 'platinum/snowy',
   'sinnoh/sunyshore-market': 'emerald/market',
   'sinnoh/sunyshore-lighthouse': 'platinum/beacon',
-  'sinnoh/sunyshore-gym': 'azure',
   'sinnoh/sunyshore-julia': 'flowers',
   'sinnoh/fight-frontier': 'gate',
   'sinnoh/survival-battleground': 'dojo',
   'sinnoh/resort-villa': 'platinum/villa',
   'sinnoh/resort-syndicate': 'emerald/contest',
   'sinnoh/snowpoint-temple-exterior': 'platinum/temple',
-  'hoenn/littleroot-player': 'red',
-  'hoenn/littleroot-neighbor': 'blue',
-  'hoenn/littleroot-birch': 'emerald/birch',
-  'hoenn/petalburg-gym': 'orange',
+
   'hoenn/rustboro-devon': 'emerald/devon',
-  'hoenn/rustboro-gym': 'emerald/stone',
   'hoenn/rustboro-school': 'emerald/school',
   'hoenn/dewford-hall': 'dojo',
-  'hoenn/dewford-gym': 'orange',
   'hoenn/slateport-tent': 'emerald/tent',
   'hoenn/slateport-ocean': 'emerald/ocean',
   'hoenn/slateport-market': 'emerald/market',
   'hoenn/slateport-club': 'flowers',
   'hoenn/slateport-shipyard': 'emerald/shipyard',
-  'hoenn/mauville-gym': 'azure',
   'hoenn/mauville-bike': 'emerald/bike',
   'hoenn/mauville-game': 'arcade',
   'hoenn/verdanturf-tent': 'emerald/tent',
   'hoenn/fallarbor-tent': 'emerald/tent',
   'hoenn/fallarbor-cozmo': 'blue',
   'hoenn/lavaridge-spa': 'emerald/bath',
-  'hoenn/lavaridge-gym': 'orange',
   'hoenn/lavaridge-herbs': 'flowers',
   'hoenn/fortree-tree-1': 'emerald/tree',
   'hoenn/fortree-tree-2': 'emerald/tree',
@@ -410,10 +389,7 @@ const illustrations = new Map(Object.entries({
   'hoenn/lilycove-museum': 'museum',
   'hoenn/lilycove-department-store': 'emerald/lily',
   'hoenn/lilycove-contest': 'emerald/contest',
-  'hoenn/mossdeep-steven': 'blue',
-  'hoenn/mossdeep-gym': 'purple',
   'hoenn/mossdeep-space': 'emerald/space',
-  'hoenn/sootopolis-gym': 'azure',
   'hoenn/sootopolis-villa-4': 'emerald/villa',
   'hoenn/sootopolis-villa-5': 'emerald/villa',
   'hoenn/pacifidlog-raft-1': 'emerald/raft',
@@ -430,31 +406,24 @@ const illustrations = new Map(Object.entries({
   'hoenn/briney-dock-exterior': 'emerald/cottage',
   'hoenn/slateport-harbor-exterior': 'emerald/port',
   'hoenn/lilycove-harbor-exterior': 'emerald/port',
-
   'johto/bell-gate': 'gate', 'johto/kurts-house': 'dojo', 'kanto/soul-house': 'memorial',
   'kanto/pewter-museum': 'museum', 'johto/goldenrod-flower-shop': 'flowers',
   'kanto/celadon-condominiums': 'office', 'johto/global-terminal': 'arcade',
   'johto/goldenrod-game-corner': 'arcade', 'kanto/celadon-game-corner': 'arcade',
-  'johto/violet-gym': 'azure', 'johto/azalea-gym': 'green', 'johto/goldenrod-gym': 'orange',
-  'johto/ecruteak-gym': 'purple', 'johto/cianwood-gym': 'orange', 'johto/olivine-gym': 'azure',
-  'johto/mahogany-gym': 'azure', 'johto/blackthorn-gym': 'purple',
-  'kanto/pewter-gym': 'orange', 'kanto/cerulean-gym': 'azure', 'kanto/vermilion-gym': 'orange',
-  'kanto/celadon-gym': 'green', 'kanto/fuchsia-gym': 'purple', 'kanto/saffron-gym': 'purple',
-  'kanto/viridian-gym': 'orange',
+
   'johto/bell-tower': 'bell', 'johto/burned-tower': 'ruin', 'johto/sprout-tower': 'sprout',
   'johto/olivine-lighthouse': 'lighthouse', 'johto/slowpoke-well': 'well', 'johto/dance-theater': 'theater',
-  'kanto/fighting-dojo': 'dojo', 'kanto/red-home': 'red', 'kanto/blue-home': 'blue',
-  'johto/new-bark-player-home': 'red', 'johto/new-bark-neighbor-home': 'blue',
+  'kanto/fighting-dojo': 'dojo',
   'johto/goldenrod-department-store': 'goldenrod', 'kanto/celadon-department-store': 'celadon',
   'kanto/silph-co': 'office', 'johto/goldenrod-radio-tower': 'radio', 'kanto/lavender-radio-tower': 'lavender',
   'johto/goldenrod-station': 'station', 'kanto/saffron-station': 'station',
-  'johto/elm-lab': 'lab', 'kanto/oak-lab': 'lab', house: 'red', shop: 'shop', center: 'center',
 }));
 const artwork = new Map<string, HTMLImageElement>();
 const unavailable = new Set<string>();
 const loading = new Map<string, Promise<void>>();
 
 export function loadElevation(id: string): Promise<void> | undefined {
+  if (sharedElevation(id)) return;
   const name = illustrations.get(id);
   if (!name || unavailable.has(name) || artwork.has(name) || typeof Image === 'undefined') return;
   if (!loading.has(name)) {
@@ -474,14 +443,16 @@ let cachedPixels = 0;
 const elevations = new Map<string, HTMLCanvasElement>();
 
 function stamp(ctx: CanvasRenderingContext2D, id: string, shape: Shape, color: string, detail: number,
-  [x, y]: Point, [w, h]: Point, selected: boolean) {
+  [x, y]: Point, [w, h]: Point, selected: boolean, sheetId: string, tint?: string) {
   const transform = ctx.getTransform();
   const span = Math.max(w * Math.hypot(transform.a, transform.b), h * Math.hypot(transform.c, transform.d));
   const level = span <= 32 ? 32 : span <= 64 ? 64 : span <= 128 ? 128 : span <= 256 ? 256 : span <= 512 ? 512 : 1024;
   const original = designs[id]?.[1] ?? ROOFS[id as RoofKindWithRoof]?.[0];
-  const art = color === original ? artwork.get(illustrations.get(id) ?? '') : undefined;
+  const shared = sharedElevation(id);
+  const art = !shared && color === original ? artwork.get(illustrations.get(id) ?? '') : undefined;
   const ready = art && art.naturalWidth > 0;
-  const key = id + ':' + color + ':' + level + (ready ? ':art:' + w / h : '');
+  const key = shared ? [sheetId,id,tint,w,h,level].join(':')
+    : id + ':' + color + ':' + level + (ready ? ':art:' + w / h : '');
   let image = elevations.get(key);
   if (image) {
     elevations.delete(key);
@@ -497,13 +468,19 @@ function stamp(ctx: CanvasRenderingContext2D, id: string, shape: Shape, color: s
     image.width = image.height = resolution;
     const brush = image.getContext('2d')!;
     brush.scale(resolution / 100, resolution / 100);
-    if (ready) {
+    if (shared) {
+      const accent = (shared === 'home' || shared === 'gym') && id !== 'house' ? color : undefined;
+      paintShared(brush,shared,sheetId,id,w,h,level,tint ?? (id.startsWith('kanto/') || id.startsWith('johto/') || id.startsWith('unova/nuvema-') ? accent : undefined));
+    } else if (ready) {
       const [fw,fh] = facade(w,h,art);
       const width = 100*fw/w, height = 100*fh/h;
       brush.fillStyle = '#253b3040';
       brush.beginPath();
       brush.ellipse(51, 94, width * .47, 5, 0, 0, Math.PI * 2);
       brush.fill();
+      // Keep individual landmark silhouettes. Flatten specular highlights
+      // once in the stamp, never during camera motion.
+      brush.filter = level <= 64 ? 'saturate(.82) contrast(.86)' : 'saturate(.9) contrast(.93)';
       brush.imageSmoothingQuality = 'high';
       brush.drawImage(art, 50 - width / 2, 100 - height, width, height);
     } else paintElevation(brush, id, shape, color, detail);
@@ -531,9 +508,9 @@ function stamp(ctx: CanvasRenderingContext2D, id: string, shape: Shape, color: s
 }
 
 export function drawLandmark(ctx: CanvasRenderingContext2D, id: string, center: Point, size: Point,
-  selected: boolean, tint?: string): void {
+  selected: boolean, tint?: string, sheetId = 'hgss'): void {
   const [shape, color, detail] = designs[id];
-  stamp(ctx, id, shape, tint ?? color, detail, center, size, selected);
+  stamp(ctx, id, shape, tint ?? color, detail, center, size, selected, sheetId, tint);
 }
 
 function paintElevation(ctx: CanvasRenderingContext2D, id: string, shape: Shape, color: string, detail: number) {

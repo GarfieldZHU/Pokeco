@@ -21,6 +21,12 @@ The current eight surface edition sheets contain 116 settlement entries. Showing
 
 Local Black/White preview (#172) adds 35 original vector exteriors across 13 settlements. This brings the local inventory to 93 sites and 355 buildings, covering 66 of 116 settlement entries. The other 50 include [Black City](https://bulbapedia.bulbagarden.net/wiki/Black_City) and [White Forest](https://bulbapedia.bulbagarden.net/wiki/White_Forest), which share cell [689,306] and await edition selection (#181). See the town sources in `town-buildings.json` for facility identities. Footprints, street paths and door lights are schematic. The published baseline has 80 sites and 320 buildings.
 
+![Edition elevations](assets/buildings/edition-elevations.png)
+
+Rows follow the table. Columns show Center, Mart, home, lab and Gym. The empty Black/White slot is intentional. Of 355 exteriors, 198 use the new vector family, including all 57 Centers and 37 ordinary Marts. Named exceptions keep their own silhouettes. Illustrated landmarks use quieter highlights at small sizes. The vector code and per-site accents live in [town-elevations.ts](../typescript/town-elevations.ts). Door width follows the local street, while the color and material follow the road style. The default shared approach uses stone in cities, wood at Pacifidlog, snow in Snowpoint and earth elsewhere. These materials are cartographic choices.
+
+Run `node scripts/check-town-elevations.ts` after building or pass a deployed base URL and commit. It checks the bottom edge of every vector door at 8, 20, 64 and 128 pixels per cell, restoration after tint changes and distinct edition renders. The reference sheet in `target/208/` uses the same renderer as the atlas.
+
 ## Audit data
 
 Read `exterior-audit.json` relative to the release assets directory. Each site records settlement or field scope, source links, footprints, centers and south-edge thresholds in sheet coordinates. Thresholds are schematic. A null game total means no complete census. The browser audit isolates roofs from road and place hits, checks every footprint and restores it pixel for pixel. Physical-device and game layout checks remain separate.
