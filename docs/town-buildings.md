@@ -92,3 +92,7 @@ Use [the building inventory](../data/world/town-buildings.json) for the three-la
 - Independent review found P1 approach crossings in Dewford, Mossdeep and Rustboro, duplicate lanes, and decks covering sails. The revised layout shares access lanes, ends at doors and sizes decks from effective footprints. Build validation rejects Emerald streets and walking routes crossing roof interiors. P2 corrections cover keyboard filtering, tower and department store categories, cable car scenery and specialized shops.
 
 Run the staged terrain bake for Emerald after geometry edits. Verify the new package with the three-width view audit, API checks, terrain seams and the Route 126 round trip.
+
+### Town focus and overlays
+
+On explicit focus, the camera first tries a small translation at the original scale. It tests both upper corners (caption and minimap), the scale strip, zoom controls and viewport edges against every building footprint. It can back off in 2.5% steps, keeping roofs visible. If no solution fits, lower controls take priority. The mobile caption in its own row and a bare SDK canvas reserve no overlay space. The four browser audit sizes are 1366×900, 1080×710, 360×800 and 320×800.

@@ -104,4 +104,6 @@ Use `node scripts/check-terrain-effects.ts [--metal|--browser=firefox|--browser=
 
 On Chromium DPR 2, the New Bark compact comparison gave 7.95 mean error and 5.45% strong differences. Keep L16/L32 until both thresholds (5 and 2.5%) pass.
 
-The versioned demo packs scene routes, terrain and town inventory in columns, interns layer descriptions and reconstructs world transfers from regional and inset entries. The independent API payload stays unchanged. CI compares the complete decoded value with `renderer.json`. On the same 118-view build this reduced the measured effects shell from 258,667 to 254,331 bytes (250 KiB budget).
+The versioned demo packs scene routes, terrain and town inventory in columns, interns layer descriptions and reconstructs world transfers from regional and inset entries. The independent API payload stays unchanged. CI compares the complete decoded value with `renderer.json`. On the same 118-view build this reduced the measured effects shell from 258,667 to 254,637 bytes (250 KiB budget).
+
+A Chromium Range probe against the existing Platinum preview on Pages at `421d394` returned HTTP 206 and 64 bytes for bytes 0–63. Only the same-origin reader could inspect ETag and Content-Range. An external embed fetching directly from another origin must use a host exposing both headers via `Access-Control-Expose-Headers`. This tests delivery headers only. No PMTiles archive has been deployed by this experiment.

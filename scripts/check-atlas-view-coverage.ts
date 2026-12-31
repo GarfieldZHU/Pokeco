@@ -16,9 +16,9 @@ const address = server?.address();
 const base = new URL(published ?? `http://127.0.0.1:${typeof address === 'object' && address?.port}/`);
 const browser = await chromium.launch({ executablePath: process.env.POKECO_CHROMIUM });
 try {
-  for (const width of [1366, 360, 320]) {
+  for (const width of [1366, 1080, 360, 320]) {
     const page = await browser.newPage({
-      viewport: { width, height: width > 760 ? 900 : 800 },
+      viewport: { width, height: width === 1080 ? 710 : width > 760 ? 900 : 800 },
       hasTouch: width < 760, isMobile: width < 760, reducedMotion: 'reduce',
     });
     const errors: string[] = [];
@@ -143,7 +143,7 @@ try {
             if (map.renderer.focusedTownExterior() !== town.townId)
               throw new Error('Town did not retain focus');
             const origin = canvas.getBoundingClientRect();
-            const controls = Array.from(canvas.parentElement!.querySelectorAll(':scope > .map-hud > *'),
+            const controls = Array.from(canvas.parentElement!.querySelectorAll(':scope > .map-hud > *, :scope > .map-caption, :scope > .atlas-minimap'),
               node => node.getBoundingClientRect()).filter(box => box.width && box.height);
             const shown = pixels();
             const roofs = town.buildings.map(building => {
