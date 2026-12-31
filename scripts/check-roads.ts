@@ -8,7 +8,19 @@ import type { RendererBootstrap } from '../typescript/atlas-client.ts';
 import { previewServer } from './preview.ts';
 import { terrainFrame } from './terrain-frame.ts';
 
-const release = JSON.parse(await readFile('dist/release.json', 'utf8'));
+const live = process.argv.indexOf('--live');
+const base = live < 0 ? undefined : process.argv[live+1];
+async function data(file: string) {
+  if (!base) return readFile('dist/' + file, 'utf8');
+  const response = await fetch(new URL(file, base));
+  assert.ok(response.ok, file);
+  return response.text();
+}
+const release = JSON.parse(await data('release.json'));
+if (live >= 0) {
+  assert.ok(base && process.argv[live+2], 'Expected --live <url> <commit>');
+  assert.equal(release.commit, process.argv[live+2]);
+}
 type IndexSheet = {
   id: string;
   unverified: string[];
@@ -17,7 +29,7 @@ type IndexSheet = {
   entrances: { id: string; kind: string; approach: number[][]; door: number[] }[];
 };
 const index: { sheets: IndexSheet[] } = JSON.parse(
-  await readFile('dist/' + release.assets + '/roads.json', 'utf8'),
+  await data(release.assets + '/roads.json'),
 );
 assert.equal(index.sheets.length, 8);
 assert.ok(index.sheets.flatMap((s) => s.segments).length >= 761);
@@ -61,7 +73,7 @@ for (let i = 1; i < forecourt.length; i++)
 
 // A world transfer can enter a separate scene or focus an inset in place.
 const { views, townBuildings }: RendererBootstrap = JSON.parse(
-  await readFile('dist/' + release.assets + '/renderer.json', 'utf8'),
+  await data(release.assets + '/renderer.json'),
 );
 const canalave = townBuildings!.find(t => t.townId === 'sinnoh/canalave-city')!;
 const bend = laneElbows(canalave.townId, canalave.paths).find(([, [x,y]]) => x === -16 && y === 0)!.at(-1)!;
@@ -147,10 +159,11 @@ try {
       page.on('pageerror', (e) => errors.push(e.message));
       const resources: string[] = [];
       page.on('request', (r) => resources.push(r.url()));
-      await page.goto('http://127.0.0.1:' + address.port + '/?lang=zh#map');
+      await page.goto((base ?? 'http://127.0.0.1:' + address.port + '/') + '?lang=zh#map');
+      if (base) assert.ok(resources.some(r => r.includes('/' + release.assets + '/')), 'Mixed release');
       await page.waitForFunction(() => window.pokecoTestMap?.());
       await terrainFrame(page);
-      assert.ok(!resources.some((url) => /\/(road-model|roads|atlas-frame)\.(js|json)$/.test(url)));
+      assert.ok(!resources.some((url) => /\/(road-model|road-joins|roads|atlas-frame)\.(js|json)$/.test(url)));
       const cold = await page.evaluate(() => performance.now());
       for (const mode of ['legacy', 'surface', 'schematic'] as const) {
         await page.evaluate(async (mode) => {
