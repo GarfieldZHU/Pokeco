@@ -5,7 +5,7 @@
   "type": "module",
   "engines": {
     "node": ">=24",
-    "pnpm": "12.3.4"
+    "pnpm": "12.31.0"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
@@ -21,11 +21,11 @@
     "editor:merge": "node scripts/editor-cli.ts merge"
   },
   "devDependencies": {
-    "@duckdb/node-api": "2.0.1-r.1",
-    "@types/node": "24.10.1",
+    "@duckdb/node-api": "2.0.1-r.2",
+    "@types/node": "24.19.5",
     "esbuild": "0.28.2",
-    "playwright": "1.61.1",
+    "playwright": "1.66.1",
     "pmtiles": "4.5.0",
-    "typescript": "5.9.3"
+    "typescript": "7.1.2"
   }
 }

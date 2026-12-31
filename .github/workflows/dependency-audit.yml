@@ -1,0 +1,47 @@
+name: Dependency audit
+on:
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'pnpm-*.yaml'
+      - '**/Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/actions/setup-build/action.yml'
+      - '.github/workflows/dependency-audit.yml'
+      - '.github/dependabot.yml'
+  schedule:
+    - cron: '41 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - name: Check pnpm itself against reviewed advisories
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p 'require("./package.json").engines.pnpm')
+          test "$(pnpm --version)" = "$version"
+          # The package manager does not appear in its own project lockfile.
+          alerts=$(gh api --paginate "advisories?ecosystem=npm&affects=pnpm%40$version&type=reviewed" \
+            --jq '.[] | select(.withdrawn_at == null) | .html_url')
+          if [[ -n "$alerts" ]]; then
+            echo "$alerts"
+            exit 1
+          fi
+      - name: Audit Node dependencies including build tools
+        run: pnpm audit
+      - uses: taiki-e/install-action@2e53f2042a857e0917426871cbe3f2a9280eba17 # v2.91.14
+        with:
+          tool: cargo-audit@0.23.0
+      - name: Audit the Cargo workspace against RustSec
+        run: cargo audit
