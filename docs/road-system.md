@@ -2,7 +2,7 @@
 
 English | [中文](../zh_CN/docs/road-system.md) · [Map architecture](map-design.md) · [Feature #160](https://github.com/GarfieldZHU/Pokeco/issues/160)
 
-## 1.13 opt-in pilot
+## Opt-in road surfaces
 
 Use the legend or open `?roads=surface#map`. Classic mode loads neither the road modules nor the inventory on startup. See the [API](api.md) for overrides. Original Canvas patterns use 64 or 128 pixels depending on device resolution. Each map caches up to 48 patterns and downloads no road textures.
 
@@ -10,14 +10,14 @@ The build joins edition records to layout anchors in `roads.json`. Logical edges
 
 | Sheet | Edges | Runs | Edges with fallback | Settlements without exteriors |
 |---|---:|---:|---:|---:|
-| black-white |72|110|3|15|
+| black-white |72|108|0|2|
 | emerald |116|121|0|0|
 | hgss |190|251|2|0|
 | platinum |97|174|1|0|
-| scarlet-violet |66|142|3|12|
-| sun-moon |93|153|3|9|
-| sword-shield |68|113|0|11|
-| x-y |63|115|3|16|
+| scarlet-violet |71|140|0|12|
+| sun-moon |99|152|0|9|
+| sword-shield |70|111|0|11|
+| x-y |72|130|0|16|
 
 [Classic](assets/roads/legacy.png) · [Surface](assets/roads/surface.png) · [Schematic](assets/roads/schematic.png) · [New Bark](assets/roads/town-on.png) · [Roofs hidden](assets/roads/town-no-roofs.png)
 
@@ -122,3 +122,13 @@ The X/Y [Saison Canal](https://bulbapedia.bulbagarden.net/wiki/Saison_Canal) now
 ### Street joins
 
 Surface streets use short overlapping elbows where surveyed legs share an endpoint. Door caps stay flat. A cached path holds the public lanes and each draw adds only the active entrances. At Canalave Library a short link reaches the rounded west bank turn. The road check compares its endpoint with the emitted port centerline, without changing the bridge, routing graph or terrain pack.
+
+### Surface transitions and bends
+
+[Matched close-ups before and after](assets/roads/joins.png) show snow, gravel, earth, grass, sand and timber. Landscape references include [Johto 29](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_29), [Hoenn 113](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_113), [Sinnoh 216](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_216) and [Unova 4](https://bulbapedia.bulbagarden.net/wiki/Unova_Route_4). Pavement geometry and finishes are atlas interpretations.
+
+At 8 CSS pixels per cell, surface mode replaces paired round caps with a quadratic strip. Each arm uses at most 42% of the adjacent leg and 1.35 cells. Width changes on the wider side only. World-aligned textures crossfade, except at decks where a 0.48-cell limit and a clean timber edge preserve the landing. Isolated town elbows share one curve. Entrances and branch ends retain their survey coordinates. The graph, route conditions and texture phase stay unchanged.
+
+Of 588 adjacent run pairs, 579 allow interpolation. Three shore contacts retain dashed guides. Six short or tight turns on Hoenn 127 and Johto 40, 47, Olivine Lighthouse and Battle Frontier access retain their original joins to avoid folding the inner edge. The 209 shared alignment candidates include common approaches and version variants. Do not infer new connections from painted overlaps. Missing exteriors are listed in each sheet's `missingExteriors` field.
+
+After deployment run `node scripts/check-roads.ts --matrix --live https://garfieldzhu.github.io/Pokeco/ <full-commit>` to verify the deployed index and browser asset version. The captures in `target/roads` use desktop Chromium with emulated viewport sizes and pixel densities.
