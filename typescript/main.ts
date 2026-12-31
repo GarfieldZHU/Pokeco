@@ -22,7 +22,9 @@ if (!languageParam) {
 }
 
 const edition = new URLSearchParams(location.search).get('unova');
-const atlasClient = createBundledClient(edition === 'black' || edition === 'black-market' || edition === 'white' ? edition : undefined);
+const stage = new URLSearchParams(location.search).get('wyndon');
+const atlasClient = createBundledClient(edition === 'black' || edition === 'black-market' || edition === 'white' ? edition : undefined,
+  stage === 'locked' || stage === 'key' || stage === 'postgame' ? stage : undefined);
 let dex: ReturnType<typeof createPokedexApp> | undefined;
 let routeRevision = 0;
 const atlas = createAtlasApp(atlasClient, language, next => {

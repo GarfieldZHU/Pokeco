@@ -1,3 +1,4 @@
+import type { WyndonStage } from './wyndon.js';
 import type { UnovaEdition } from './unova-edition.js';
 import { unpackRenderer } from './renderer-columns.js';
 import type { TownExterior } from './town-buildings.js';
@@ -26,7 +27,7 @@ export type RendererBootstrap = {
   japanese?: Readonly<Record<string, string>>;
   views: readonly PublishedView[];
 };
-type Discovery = { unova?: UnovaEdition; manifestUrl: URL; manifest?: AtlasManifestV1 };
+type Discovery = { wyndon?: WyndonStage; unova?: UnovaEdition; manifestUrl: URL; manifest?: AtlasManifestV1 };
 type GeometryInput = ({ wasmUrl: URL; wasmBytes?: never } | { wasmBytes: BufferSource; wasmUrl?: never }) & RequestOptions;
 type Search = RequestOptions & { text: string; view?: ViewRef; kinds?: readonly string[]; limit?: number; cursor?: string };
 type Request = { controller: AbortController; promise: Promise<unknown>; users: number; ready: boolean };
@@ -111,7 +112,7 @@ function assetUrl(base: URL, path: string): URL {
 
 const paths = { views: 'views.json', catalog: 'catalog.json', wasm: 'world.wasm' };
 
-export async function createAtlasClient({ manifestUrl, manifest, unova }: Discovery, { signal }: RequestOptions = {}): Promise<AtlasClient> {
+export async function createAtlasClient({ manifestUrl, manifest, unova, wyndon }: Discovery, { signal }: RequestOptions = {}): Promise<AtlasClient> {
   checkAbort(signal);
   const release = manifest ?? await json(manifestUrl, signal) as AtlasManifestV1;
   if (!release || typeof release.apiVersion !== 'string' || !/^1\.\d+\.\d+$/.test(release.apiVersion)
@@ -131,16 +132,17 @@ export async function createAtlasClient({ manifestUrl, manifest, unova }: Discov
   }
   return new AtlasClient(base, release, release.releaseId, release.capabilities.includes('continuous-world.v1'),
     release.capabilities.includes('terrain-style.v1'), release.capabilities.includes('renderer-bootstrap.v1'),
-    release.capabilities.includes('route-planning.v1'), false, unova);
+    release.capabilities.includes('route-planning.v1'), false, unova, wyndon);
 }
 
 // The Demo is already loaded from a pinned bundle and uses its own module URL as the base.
-export function createBundledClient(unova?: UnovaEdition): AtlasClient {
+export function createBundledClient(unova?: UnovaEdition, wyndon?: WyndonStage): AtlasClient {
   const base = new URL('./', import.meta.url);
-  return new AtlasClient(base, paths, base.pathname.split('/').at(-2) ?? '', true, true, true, true, true, unova);
+  return new AtlasClient(base, paths, base.pathname.split('/').at(-2) ?? '', true, true, true, true, true, unova, wyndon);
 }
 
 export class AtlasClient {
+  readonly wyndon?: WyndonStage;
   readonly unova?: UnovaEdition;
   readonly releaseId: string;
   private readonly base: URL;
@@ -159,10 +161,14 @@ export class AtlasClient {
   private disposed = false;
 
   constructor(base: URL, resourcePaths: typeof paths, releaseId: string, continuousWorld = false,
-    styledTerrain = false, bundledRenderer = false, routing = false, compact = false, unova?: UnovaEdition) {
+    styledTerrain = false, bundledRenderer = false, routing = false, compact = false, unova?: UnovaEdition, wyndon?: WyndonStage) {
     if (unova !== undefined && !['black', 'black-market', 'white'].includes(unova)) {
       throw new AtlasError('INVALID_ARGUMENT', 'Unsupported Unova edition');
     }
+    if (wyndon !== undefined && !['locked','key','postgame'].includes(wyndon)) {
+      throw new AtlasError('INVALID_ARGUMENT', 'Unsupported Wyndon stage');
+    }
+    this.wyndon = wyndon;
     this.unova = unova;
     this.compact = compact;
     this.base = new URL(base);
@@ -251,8 +257,12 @@ export class AtlasClient {
       throw new AtlasError('INCOMPATIBLE_VERSION', 'Invalid atlas feature catalog');
     }
     const visible = this.unova ? markers.filter(item => this.includesPlace(item.ref.id)) : markers;
+    if (this.indexedCatalog) return visible;
+    const names = this.wyndon && (await import('./wyndon.js')).towerNames(this.wyndon);
+    this.assertUsable(signal);
     if (!this.indexedCatalog) {
       this.indexedCatalog = visible.map((item: AtlasFeature) => {
+        if (names?.[item.ref.id]) item = { ...item, names: names[item.ref.id] };
         this.featureByKey.set(JSON.stringify([item.ref.namespace, item.ref.id]), item);
         const placementsByView = Map.groupBy(item.placements, placement => viewKey(placement.view));
         for (const [key, placements] of placementsByView) {
@@ -285,7 +295,7 @@ export class AtlasClient {
     }
     const query = normalizeMapSearch(text);
     const key = view ? viewKey(view) : undefined;
-    const scope = encodeURIComponent(JSON.stringify([this.releaseId, query, key, [...new Set(kinds)].sort()]));
+    const scope = encodeURIComponent(JSON.stringify([this.releaseId, query, key, [...new Set(kinds)].sort(), this.wyndon, this.unova]));
     let offset = 0;
     if (cursor !== undefined) {
       const [value, scoped, ...extra] = cursor.split(':');
@@ -374,15 +384,24 @@ export class AtlasClient {
       || data.views.some(item => !item?.view || !Array.isArray(item.bounds))) {
       throw new AtlasError('INCOMPATIBLE_VERSION', 'The compiled map schema is incompatible');
     }
-    const scoped = this.unova ? (await import('./unova-edition.js')).editionBootstrap(data, this.unova) : data;
+    let scoped = this.unova ? (await import('./unova-edition.js')).editionBootstrap(data, this.unova) : data;
     this.assertUsable(signal);
+    if (this.wyndon) {
+      const { towerSheet } = await import('./wyndon.js');
+      scoped = { ...scoped, worldSheets: scoped.worldSheets.map(w => w.id === 'sword-shield'
+        ? { ...w, sheet: towerSheet(w.sheet, this.wyndon!) } : w) };
+      this.assertUsable(signal);
+    }
     this.bootstrap = scoped;
     return { ...scoped, geometry, terrainRoot: assetUrl(this.base, 'terrain/') };
   }
 
   async japaneseNames(signal?: AbortSignal): Promise<Record<string, string>> {
     if (this.bootstrap?.japanese) return this.bootstrap.japanese;
-    const names = await this.read<Record<string, string>>('japanese.json', signal);
+    const names = { ...await this.read<Record<string, string>>('japanese.json', signal) };
+    if (this.wyndon) {
+      for (const [id,row] of Object.entries((await import('./wyndon.js')).towerNames(this.wyndon))) names[id] = row.ja;
+    }
     if (this.bootstrap) this.bootstrap = { ...this.bootstrap, japanese: names };
     return names;
   }
@@ -395,7 +414,9 @@ export class AtlasClient {
       if (!sheet?.size || !Array.isArray(sheet.places) || !Array.isArray(sheet.segments)) {
         throw new AtlasError('INCOMPATIBLE_VERSION', 'The regional sheet is incompatible');
       }
-      const scoped = this.unova && view.sheetId === 'black-white'
+      const scoped = this.wyndon && view.sheetId === 'sword-shield'
+        ? (await import('./wyndon.js')).towerSheet(sheet, this.wyndon)
+        : this.unova && view.sheetId === 'black-white'
         ? (await import('./unova-edition.js')).editionSheet(sheet, this.unova) : sheet;
       return { kind: 'region', id: view.sheetId, sheet: scoped, tiles: assetUrl(this.base, record.tiles).href };
     }
@@ -442,6 +463,10 @@ export class AtlasClient {
     this.assertUsable(signal);
     if (graph?.id !== edition || !Array.isArray(graph.nodes) || !Array.isArray(graph.ways)) {
       throw new AtlasError('INCOMPATIBLE_VERSION', 'Invalid routing graph');
+    }
+    if (edition === 'sword-shield' && this.wyndon) {
+      snapshot.prerequisites = (snapshot.prerequisites ?? []).filter(id => id !== 'tower-access');
+      if (this.wyndon !== 'locked') snapshot.prerequisites.push('tower-access');
     }
     if (edition === 'black-white' && this.unova) {
       if (![snapshot.from, snapshot.to].every(id => this.includesPlace(id))) {

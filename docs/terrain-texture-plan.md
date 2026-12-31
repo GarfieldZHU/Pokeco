@@ -227,7 +227,7 @@ These edits use the existing vector sheets. The sources establish connections an
 
 - X/Y · [Lumiose](https://bulbapedia.bulbagarden.net/wiki/Lumiose_City) links five road gates with a ring around Prism Tower, four avenues and canal crossings. Keep the Z-A scene separate. [Snowbelle](https://bulbapedia.bulbagarden.net/wiki/Snowbelle_City) has a local snow field beside Route 20.
 - Sun/Moon · [Seafolk Village](https://bulbapedia.bulbagarden.net/wiki/Seafolk_Village) connects floating facilities to Poni by wooden walkways. The ferry retains its own restrictions.
-- Sword/Shield · [Wyndon](https://bulbapedia.bulbagarden.net/wiki/Wyndon) keeps its main station and stadium apart from the tower monorail. Supply `tower-access` for the key or postgame. The station carries the Rose Tower name. The landmark retains Battle Tower for encounter matching. Automatic story-dependent naming remains open.
+- Sword/Shield · [Wyndon](https://bulbapedia.bulbagarden.net/wiki/Wyndon) keeps its main station and stadium apart from the tower monorail. [Story progress](api.md#wyndon-story-progress) controls monorail access and tower labels without changing encounter IDs.
 - Scarlet/Violet · [Levincia](https://bulbapedia.bulbagarden.net/wiki/Levincia) joins the two districts across the inlet. Keep the eastern swim requirement. Historical harbor use provides no evidence for a ferry.
 
 Run `node --test tests/regional-landforms.test.ts`, then rebuild and run `node scripts/check-atlas-api.ts`. Recheck the district centers at 320, 360 and 1366 px before authoring roofs or baking tiles.

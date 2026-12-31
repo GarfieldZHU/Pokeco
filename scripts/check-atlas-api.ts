@@ -1035,6 +1035,27 @@ try {
   assert.deepEqual((await client.planRoute(towerTrip)).missing, ['tower-access']);
   assert.equal((await client.planRoute({ ...towerTrip, prerequisites: ['tower-access'] })).status, 'verified');
   assert.equal((await client.planRoute({ ...towerTrip, to: 'galar/wyndon-stadium' })).status, 'verified');
+  await assert.rejects(createAtlasClient({manifestUrl,manifest,wyndon:'invalid' as never}),{code:'INVALID_ARGUMENT'});
+  for (const wyndon of ['locked','key','postgame'] as const) {
+    const staged = await createAtlasClient({manifestUrl,manifest,wyndon});
+    const ref = { namespace:'pokeco', id:towerTrip.to };
+    const title = wyndon === 'postgame' ? 'Battle Tower' : 'Rose Tower';
+    assert.equal((await staged.getFeature(ref))?.names.en,title);
+    assert.ok((await staged.search({text:title})).items.some(f=>f.ref.id===ref.id));
+    const platform = await staged.getFeature({...ref,id:'galar/tower-platform'});
+    assert.equal(platform?.names.en,title+' Platform');
+    const view = await staged.loadView({kind:'region',sheetId:'sword-shield'});
+    assert.ok(view.kind === 'region');
+    assert.equal(view.sheet.places.find(p=>p.id===ref.id)?.en,title);
+    for (const prerequisites of [[],['tower-access']]) {
+      const trip = await staged.planRoute({...towerTrip,prerequisites});
+      assert.equal(trip.status,wyndon === 'locked' ? 'blocked' : 'verified');
+      assert.ok(trip.legs.some(leg=>leg.featureId==='galar/wyndon-monorail' && leg.mode==='rail'));
+    }
+    assert.equal((await staged.planRoute({...towerTrip,to:'galar/wyndon-stadium'})).status,'verified');
+    staged.dispose();
+  }
+  assert.equal((await client.getFeature({namespace:'pokeco',id:towerTrip.to}))?.names.en,'Battle Tower');
   const boundary = {
     edition: 'hgss', from: 'johto/violet-city', to: 'johto/route-32-cave-junction', modes: ['walk'],
   } as const;

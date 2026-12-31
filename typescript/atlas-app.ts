@@ -841,6 +841,11 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
       const unit = currentLocale === 'zh' ? ' 个地点' : count === 1 && currentLocale === 'en' ? ' place' : t('地点数');
       status.textContent = count ? count + unit : t('未找到匹配的地点');
     };
+    if (sheet.regions.includes('galar') && sheet.places.some(p => p.id === 'galar/tower-platform')) {
+      void import('./wyndon.js').then(({stagePicker}) => {
+        section.insertBefore(stagePicker(map?.language() ?? language, atlasClient.wyndon),search);
+      });
+    }
     if (sheet.regions.includes('unova')) {
       const locale = map?.language() ?? language;
       const titles = locale === 'zh' ? ['共址 · 黑色市／白色森林','黑 · 不足4位训练家','黑 · 至少4位训练家','白 · 白色森林']
@@ -853,6 +858,7 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
       select.value = atlasClient.unova ?? '';
       select.addEventListener('change', () => {
         const url = new URL(location.href);
+        url.searchParams.delete('wyndon');
         url.searchParams.set('unova', select.value || 'both');
         url.hash = 'map';
         location.assign(url);
@@ -1035,6 +1041,10 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
       ecologyToggle.disabled = false;
       const pilot = new URLSearchParams(location.search).get('terrain');
       if (location.hash.startsWith('#map/ecology')) void showMapEcology(encounterLink(location.hash));
+      else if (atlasClient.wyndon || params.get('wyndon') === 'default') {
+        const edition = regionalMapFor('galar');
+        if (edition) openWorldSheet(edition);
+      }
       else if (atlasClient.unova || params.get('unova') === 'both') {
         const edition = regionalMapFor('unova');
         if (edition) openWorldSheet(edition);
