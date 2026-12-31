@@ -2,6 +2,21 @@
 
 [English](../../docs/town-buildings.md) | 中文 · [地图设计](map-design.md) · [地区覆盖](region-coverage.md)
 
+## 分版本建筑轮廓 · #208
+
+按[桔梗市](https://bulbapedia.bulbagarden.net/wiki/Violet_City)（心金／魂银）、[古玫镇](https://bulbapedia.bulbagarden.net/wiki/Oldale_Town)（绿宝石）、[真砂镇](https://bulbapedia.bulbagarden.net/wiki/Sandgem_Town)（白金）和[唐草镇](https://bulbapedia.bulbagarden.net/wiki/Accumula_Town)（黑／白）的版本地图核对设施，并查阅[宝可梦中心](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Center)和[友好商店](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9_Mart)的历代资料。游戏画面仅作参考，原创绘制沿用项目 MIT 许可。
+
+| 版本 | 宝可梦中心 | 商店 |
+| --- | --- | --- |
+| 心金／魂银 | 暖红弧顶、圆形标识、浅色墙体 | 蓝色坡顶与玻璃橱窗 |
+| 绿宝石 | 低矮朱红顶、横向浅色檐带 | 蓝色雨篷、小橱窗 |
+| 白金 | 偏冷的红色分层屋顶、宽玻璃门 | 方形蓝顶和浅色饰边 |
+| 黑／白 | 较高的玻璃服务大厅与红顶 | 商店在中心内，保留独立的咖啡馆和市场 |
+
+轮廓、颜色、尺寸均为地图示意。专属地标保留识别结构，简化通用住宅和研究所，保留单栋屋顶配色。浅俯视能看见屋面，右侧墙背光，使用一层接地阴影。远景以颜色、剪影和服务标志为主，近景再补檐口、玻璃反光和门槛，去掉难辨的小字。昼夜、审核页、Canvas 和 GPU 共用立面。
+
+在登记占地内调整比例，门槛对齐底边中点，公共入口宽度对齐含路肩的 0.82 格支路。相同占地下商店应略小于中心。保留原有路径、桥洞端点、拾取范围和碰撞遮罩。变动物理占地需要实测依据与地形重烘。上线前核对远近缩放、改色、夜灯、建筑开关、四档浏览器尺寸及六组道路性能。
+
 当前八张地表版本图共有 116 个城镇条目。可以按照版本登记每个城镇的游戏内建筑。固定的 PokéAPI 数据可以对齐地点 ID 和多语言名称，地点与分区接口以地点名和遭遇为单位。建筑轮廓、街道与入口仍需要按版本资料核验并绘制。[PokéAPI 地点数据契约](https://pokeapi.co/v2#locations-group)
 
 合众《黑／白》本地预览（#172）为 13 个聚落新增 35 栋原创矢量外景。全图本地累计 93 处、355 栋，覆盖 116 个城镇条目中的 66 个。剩余 50 个包括共用 [689,306] 的[黑色市](https://bulbapedia.bulbagarden.net/wiki/Black_City)与[白色森林](https://bulbapedia.bulbagarden.net/wiki/White_Forest)，等待版本选择机制（#181）。设施身份依据见 `town-buildings.json` 的各镇来源，占地、街道和门灯均为示意。已发布基线为 80 处、320 栋。
