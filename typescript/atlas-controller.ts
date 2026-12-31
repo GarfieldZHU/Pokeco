@@ -20,12 +20,13 @@ export type MountOptions = RequestOptions & {
   activation?: 'navigate' | 'notify';
   renderer?: 'canvas2d' | 'webgl2';
   roads?: import('./road-model.js').RoadStyle;
+  terrainArchive?: boolean;
   terrainEffects?: TerrainEffectsOptions;
   timeOfDay?: TimeMode;
   lightingEnabled?: boolean;
 };
 
-type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation' | 'locale' | 'viewLocales' | 'layerLocales' | 'renderer' | 'roads' | 'terrainEffects' | 'timeOfDay' | 'lightingEnabled'> & {
+type DemoOptions = Pick<MountOptions, 'client' | 'signal' | 'activation' | 'locale' | 'viewLocales' | 'layerLocales' | 'renderer' | 'roads' | 'terrainArchive' | 'terrainEffects' | 'timeOfDay' | 'lightingEnabled'> & {
   sharedClock?: TimeClock;
   target?: (target: AtlasSelection, open: boolean) => void;
   back?: () => void;
@@ -186,6 +187,7 @@ export class MapController implements AtlasController {
         terrainStyle: data.terrainStyle,
         terrainRoot: data.terrainRoot,
         terrainCloseup: options.terrainCloseup,
+        terrainArchive: options.terrainArchive === true,
         terrainCompositor: options.terrainCompositor,
         roofBatch: () => this.effects.instances && this.options.spriteFactory
           ? this.roofs ??= this.options.spriteFactory(this.canvas, () => this.renderer.redraw())

@@ -135,6 +135,7 @@ type RenderHooks = {
   terrainStyle?: TerrainStyle;
   terrainRoot?: URL;
   terrainCloseup?: boolean;
+  terrainArchive?: boolean;
   terrainCompositor?: TerrainCompositorFactory;
   minimap?: HTMLCanvasElement;
 };
@@ -425,7 +426,7 @@ export class AtlasMap {
             this.minimap.invalidate();
           }
           this.requestDraw();
-        }, hooks.terrainCloseup) : undefined;
+        }, hooks.terrainCloseup, hooks.terrainArchive) : undefined;
       return prepareWorldSheet(data, atlas.regions, layer => this.shows(layer), hooks.terrainStyle, texture, canvas, () => this.roads);
     });
     const detailedRegions = new Set(worldSheets.flatMap(({ sheet }) => [...sheet.regions]));
