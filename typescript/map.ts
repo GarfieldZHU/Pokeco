@@ -1761,7 +1761,18 @@ export class AtlasMap {
         label = { language, font, name, width: Math.ceil(this.textWidth(ctx, name)) + 9 };
         this.placeText.set(place, label);
       }
-      anchors.push([screen[0], screen[1], Math.min(maxWidth, label.width)]);
+      // Keep the paired suspension towers clear even when the translated
+      // bridge name extends beyond the distance between the two piers.
+      let y = screen[1];
+      if (this.roads && place.key === 'unova/skyarrow-bridge') {
+        const px = (this.detail?.regional ? CELL_PIXELS : this.worldSheets.find(s => s.id === 'black-white')?.cell ?? 0) * this.pixelsPerUnit;
+        if (px > 4) {
+          const reach = 2.1 * px + 2;
+          occupied.push({ x: screen[0] - 23*px, y: y-reach, width: 46*px, height: 2*reach });
+          y -= reach + height/2 + 3;
+        }
+      }
+      anchors.push([screen[0], y, Math.min(maxWidth, label.width)]);
       visible.push({ place, name: label.name, font });
     }
     if (!anchors.length) return;

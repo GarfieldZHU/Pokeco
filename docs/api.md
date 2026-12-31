@@ -2,6 +2,18 @@
 
 English | [中文](../zh_CN/docs/api.md) · [Map design](map-design.md) · [Tracking issue #2](https://github.com/GarfieldZHU/Pokeco/issues/2)
 
+## Wyndon story progress
+
+Choose a stage in the Galar index or open `?wyndon=key#map`. Switching reloads the map and keeps the choice in browser history. Use `createAtlasClient({ manifestUrl, wyndon: 'key' })` for a client scoped to one stage. Restart pagination when switching clients.
+
+| wyndon | Tower and platform labels | Monorail from the plaza |
+|---|---|---|
+| locked | Rose Tower | Blocked before obtaining the key |
+| key | Rose Tower | Available with the key |
+| postgame | Battle Tower | Available after the story |
+
+An explicit stage overrides `tower-access` for Sword and Shield only. Omit it to retain the original names and manual prerequisite. The stable ID `galar/battle-tower`, encounter records, main railway and stadium remain unchanged. Platform labels are atlas descriptions based on [Wyndon story events](https://bulbapedia.bulbagarden.net/wiki/Wyndon).
+
 ## Unova edition selection
 
 Pass `unova` to `createAtlasClient({ manifestUrl, unova: 'white' })` or choose a version in the Unova index. The demo opens a new document with `?unova=white#map`, so refresh and browser history restore the selected version. API clients keep the choice for their lifetime. Create a new client when switching. Omit the option for the combined index, which adds no overlapping exteriors.

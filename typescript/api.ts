@@ -49,3 +49,5 @@ export async function mountAtlas(container: HTMLElement, options: MountOptions):
     throw error;
   }
 }
+
+export type { WyndonStage } from './wyndon.js';

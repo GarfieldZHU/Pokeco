@@ -2,6 +2,18 @@
 
 [English](../../docs/api.md) | 中文 · [地图设计](map-design.md) · [追踪 Issue #2](https://github.com/GarfieldZHU/Pokeco/issues/2)
 
+## 宫门市剧情进度
+
+在伽勒尔地区索引选择进度，或打开 `?wyndon=key#map`。切换会重新加载地图，浏览器历史记录保留选项。API 使用 `createAtlasClient({ manifestUrl, wyndon: 'key' })`，每个客户端独立。切换后重新发起搜索，不复用旧分页游标。
+
+| wyndon | 塔楼与车站名称 | 广场至塔区的单轨 |
+|---|---|---|
+| locked | 洛兹大厦 | 未取得钥匙，阻断 |
+| key | 洛兹大厦 | 已取得钥匙，可乘 |
+| postgame | 对战塔 | 通关后可乘 |
+
+显式进度优先于 `tower-access`，只影响《剑／盾》。省略时沿用原有名称和手动前提。塔楼 ID 始终为 `galar/battle-tower`，生态数据、车站铁路和竞技场不变。站名是按[剧情资料](https://bulbapedia.bulbagarden.net/wiki/Wyndon)生成的图集标注。
+
 ## 合众版本选择
 
 在合众地区索引选择版本，或用 `createAtlasClient({ manifestUrl, unova: 'white' })` 指定。演示页通过 `?unova=white#map` 重新载入，刷新和浏览器返回均保留版本。API 客户端创建后固定版本，切换时新建客户端。省略参数保留合并索引，不叠放外景。
