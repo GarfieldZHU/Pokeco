@@ -2,9 +2,30 @@
 
 English | [中文](../zh_CN/docs/town-buildings.md) · [Map design](map-design.md) · [Regional coverage](region-coverage.md)
 
+## Edition silhouettes · #208
+
+Use the town maps for [Violet](https://bulbapedia.bulbagarden.net/wiki/Violet_City) (HGSS), [Oldale](https://bulbapedia.bulbagarden.net/wiki/Oldale_Town) (Emerald), [Sandgem](https://bulbapedia.bulbagarden.net/wiki/Sandgem_Town) (Platinum) and [Accumula](https://bulbapedia.bulbagarden.net/wiki/Accumula_Town) (Black/White) to identify facilities. Cross-check the [Center](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Center) and [Mart](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9_Mart) histories. Use the editions' exterior views as references only. Keep artwork original and under this project's MIT license.
+
+| Edition | Center | Shops |
+| --- | --- | --- |
+| HGSS | Warm curved red roof, round emblem, pale walls | Blue pitched roof and glazed counter |
+| Emerald | Low vermilion cap and broad pale fascia | Blue awning and compact display windows |
+| Platinum | Cool red stepped roof and broad glass entrance | Squared blue roof and light trim |
+| Black/White | Tall glazed service hall with a red roof | Mart inside. Retain the separate café and market |
+
+These silhouettes, colors and dimensions are atlas interpretations. A named landmark keeps its identifying structure. Simplify shared homes and labs, preserve individual roof colors, keep the roof plane visible and shade the right return. Use a single contact shadow, quiet windows and no tiny text. At small sizes prioritize color, outline and the service symbol. At close range add eaves, glass highlights and a threshold. Use the same art for night, review, Canvas and GPU stamps.
+
+Fit the elevation inside the registered plot, seat its door on the bottom midpoint and match the public entrance to the 0.82-cell lane including shoulders. The Mart should read smaller than a Center on the same plot. Keep existing paths, bridge and cave endpoints, selectable bounds and collision masks. Only change physical plots with surveyed evidence and a terrain rebake. Check small and large zooms, recoloring, night lights, roof toggles, all four browser sizes and the six road benchmark cases before release.
+
 The current eight surface edition sheets contain 116 settlement entries. Showing each game's known facilities is feasible with a reviewed exterior inventory for each edition. The pinned PokéAPI data helps match and localize places. Its location and area endpoints describe geography and encounters at the named-place level. Building footprints and town streets need edition-specific references and authored map positions. [PokéAPI location schema](https://pokeapi.co/v2#locations-group)
 
 Local Black/White preview (#172) adds 35 original vector exteriors across 13 settlements. This brings the local inventory to 93 sites and 355 buildings, covering 66 of 116 settlement entries. The other 50 include [Black City](https://bulbapedia.bulbagarden.net/wiki/Black_City) and [White Forest](https://bulbapedia.bulbagarden.net/wiki/White_Forest), which share cell [689,306] and await edition selection (#181). See the town sources in `town-buildings.json` for facility identities. Footprints, street paths and door lights are schematic. The published baseline has 80 sites and 320 buildings.
+
+![Edition elevations](assets/buildings/edition-elevations.png)
+
+Rows follow the table. Columns show Center, Mart, home, lab and Gym. The empty Black/White slot is intentional. Of 355 exteriors, 198 use the new vector family, including all 57 Centers and 37 ordinary Marts. Named exceptions keep their own silhouettes. Illustrated landmarks use quieter highlights at small sizes. The vector code and per-site accents live in [town-elevations.ts](../typescript/town-elevations.ts). Door width follows the local street, while the color and material follow the road style. The default shared approach uses stone in cities, wood at Pacifidlog, snow in Snowpoint and earth elsewhere. These materials are cartographic choices.
+
+Run `node scripts/check-town-elevations.ts` after building or pass a deployed base URL and commit. It checks the bottom edge of every vector door at 8, 20, 64 and 128 pixels per cell, restoration after tint changes and distinct edition renders. The reference sheet in `target/208/` uses the same renderer as the atlas.
 
 ## Audit data
 

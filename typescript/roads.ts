@@ -1,3 +1,4 @@
+import { townStreetWidth } from './town-buildings.js';
 import { riverBridges, landingDecks } from './map-lines.js';
 import { prepareTruss } from './bridge-art.js';
 import {
@@ -86,6 +87,7 @@ export function createRoads(
     cell: number,
     opacity: number,
     buildings: readonly Exterior[] | undefined,
+    texture = true,
   ) {
     const doors: Point[] = [];
     let streets = laneCache.get(town);
@@ -132,7 +134,15 @@ export function createRoads(
       const [[x, y], [u, v]] = points;
       const length = Math.hypot(u - x, v - y);
       const t = kind === 'spur' ? 0 : Math.min(0.45, 0.56 / length);
-      lanes.moveTo(x + (u - x) * t, y + (v - y) * t);
+      // Include the final half-leg when a dynamic doorstep meets a street
+      // endpoint. Butt caps still stop exactly at the door.
+      const arm = kind === 'spur' && town.paths.find(path => path.length > 1 &&
+        [path[0], path.at(-1)!].some(p => p[0] === x && p[1] === y));
+      if (arm) {
+        const [a,b] = arm[0][0] === x && arm[0][1] === y ? arm[1] : arm.at(-2)!;
+        lanes.moveTo((a+x)/2, (b+y)/2);
+        lanes.lineTo(x,y);
+      } else lanes.moveTo(x + (u - x) * t, y + (v - y) * t);
       for (const p of points.slice(1)) lanes.lineTo(...p);
     }
     ctx.save();
@@ -141,11 +151,16 @@ export function createRoads(
     ctx.globalAlpha *= opacity;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'butt';
-    ctx.lineWidth = 0.82;
-    ctx.strokeStyle = '#81664c';
+    const finish = style.sheets?.[town.sheetId];
+    const material = finish?.material ?? style.material ?? (town.townId === 'hoenn/pacifidlog-town' ? 'wood'
+      : town.townId === 'sinnoh/snowpoint-city' ? 'snow' : town.townId.endsWith('-city') ? 'stone' : 'earth');
+    const color = finish?.color ?? style.color ?? colors[material];
+    ctx.lineWidth = townStreetWidth;
+    ctx.strokeStyle = material === 'snow' ? '#70879b' : '#78654b';
     ctx.stroke(lanes);
-    ctx.lineWidth = 0.62;
-    ctx.strokeStyle = town.townId === 'hoenn/pacifidlog-town' ? '#cda56e' : '#e4cc9f';
+    ctx.lineWidth = townStreetWidth - .2;
+    const level = !texture || style.mode === 'schematic' || cell < 9 ? 0 : cell >= 30 ? 128 : 64;
+    ctx.strokeStyle = surface(ctx,material,color,level,finish?.density ?? style.density ?? 1,1);
     ctx.stroke(lanes);
     for (const [x, y] of doors) {
       ctx.fillStyle = '#927659';
@@ -158,6 +173,20 @@ export function createRoads(
   }
   const compiled = new WeakMap<RegionalSheet['segments'], Part[]>();
   const cache = new Map<string, CanvasPattern>();
+  function surface(ctx: CanvasRenderingContext2D, material: RoadMaterial, color: string,
+    level: number, density: number, units: number) {
+    if (!level) return color;
+    const key = [material,color,level,density,units].join(':');
+    let pattern = cache.get(key);
+    if (!pattern) {
+      pattern = ctx.createPattern(tile(material, color, level), 'repeat') ?? undefined;
+      if (!pattern) return color;
+      pattern.setTransform(new DOMMatrix().scale((4 * units) / level / density));
+      if (cache.size >= 48) cache.delete(cache.keys().next().value!);
+      cache.set(key, pattern);
+    }
+    return pattern;
+  }
   const levels = new WeakMap<RegionalSheet['segments'], number>();
   function parts(id: string, sheet: RegionalSheet, segments: RegionalSheet['segments']) {
     const existing = compiled.get(segments);
@@ -257,20 +286,7 @@ export function createRoads(
       const w = width(run, pixels);
       const color = run.fallback ? '#f6deb0' : (run.color ?? colors[run.material]);
       ctx.lineWidth = w * unit;
-      ctx.strokeStyle = color;
-      if (level && !run.fallback) {
-        const key = run.material + color + level + ':' + run.density;
-        let pattern = cache.get(key);
-        if (!pattern) {
-          pattern = ctx.createPattern(tile(run.material, color, level), 'repeat') ?? undefined;
-          if (pattern) {
-            pattern.setTransform(new DOMMatrix().scale((4 * unit) / level / run.density));
-            if (cache.size >= 48) cache.delete(cache.keys().next().value!);
-            cache.set(key, pattern);
-          }
-        }
-        if (pattern) ctx.strokeStyle = pattern;
-      }
+      ctx.strokeStyle = surface(ctx, run.material, color, run.fallback ? 0 : level, run.density, unit);
       ctx.stroke(run.path);
     }
     ctx.lineCap = 'butt';

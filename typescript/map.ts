@@ -1453,7 +1453,7 @@ export class AtlasMap {
       if (!this.shows('buildings') && this.shows('routes') && this.shows('route:walk')) {
         if (this.roads) {
           for (const {plot,screen,cell,opacity} of this.visibleTowns(true))
-            this.roads.lanes(ctx,plot.town,screen,cell,opacity,undefined);
+            this.roads.lanes(ctx,plot.town,screen,cell,opacity,undefined,this.shows('terrain') && this.shows('terrain:textures'));
           return;
         }
         ctx.save();
@@ -1485,7 +1485,7 @@ export class AtlasMap {
         }
         const lanes = this.roads;
         if (lanes && this.shows('routes') && this.shows('route:walk')) {
-          this.roads!.lanes(ctx,plot.town,screen,cell,opacity,exteriors);
+          this.roads!.lanes(ctx,plot.town,screen,cell,opacity,exteriors,this.shows('terrain') && this.shows('terrain:textures'));
         }
         art!.paintTownExterior(ctx, plot.town, screen, cell, opacity, this.selectedPlace, exteriors, plot.resolveCave, !lanes, this.hooks.roofBatch);
         if (period) ctx.restore();
