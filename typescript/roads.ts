@@ -10,6 +10,7 @@ import {
   roadId,
   survey,
   suspensionReach,
+  villageReach,
   validateRoadStyle,
   type RoadStyle,
   type RoadMaterial,
@@ -287,8 +288,9 @@ export function createRoads(
             ? (!before ? run.points[0] : !after ? run.points.at(-1) : undefined) : undefined,
           seam: after, next: after && spans[i+1],
           truss: run.structure && prepareTruss(
-            run.structure === 'suspension' ? suspensionReach(run.points, ground) : run.points,
-            run.structure, run.width, unit,
+            run.structure === 'suspension' ? suspensionReach(run.points, ground) :
+              segment.feature === 'unova/village-bridge' ? villageReach(run.points, ground) : run.points,
+            run.structure, run.width, unit, segment.feature,
           ),
           path,
           mode: segment.mode,
@@ -384,7 +386,7 @@ export function createRoads(
         if (texture && style.mode !== 'schematic' && pixels > 4) {
           ctx.save();
           ctx.globalAlpha *= Math.min(1, (pixels - 4) / 3);
-          run.truss(ctx, pixels);
+          run.truss(ctx, pixels, show('buildings'));
           ctx.restore();
         }
         continue;

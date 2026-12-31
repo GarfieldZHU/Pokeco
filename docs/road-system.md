@@ -132,3 +132,7 @@ At 8 CSS pixels per cell, surface mode replaces paired round caps with a quadrat
 Of 588 adjacent run pairs, 579 allow interpolation. Three shore contacts retain dashed guides. Six short or tight turns on Hoenn 127 and Johto 40, 47, Olivine Lighthouse and Battle Frontier access retain their original joins to avoid folding the inner edge. The 209 shared alignment candidates include common approaches and version variants. Do not infer new connections from painted overlaps. Missing exteriors are listed in each sheet's `missingExteriors` field.
 
 After deployment run `node scripts/check-roads.ts --matrix --live https://garfieldzhu.github.io/Pokeco/ <full-commit>` to verify the deployed index and browser asset version. The captures in `target/roads` use desktop Chromium with emulated viewport sizes and pixel densities.
+
+### Black and White bridge elevations
+
+[Village Bridge](https://bulbapedia.bulbagarden.net/wiki/Village_Bridge) has homes above the river. The buildings switch controls the schematic roof groups along the north parapet. Their spacing and count are illustrative. [Tubeline Bridge](https://bulbapedia.bulbagarden.net/wiki/Tubeline_Bridge) shows a recessed Battle Subway track along the lower edge. Both details fade in from 6 to 10 CSS pixels per cell on textured surface roads. They add no walk edges, stops, doors or encounter locations. The existing bridge keeps its selection and travel rules.

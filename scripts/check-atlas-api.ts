@@ -844,6 +844,13 @@ try {
     const end = anchor(b, destination);
     assert.ok(start && end && Math.hypot(start[0] - end[0], start[1] - end[1]) < 1e-8, id);
   }
+  const turnback = sceneView('platinum-turnback-approach');
+  await checkRegisteredPassage({kind:'world'}, 'turnback-cave-entry', turnback, ['hall-of-fame']);
+  const links = (await client.getView(turnback)).transfers!;
+  assert.deepEqual(links.find(t => t.id === 'turnback-cave-entry-exit')?.requires, []);
+  assert.deepEqual(links.find(t => t.id === 'turnback-distortion')?.requires, ['postgame-turnback-portal']);
+  const side = await client.getView(sceneView('platinum-distortion-world'));
+  assert.deepEqual(side.transfers?.find(t => t.id === 'turnback-distortion-exit')?.requires, []);
   for (const [id, target, gates] of [
     ['oreburgh-east', 'oreburgh-gate', []],
     ['ravaged-south', 'ravaged-path', []], ['ravaged-exit', 'ravaged-path', ['rock-smash']],

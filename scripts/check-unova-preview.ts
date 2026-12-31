@@ -66,6 +66,34 @@ try {
       assert.ok(clip);
       await page.screenshot({clip,path:'target/unova-review/'+width+'-'+(gpu?'gl':'canvas')+'-'+id+'.png'});
     }
+    // Probe the actual roof and lower rail pass at a fixed camera. Keep labels
+    // out of the sample so a locale change cannot satisfy the color checks.
+    for (const village of [true,false]) {
+      await page.evaluate(village => {
+        const map = window.pokecoTestMap!()!, r = map.renderer;
+        const s = r.diagnostics().worldSheets.find(s => s.id === 'black-white')!;
+        map.setTimeOfDay('day',false);
+        map.setLayerVisibility('places',false);
+        map.setCamera({center:s.project(village ? [547,102] : [357,92]),
+          scale:Math.min(18/(r.fitScale*s.cell),r.maxCameraScale)}, {animate:false});
+      },village);
+      for (const visible of [true,false,true]) {
+        await page.evaluate(v => window.pokecoTestMap!()!.setLayerVisibility('buildings',v),visible);
+        await terrainFrame(page);
+        const pixels = await page.evaluate(village => {
+          const canvas = document.querySelector<HTMLCanvasElement>('#atlas-canvas')!;
+          const ctx = canvas.getContext('2d')!;
+          const bytes = ctx.getImageData(canvas.width/2-70,canvas.height/2-32,140,64).data;
+          const [r,g,b] = village ? [151,85,64] : [55,67,74];
+          let count = 0;
+          for (let i=0;i<bytes.length;i+=4)
+            if (bytes[i] === r && bytes[i+1] === g && bytes[i+2] === b) count++;
+          return count;
+        },village);
+        assert.equal(pixels > 10, !village || visible, JSON.stringify({width,gpu,village,visible,pixels}));
+      }
+      await page.locator('#atlas-canvas').screenshot({path:'target/unova-review/'+width+'-'+(gpu?'gl':'canvas')+(village?'-roofs':'-rails')+'.png'});
+    }
     // Check the actual facade pass independent of changes in the sky tint.
     const count = await page.evaluate(async () => {
       const map = window.pokecoTestMap!()!;
