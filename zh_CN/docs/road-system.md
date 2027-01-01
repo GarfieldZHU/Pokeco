@@ -132,3 +132,7 @@ Canvas2D 世界地图的画布超过 250 万像素时，连续两次相机变化
 588 处相邻分段中有 579 处可插值，3 处水岸保留虚线。丰缘 127 号道路、城都 40 和 47 号道路、浅葱灯塔与对战开拓区引道共有 6 个极短或过急的转折，为避免内侧折返保留原接法。209 对重叠候选包含共用引道和版本变体，不据此推断新通路。各版本的 `missingExteriors` 列出尚无外景的城镇。
 
 部署后执行 `node scripts/check-roads.ts --matrix --live https://garfieldzhu.github.io/Pokeco/ <完整提交号>`，核对线上清单和浏览器资源版本。`target/roads` 中的截图来自桌面 Chromium 模拟视口及像素密度。
+
+### 《黑／白》桥梁侧面
+
+[村庄桥](https://bulbapedia.bulbagarden.net/wiki/Village_Bridge)河面上方有住宅。北侧桥栏的屋群受建筑开关控制，数量和间距仅作示意。[圆筒桥](https://bulbapedia.bulbagarden.net/wiki/Tubeline_Bridge)下沿显示下沉的对战地铁轨道。两处细节在纹理路面模式下从每格 6 到 10 CSS 像素渐显。保留桥梁原有选取和通行条件，不增加步行边、车站、房门或遭遇点。

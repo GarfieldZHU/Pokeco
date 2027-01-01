@@ -857,8 +857,8 @@
   },
   {
     "id": "platinum-turnback-approach",
-    "name": "归途洞窟 · 传送口示意",
-    "en": "Turnback Cave · Portal Approach",
+    "name": "归途洞窟 · 30 室内寻找三柱（顺序随机）",
+    "en": "Turnback Cave · Find 3 pillars in 30 rooms (random layout)",
     "edition": "Platinum",
     "regions": ["sinnoh"],
     "size": [102,78],

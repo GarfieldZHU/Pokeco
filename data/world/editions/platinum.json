@@ -10,6 +10,7 @@
     "sinnoh"
   ],
   "sources": {
+    "turnback": "https://bulbapedia.bulbagarden.net/wiki/Turnback_Cave",
     "solaceon-ruins": "https://bulbapedia.bulbagarden.net/wiki/Solaceon_Ruins",
     "oreburgh-gate": "https://bulbapedia.bulbagarden.net/wiki/Oreburgh_Gate",
     "ravaged-path": "https://bulbapedia.bulbagarden.net/wiki/Ravaged_Path",
@@ -179,7 +180,7 @@
     {"id":"sinnoh/pal-park","kind":"landmark","name":"伙伴公园","en":"Pal Park","source":"playthrough"},
     {"id":"sinnoh/spring-path","kind":"landmark","name":"隐泉之路","en":"Spring Path","source":"playthrough"},
     {"id":"sinnoh/sendoff-spring","kind":"landmark","name":"送行之泉","en":"Sendoff Spring","source":"playthrough"},
-    {"id":"sinnoh/turnback-cave","kind":"landmark","name":"归途洞窟","en":"Turnback Cave","source":"playthrough"},
+    {"id":"sinnoh/turnback-cave","kind":"landmark","name":"归途洞窟","en":"Turnback Cave","source":"turnback"},
     {"id":"sinnoh/victory-road","kind":"landmark","name":"冠军之路","en":"Victory Road","source":"playthrough"},
     {"id":"sinnoh/pokemon-league","kind":"landmark","name":"宝可梦联盟","en":"Pokémon League","source":"playthrough"},
     {"id":"sinnoh/white-rock","kind":"landmark","name":"白色岩石","en":"White Rock","source":"playthrough"},

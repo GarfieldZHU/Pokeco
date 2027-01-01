@@ -490,3 +490,19 @@ export function laneElbows(townId: string, paths: readonly (readonly Point[])[])
   }
   return joins;
 }
+
+// Trim dry approaches while preserving the sampled curve between wet reaches.
+export function villageReach(points: readonly Point[], ground: (x:number,y:number) => string | undefined): Point[] {
+  if (points.length < 4) return [];
+  const west = suspensionReach(points.slice(0,2),ground);
+  const east = suspensionReach(points.slice(-2).reverse(),ground);
+  if (!west.length || !east.length) return [];
+  const reach = [west[0],...points.slice(1,-1),east[0]];
+  for (let i=1; i<reach.length; i++) {
+    const [x,y] = reach[i-1], [u,v] = reach[i];
+    const steps = Math.max(1,Math.ceil(Math.hypot(u-x,v-y)));
+    for (let j=0; j<=steps; j++)
+      if (ground(x+.5+(u-x)*j/steps,y+.5+(v-y)*j/steps) !== 'water') return [];
+  }
+  return reach;
+}

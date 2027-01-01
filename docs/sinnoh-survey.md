@@ -94,3 +94,7 @@ Ten additional markers use existing cave endpoints. The baker excludes these lab
 ### Encounter floors
 
 The pinned PokéAPI location areas identify eleven floors or approaches on Mt. Coronet, Victory Road, Oreburgh Gate, Wayward Cave and Iron Island. The crosswalk in `data/world/encounter-anchors.json` retains the area names and points at an existing locator in the Platinum diagram. The point identifies a floor, not a spawn tile. Each area has Diamond, Pearl and Platinum rows. Version filters still select the encounters. A species absent on the mapped floor gets no cave-wide fallback pin there. Victory Road 1F spans three diagrams and remains unsplit until more precise evidence is available.
+
+### Turnback Cave access
+
+In [Platinum](https://bulbapedia.bulbagarden.net/wiki/Turnback_Cave), reaching Sendoff Spring after the story and entering the cave are separate events. The surface route reaches the mouth. Only the inward transfer requires `hall-of-fame`. The optional Distortion World branch retains `postgame-turnback-portal`. Both reverse transfers have empty requirements. The diagram summarizes finding three pillars within thirty rooms. Intermediate doors change, so its line cannot predict a sequence of rooms.

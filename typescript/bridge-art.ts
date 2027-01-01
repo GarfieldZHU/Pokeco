@@ -1,9 +1,64 @@
 import type { Point } from './atlas-types.js';
 import type { BridgeDesign } from './road-model.js';
 
+// Schematic side elevations only. The rail bed and roofs cannot become graph
+// edges or change the footprint of the clickable bridge.
+function crossingDetails(points: readonly Point[], feature: string, width: number) {
+  const houses = feature === 'unova/village-bridge';
+  if (!houses && feature !== 'unova/tubeline-bridge') return;
+  const base = new Path2D(), face = new Path2D(), shade = new Path2D(), light = new Path2D();
+  for (let i = 1; i < points.length; i++) {
+    const [x,y] = points[i-1], [u,v] = points[i];
+    if (y !== v || Math.abs(x-u) < 8) continue;
+    const inset = houses ? 1 : 2;
+    const left = Math.min(x,u)+.5+inset, span = Math.abs(x-u)-2*inset;
+    if (houses) {
+      const front = y+.5-width/2;
+      // A roof group per reach, inset from both abutments and the dogleg.
+      for (const fraction of [.18,.5,.82]) {
+        const cx = left+span*fraction, w = Math.min(1.18,span*.13);
+        base.rect(cx-w,front-1.24,w*2,1.24);
+        face.rect(cx-w+.09,front-1.15,w*2-.18,1.06);
+        shade.rect(cx-.19,front-.7,.38,.7);
+        for (const side of [-1,1]) light.rect(cx+side*w*.6-.13,front-.72,.26,.34);
+        shade.moveTo(cx-w-.15,front-.92);
+        shade.lineTo(cx-w+.21,front-1.92);
+        shade.lineTo(cx+w-.21,front-1.92);
+        shade.lineTo(cx+w+.15,front-.92);
+        shade.closePath();
+        light.rect(cx-w+.23,front-1.87,w*2-.46,.09);
+      }
+    } else {
+      // Recess the lower railway under the south edge of the steel tube.
+      const top = y+.5+width/2+.29;
+      base.rect(left,top,span,.85);
+      for (let j=.12; j<span-.1; j+=.47) face.rect(left+j,top+.06,.1,.73);
+      for (const dy of [.18,.58]) light.rect(left,top+dy,span,.085);
+    }
+  }
+  return (ctx: CanvasRenderingContext2D,pixels: number,buildings: boolean) => {
+    if (pixels <= 6 || (houses && !buildings)) return;
+    ctx.save();
+    ctx.globalAlpha *= Math.min(1,(pixels-6)/4);
+    ctx.fillStyle = '#37434a';
+    ctx.fill(base);
+    ctx.fillStyle = houses ? '#e6c596' : '#8c8174';
+    ctx.fill(face);
+    ctx.fillStyle = '#975540';
+    ctx.fill(shade);
+    ctx.strokeStyle = '#553e33';
+    ctx.lineWidth = .075;
+    ctx.stroke(shade);
+    ctx.fillStyle = houses ? '#ffe5a2' : '#b9ccd0';
+    ctx.fill(light);
+    ctx.restore();
+  };
+}
+
 // Compile the side elevations once. Rounded turns retain the continuous deck
 // underneath. Only straight reaches carry towers, arches or lifting leaves.
-export function prepareTruss(points: readonly Point[], kind: BridgeDesign['structure'], width: number, unit: number) {
+export function prepareTruss(points: readonly Point[], kind: BridgeDesign['structure'], width: number, unit: number, feature: string) {
+  const details = crossingDetails(points, feature, width);
   // Keep the edge highlight continuous through rounded bends. Only add
   // structural spans on straight reaches in their own local frame.
   const deck = new Path2D();
@@ -68,12 +123,13 @@ export function prepareTruss(points: readonly Point[], kind: BridgeDesign['struc
     }
     return { rail, ribs, towers, trim };
   }
-  return (ctx: CanvasRenderingContext2D, pixels: number) => {
+  return (ctx: CanvasRenderingContext2D, pixels: number, buildings: boolean) => {
     ctx.save();
     ctx.scale(unit, unit);
     ctx.setLineDash([]);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'butt';
+    details?.(ctx,pixels,buildings);
     // A fine center seam follows the curved deck between spans.
     if (!stone) {
       ctx.strokeStyle = '#ffffff63';

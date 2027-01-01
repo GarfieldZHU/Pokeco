@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { bridgeDesigns, inside, suspensionReach } from '../typescript/road-model.ts';
+import { bridgeDesigns, inside, suspensionReach, villageReach } from '../typescript/road-model.ts';
 import type { Point } from '../typescript/atlas-types.ts';
 
 const load = (id: string) => JSON.parse(readFileSync(new URL('../data/world/' + id + '/black-white.json', import.meta.url), 'utf8'));
@@ -53,4 +53,19 @@ test('Skyarrow cables stop at the channel even when the route runs into the fore
   assert.deepEqual(suspensionReach(points,ground), [[492,337],[451,337]]);
   assert.deepEqual(suspensionReach([...points].reverse(),ground), [[451,337],[492,337]]);
   assert.deepEqual(suspensionReach(points,()=> 'forest'), []);
+});
+
+test('Village Bridge excludes both dry approaches and never joins across a dry bend', () => {
+  const points: Point[] = [[529,103],[552,103],[552,105],[576,105]];
+  const ground = (x:number,y:number) => surface([x-.5,y-.5]);
+  const wet: Point[] = [[542,103],[552,103],[552,105],[563,105]];
+  assert.deepEqual(villageReach(points,ground),wet);
+  assert.deepEqual(villageReach([...points].reverse(),ground),[...wet].reverse());
+  assert.deepEqual(villageReach(points,(x,y) => y === 104.5 ? 'land' : ground(x,y)),[]);
+});
+
+test('rounded village deck keeps the original curve between banks', () => {
+  const bend: Point[] = [[551.32,103],[551.83,103.17],[552,103.68],[552,104.32],[552.68,105]];
+  assert.deepEqual(villageReach([[529,103],...bend,[576,105]],(x,y) => surface([x-.5,y-.5])),
+    [[542,103],...bend,[563,105]]);
 });
