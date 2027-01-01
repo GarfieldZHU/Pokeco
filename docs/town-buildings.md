@@ -127,4 +127,4 @@ The staged inventory compares all 17 Platinum and 13 mapped Black/White settleme
 
 Run `node scripts/check-town-approaches.ts` after the staged build, or pass the public Demo URL after publishing. The nine-town audit covers Platinum and both Black and White, including daylight, night, hidden roofs and restored roofs. It checks the same projected centers after each toggle. Labels stay hidden and the last two passes hide routes to prevent a shared landmark from being mistaken for a roof. The test runs at 1366, 360 and 320 CSS pixels.
 
-The local candidate covers 393 buildings at 109 sites, including 89 in Sinnoh, 39 in Unova and 31 in Kalos. The [Sinnoh survey](sinnoh-survey.md) records the three additional houses. Check the live manifest for published coverage.
+The local candidate covers 407 buildings at 109 sites, including 89 in Sinnoh, 39 in Unova and 45 in Kalos. The [Sinnoh survey](sinnoh-survey.md) records the three additional houses. Check the live manifest for published coverage.

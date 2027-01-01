@@ -74,14 +74,114 @@ export function paintLumiose(c: CanvasRenderingContext2D, id: string, roof: stri
     path('M38 94V76H62V94Z','#32648b');
     return;
   }
+  // Boulevard shops share a stone party wall and slate mansard. Keep the
+  // storefront emblem at icon scale, add dormers and glazing only up close.
+  const press = id === 'kalos/lumiose-press', trial = id === 'kalos/battle-institute';
+  const studio = id === 'kalos/pr-video-studio';
+  const shop = id.startsWith('kalos/cafe-') || ['kalos/lysandre-cafe','kalos/shutterbug-cafe',
+    'kalos/juice-shoppe','kalos/coiffure-clips','kalos/stone-emporium','kalos/loto-id',
+    'kalos/restaurant-le-wow','kalos/boutique-couture','kalos/lumiose-galette'].includes(id);
+  if (shop || press || trial || studio) {
+    const slate = trial ? '#436580' : press ? '#49566c' : '#59617b';
+    path('M8 39L22 22H95V80L82 93H8Z','#bda283');
+    path('M8 38H82V93H8Z','#f6dbac');
+    path('M82 41L95 27V80L82 93Z','#b69579');
+    if (level >= 64) {
+      path('M67 21V5H77V20Z','#c3957a');
+      box(65,4,14,4,ink);
+      for (const y of [45,66]) path('M86 '+y+'l6 -6v13l-6 6Z','#477284');
+    }
+    path('M3 39L14 16L27 8H84L97 28L84 42Z',slate);
+    path('M14 16L27 8H84L76 16Z','#96a1ad');
+    path('M76 16L84 8L97 28L84 42Z','#394457');
+    path('M3 39H84L97 28V34L84 45H3Z',ivory);
+    for (const x of [14,62]) {
+      path('M'+x+' 36V26l7 -7l7 7v10Z',ivory);
+      box(x+4,27,6,8,'#45708a');
+    }
+    box(10,46,70,41,roof);
+    for (const x of [14,33,52,67]) {
+      box(x,46,10,15,ivory); box(x+1,47,8,12,ink);
+      box(x+2,48,6,9,'#89b5be');
+      if (level>=64) box(x+4,48,1,10,ivory);
+    }
+    box(8,60,74,4,ivory);
+    for (const x of [14,61]) {
+      box(x,68,17,22,ink); box(x+2,69,13,18,'#729ca9');
+      if (level>=64) {
+        path('M'+(x+2)+' 83l12 -13h-12Z','#aad4d6','transparent');
+        box(x+8,70,1,17,ivory);
+        box(x,85,17,3,'#efc784');
+      }
+    }
+    box(38,67,21,27,ivory); box(40,69,17,25,ink);
+    box(43,72,11,17,'#eeb974'); box(48,72,1,20,ink);
+    if (shop) {
+      for (let i=0;i<11;i++) {
+        const x=7+7*i;
+        path('M'+x+' 62h7v10q-3.5 5 -7 0Z',i%2 ? ivory : roof,ink,.7);
+      }
+    } else {
+      path('M5 63H85L81 69H9Z',ivory);
+      for (const x of [9,32,58,77]) box(x,69,4,24,ivory);
+    }
+    path('M31 39V23Q47 4 63 23V39Z',roof);
+    if (trial) {
+      path('M4 44L47 8L87 44L74 41L47 20L16 43Z',ivory);
+      path('M6 39H84V45H6Z',roof);
+    } else if (press) {
+      path('M7 25H87V43H7Z',ivory);
+      for (const x of [10,20,65,75]) box(x,28,7,12,slate);
+      path('M28 43V11H65V43Z',roof);
+      box(25,8,43,6,ivory);
+    } else if (studio) {
+      path('M16 37Q44 -28 78 37Z','#978bb6');
+      path('M39 9L47 2L56 9L47 16Z',ivory);
+    } else if (id==='kalos/lysandre-cafe' || id==='kalos/cafe-ultimo' || id==='kalos/restaurant-le-wow') {
+      path('M3 40L20 8L33 3H78L96 28L84 41Z',roof);
+      path('M78 4L96 28L84 41L67 11Z','#35293d66','transparent');
+      path('M6 37H83L95 25M20 10H67','transparent',ivory,2);
+      path('M30 39Q45 -10 64 39Z',roof);
+    } else if (id==='kalos/juice-shoppe' || id==='kalos/cafe-introversion') {
+      path('M4 39L14 17H81L94 30L84 42Z',roof);
+      for (const x of [15,66]) box(x,21,11,14,ivory);
+    }
+    if (studio || id==='kalos/shutterbug-cafe' || id==='kalos/cafe-action') {
+      path('M36 23H57V36H36ZM57 28L63 24V36L57 32Z',ivory);
+      path('M42 30a5 5 0 1 0 10 0a5 5 0 1 0 -10 0','#669ab7');
+    } else if (trial || id==='kalos/stone-emporium' || id==='kalos/boutique-couture') {
+      path('M47 15L59 25L47 38L35 25Z',ivory);
+      path('M47 20L54 25L47 33L40 25Z',trial?'#e78247':'#63bec6');
+    } else if (press || id==='kalos/loto-id') {
+      path('M36 19H58V36H36Z',ivory);
+      for (const y of [23,28,32]) box(39,y,15,2,ink);
+    } else if (id==='kalos/juice-shoppe') {
+      path('M39 20H55L51 36H42ZM47 23L51 14H57',ivory);
+      box(43,25,8,7,'#e69335');
+    } else if (id==='kalos/coiffure-clips') {
+      path('M39 19L55 34M55 19L39 34','transparent',ivory,4);
+    } else if (id==='kalos/lysandre-cafe') {
+      path('M35 35L34 20L44 28L48 14L52 28L60 20L59 35Z','#ffbb58');
+    } else {
+      path('M53 23Q66 21 56 31H52M36 23H55Q55 37 46 36Q36 36 36 23Z',ivory);
+    }
+    return;
+  }
   const station = id === 'kalos/lumiose-station', hotel = id === 'kalos/hotel-richissime';
   const museum = id === 'kalos/lumiose-museum', lab = id === 'kalos/sycamore-lab';
-  const cafe = id === 'kalos/cafe-soleil' || id === 'kalos/lumiose-galette';
   path('M9 38L22 24H94V80L82 93H9Z','#b19c82');
   path('M9 38H82V93H9Z','#efd6a4');
   path(station ? 'M4 41Q15 1 55 6Q88 5 96 29L84 43Z'
     : 'M4 41L17 12L27 6H84L96 29L84 43Z',roof);
   path('M4 41H85L96 29V36L84 48H4Z',ivory);
+  path('M82 9L96 29L84 43L74 16Z','#24344765','transparent');
+  if (level >= 64 && !station) {
+    path('M17 12L27 6H84L74 13Z','#ffffff55','transparent');
+    for (const x of [16,67]) {
+      path('M'+x+' 36V25l6 -7l6 7v11Z',ivory);
+      box(x+3,26,6,9,'#497087');
+    }
+  }
   if (museum) {
     path('M7 46L46 22L85 46Z',ivory);
     path('M26 41L46 29L66 41Z','#b49c78');
@@ -89,6 +189,9 @@ export function paintLumiose(c: CanvasRenderingContext2D, id: string, roof: stri
     path('M28 38V29A19 19 0 0 1 66 29V38Z','#80c5cd');
     path('M47 11V37M31 24H63','transparent',ivory);
   } else if (hotel) {
+    path('M26 41V20L47 7L67 20V41Z','#8097ad');
+    path('M37 39V24Q47 11 57 24V39Z',ivory);
+    box(42,24,10,15,ink);
     for (const x of [10,66]) path('M'+x+' 36V19l9 -15l9 15v17Z','#556383');
   } else if (station) {
     path('M36 27a11 11 0 1 0 22 0a11 11 0 1 0 -22 0',ivory);
@@ -97,6 +200,7 @@ export function paintLumiose(c: CanvasRenderingContext2D, id: string, roof: stri
   for (const x of [15,28,56,69]) {
     box(x,51,8,35,ink);
     box(x+1,53,4,30,'#80adc1');
+    if (level>=64) for (const y of [58,74,80]) box(x,y,8,1,ivory);
     if (museum) box(x-4,49,5,40,ivory);
   }
   if (!museum) box(9,66,73,3,ivory);
@@ -107,5 +211,4 @@ export function paintLumiose(c: CanvasRenderingContext2D, id: string, roof: stri
     path('M31 30a16 16 0 1 1 32 0Z','#db5845');
     path('M42 30a5 5 0 1 0 10 0a5 5 0 1 0 -10 0',ivory);
   }
-  if (cafe || id === 'kalos/boutique-couture') for (let i=0;i<11;i++) box(8+i*7,62,7,11,i%2 ? ivory : roof);
 }

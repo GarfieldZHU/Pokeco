@@ -4,7 +4,7 @@
 
 ## 地图表达范围
 
-《X／Y》16 个聚落共登记 31 栋代表性外景。[建筑清单](../../data/world/town-buildings.json)逐栋关联地点资料。占地、门位、色彩、灯位、绿化和铺装由本项目设计，未打包游戏原图。本地暂存关联 #172、#173、#211。
+《X／Y》16 个聚落共登记 45 栋代表性外景。[建筑清单](../../data/world/town-buildings.json)逐栋关联地点资料。占地、门位、色彩、灯位、绿化和铺装由本项目设计，未打包游戏原图。本地暂存关联 #172、#173、#211。
 
 - [《X／Y》密阿雷市](https://bulbapedia.bulbagarden.net/wiki/Lumiose_City)决定五门、四条大道、环道、设施和顺时针排列。车站位于东侧，顺时针经过 16 号门后可达，搭车仍需 TMV 车票。[中文名称参考](https://wiki.52poke.com/wiki/密阿雷市)。
 - [《传说 Z-A》官方鸟瞰图](https://legends.pokemon.com/en-us/story-world/lumiose-city)用于估计中央广场留白、南侧两片绿地、滨水绿化和屋顶色调。[四季运河](https://bulbapedia.bulbagarden.net/wiki/Saison_Canal)从广场下方穿过，地表画出两段明渠和四座独立桥面。塔下暗渠不另设可通行入口。屋顶、野生特区、改建和剧情变化保留在独立版本中。
@@ -12,6 +12,12 @@
 - [棱镜塔](https://bulbapedia.bulbagarden.net/wiki/Prism_Tower)保持《X／Y》道馆锚点 (448,264)。图面占地 4.8 × 6 格，正门在南侧三格与城市节点相接。外张塔冠、两面玻璃、交叉骨架、塔脚和三处灯位复用 32–1024 px 缓存。相对其他立面适当夸大塔高，缩小时简化格栅。美术馆、车站、酒店和研究所分别绘制屋顶。
 - [百刻市](https://bulbapedia.bulbagarden.net/wiki/Anistar_City)以湖上干燥平台的圆角边界限制建筑和道路。[香薰市](https://bulbapedia.bulbagarden.net/wiki/Laverre_City)与[映雪市](https://bulbapedia.bulbagarden.net/wiki/Snowbelle_City)分别绘制树屋和冰晶道馆。[名水镇](https://bulbapedia.bulbagarden.net/wiki/Aquacorde_Town)使用回复店，不虚设宝可梦中心。
 - 《黑／白》[雪花湿地](https://bulbapedia.bulbagarden.net/wiki/Moor_of_Icirrus)入口在 8 号道路北侧，分岔与地标同在第 305 列。浅水和树桩避开可走通道。冬季滑冰机制、室内和逐户普查仍待后续验证。
+
+## 密阿雷市沿街建筑
+
+《X／Y》城区有 27 栋可交互外景。本轮新增试炼屋、密阿雷出版社、ID 抽奖中心、石头馆、果汁馆、包厢沙龙、鼎极餐馆和七家咖啡店。名称和街区参考[《X／Y》街道名录](https://bulbapedia.bulbagarden.net/wiki/Lumiose_City)、[中文城市索引](https://wiki.52poke.com/wiki/密阿雷市)及[日文商店清单](https://pente.koro-pokemon.com/xy/map-miare-city.shtml)。地块按环路比例压缩。《X／Y》车站保留在东侧，独立的 Z-A 场景仍使用南站。
+
+棱镜塔周围预留半径 5.35 格的广场，门前路连接实时路网。屋顶、珐琅招牌和店面采用原创矢量立面，复用多级缓存。烘焙行道树和景观水池前检查建筑占地、道路曲线与运河净距。水池仅作装饰，不增加水路。关闭建筑图层时保留地面景观。
 
 ## 本地验证
 

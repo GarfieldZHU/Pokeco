@@ -20,7 +20,7 @@ type Layout = {size: Point; nodes: Record<string,Point>; layers: {terrain: strin
 // Lower bounds, not snapshots. Add newly promoted regions here without
 // changing the tests or the shared Johto/Kanto sheet model.
 const promoted: Record<string, [settlements: number, roofs: number, landmark: string]> = {
-  kalos: [16, 31, 'prism-tower'],
+  kalos: [16, 45, 'prism-tower'],
   unova: [15, 39, 'nuvema-juniper'],
   johto: [10, 76, 'bell-tower'], kanto: [10, 68, 'oak-lab'],
   hoenn: [16, 90, 'mauville-gym'], sinnoh: [17, 89, 'sunyshore-lighthouse'],
@@ -219,4 +219,21 @@ test('X/Y Centrico Plaza keeps the tower entrance, three clinics and the bouleva
   const aquacorde = inventory.towns.find(t => t.townId === 'kalos/aquacorde-town')!;
   assert.ok(!aquacorde.buildings.some(b => b.kind === 'center'));
   assert.ok(aquacorde.buildings.find(b => b.kind === 'shop')!.center[0] < 0);
+});
+
+test('Lumiose shops have walkable doors, distinct plots and a clear central plaza', () => {
+  const town = inventory.towns.find(t => t.townId === 'kalos/lumiose-city')!;
+  assert.ok(town.buildings.length >= 27);
+  for (const [i, building] of town.buildings.entries()) {
+    const { id, center: [x,y], size: [w,h] } = building;
+    assert.equal(streetAccess(town,id,[x,y+h/2]).kind, 'street', id);
+    if (id !== 'kalos/prism-tower') {
+      const nearest = Math.hypot(Math.max(0,Math.abs(x)-w/2),Math.max(0,Math.abs(y+3)-h/2));
+      assert.ok(nearest >= 5.35, id);
+    }
+    for (const other of town.buildings.slice(i+1)) {
+      const [a,b] = other.center, [u,v] = other.size;
+      assert.ok(Math.abs(a-x) >= (w+u)/2+.25 || Math.abs(b-y) >= (h+v)/2+.25, id+' / '+other.id);
+    }
+  }
 });

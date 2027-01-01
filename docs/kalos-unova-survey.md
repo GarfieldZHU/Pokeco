@@ -4,7 +4,7 @@ English | [中文](../zh_CN/docs/kalos-unova-survey.md) · [Buildings](town-buil
 
 ## What the map represents
 
-The X/Y sheet has 31 exterior records in 16 settlements. The [building inventory](../data/world/town-buildings.json) links each property to an edition reference. The inventory samples landmarks and services. Exact footprints, doorway offsets, facade colors, lights, planting and pavement are authored for this atlas. No game image is shipped. These changes are staged locally for #172, #173 and #211.
+The X/Y sheet has 45 exterior records in 16 settlements. The [building inventory](../data/world/town-buildings.json) links each property to an edition reference. The inventory samples landmarks and services. Exact footprints, doorway offsets, facade colors, lights, planting and pavement are authored for this atlas. No game image is shipped. These changes are staged locally for #172, #173 and #211.
 
 - [X/Y Lumiose](https://bulbapedia.bulbagarden.net/wiki/Lumiose_City) supplies five gates, four avenues, the ring, facilities and their clockwise order. The station is east, after the Route 16 gate. The train still requires the TMV pass. [Chinese names](https://wiki.52poke.com/wiki/密阿雷市) inform the labels.
 - The [official Legends: Z-A overview](https://legends.pokemon.com/en-us/story-world/lumiose-city) guides the open central plaza, two southern gardens, planted riverbanks and roof palette. The [Saison Canal](https://bulbapedia.bulbagarden.net/wiki/Saison_Canal) runs beneath the plaza. Two visible reaches and four live bridge decks represent it. The channel beneath the tower is implicit. Rooftops, Wild Zones, redevelopment and story changes stay in the separate Z-A continuity.
@@ -12,6 +12,12 @@ The X/Y sheet has 31 exterior records in 16 settlements. The [building inventory
 - [Prism Tower](https://bulbapedia.bulbagarden.net/wiki/Prism_Tower) keeps its X/Y gym anchor (448,264). Its 4.8 × 6 cell drawing ends at the city node three cells south. A flared crown, glass faces, lattice, feet and three light anchors use the existing 32–1024 px cache. Small stamps omit the fine lattice. Its height is exaggerated relative to other facades. The museum, station, hotel and lab have distinct rooflines.
 - [Anistar](https://bulbapedia.bulbagarden.net/wiki/Anistar_City) uses a local dry polygon above the lake. A footprint must fit inside its rounded edges. [Laverre](https://bulbapedia.bulbagarden.net/wiki/Laverre_City) and [Snowbelle](https://bulbapedia.bulbagarden.net/wiki/Snowbelle_City) use tree and ice gym silhouettes. [Aquacorde](https://bulbapedia.bulbagarden.net/wiki/Aquacorde_Town) keeps its healing shop separate from a formal Pokémon Center.
 - In Black/White the [Moor of Icirrus](https://bulbapedia.bulbagarden.net/wiki/Moor_of_Icirrus) branches north from Route 8. The path and landmark share column 305. Shallow pools and stumps are decorative and stay clear of the walk. Winter ice physics, individual interiors and a full property census remain outside this pass.
+
+## Lumiose street frontage
+
+The X/Y city has 27 interactive exteriors. The 14 additions cover the Battle Institute, Lumiose Press, Loto-ID Center, Stone Emporium, Juice Shoppe, Coiffure Clips, Restaurant Le Wow and seven cafés. The [X/Y street directory](https://bulbapedia.bulbagarden.net/wiki/Lumiose_City), [Chinese city index](https://wiki.52poke.com/wiki/密阿雷市) and [Japanese shop list](https://pente.koro-pokemon.com/xy/map-miare-city.shtml) guide the names and neighbourhoods. Plots are compressed to fit the ring. The station remains on the east in X/Y. The separate Z-A scene retains its southern terminus.
+
+The tower has a clear 5.35-cell plaza. Doorways connect to live streets. Roof shapes, enamel signs and shopfronts are original vector elevations rendered in the shared cache. The garden pass checks roof bounds, road curves and canal clearance before placing small trees and ornamental basins. The basins are decorative and add no water routes. Keep these features on the ground when hiding buildings.
 
 ## Local verification
 

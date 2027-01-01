@@ -152,6 +152,20 @@ export const landings = new Map<string, Point>([
 // selects a silhouette, roof enamel and a local detail (tiers, bays or badge).
 export type Shape = 'memorial' | 'center' | 'shop' | 'pagoda' | 'ruin' | 'radio' | 'well' | 'lantern' | 'store' | 'office' | 'hall' | 'gate' | 'dome' | 'lab' | 'gym' | 'station' | 'cottage' | 'port';
 export const designs: Record<string, [Shape, string, number]> = {
+  'kalos/battle-institute': ['hall','#3d7799',3],
+  'kalos/cafe-bataille': ['store','#a56848',3],
+  'kalos/cafe-action': ['store','#b75a46',3],
+  'kalos/cafe-ultimo': ['store','#558679',3],
+  'kalos/cafe-triste': ['store','#80668d',3],
+  'kalos/juice-shoppe': ['store','#d68834',3],
+  'kalos/restaurant-le-wow': ['store','#71485e',3],
+  'kalos/lysandre-cafe': ['store','#b33330',3],
+  'kalos/lumiose-press': ['office','#526787',3],
+  'kalos/loto-id': ['store','#477799',3],
+  'kalos/shutterbug-cafe': ['store','#4c857a',3],
+  'kalos/coiffure-clips': ['store','#ae5f80',3],
+  'kalos/cafe-introversion': ['store','#6473a0',3],
+  'kalos/stone-emporium': ['store','#508787',3],
   'kalos/laverre-gym': ['gym','#649449',5],
   'kalos/snowbelle-gym': ['gym','#8ec2cf',4],
   'kalos/aquacorde-ball-shop': ['store','#537a91',2],

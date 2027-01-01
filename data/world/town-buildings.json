@@ -12638,6 +12638,162 @@
             -4,
             8
           ]
+        ],
+        [
+          [
+            21,
+            -6.5
+          ],
+          [
+            25,
+            -6.5
+          ]
+        ],
+        [
+          [
+            21,
+            -4.5
+          ],
+          [
+            17,
+            -4.5
+          ]
+        ],
+        [
+          [
+            13,
+            -11
+          ],
+          [
+            13,
+            -12.75
+          ]
+        ],
+        [
+          [
+            8,
+            -22
+          ],
+          [
+            8,
+            -16.25
+          ],
+          [
+            10,
+            -16.25
+          ]
+        ],
+        [
+          [
+            -13,
+            -19
+          ],
+          [
+            -13,
+            -16.75
+          ],
+          [
+            -11,
+            -16.75
+          ]
+        ],
+        [
+          [
+            -1,
+            -24
+          ],
+          [
+            -1,
+            -17.5
+          ],
+          [
+            -3,
+            -17.5
+          ]
+        ],
+        [
+          [
+            8,
+            -10.5
+          ],
+          [
+            5,
+            -10.5
+          ]
+        ],
+        [
+          [
+            -21,
+            -5.75
+          ],
+          [
+            -17.5,
+            -5.75
+          ]
+        ],
+        [
+          [
+            -20,
+            3
+          ],
+          [
+            -17,
+            3
+          ]
+        ],
+        [
+          [
+            -11,
+            -1.75
+          ],
+          [
+            -8,
+            -1.75
+          ]
+        ],
+        [
+          [
+            -15,
+            11.5
+          ],
+          [
+            -22,
+            11.5
+          ]
+        ],
+        [
+          [
+            -13,
+            20.5
+          ],
+          [
+            -11,
+            20.5
+          ]
+        ],
+        [
+          [
+            4,
+            18
+          ],
+          [
+            4,
+            13.25
+          ]
+        ],
+        [
+          [
+            -2,
+            8
+          ],
+          [
+            -2,
+            13.5
+          ],
+          [
+            -4,
+            13.5
+          ]
         ]
       ],
       "buildings": [
@@ -12873,6 +13029,258 @@
             "zh": "旭日咖啡馆",
             "en": "Café Soleil",
             "ja": "カフェ・ソレイユ"
+          }
+        },
+        {
+          "id": "kalos/battle-institute",
+          "center": [
+            25,
+            -8
+          ],
+          "size": [
+            4,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "试炼屋",
+            "en": "Battle Institute",
+            "ja": "トライアルハウス"
+          }
+        },
+        {
+          "id": "kalos/cafe-bataille",
+          "center": [
+            17,
+            -6
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "对战迷咖啡馆",
+            "en": "Café Bataille",
+            "ja": "カフェ・バタイユ"
+          }
+        },
+        {
+          "id": "kalos/cafe-action",
+          "center": [
+            13,
+            -14
+          ],
+          "size": [
+            3,
+            2.5
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "开拍咖啡馆",
+            "en": "Café Action!",
+            "ja": "カフェ・リテイク"
+          }
+        },
+        {
+          "id": "kalos/cafe-ultimo",
+          "center": [
+            10,
+            -17.5
+          ],
+          "size": [
+            3,
+            2.5
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "极训咖啡馆",
+            "en": "Café Ultimo",
+            "ja": "カフェ・アルティメット"
+          }
+        },
+        {
+          "id": "kalos/cafe-triste",
+          "center": [
+            -11,
+            -18
+          ],
+          "size": [
+            3,
+            2.5
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "罗雀咖啡馆",
+            "en": "Café Triste",
+            "ja": "カフェ・カンコドール"
+          }
+        },
+        {
+          "id": "kalos/juice-shoppe",
+          "center": [
+            -3,
+            -19
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "shop",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "果汁馆",
+            "en": "Juice Shoppe",
+            "ja": "しるや"
+          }
+        },
+        {
+          "id": "kalos/restaurant-le-wow",
+          "center": [
+            5,
+            -12
+          ],
+          "size": [
+            4,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "鼎极餐馆",
+            "en": "Restaurant Le Wow",
+            "ja": "レストラン・ド・キワミ"
+          }
+        },
+        {
+          "id": "kalos/lysandre-cafe",
+          "center": [
+            -17.5,
+            -7
+          ],
+          "size": [
+            2.8,
+            2.5
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "弗拉达利咖啡店",
+            "en": "Lysandre Café",
+            "ja": "フラダリカフェ"
+          }
+        },
+        {
+          "id": "kalos/lumiose-press",
+          "center": [
+            -17,
+            1.5
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "密阿雷出版社",
+            "en": "Lumiose Press",
+            "ja": "ミアレ出版"
+          }
+        },
+        {
+          "id": "kalos/loto-id",
+          "center": [
+            -8,
+            -3
+          ],
+          "size": [
+            3,
+            2.5
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "ID抽奖中心",
+            "en": "Loto-ID Center",
+            "ja": "IDくじセンター"
+          }
+        },
+        {
+          "id": "kalos/shutterbug-cafe",
+          "center": [
+            -22,
+            10
+          ],
+          "size": [
+            3.5,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "定焦咖啡馆",
+            "en": "Shutterbug Café",
+            "ja": "カフェ・フォーカス"
+          }
+        },
+        {
+          "id": "kalos/coiffure-clips",
+          "center": [
+            -11,
+            19
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "shop",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "包厢沙龙",
+            "en": "Coiffure Clips",
+            "ja": "サロン・ド・ロージュ"
+          }
+        },
+        {
+          "id": "kalos/cafe-introversion",
+          "center": [
+            4,
+            12
+          ],
+          "size": [
+            3,
+            2.5
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "帕生咖啡店",
+            "en": "Café Introversion",
+            "ja": "カフェ・ひとみしり"
+          }
+        },
+        {
+          "id": "kalos/stone-emporium",
+          "center": [
+            -4,
+            12
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "shop",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "石头馆",
+            "en": "Stone Emporium",
+            "ja": "いしや"
           }
         }
       ]
