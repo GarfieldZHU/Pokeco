@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
+import { streetCurve, riverBridges } from '../typescript/map-lines.ts';
 import { inside } from '../typescript/road-model.ts';
 import type { Point } from '../typescript/atlas-types.ts';
 
@@ -99,4 +100,43 @@ test('the BW Moor branches north from Route 8 over walkable wetland', () => {
   assert.ok(v < y);
   for (let row=v; row<=y; row++) assert.equal(surface([x,row]),'marsh');
   assert.deepEqual(paths('unova/moor-of-icirrus')[0].nodes,['unova/r8-moor','unova/moor-of-icirrus']);
+});
+
+test('Lumiose boulevards and canal decks follow a circle around Prism Tower', () => {
+  const { nodes } = district('x-y');
+  const { layers, overrides } = JSON.parse(readFileSync('data/world/regional-layouts/x-y.json','utf8'));
+  const [x,y] = nodes['kalos/prism-tower'];
+  const city = layers.find((l: {terrain:string; polygon:Point[]}) =>
+    l.terrain === 'city' && inside([x+.5,y+.5],l.polygon) && l.polygon.length >= 32);
+  for (const [u,v] of city.polygon) assert.ok(Math.abs(Math.hypot(u-x-.5,v-y-.5)-31.5) < .75);
+  const ring = 'kalos/lumiose-ring';
+  const arcs = [];
+  for (const {feature,from,to,via} of overrides) {
+    if (feature !== ring) continue;
+    const points = streetCurve(feature,[nodes[from],...via,nodes[to]],4);
+    assert.deepEqual(points[0],nodes[from]);
+    assert.deepEqual(points.at(-1),nodes[to]);
+    arcs.push(points);
+  }
+  assert.equal(arcs.length,5);
+  for (const points of arcs) {
+    for (const [u,v] of points) assert.ok(Math.abs(Math.hypot(u-x,v-y)-21) < .5);
+    for (let i=1;i<points.length;i++) assert.ok(Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]) < .75);
+  }
+  const decks = riverBridges.filter(d=>d.feature===ring);
+  assert.equal(decks.length,2);
+  for (const deck of decks) {
+    for (const [u,v] of streetCurve(ring,deck.points,4))
+      assert.ok(arcs.flat().some(([a,b])=>Math.hypot(u-a,v-b)<.4));
+  }
+});
+
+test('ZA district boundary circles Centrico Plaza and encloses every place', () => {
+  const scenes = JSON.parse(readFileSync('data/world/scenes.json','utf8'));
+  const {places,layers} = scenes.find((s:{id:string})=>s.id==='za-lumiose-districts');
+  const [x,y] = places.find((p:{location:string})=>p.location==='lumiose/centrico-plaza').cell;
+  const perimeter = layers[1].polygon;
+  assert.notEqual(layers[1].terrain, 'roof', 'Building overlays must leave the inner districts visible');
+  for (const [u,v] of perimeter) assert.ok(Math.abs(Math.hypot(u-x-.5,v-y-.5)-56)<.75);
+  for (const {cell:[u,v],location} of places) assert.ok(inside([u+.5,v+.5],perimeter),location);
 });

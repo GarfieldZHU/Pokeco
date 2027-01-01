@@ -1,5 +1,31 @@
 import type { Point } from './map-gestures.js';
 
+// The five XY gates are integer route anchors. Fit each boulevard and its
+// canal decks to the same smooth arc, leaving custom alignments alone.
+export function streetCurve(feature: string, points: readonly Point[], radius: number, anchors?: ReadonlySet<string>): readonly Point[] {
+  if (feature !== 'kalos/lumiose-ring' || points.length < 3 || radius <= 0 ||
+      points.some(([x,y]) => Math.abs(Math.hypot(x-448,y-264)-21) > 1))
+    return roundRoute(points, radius, anchors);
+
+  const angle = ([x,y]: Point) => Math.atan2(y-264,x-448);
+  const start = angle(points[0]);
+  const delta = angle(points.at(-1)!) - start;
+  const sweep = Math.atan2(Math.sin(delta), Math.cos(delta));
+  const steps = Math.max(1, Math.ceil(Math.abs(sweep)*32));
+  const gates: Point[] = [[429,256],[448,243],[467,256],[461,281],[435,281]];
+  return Array.from({length: steps+1}, (_,i): Point => {
+    const t = start + sweep*i/steps;
+    const x = Math.cos(t), y = Math.sin(t);
+    let r = 21;
+    for (const [gx,gy] of gates) {
+      const d = Math.hypot(gx-448,gy-264);
+      const weight = Math.max(0, 1 - Math.hypot(x-(gx-448)/d,y-(gy-264)/d)*3);
+      r += (d-21)*weight*weight*(3-2*weight);
+    }
+    return [448+r*x,264+r*y];
+  });
+}
+
 function toward(vertex: Point, neighbor: Point, distance: number, length: number): Point {
   return length ? [
     vertex[0] + (neighbor[0] - vertex[0]) * distance / length,
@@ -118,10 +144,10 @@ export function caveFace(layers: readonly { terrain: string; polygon: readonly P
 // polylines so a bridge never exempts the rest of its road from validation.
 export const riverBridges: readonly { feature: string; points: readonly Point[]; solar?: boolean }[] = [
   // Schematic street crossings over the Saison Canal in the X/Y sheet.
-  { feature: 'kalos/lumiose-ring', points: [[429, 252], [429, 249]] },
+  { feature: 'kalos/lumiose-ring', points: [[430, 254], [430, 252], [431, 252], [431, 251], [432, 251], [432, 250], [433, 250], [433, 249]] },
   { feature: 'kalos/lumiose-avenues', points: [[437, 262], [437, 256], [432, 256]] },
   { feature: 'kalos/lumiose-avenues', points: [[451, 276], [461, 276], [461, 279]] },
-  { feature: 'kalos/lumiose-ring', points: [[467, 277], [467, 282], [464, 282]] },
+  { feature: 'kalos/lumiose-ring', points: [[466, 274], [466, 276], [465, 276], [465, 277], [464, 277], [464, 278], [463, 278], [463, 279], [462, 279]] },
   { feature: 'sinnoh/route-215', points: [[602, 264], [620, 264]] },
   { feature: 'sinnoh/route-222', points: [[793, 419], [793, 406]], solar: true },
   { feature: 'sinnoh/canalave-port', points: [[109, 345], [100, 345]] },

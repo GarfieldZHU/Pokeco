@@ -12,7 +12,7 @@ const output = kalos ? 'target/kalos-review/' : 'target/unova-review/';
 const areas = kalos ? [
   ['plaza',448.5,264.5], ['prism-tower',448.5,264.5], ['canal',437.5,258.5],
   ['anistar',753.5,225.5], ['snowbelle',648.5,420.5], ['coumarine',366.5,133.5],
-  ['laverre',492.5,170.5], ['station',471.5,264.5],
+  ['laverre',492.5,170.5], ['station',473.5,264.5],
 ] as const : [
   ['village-bridge',552.5,104.5], ['tubeline-bridge',365.5,91.5],
   ['skyarrow-bridge',484.5,337.5], ['marvelous-bridge',531.5,250.5],

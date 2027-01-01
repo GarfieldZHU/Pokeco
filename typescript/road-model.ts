@@ -453,8 +453,8 @@ export function streetAccess(town: TownExterior, id: string, door: Point) {
   if (town.townId === 'kalos/lumiose-city') {
     if (id === 'kalos/prism-tower' && door[0] === 0 && door[1] === 0)
       return {kind: 'street', path: [[0,1] as Point, door]};
-    if (id === 'kalos/lumiose-station' && door[0] === 23 && door[1] === -1.5)
-      return {kind: 'street', path: [[23,0] as Point, door]};
+    if (id === 'kalos/lumiose-station' && door[0] === 25 && door[1] === -1.5)
+      return {kind: 'street', path: [[25,0] as Point, door]};
   }
   const path = approach(id, door);
   if (path.length) return { kind: 'axis', path };

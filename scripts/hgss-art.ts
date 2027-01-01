@@ -3,7 +3,7 @@ import { checkInlandWater } from './inland-water.ts';
 import type { RegionalSheet } from '../typescript/regional.ts';
 import type { TownExterior } from '../typescript/town-buildings.ts';
 import type { Point } from '../typescript/atlas-types.ts';
-import { traceContour, roundRoute, riverBridges } from '../typescript/map-lines.ts';
+import { traceContour, roundRoute, streetCurve, riverBridges } from '../typescript/map-lines.ts';
 import { hoennReefGuides } from './hoenn-terrain.ts';
 
 type Clearance = Pick<TownExterior, 'center' | 'paths'> & {
@@ -380,7 +380,7 @@ function surfaceRoutePoints(scene: RegionalSheet, route: RegionalSheet['segments
     ...scene.segments.flatMap(({ points }) => [points[0].join(','), points.at(-1)!.join(',')]),
   ]);
   const points = route.offshore_only ? route.points.slice(1, -1) : route.points;
-  return roundRoute(points, radius, anchors).map(([x, y]): Point => [x + .5, y + .5]);
+  return streetCurve(route.feature, points, radius, anchors).map(([x, y]): Point => [x + .5, y + .5]);
 }
 
 // Flood each catchment separately in the final eroded mask. Restrict the
@@ -451,7 +451,7 @@ function checkSinnohLandings(scene: RegionalSheet, mask: Uint8Array, w: number, 
     }
     for (const rounding of [0, radius]) {
       const points = surfaceRoutePoints(scene, segment, rounding);
-      const spans = decks.map(deck => roundRoute(deck.points, rounding));
+      const spans = decks.map(deck => streetCurve(deck.feature, deck.points, rounding));
       for (let i = 1; i < points.length; i++) {
         const [a, b] = points[i - 1], [u, v] = points[i];
         const steps = Math.max(1, Math.ceil(Math.hypot(u - a, v - b) * 2));
@@ -833,7 +833,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
       if (mask[(y * unit + 4) * w + x * unit + 4] < 3) throw new Error('Submerged Unova approach at ' + [x,y]);
     }
   } else if (kalos && !patch) {
-    for (const [x,y,key] of [[448,264,14],[471,264,14],[441,259,2],[437,258,2],[455,274,2],[461,276,2],[467,281,2],[648,420,8],[436,272,4]]) {
+    for (const [x,y,key] of [[448,264,14],[473,264,14],[441,259,2],[437,258,2],[455,274,2],[461,276,2],[467,281,2],[648,420,8],[436,272,4]]) {
       if (mask[(y * unit + 4) * w + x * unit + 4] !== key) throw Error('Kalos material mismatch at ' + [x,y]);
     }
   } else if (!patch) checkRiverSystems(scene, mask, w, hoenn);

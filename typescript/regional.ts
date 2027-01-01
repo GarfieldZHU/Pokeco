@@ -1,6 +1,6 @@
 import { paintCaveExterior, townBuildingOpacity } from './town-buildings.js';
 import type { SheetTexture, TileSink } from './sheet-texture.js';
-import { ferryLandings, landingDecks, sinnohEntrances, caveFace, type CaveFace, riverBridges, roundRoute, contourCorners, traceLine } from './map-lines.js';
+import { ferryLandings, landingDecks, sinnohEntrances, caveFace, type CaveFace, riverBridges, streetCurve, contourCorners, traceLine } from './map-lines.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { Point } from './map-gestures.js';
 import { CELL_PIXELS } from './scene.js';
@@ -58,7 +58,7 @@ export function regionalRoutes(sheet: RegionalSheet, radius: number): RegionalSh
   return sheet.segments.map(segment => {
     // The dock nodes retain graph connectivity. The interior waypoints start and end at the waterline.
     const points = segment.offshore_only ? segment.points.slice(1, -1) : segment.points;
-    return { ...segment, points: roundRoute(points, radius, anchors) };
+    return { ...segment, points: streetCurve(segment.feature, points, radius, anchors) };
   });
 }
 
@@ -269,7 +269,7 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
   });
   const berths = ferryLandings(sheet).map(deck => prepareBridge(deck, deck.points.map(sheetPoint)));
   const bridgeDecks = [...riverBridges, ...landingDecks].filter(bridge => sheet.segments.some(s => s.feature === bridge.feature))
-    .map(bridge => prepareBridge(bridge, roundRoute(bridge.points, profile.route).map(sheetPoint)));
+    .map(bridge => prepareBridge(bridge, streetCurve(bridge.feature, bridge.points, profile.route).map(sheetPoint)));
   let routes: Map<Mode, Path2D> | undefined;
   const divePoints = (sheet.dive_points ?? []).map(sheetPoint);
 
