@@ -18,7 +18,7 @@ import { fieldViewScale, interpolateCamera, MapGestures, OverviewZoom, zoomCamer
 import { prepareWorldSheet, type WorldSheetData } from './world-sheets.js';
 import { distanceToLineSquared, ferryLandings, caveFace, type CaveFace, traceContour } from './map-lines.js';
 import { encodeRouteLines, jsRenderGeometry, type LabelAnchor, type RenderGeometry, type RouteLines, type ScreenBox as Bounds } from './render-geometry.js';
-import { frameTown, worldRegionOutlineOpacity, worldTownMarkerOpacity } from './map-display.js';
+import { exteriorScale, frameTown, worldRegionOutlineOpacity, worldTownMarkerOpacity } from './map-display.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { Bounds as WorldBounds, EventSource, Exterior, FeatureRef, SurfaceCoordinates } from './atlas-types.js';
 import { fillRipples, OCEAN_BASE, paintOcean } from './world-ocean.js';
@@ -831,7 +831,7 @@ export class AtlasMap {
       const cell = zoom * plot.unit;
       // Fit outlying landmarks (e.g. Snowpoint Temple) on short phone canvases.
       // Keep the same fade and hit thresholds for every town at this viewport.
-      const opacity = townBuildingOpacity(cell * Math.min(2.25, Math.max(1, 510 / Math.min(...this.viewport))));
+      const opacity = townBuildingOpacity(cell * exteriorScale(this.viewport));
       if (!opacity) return [];
       const screen = this.toScreen(plot.origin);
       return this.visible(screen, cell * plot.radius) ? [{ plot, screen, cell, opacity }] : [];

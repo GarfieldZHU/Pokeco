@@ -20,6 +20,12 @@ export function scaleBar(pixelsPerUnit: number, maximumWidth = 86): { distance: 
   return { distance, width: distance * pixelsPerUnit };
 }
 
+// A full 53-cell city must retain a usable scale after fitting short canvases.
+// Camera fitting and hit testing must agree about the effective cell size.
+export function exteriorScale(viewport: readonly number[]): number {
+  return Math.min(2.25, Math.max(1, 560 / Math.min(...viewport)));
+}
+
 // Try horizontal clearances at each overlay edge. Choose the shortest
 // vertical correction that clears both top overlays and lower controls.
 // Run only on explicit town focus, never while dragging or drawing.
@@ -36,7 +42,7 @@ export function frameTown(
     const ratio = 1 - step * .025;
     const unit = cell * ratio;
     // Stay above the roof visibility threshold and keep the town in focus.
-    if (step && unit * Math.min(1.5, Math.max(1, 390 / Math.min(width, height))) < 8) break;
+    if (step && unit * exteriorScale(viewport) < 8) break;
     let maxX = Math.min(12 * unit, Math.max(6 * unit, width / 4));
     let maxY = 6 * unit, minY = -6 * unit, minX = -6 * unit;
     const upper: { left: number; right: number; down: number }[] = [];
