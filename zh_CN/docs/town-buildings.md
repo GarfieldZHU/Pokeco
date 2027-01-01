@@ -125,6 +125,8 @@ v17 图集在 16 个城镇登记 81 个外景，另有 9 个独立地点。八�
 - [真砂镇](https://bulbapedia.bulbagarden.net/wiki/Sandgem_Town)商店移到东北，中心与研究所相邻，助手家位于南侧。[缘之市](https://bulbapedia.bulbagarden.net/wiki/Hearthome_City)水木家移至中心旁。[随意镇](https://bulbapedia.bulbagarden.net/wiki/Solaceon_Town)贴纸屋移至最东端。
 - [雷文市](https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City)、[雪花市](https://bulbapedia.bulbagarden.net/wiki/Icirrus_City)与[双龙市](https://bulbapedia.bulbagarden.net/wiki/Opelucid_City)补齐中心。夏卡家在双龙中心西北。[吹寄市](https://bulbapedia.bulbagarden.net/wiki/Mistralton_City)机库道馆北移，中心以东补招式之家。合众本地共 39 栋，未增加独立商店或续作限定设施。
 
-暂存构建后运行 `node scripts/check-town-approaches.ts`，发布后可追加公开 Demo 地址。九城审核覆盖《白金》和《黑》《白》两版，在 1366、360、320 CSS 像素下逐栋核对白天、夜晚、隐藏、恢复四种状态。各次开关复用同一投影中心。全程隐藏标签，后两次隐藏路线，避免把共用地标当成建筑。
+[随意镇贴纸屋](https://bulbapedia.bulbagarden.net/wiki/Walkthrough%3APok%C3%A9mon_Platinum/Part_7)按东侧民居绘制。[吹寄道馆](https://bulbapedia.bulbagarden.net/wiki/Mistralton_Gym)采用拱顶机库外景。吹寄和双龙两处的山脚向北退让，保留原有门位与街道。构建过程检查合众屋顶及门前道路是否压上山地、悬崖或火山。验收脚本先对照源清单检查建筑编号、位置、尺寸与街道，再测试点击，防止线上少画建筑仍通过。
+
+暂存构建后运行 `node scripts/check-town-approaches.ts`，发布后可追加公开 Demo 地址。13 城审核覆盖《白金》《X／Y》和《黑》《白》两版，在 1366、360、320 CSS 像素下逐栋核对白天、夜晚、隐藏、恢复四种状态。各次开关复用同一投影中心。全程隐藏标签，后两次隐藏路线，避免把共用地标当成建筑。
 
 本地候选清单共 109 处、407 栋。其中神奥 89 栋，合众 39 栋，卡洛斯 45 栋。新增的三处民居及定位依据见[神奥调查](sinnoh-survey.md)。发布版本仍以线上清单为准。

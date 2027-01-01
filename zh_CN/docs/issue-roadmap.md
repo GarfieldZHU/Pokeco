@@ -12,6 +12,8 @@
 
 [跨层审核](layered-atlas.md)已关闭 #59、#62。未完成的逐栋普查、楼层与设备验证见 #39、#156、#157。[GPU 实测](gpu-terrain.md)说明语义瓦片的质量限制，保留 Canvas2D 和高清地形。新地形与桥梁美术仍在本地，等待独立资产发布。
 
+本地候选已补齐 [#210](https://github.com/GarfieldZHU/Pokeco/issues/210) 和 [#211](https://github.com/GarfieldZHU/Pokeco/issues/211) 的七处城镇校正及 #172 的冬季湿地。见[城镇验收](town-buildings.md)和[合众调查](kalos-unova-survey.md)。保留发布后复验，#172 另需实体手机记录。
+
 | 顺序 | 地区工作 | 追踪 |
 | --- | --- | --- |
 | 1 | 合众五桥、季节湿地和黑色市／白色森林 | [#172](https://github.com/GarfieldZHU/Pokeco/issues/172)、[#181](https://github.com/GarfieldZHU/Pokeco/issues/181) |

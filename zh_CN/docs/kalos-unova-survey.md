@@ -13,6 +13,8 @@
 - [百刻市](https://bulbapedia.bulbagarden.net/wiki/Anistar_City)以湖上干燥平台的圆角边界限制建筑和道路。[香薰市](https://bulbapedia.bulbagarden.net/wiki/Laverre_City)与[映雪市](https://bulbapedia.bulbagarden.net/wiki/Snowbelle_City)分别绘制树屋和冰晶道馆。[名水镇](https://bulbapedia.bulbagarden.net/wiki/Aquacorde_Town)使用回复店，不虚设宝可梦中心。
 - 《黑／白》[雪花湿地](https://bulbapedia.bulbagarden.net/wiki/Moor_of_Icirrus)入口在 8 号道路北侧，分岔与地标同在第 305 列。浅水和树桩避开可走通道。冬季滑冰机制、室内和逐户普查仍待后续验证。
 
+[8 号道路](https://bulbapedia.bulbagarden.net/wiki/Unova_Route_8)和雪花湿地的浅水冬季结冰。项目按示意比例绘制 13 组水洼，`typescript/icirrus.ts` 的深度函数同时供烘焙与可选的冬季图层使用。冰面首次启用时生成一张 288 × 216 的局部缓存，沿湿地轮廓裁切，位于道路下方。切换方法见 [API](api.md)。
+
 ## 密阿雷市沿街建筑
 
 《X／Y》城区有 27 栋可交互外景。本轮新增试炼屋、密阿雷出版社、ID 抽奖中心、石头馆、果汁馆、包厢沙龙、鼎极餐馆和七家咖啡店。名称和街区参考[《X／Y》街道名录](https://bulbapedia.bulbagarden.net/wiki/Lumiose_City)、[中文城市索引](https://wiki.52poke.com/wiki/密阿雷市)及[日文商店清单](https://pente.koro-pokemon.com/xy/map-miare-city.shtml)。地块按环路比例压缩。《X／Y》车站保留在东侧，独立的 Z-A 场景仍使用南站。

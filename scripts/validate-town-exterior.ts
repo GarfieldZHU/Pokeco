@@ -63,7 +63,7 @@ export function validateTownExterior(town: Pick<TownExterior, 'sheetId' | 'townI
     // The surveyed Anistar platform is a dry layer above its lake. Apply
     // the same rounded-edge clearance as land, including any later water.
     const platform = town.sheetId === 'x-y' && town.townId === 'kalos/anistar-city' && terrain === 'city';
-    if (!platform && terrain !== 'land' && !water.has(terrain) && !(reservation && ['mountain', 'cliff', 'volcanic'].includes(terrain))) return [];
+    if (!platform && terrain !== 'land' && !water.has(terrain) && !((reservation || town.sheetId === 'black-white') && ['mountain', 'cliff', 'volcanic'].includes(terrain))) return [];
     const radius = terrain === 'land' || terrain === 'shallows' ? profile.coast : profile.contour;
     // A quadratic remains inside its control triangle. Exclude these triangles from coast clearances.
     const corners = contourCorners(polygon, radius).filter(([a, b, c]) => Math.abs(cross(a, b, c)) > epsilon);

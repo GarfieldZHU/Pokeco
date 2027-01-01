@@ -73,6 +73,51 @@ try {
       const clip = await page.locator('#atlas-canvas').boundingBox();
       assert.ok(clip);
       await page.screenshot({clip,path:output+width+'-'+(gpu?'gl':'canvas')+'-'+id+'.png'});
+      if (id === 'moor-of-icirrus') {
+        const layer = 'terrain:unova-winter';
+        const toggle = page.locator('input[data-layer="'+layer+'"]');
+        assert.equal(await toggle.isChecked(),false);
+        await page.evaluate(() => {
+          const m = window.pokecoTestMap!()!;
+          m.setTimeOfDay('day',false);
+          m.setLayerVisibility('places',false);
+          m.setLayerVisibility('routes',false);
+        });
+        await terrainFrame(page);
+        const sample = () => page.evaluate(() => {
+          const m = window.pokecoTestMap!()!;
+          const s = m.renderer.diagnostics().worldSheets.find(s=>s.id==='black-white')!;
+          const canvas = document.querySelector<HTMLCanvasElement>('#atlas-canvas')!;
+          const [x,y] = m.project(s.project([311,84]));
+          const dpr = canvas.width/canvas.getBoundingClientRect().width;
+          return {color:Array.from(canvas.getContext('2d')!.getImageData(x*dpr,y*dpr,1,1).data),camera:m.getState().camera};
+        });
+        const normal = await sample();
+        for (const enabled of [true,false]) {
+          if (enabled) {
+            const legend = page.locator('#map-legend > summary');
+            await legend.click();
+            await page.locator('details:has(> #view-layers) > summary').click();
+            await toggle.waitFor({state:'visible',timeout:5000});
+            if (width < 400) await toggle.tap();
+            else await toggle.press('Space');
+            await legend.click();
+          } else await page.evaluate(layer => window.pokecoTestMap!()!.setLayerVisibility(layer,false),layer);
+          await terrainFrame(page);
+          const result = await sample();
+          assert.equal(await toggle.isChecked(),enabled);
+          assert.deepEqual(result.camera,normal.camera);
+          if (enabled) {
+            assert.ok(result.color[2] > normal.color[2]+30, JSON.stringify([width,gpu,normal,result]));
+            await page.screenshot({clip,path:output+width+'-'+(gpu?'gl':'canvas')+'-winter.png'});
+          } else assert.deepEqual(result.color,normal.color);
+        }
+        await page.evaluate(() => {
+          const m=window.pokecoTestMap!()!;
+          m.setLayerVisibility('places',true);
+          m.setLayerVisibility('routes',true);
+        });
+      }
     }
     // Probe the actual roof and lower rail pass at a fixed camera. Keep labels
     // out of the sample so a locale change cannot satisfy the color checks.

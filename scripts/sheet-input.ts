@@ -1,3 +1,4 @@
+import { moorPools } from '../typescript/icirrus.ts';
 import { platinumReview } from './platinum-review.ts';
 import { hoennReefGuides, hoennTerrainRevision } from './hoenn-terrain.ts';
 import { createHash } from 'node:crypto';
@@ -57,7 +58,7 @@ export function sheetInput(
   if (sheet.layers.some(layer => layer.terrain === 'waterfall')) source.push('waterfall-v3');
   if (sheetId === 'hgss') source.push('coastal-audit-v4');
   if (sheetId === 'emerald') source.push(hoennTerrainRevision, hoennReefGuides, route);
-  if (sheetId === 'black-white') source.push('unova-moor-v3', route);
+  if (sheetId === 'black-white') source.push('unova-moor-v4', moorPools, route);
   if (sheetId === 'x-y') source.push('kalos-boulevards-v4', route);
   if (sheetId === 'platinum') source.push('coronet-v4', route, review?.bridges);
   return { sheet, profile: { coast, contour, route }, towns, review,

@@ -348,7 +348,6 @@ const illustrations = new Map(Object.entries({
   'sinnoh/hearthome-hotel': 'celadon',
   'sinnoh/solaceon-daycare': 'red',
   'sinnoh/solaceon-news': 'office',
-  'sinnoh/solaceon-seals': 'flowers',
   'sinnoh/veilstone-warehouse': 'arcade',
   'sinnoh/veilstone-store': 'platinum/veilstone-store',
   'sinnoh/veilstone-headquarters': 'platinum/headquarters',

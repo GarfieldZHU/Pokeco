@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { moorDepth, moorPools } from '../typescript/icirrus.ts';
 import type { Point } from '../typescript/atlas-types.ts';
 import { BuildingRegistry } from '../typescript/building-controls.ts';
 import { lightStrength } from '../typescript/map-lighting.ts';
@@ -234,6 +235,42 @@ test('Lumiose shops have walkable doors, distinct plots and a clear central plaz
     for (const other of town.buildings.slice(i+1)) {
       const [a,b] = other.center, [u,v] = other.size;
       assert.ok(Math.abs(a-x) >= (w+u)/2+.25 || Math.abs(b-y) >= (h+v)/2+.25, id+' / '+other.id);
+    }
+  }
+});
+
+test('BW seasonal pools remain on the Moor, clear of Route 8 and its north fork (#172)', () => {
+  const layout = read<Layout>('regional-layouts/black-white');
+  const marsh = layout.layers.find(l=>l.terrain==='marsh')!.polygon;
+  const [x,y] = layout.nodes['unova/r8-moor'];
+  // Route 8 elbows at the midpoint of each leg, with a separate northern spur.
+  const [west,south] = layout.nodes['unova/icirrus-city'];
+  const [east,north] = layout.nodes['unova/tubeline-west'];
+  const left = Math.floor((west+x)/2), right = Math.floor((east+x)/2);
+  const road: Point[] = [[west,south],[left,south],[left,y],[right,y],[right,north],[east,north]];
+  const lines: Point[][] = [...road.slice(1).map((b,i)=>[road[i],b]),[[x,y],layout.nodes['unova/moor-of-icirrus']]];
+  for (const [a,b,w,h] of moorPools) {
+    assert.ok(moorDepth(a,b)>0);
+    for (let u=a-2*w;u<=a+2*w;u+=.5) for (let v=b-2*h;v<=b+2*h;v+=.5) {
+      if (moorDepth(u,v)<-.45) continue;
+      assert.ok(inside([u,v],marsh));
+      for (const [start,end] of lines)
+        assert.ok(distanceToLineSquared([u-.5,v-.5],start,end)>1, 'Ice near '+[u,v]);
+    }
+  }
+});
+
+test('Platinum and BW reviewed plots clear mountain toes, including all four corners (#210 #211)', () => {
+  for (const id of ['sinnoh/sandgem-town','sinnoh/solaceon-town','sinnoh/hearthome-city',
+    'unova/nimbasa-city','unova/icirrus-city','unova/opelucid-city','unova/mistralton-city']) {
+    const town = inventory.towns.find(t => t.townId===id)!;
+    const layout = read<Layout>('regional-layouts/'+town.sheetId);
+    const [u,v] = layout.nodes[id];
+    for (const {id,center:[a,b],size:[w,h]} of town.buildings) {
+      for (const x of [-w/2,0,w/2]) for (const y of [-h/2,0,h/2]) {
+        const point:Point = [u+.5+a+x,v+.5+b+y];
+        assert.equal(layout.layers.findLast(l=>inside(point,l.polygon))?.terrain,'land',id);
+      }
     }
   }
 });

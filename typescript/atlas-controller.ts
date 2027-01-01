@@ -154,6 +154,12 @@ export class MapController implements AtlasController {
     this.client = options.client;
     this.data = data;
     this.views = views;
+    for (const record of views) {
+      const hidden = new Set(record.layers?.filter(layer => layer.visible === false).map(layer => layer.id));
+      // Old catalogs predate the optional winter layer.
+      if (record.regions.includes('unova') && !record.layers?.some(layer => layer.id === 'terrain:unova-winter')) hidden.add('terrain:unova-winter');
+      if (hidden.size) this.hidden.set(viewKey(record.view), hidden);
+    }
     const locale = { locale: options.locale, viewLocales: options.viewLocales, layerLocales: options.layerLocales };
     if (!validLocaleOptions(locale)) throw new AtlasError('INVALID_ARGUMENT', 'Invalid atlas locale');
     this.locale = structuredClone(locale);

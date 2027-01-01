@@ -1035,7 +1035,7 @@ export class AtlasMap {
   }
 
   private shows(id: string): boolean {
-    return this.hooks.show?.(id) ?? true;
+    return this.hooks.show?.(id) ?? (id !== 'terrain:unova-winter');
   }
 
   renderedBaseFeatures(point: Point): string[] {

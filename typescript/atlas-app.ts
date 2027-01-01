@@ -60,6 +60,7 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
   const mapContextLabel = byId('map-context-label');
   const mapContextSource = byId<HTMLButtonElement>('map-context-source');
   const mapContextLinks = byId('map-context-links');
+  let contextFeature: string | undefined;
   let sourcesForContext: readonly string[] = [];
   let contextKey = '';
   let contextRevision = 0;
@@ -183,6 +184,7 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
     crystal: '晶体', ether: '异空间晶体', void: '虚空',
   };
   let legendContext = '';
+  let showMoor = false;
   let legendModes = new Set<string>();
 
   function renderLayerControls(): void {
@@ -190,7 +192,7 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
     const old = new Map(Array.from(layersPanel.querySelectorAll<HTMLInputElement>('input[data-layer]'),
       input => [input.dataset.layer!, input]));
     for (const layer of map.listLayers()) {
-      const visible = !layer.id.startsWith('route:') || legendModes.has(layer.id.slice(6));
+      const visible = layer.id === 'terrain:unova-winter' ? showMoor : !layer.id.startsWith('route:') || legendModes.has(layer.id.slice(6));
       const previous = old.get(layer.id);
       const name = localizedName(layer.names, map.language(layer.id));
       if (previous) {
@@ -228,6 +230,7 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
     if (key.kind === 'region' && activeRegional) sheets.push({ id: key.sheetId, sheet: activeRegional });
     const style = map.data.terrainStyle;
     const hidden = new Set(map.listLayers().filter(layer => layer.visible === false).map(layer => layer.id));
+    showMoor = sheets.some(s => s.id === 'black-white');
     legendModes = new Set(sheets.flatMap(({ sheet }) => [
       ...sheet.segments.map(segment => segment.mode), ...(sheet.dive_points.length ? ['dive'] : []),
     ]));
@@ -305,8 +308,7 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
     mapContextLinks.hidden = !opening;
     mapContextSource.setAttribute('aria-expanded', String(opening));
     if (!opening || !map) return;
-    const selection = map.getState().selection;
-    const reference = selection?.namespace === 'pokeco' && selection.id.includes('/') ? selection : undefined;
+    const reference = contextFeature ? {namespace:'pokeco', id:contextFeature} : undefined;
     const local = sourcesForContext;
     const exact = reference ? (await atlasClient.getFeature(reference).catch(() => undefined))?.sources : undefined;
     if (revision !== contextRevision) return;
@@ -331,8 +333,12 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
       }
     }
 
-    const region = mapRegion();
-    const focusId = selection?.namespace === 'pokeco' ? selection.id : undefined;
+    // A programmatic town focus can cross sheets without changing selection.
+    const townRegion = view.kind === 'world' && town ? regionById.get(town.split('/')[0]) : undefined;
+    const context = townRegion ?? selectedRegion;
+    const region = mapRegion(context);
+    const selectedId = selection?.namespace === 'pokeco' ? selection.id : undefined;
+    const focusId = townRegion && !selectedId?.startsWith(townRegion.id+'/') ? town : selectedId;
     const scene = activeScene ?? (surface && (!region || surface.regions.includes(region.id))
       ? scenes.find(item => item.id === surface.id) : undefined);
     const sheet = activeRegional ?? map.data.worldSheets.find(item => item.sheet.regions.includes(region?.id ?? ''))?.sheet;
@@ -353,7 +359,7 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
     const active = view.kind !== 'world' || Boolean(region || scene || town);
     mapContext.hidden = !active;
     if (active) {
-      const coverage = scene ? '示意几何' : selectedRegion?.coverage === 'catalogued' ? '资料待核' : '示意几何';
+      const coverage = scene ? '示意几何' : context?.coverage === 'catalogued' ? '资料待核' : '示意几何';
       const sharedDetail = scene && map.data.surfacePatches?.some(patch => patch.sceneId === scene.id && patch.kind === 'surface');
       const layer = scene?.layer === 'underwater' ? '水下图层' : scene?.layer === 'underground' ? '地下图层'
         : scene?.layer === 'crater' ? '巨坑图层' : scene?.layer === 'otherworld' ? '异空间图层'
@@ -362,11 +368,12 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
         .filter(Boolean).join(' · ');
       if (mapContextLabel.textContent !== label) mapContextLabel.textContent = label;
     }
-    const sourceKey = [viewKey(view), scene?.id, selectedRegion?.id, focusId].join('/');
+    const sourceKey = [viewKey(view), scene?.id, context?.id, focusId].join('/');
     if (contextKey !== sourceKey) {
       contextKey = sourceKey;
       ++contextRevision;
-      sourcesForContext = scene?.sources ?? (sheetPlace && sheetPlace.url ? [sheetPlace.url] : selectedRegion?.source ? [selectedRegion.source] : []);
+      contextFeature = focusId?.includes('/') ? focusId : undefined;
+      sourcesForContext = scene?.sources ?? (sheetPlace && sheetPlace.url ? [sheetPlace.url] : context?.source ? [context.source] : []);
       mapContextSource.hidden = !sourcesForContext.length && !focusId?.includes('/');
       mapContextSource.setAttribute('aria-expanded', 'false');
       mapContextLinks.hidden = true;

@@ -195,6 +195,11 @@ try {
   let loadedFullScenes = false;
   for (const entry of bundledViews) {
     const { view } = entry;
+    const winter = entry.layers?.find(layer => layer.id === 'terrain:unova-winter');
+    if (view.kind === 'world' || (view.kind === 'region' && view.sheetId === 'black-white')) {
+      assert.equal(winter?.visible,false);
+      assert.equal(winter?.parent,'terrain');
+    } else assert.equal(winter,undefined);
     if (view.kind !== 'world') assert.ok(entry.layers?.every(layer => layer.id !== 'terrain:ocean'));
     if (view.kind !== 'scene') continue;
     const start = requests.length;

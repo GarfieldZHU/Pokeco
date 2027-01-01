@@ -1,3 +1,4 @@
+import { moorDepth } from '../typescript/icirrus.ts';
 import { checkInlandWater } from './inland-water.ts';
 // All positions are in the authored scene plane. Generate art before slicing.
 import type { RegionalSheet } from '../typescript/regional.ts';
@@ -1015,7 +1016,8 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
         const ridge = Math.sin(lee) - .38 * Math.sin(2 * lee);
         ramp(bankInk, .63 + .16 * ridge + .035 * Math.sin(lee * 9 + fine) + .18 * wash, rgba, p, grain);
       } else if ((unova || kalos) && k === 13) {
-        const pool = noise(x / 41, y / 24) + .3 * wash + (unova && output.clear[i] ? .42 : 0);
+        const pool = unova ? .46 + .32*wash - 1.28*smooth(clamp(.54 + moorDepth(x/unit,y/unit)))
+          : noise(x / 41, y / 24) + .3 * wash;
         ramp(peatInk, .47 + .36 * pool, rgba, p, grain + (pool < -.24 ? 5 * noise(x / 19, y / 2) : 0));
       } else if (sinnoh && k === 13) {
         // Six reed basins flank the Great Marsh tram corridor. Keep the

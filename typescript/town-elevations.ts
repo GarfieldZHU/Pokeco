@@ -43,6 +43,7 @@ const homes = new Set([
   'sinnoh/sandgem-assistant',
   'sinnoh/floaroma-home',
   'sinnoh/hearthome-bebe',
+  'sinnoh/solaceon-seals',
   'sinnoh/pastoria-home',
   'sinnoh/canalave-deleter',
   'hoenn/littleroot-player',
@@ -190,7 +191,19 @@ export function paintShared(
   box(50 - gate, 94, sill, 6, '#b7a281');
   box(50 - gate, 94, sill, 3, '#f6e5be');
   // Large uninterrupted planes survive the smallest stamp.
-  if (style === 'gym') {
+  const hangar = id === 'unova/mistralton-gym';
+  if (hangar) {
+    // The airfield hangar has a barrel roof and a wide sliding door.
+    path('M3 54V39Q5 4 49 4Q95 4 97 39V54Z',roof,true);
+    path('M6 39Q18 8 49 8Q80 8 95 39Q74 17 49 17Q20 17 6 39Z','#ffffff55');
+    path('M6 46Q8 22 49 22Q91 22 94 46Z','#395b72',true);
+    if (!small) for (const x of [19,30,65,76]) glass(x,35,8,9);
+    for (const x of [10,75]) {
+      box(x,54,13,33,'#7395a6');
+      box(x,82,13,5,'#edb654');
+      if (fine) for (const y of [60,66,72,78]) box(x,y,13,1,'#455f72');
+    }
+  } else if (style === 'gym') {
     path('M3 52V29L19 8H81L97 29V54H3Z', '#dedccc', true);
     path('M4 34L20 9H80L96 34V45H4Z', roof, true);
     path('M4 33L20 9H80L84 15H22L9 33Z', '#ffffff47');
@@ -246,7 +259,7 @@ export function paintShared(
   if (!small) {
     // Soft light on the top plane and a single recessed eave.
     box(9, 42, 82, 4, '#502e3336');
-    if (style === 'gym') {
+    if (style === 'gym' && !hangar) {
       path('M3 52V29L19 8H81L97 29V54H3Z', '#dedccc', true);
       path('M4 34L20 9H80L96 34V45H4Z', roof, true);
       path('M4 33L20 9H80L84 15H22L9 33Z', '#ffffff47');
@@ -287,6 +300,9 @@ export function paintShared(
       path('M42 46V32H46L50 38L54 32H58V46H54V38L50 44L46 38V46Z', roof);
       if (emerald) for (let x = 9; x < 90; x += 10) box(x, 49, 5, 6, plaster, 1);
     }
+  } else if (hangar) {
+    path('M21 35H42L50 25L58 35H79L65 46H55L50 53L45 46H35Z',plaster,true);
+    path('M44 39L50 31L56 39L50 47Z','#edb654');
   } else if (style === 'gym') {
     path('M30 49L36 22H64L70 49V55H30Z', plaster, true);
     path('M50 25L60 30V40L50 49L40 40V30Z', roof, true);

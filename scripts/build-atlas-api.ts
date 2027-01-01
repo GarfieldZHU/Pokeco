@@ -423,6 +423,12 @@ export async function buildAtlasCatalog(
     id: 'terrain:ocean', parent: 'terrain', names: { en: 'Ocean texture', zh: '海洋纹理' },
   });
   views[0].layers = townBuildings.length ? [...worldLayers, buildingLayer] : worldLayers;
+  const winter = { id: 'terrain:unova-winter', parent: 'terrain', visible: false,
+    names: { zh: '雪花湿地与8号道路 · 冬季', en: 'Icirrus Moor & Route 8 · Winter', ja: 'セッカの湿原・8番道路の冬' } };
+  for (const record of views) {
+    if (record.view.kind === 'world' || (record.view.kind === 'region' && record.view.sheetId === 'black-white'))
+      record.layers = [...record.layers ?? [], winter];
+  }
   validateTerrainStyle(style, [
     'world',
     ...atlas.regions.filter(region => region.placement).map(region => 'region:' + region.id),

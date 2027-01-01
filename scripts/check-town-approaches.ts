@@ -1,5 +1,7 @@
 // Staged and deployed town audits share the same cameras and assertions.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import type { TownExterior } from '../typescript/town-buildings.ts';
 import { once } from 'node:events';
 import { chromium } from 'playwright';
 import { previewServer } from './preview.ts';
@@ -8,6 +10,9 @@ import { terrainFrame } from './terrain-frame.ts';
 const towns = ['sinnoh/canalave-city','sinnoh/oreburgh-city','sinnoh/sandgem-town','sinnoh/solaceon-town','sinnoh/hearthome-city',
   'kalos/lumiose-city','kalos/anistar-city','kalos/laverre-city','kalos/snowbelle-city',
   'unova/nimbasa-city','unova/icirrus-city','unova/opelucid-city','unova/mistralton-city'];
+// A stale release can pass every hit test when it omits the missing roof.
+const source: {towns:TownExterior[]} = JSON.parse(readFileSync(new URL('../data/world/town-buildings.json',import.meta.url),'utf8'));
+const footprints = (town: TownExterior) => town.buildings.map(({id,center,size})=>({id,center,size}));
 const server = previewServer();
 server.listen(0, '127.0.0.1');
 await once(server,'listening');
@@ -26,7 +31,13 @@ try {
       await page.evaluate(() => window.pokecoTestMap!()!.setRoadStyle({mode:'surface'}));
       let checks = 0;
       for (const id of towns) {
+        const expected = source.towns.find(t=>t.townId===id)!;
         if (variant === 'white' && !id.startsWith('unova/')) continue;
+        const actual = await page.evaluate(id => {
+          const town = window.pokecoTestMap!()!.data.townBuildings!.find(t=>t.townId===id);
+          return town && {paths:town.paths,buildings:town.buildings.map(({id,center,size})=>({id,center,size}))};
+        },id);
+        assert.deepEqual(actual,{paths:expected.paths,buildings:footprints(expected)},'Outdated streets or footprints: '+id);
         await page.evaluate(id => {
           const map = window.pokecoTestMap!()!;
           map.setLayerVisibility('places',false);
@@ -34,6 +45,8 @@ try {
           map.focusTownExterior(id,{animate:false});
         },id);
         await terrainFrame(page);
+        const edition = await page.evaluate(id => window.pokecoTestMap!()!.data.worldSheets.find(s=>s.id===id)!.sheet.edition,expected.sheetId);
+        assert.ok((await page.locator('#map-context-label').textContent())?.includes(edition),id+' stale edition');
         const {camera,points} = await page.evaluate(id => {
           const map = window.pokecoTestMap!()!;
           const town = map.data.townBuildings!.find(t=>t.townId===id)!;
