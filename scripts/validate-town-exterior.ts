@@ -60,11 +60,14 @@ export function validateTownExterior(town: Pick<TownExterior, 'sheetId' | 'townI
   center: Point, sheet: RegionalSheet, style?: TerrainStyle, reservation = false): void {
   const profile = terrainProfile(style, 'sheet:' + town.sheetId);
   const terrain = sheet.layers.flatMap(({ terrain, polygon }, index) => {
-    if (terrain !== 'land' && !water.has(terrain) && !(reservation && ['mountain', 'cliff', 'volcanic'].includes(terrain))) return [];
+    // The surveyed Anistar platform is a dry layer above its lake. Apply
+    // the same rounded-edge clearance as land, including any later water.
+    const platform = town.sheetId === 'x-y' && town.townId === 'kalos/anistar-city' && terrain === 'city';
+    if (!platform && terrain !== 'land' && !water.has(terrain) && !(reservation && ['mountain', 'cliff', 'volcanic'].includes(terrain))) return [];
     const radius = terrain === 'land' || terrain === 'shallows' ? profile.coast : profile.contour;
     // A quadratic remains inside its control triangle. Exclude these triangles from coast clearances.
     const corners = contourCorners(polygon, radius).filter(([a, b, c]) => Math.abs(cross(a, b, c)) > epsilon);
-    return [{ polygon, land: terrain === 'land', index, corners }];
+    return [{ polygon, land: platform || terrain === 'land', index, corners }];
   });
   const afloat = town.sheetId === 'emerald' && town.townId === 'hoenn/pacifidlog-town';
   const safe = (footprint: Polygon) => afloat
@@ -93,20 +96,26 @@ export function validateTownExterior(town: Pick<TownExterior, 'sheetId' | 'townI
     (town.townId === 'unova/anville-town' && segment.feature === 'unova/anville-subway' && segment.mode === 'rail'))
     .flatMap(segment => pairs(segment.points.map(([x, y]): Point => [x + .5, y + .5])));
   const roads = town.paths.flatMap(path => pairs(path.map(absolute)));
-  if (town.sheetId === 'emerald' || town.sheetId === 'black-white') {
+  if (town.sheetId === 'emerald' || town.sheetId === 'black-white' || town.sheetId === 'x-y') {
     // A contact at the doorstep is expected. Interior crossings are not.
     for (const building of town.buildings) {
       const [x, y] = absolute(building.center);
       const [w, h] = building.size.map(side => side / 2 - .001);
       const roof: Polygon = [[x-w, y-h], [x+w, y-h], [x+w, y+h], [x-w, y+h]];
-      if ([...access, ...roads].some(segment => inside(segment[0], roof)
-        || pairs(roof, true).some(edge => intersects(edge, segment)))) {
+      const crosses = (segment: Segment) => inside(segment[0], roof)
+        || pairs(roof, true).some(edge => intersects(edge, segment));
+      // An edition entry can terminate at its own POI. Only a due-south
+      // approach through the doorway may end at the registered center.
+      const ownEntry = ([a,b]: Segment) => town.sheetId === 'x-y'
+        && a[0] === x && a[1] > y+h && b[0] === x && b[1] === y
+        && sheet.places.some(place => place.id === building.id && place.cell[0]+.5 === x && place.cell[1]+.5 === y);
+      if (roads.some(crosses) || access.some(segment => crosses(segment) && !ownEntry(segment))) {
         throw new Error('Approach crosses a roof: ' + building.id);
       }
     }
   }
   for (const road of roads) {
-    if (!safe(streetFootprint(road))) throw new Error('Town street crosses edition land boundary: ' + town.townId);
+    if (!safe(streetFootprint(road))) throw new Error('Town street crosses edition land boundary: ' + town.townId + ' ' + JSON.stringify(road));
     if (!reservation && access.some(segment => overlapsInLine(road, segment))) throw new Error('Town street duplicates edition route: ' + town.townId);
   }
   const connected = new Set(roads.filter(road => access.some(segment => intersects(road, segment))

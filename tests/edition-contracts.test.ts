@@ -20,6 +20,7 @@ type Layout = {size: Point; nodes: Record<string,Point>; layers: {terrain: strin
 // Lower bounds, not snapshots. Add newly promoted regions here without
 // changing the tests or the shared Johto/Kanto sheet model.
 const promoted: Record<string, [settlements: number, roofs: number, landmark: string]> = {
+  kalos: [16, 31, 'prism-tower'],
   unova: [15, 39, 'nuvema-juniper'],
   johto: [10, 76, 'bell-tower'], kanto: [10, 68, 'oak-lab'],
   hoenn: [16, 90, 'mauville-gym'], sinnoh: [17, 89, 'sunyshore-lighthouse'],
@@ -109,7 +110,7 @@ test('lighting transitions never change the LOD fade thresholds', () => {
   }
 });
 
-for (const town of inventory.towns.filter(t => t.sheetId === 'black-white')) {
+for (const town of inventory.towns.filter(t => t.sheetId === 'black-white' || t.sheetId === 'x-y')) {
   test(town.townId + ' connects every door to a street', () => {
     for (const {id, center, size} of town.buildings) {
       const door: Point = [center[0], center[1] + size[1] / 2];
@@ -203,4 +204,19 @@ test('the sailor spur reaches the rendered pier bend after corner rounding', () 
   const [u,v] = next(next(door.at(-1)!));
   const point: Point = [origin[0]+u,origin[1]+v];
   assert.ok(line.slice(1).some((end,i) => distanceToLineSquared(point,line[i],end) <= (townStreetWidth/2)**2));
+});
+
+test('X/Y Centrico Plaza keeps the tower entrance, three clinics and the boulevard order', () => {
+  const town = inventory.towns.find(t => t.townId === 'kalos/lumiose-city')!;
+  const facade = (id: string) => town.buildings.find(b => b.id === 'kalos/' + id)!;
+  const tower = facade('prism-tower');
+  assert.equal(tower.kind, 'gym');
+  assert.deepEqual([tower.center[0], tower.center[1] + tower.size[1]/2], [0,0]);
+  assert.equal(town.buildings.filter(b => b.kind === 'center').length, 3);
+  assert.ok(facade('lumiose-museum').center[0] < facade('hotel-richissime').center[0]);
+  assert.ok(facade('sycamore-lab').center[0] > facade('pr-video-studio').center[0]);
+  assert.ok(facade('poke-ball-boutique').center[0] < 0);
+  const aquacorde = inventory.towns.find(t => t.townId === 'kalos/aquacorde-town')!;
+  assert.ok(!aquacorde.buildings.some(b => b.kind === 'center'));
+  assert.ok(aquacorde.buildings.find(b => b.kind === 'shop')!.center[0] < 0);
 });

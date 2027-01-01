@@ -1,3 +1,4 @@
+import { paintLumiose } from './lumiose-art.js';
 import { sharedElevation, elevationFit, paintShared, serviceLights } from './town-elevations.js';
 import { roofBatchSpan } from './roof-batch.js';
 import { designs, landings, paintCaveExterior, townStreetWidth, hasLandmark,
@@ -266,6 +267,9 @@ export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExter
 }
 // Artistic anchors in fitted facade coordinates. No implication of opening hours.
 const windows: ExteriorLight[] = [{at:[.26,.78]}, {at:[.74,.78]}];
+const prismLights: ExteriorLight[] = [
+  {at:[.5,.18],radius:.18,kind:'portal'}, {at:[.5,.54],radius:.26,kind:'portal'}, {at:[.5,.93],radius:.14},
+];
 const illustrationLights: Record<string, ExteriorLight[]> = {
   'platinum/fossil-hall': [{at:[.5,.85]}, {at:[.16,.89],radius:.13}, {at:[.84,.89],radius:.13}],
   'platinum/global-terminal': [{at:[.5,.91]}, {at:[.5,.32],radius:.22,kind:'portal'}],
@@ -306,7 +310,8 @@ export function paintTownLights(ctx: CanvasRenderingContext2D, town: TownExterio
     const shared = sharedElevation(id);
     const key = !shared && illustrations.get(id);
     const art = key && (!color || color === original) ? artwork.get(key) : undefined;
-    const fitted = key && art?.naturalWidth ? illustrationLights[key] : undefined;
+    const fitted = id === 'kalos/prism-tower' ? prismLights
+      : key && art?.naturalWidth ? illustrationLights[key] : undefined;
     const lights = (custom ? b.style?.lights : undefined) ?? (shared ? serviceLights : fitted) ?? profiles[shape] ?? windows;
     if (!lights.length) continue;
     const [w,h] = shared ? elevationFit(shared,...b.size) : facade(...b.size,art);
@@ -468,7 +473,9 @@ function stamp(ctx: CanvasRenderingContext2D, id: string, shape: Shape, color: s
     image.width = image.height = resolution;
     const brush = image.getContext('2d')!;
     brush.scale(resolution / 100, resolution / 100);
-    if (shared) {
+    if (id.startsWith('kalos/')) {
+      paintLumiose(brush,id,color,level);
+    } else if (shared) {
       const accent = (shared === 'home' || shared === 'gym') && id !== 'house' ? color : undefined;
       paintShared(brush,shared,sheetId,id,w,h,level,tint ?? (id.startsWith('kanto/') || id.startsWith('johto/') || id.startsWith('unova/nuvema-') ? accent : undefined));
     } else if (ready) {

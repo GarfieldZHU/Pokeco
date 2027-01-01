@@ -75,3 +75,28 @@ test('Levincia crosses a tidal inlet and retains swim access without a ferry', (
   }
   assert.deepEqual(paths('paldea/east-sea-crossing')[0].requires, ['swim']);
 });
+
+test('Saison Canal flanks a dry plaza and the TMV station lies beyond Route 16', () => {
+  const {nodes, surface, paths} = district('x-y');
+  const [x,y] = nodes['kalos/prism-tower'];
+  const [east,north] = nodes['kalos/lumiose-16'];
+  const [stationX,stationY] = nodes['kalos/lumiose-station'];
+  assert.ok(stationX > east && stationY > north);
+  assert.equal(surface([stationX,stationY]), 'city');
+  assert.equal(surface([x-7,y-5]), 'water');
+  assert.equal(surface([x+7,y+10]), 'water');
+  assert.equal(surface([x-12,y+8]), 'forest');
+  assert.equal(surface([x+14,y-4]), 'forest');
+  assert.deepEqual(paths('kalos/tmv-rail')[0].requires,['tmv-pass']);
+  assert.deepEqual(paths('kalos/lumiose-station')[0].nodes,['kalos/lumiose-city','kalos/lumiose-station']);
+});
+
+test('the BW Moor branches north from Route 8 over walkable wetland', () => {
+  const {nodes, surface, paths} = district('black-white');
+  const [x, y] = nodes['unova/r8-moor'];
+  const [u, v] = nodes['unova/moor-of-icirrus'];
+  assert.equal(u,x);
+  assert.ok(v < y);
+  for (let row=v; row<=y; row++) assert.equal(surface([x,row]),'marsh');
+  assert.deepEqual(paths('unova/moor-of-icirrus')[0].nodes,['unova/r8-moor','unova/moor-of-icirrus']);
+});

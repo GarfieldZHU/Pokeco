@@ -2,6 +2,8 @@
 
 English | [中文](../zh_CN/docs/terrain-assets.md) · [Terrain texture rollout](terrain-texture-plan.md) · [Hybrid procedural terrain](procedural-terrain-architecture.md) · [Tracking issue #105](https://github.com/GarfieldZHU/Pokeco/issues/105)
 
+[Unova and Kalos staging](kalos-unova-survey.md)
+
 ## v19
 
 [v19](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v19) was published on 30 December 2026 with a one-time exception to the weekly limit. HGSS base, close-up and Unova base contain 431 files. Six reused packages bring the total to nine archives and 1,002 files. All three public downloads passed size and SHA-256 verification. The regular cadence remains unchanged. Restore both source and manifest from `1847e35` for rollback.

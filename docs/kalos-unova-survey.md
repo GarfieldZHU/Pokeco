@@ -1,0 +1,31 @@
+# Kalos and Unova surface survey
+
+English | [中文](../zh_CN/docs/kalos-unova-survey.md) · [Buildings](town-buildings.md) · [Asset staging](terrain-assets.md)
+
+## What the map represents
+
+The X/Y sheet has 31 exterior records in 16 settlements. The [building inventory](../data/world/town-buildings.json) links each property to an edition reference. The inventory samples landmarks and services. Exact footprints, doorway offsets, facade colors, lights, planting and pavement are authored for this atlas. No game image is shipped. These changes are staged locally for #172, #173 and #211.
+
+- [X/Y Lumiose](https://bulbapedia.bulbagarden.net/wiki/Lumiose_City) supplies five gates, four avenues, the ring, facilities and their clockwise order. The station is east, after the Route 16 gate. The train still requires the TMV pass. [Chinese names](https://wiki.52poke.com/wiki/密阿雷市) inform the labels.
+- The [official Legends: Z-A overview](https://legends.pokemon.com/en-us/story-world/lumiose-city) guides the open central plaza, two southern gardens, planted riverbanks and roof palette. The [Saison Canal](https://bulbapedia.bulbagarden.net/wiki/Saison_Canal) runs beneath the plaza. Two visible reaches and four live bridge decks represent it. The channel beneath the tower is implicit. Rooftops, Wild Zones, redevelopment and story changes stay in the separate Z-A continuity.
+- [Prism Tower](https://bulbapedia.bulbagarden.net/wiki/Prism_Tower) keeps its X/Y gym anchor (448,264). Its 4.8 × 6 cell drawing ends at the city node three cells south. A flared crown, glass faces, lattice, feet and three light anchors use the existing 32–1024 px cache. Small stamps omit the fine lattice. Its height is exaggerated relative to other facades. The museum, station, hotel and lab have distinct rooflines.
+- [Anistar](https://bulbapedia.bulbagarden.net/wiki/Anistar_City) uses a local dry polygon above the lake. A footprint must fit inside its rounded edges. [Laverre](https://bulbapedia.bulbagarden.net/wiki/Laverre_City) and [Snowbelle](https://bulbapedia.bulbagarden.net/wiki/Snowbelle_City) use tree and ice gym silhouettes. [Aquacorde](https://bulbapedia.bulbagarden.net/wiki/Aquacorde_Town) keeps its healing shop separate from a formal Pokémon Center.
+- In Black/White the [Moor of Icirrus](https://bulbapedia.bulbagarden.net/wiki/Moor_of_Icirrus) branches north from Route 8. The path and landmark share column 305. Shallow pools and stumps are decorative and stay clear of the walk. Winter ice physics, individual interiors and a full property census remain outside this pass.
+
+## Local verification
+
+Use the existing staged prerequisites in [terrain assets](terrain-assets.md). The first local build may use vector fallback. A final strict build must read matching imagery. Leave the immutable release manifest unchanged until a coordinated release.
+
+```sh
+export POKECO_TERRAIN_STAGE=1 POKECO_KALOS_PREVIEW=1
+pnpm run build
+node scripts/bake-hgss.ts --sheet black-white
+node scripts/bake-hgss.ts --sheet x-y
+CI=1 pnpm run build
+node scripts/check-terrain-seams.ts
+node scripts/check-town-approaches.ts
+node scripts/check-unova-preview.ts
+node scripts/check-unova-preview.ts --kalos
+```
+
+Review the screenshots in `target/kalos-review/` and `target/unova-review/`. Check both rendering paths, all three widths, light reset, plaza opacity, the four bridges and the tower entrance. A browser viewport does not establish physical phone performance.

@@ -831,7 +831,7 @@ export class AtlasMap {
       const cell = zoom * plot.unit;
       // Fit outlying landmarks (e.g. Snowpoint Temple) on short phone canvases.
       // Keep the same fade and hit thresholds for every town at this viewport.
-      const opacity = townBuildingOpacity(cell * Math.min(1.5, Math.max(1, 390 / Math.min(...this.viewport))));
+      const opacity = townBuildingOpacity(cell * Math.min(2.25, Math.max(1, 510 / Math.min(...this.viewport))));
       if (!opacity) return [];
       const screen = this.toScreen(plot.origin);
       return this.visible(screen, cell * plot.radius) ? [{ plot, screen, cell, opacity }] : [];
@@ -1519,7 +1519,7 @@ export class AtlasMap {
         && (!regional || this.scale >= 1.75 || place.record.kind === 'town' || place.key === this.selectedPlace));
       if (this.shows('places')) {
         for (const place of shown) this.drawPlace(ctx, place, 3);
-        this.drawLocationLabels(ctx, towns.length ? [...townLabels(), ...shown] : shown, [...this.hudBounds, ...roofBounds]);
+        this.drawLocationLabels(ctx, towns.length ? [...townLabels(), ...shown] : shown, [...this.hudBounds, ...this.headerBounds, ...roofBounds]);
       }
       this.hooks.draw?.(ctx);
       ctx.restore();
@@ -1613,7 +1613,7 @@ export class AtlasMap {
         for (const place of region.locations) this.drawPlace(ctx, place, markerSize, townOpacity);
       }
       this.drawRegionLabels(ctx);
-      const labels = [...this.labels.values(), ...this.hudBounds];
+      const labels = [...this.labels.values(), ...this.hudBounds, ...this.headerBounds];
       if (towns.length) {
         labels.push(...roofBounds);
         this.drawLocationLabels(ctx, townLabels(), labels);

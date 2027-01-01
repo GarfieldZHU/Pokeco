@@ -63,7 +63,7 @@ export function sharedElevation(id: string): Style | undefined {
   // Distinctive canopy, ice and cave sites retain their own architecture.
   if (
     id === 'gym' ||
-    (id.endsWith('-gym') && !['hoenn/fortree-gym', 'sinnoh/snowpoint-gym', 'unova/striaton-gym'].includes(id))
+    (id.endsWith('-gym') && !['kalos/laverre-gym', 'kalos/snowbelle-gym', 'hoenn/fortree-gym', 'sinnoh/snowpoint-gym', 'unova/striaton-gym'].includes(id))
   )
     return 'gym';
   if (id === 'shop') return 'shop';
@@ -198,6 +198,14 @@ export function paintShared(
     if (!small) for (const x of [10, 74]) glass(x, 32, 16, 12);
     box(10, 57, 5, 31, '#a4947e');
     box(81, 57, 5, 31, '#a4947e');
+  } else if (clinic && edition === 'x-y') {
+    path('M3 48L14 15L24 7H82L97 36V54H3Z', '#596578', true);
+    path('M4 40L18 13H77L86 40Z', roof);
+    for (const x of [15,68]) {
+      path(`M${x} 36v-14l8 -6l8 6v14Z`, plaster, true);
+      glass(x+3,23,10,12);
+    }
+    box(4,40,92,11,roof);
   } else if (clinic && !emerald && !platinum) {
     path(
       unova ? 'M4 47L10 16Q12 7 23 7H79Q90 7 92 17L97 47V55H4Z' : 'M3 48Q3 6 28 6H73Q95 6 97 48V55H3Z',

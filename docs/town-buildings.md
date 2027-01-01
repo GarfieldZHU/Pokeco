@@ -19,7 +19,7 @@ Fit the elevation inside the registered plot, seat its door on the bottom midpoi
 
 The current eight surface edition sheets contain 116 settlement entries. Showing each game's known facilities is feasible with a reviewed exterior inventory for each edition. The pinned PokéAPI data helps match and localize places. Its location and area endpoints describe geography and encounters at the named-place level. Building footprints and town streets need edition-specific references and authored map positions. [PokéAPI location schema](https://pokeapi.co/v2#locations-group)
 
-Local Black/White preview (#172) adds 35 original vector exteriors across 13 settlements. This brings the local inventory to 93 sites and 355 buildings, covering 66 of 116 settlement entries. The other 50 include [Black City](https://bulbapedia.bulbagarden.net/wiki/Black_City) and [White Forest](https://bulbapedia.bulbagarden.net/wiki/White_Forest), which share cell [689,306] and await edition selection (#181). See the town sources in `town-buildings.json` for facility identities. Footprints, street paths and door lights are schematic. The published baseline has 80 sites and 320 buildings.
+The v19 baseline has 355 buildings at 93 sites. The [Unova and Kalos survey](kalos-unova-survey.md) uses local staging. Black City and White Forest share a location and remain edition-specific.
 
 ![Edition elevations](assets/buildings/edition-elevations.png)
 
@@ -127,4 +127,4 @@ The staged inventory compares all 17 Platinum and 13 mapped Black/White settleme
 
 Run `node scripts/check-town-approaches.ts` after the staged build, or pass the public Demo URL after publishing. The nine-town audit covers Platinum and both Black and White, including daylight, night, hidden roofs and restored roofs. It checks the same projected centers after each toggle. Labels stay hidden and the last two passes hide routes to prevent a shared landmark from being mistaken for a roof. The test runs at 1366, 360 and 320 CSS pixels.
 
-The local candidate covers 362 buildings at 93 sites, including 89 in Sinnoh and 39 in Unova. The [Sinnoh survey](sinnoh-survey.md) records the three additional houses. Check the live manifest for published coverage.
+The local candidate covers 393 buildings at 109 sites, including 89 in Sinnoh, 39 in Unova and 31 in Kalos. The [Sinnoh survey](sinnoh-survey.md) records the three additional houses. Check the live manifest for published coverage.

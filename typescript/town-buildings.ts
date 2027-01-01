@@ -152,6 +152,19 @@ export const landings = new Map<string, Point>([
 // selects a silhouette, roof enamel and a local detail (tiers, bays or badge).
 export type Shape = 'memorial' | 'center' | 'shop' | 'pagoda' | 'ruin' | 'radio' | 'well' | 'lantern' | 'store' | 'office' | 'hall' | 'gate' | 'dome' | 'lab' | 'gym' | 'station' | 'cottage' | 'port';
 export const designs: Record<string, [Shape, string, number]> = {
+  'kalos/laverre-gym': ['gym','#649449',5],
+  'kalos/snowbelle-gym': ['gym','#8ec2cf',4],
+  'kalos/aquacorde-ball-shop': ['store','#537a91',2],
+  'kalos/poke-ball-boutique': ['store','#9e554d',3],
+  'kalos/boutique-couture': ['store','#76567c',3],
+  'kalos/prism-tower': ['radio','#56aedc',5],
+  'kalos/lumiose-station': ['station','#597687',4],
+  'kalos/lumiose-museum': ['hall','#748698',3],
+  'kalos/hotel-richissime': ['office','#566880',4],
+  'kalos/sycamore-lab': ['lab','#538785',3],
+  'kalos/pr-video-studio': ['office','#885f80',3],
+  'kalos/cafe-soleil': ['store','#ad5a45',2],
+  'kalos/lumiose-galette': ['store','#99704c',2],
   'unova/nuvema-juniper': ['lab','#738e8a',3],
   'unova/nuvema-player': ['cottage','#618874',3],
   'unova/nuvema-bianca': ['cottage','#d67b49',3],

@@ -6,6 +6,7 @@ import { previewServer } from './preview.ts';
 import { terrainFrame } from './terrain-frame.ts';
 
 const towns = ['sinnoh/canalave-city','sinnoh/oreburgh-city','sinnoh/sandgem-town','sinnoh/solaceon-town','sinnoh/hearthome-city',
+  'kalos/lumiose-city','kalos/anistar-city','kalos/laverre-city','kalos/snowbelle-city',
   'unova/nimbasa-city','unova/icirrus-city','unova/opelucid-city','unova/mistralton-city'];
 const server = previewServer();
 server.listen(0, '127.0.0.1');
@@ -25,7 +26,7 @@ try {
       await page.evaluate(() => window.pokecoTestMap!()!.setRoadStyle({mode:'surface'}));
       let checks = 0;
       for (const id of towns) {
-        if (variant === 'white' && id.startsWith('sinnoh/')) continue;
+        if (variant === 'white' && !id.startsWith('unova/')) continue;
         await page.evaluate(id => {
           const map = window.pokecoTestMap!()!;
           map.setLayerVisibility('places',false);

@@ -2,6 +2,8 @@
 
 [English](../../docs/terrain-assets.md) | 中文 · [地形纹理升级计划](terrain-texture-plan.md) · [低分场与实时程序化合成](procedural-terrain-architecture.md) · [跟踪 Issue #105](https://github.com/GarfieldZHU/Pokeco/issues/105)
 
+[合众与卡洛斯本地预览](kalos-unova-survey.md)
+
 ## v19
 
 [v19](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v19) 于 2026 年 12 月 30 日获单次额外授权发布。城都关都基础、近景和合众基础共 431 个文件，复用六个包后合计九包 1,002 个文件。三个公开归档已逐个下载并核对大小和 SHA-256。常规额度不变。回滚时一并恢复 `1847e35` 的源码与清单。

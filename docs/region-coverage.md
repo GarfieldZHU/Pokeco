@@ -10,6 +10,8 @@ Open the Terarium, Orre, Hisui, Kitakami and Legends: Z-A Lumiose from their res
 
 The [edition evidence register](../data/world/coverage-evidence.json) links each assessed claim to the relevant map, edition, source and limits. Blueberry Academy now has its own entrance and an elevator to the Terarium. Kitakami includes the Oni Mountain path, Dreaded Den and Crystal Pool. Hisui identifies Fieldlands Camp, and Legends: Z-A Lumiose identifies Coulant Waterway. The first DLC distortion has its own independent map. [Atlas data handbook](map-data.md)
 
+[Unova and Kalos staging](kalos-unova-survey.md)
+
 ## Core games and expansions
 
 | Region or geographic entity | Representative titles or content | Geography and map layers | References |
