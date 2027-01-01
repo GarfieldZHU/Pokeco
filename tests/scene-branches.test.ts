@@ -74,6 +74,9 @@ for (const [id, anchor, gates] of [
   ['victory-b1f','victory-lake',['rock-climb']],
   ['victory-north','victory-falls',['surf', 'waterfall']],
   ['coronet-south','mt-coronet',[]],
+  ['coronet-2f','coronet-climb',['surf','rock-climb']],
+  ['coronet-3f','coronet-upper-stairs',['strength']],
+  ['coronet-alcove','coronet-east-stairs',[]],
   ['victory-east','victory-road',['hall-of-fame','national-dex']],
   ...Array.from({length: 7}, (_, i) => ['ruins-' + (i + 1), i ? 'ruins-' + i : 'solaceon-ruins', []] as const),
 ] as const) {
@@ -137,7 +140,7 @@ test('Sinnoh keeps the southern crossing open while gating the snow pass and Rou
   }
   assert.equal(gates('mt-coronet','coronet-south-east').size, 0);
   assert.deepEqual(gates('coronet-north-passage','coronet-snow'),new Set(['strength','verity-mars']));
-  assert.deepEqual(gates('spear-pillar','spear-pillar'),new Set(['surf','rock-climb']));
+  assert.deepEqual(gates('spear-pillar','spear-pillar'),new Set(['surf','rock-climb','strength']));
   for (const [feature,end] of [['victory-road','r224-gate'],['route-224','white-rock']])
     assert.deepEqual(gates(feature,end),new Set(['hall-of-fame','national-dex']));
 });
@@ -157,4 +160,13 @@ test('Iron Island returns over the ledge without exposing a surface shortcut', (
   assert.deepEqual(lift.map((v,i) => v + scene.grid!.origin[i]), sinnoh[exit.to.feature]);
   for (const place of scene.places) assert.equal(edges.get(place.cell.join())?.size, 1, place.location);
   assert.equal([...edges.values()].filter(neighbors => neighbors.size === 3).length, 1);
+});
+
+test('Coronet east stairs return to the isolated alcove without bypassing Strength', () => {
+  const alcove = 'platinum-coronet-alcove';
+  const attached = transfers.filter(t => t.from.view.sceneId === alcove || t.to.view.sceneId === alcove);
+  assert.deepEqual(attached.map(t => t.from.view.sceneId), ['platinum-coronet-3f']);
+  const main = network('platinum-coronet-2f').scene;
+  assert.ok(main.places.every(p => p.location !== 'sinnoh/coronet-east-stairs'));
+  assert.equal(network(alcove).scene.places.at(-1)?.location,'sinnoh/coronet-star-piece');
 });

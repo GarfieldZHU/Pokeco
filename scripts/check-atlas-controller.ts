@@ -306,6 +306,13 @@ try {
   await worldMap.followTransfer('seafloor-cavern-entry-exit');
   await worldMap.followTransfer('route-128-up');
   assert.deepEqual(worldMap.getState().view, { kind: 'world' });
+  const ascent = ['coronet-south','coronet-2f','coronet-3f','coronet-alcove'];
+  for (const floor of ascent) {
+    await worldMap.followTransfer(floor + '-entry');
+    assert.deepEqual(worldMap.getState().view, {kind:'scene',sceneId:'platinum-'+floor});
+  }
+  for (const floor of ascent.reverse()) await worldMap.followTransfer(floor + '-entry-exit');
+  assert.deepEqual(worldMap.getState().view, {kind:'world'});
   await worldMap.followTransfer('turnback-cave-entry');
   await worldMap.followTransfer('turnback-distortion');
   assert.deepEqual(worldMap.getState().view, { kind: 'scene', sceneId: 'platinum-distortion-world' });
