@@ -5,7 +5,7 @@ English | [中文](zh_CN/README.md)
 [![CI](https://github.com/GarfieldZHU/Pokeco/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/GarfieldZHU/Pokeco/actions/workflows/ci.yml)
 [![Rust 1.100+](https://img.shields.io/badge/Rust-1.100%2B-orange?logo=rust)](https://www.rust-lang.org/tools/install)
 [![Node.js 24+](https://img.shields.io/badge/Node.js-24%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![pnpm 12.3.4](https://img.shields.io/badge/pnpm-12.3.4-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/installation)
+[![pnpm 12.31.0](https://img.shields.io/badge/pnpm-12.31.0-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/installation)
 
 Pokéco is a fan-made Pokémon atlas and Pokédex for browsers and blog embeds. It includes a world overview of the nine core regions, a tile-by-tile detail map of the Johto–Kanto border, and a searchable PokéAPI snapshot of species, varieties, and forms.
 
@@ -29,7 +29,9 @@ The `CI` workflow publishes successful default-branch builds to the Demo. It can
 
 ## Run locally
 
-The build uses Rust 1.100+, Node.js 24+, and pnpm 12.3.4. Snapshot restore and refresh use `bsdtar` (libarchive). It ships with macOS and is available as `libarchive-tools` on Ubuntu. On Windows the script uses the built-in `tar.exe`.
+The build uses Rust 1.100+, Node.js 24+, and pnpm 12.31.0. Snapshot restore and refresh use `bsdtar` (libarchive). It ships with macOS and is available as `libarchive-tools` on Ubuntu. On Windows the script uses the built-in `tar.exe`.
+
+Use a patched Node.js release (24.24.0 or later on the 24.x line). CI builds with Node.js 24 and Rust 1.101.0. Run `pnpm audit` and `cargo audit` locally. The [dependency audit](.github/workflows/dependency-audit.yml) also checks the pnpm executable against GitHub advisories on dependency PRs and every Monday.
 
 ```bash
 rustup target add wasm32-unknown-unknown

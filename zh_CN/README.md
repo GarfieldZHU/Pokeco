@@ -5,7 +5,7 @@
 [![CI](https://github.com/GarfieldZHU/Pokeco/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/GarfieldZHU/Pokeco/actions/workflows/ci.yml)
 [![Rust 1.100+](https://img.shields.io/badge/Rust-1.100%2B-orange?logo=rust)](https://www.rust-lang.org/tools/install)
 [![Node.js 24+](https://img.shields.io/badge/Node.js-24%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![pnpm 12.3.4](https://img.shields.io/badge/pnpm-12.3.4-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/installation)
+[![pnpm 12.31.0](https://img.shields.io/badge/pnpm-12.31.0-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/installation)
 
 Pokéco 是一个可在浏览器访问、也可嵌入博客的宝可梦世界图集与图鉴。它提供九个核心地区的世界总览、城都与关都交界的格网详图，以及基于 PokéAPI 快照的物种、变种和形态检索。
 
@@ -29,7 +29,9 @@ Pokéco 是一个可在浏览器访问、也可嵌入博客的宝可梦世界图
 
 ## 本地运行
 
-构建需要 Rust 1.100+、Node.js 24+ 和 pnpm 12.3.4。恢复或更新快照需要 `bsdtar`（libarchive）。macOS 自带该工具，Ubuntu 使用 `libarchive-tools` 软件包，Windows 使用系统自带的 `tar.exe`。
+构建需要 Rust 1.100+、Node.js 24+ 和 pnpm 12.31.0。恢复或更新快照需要 `bsdtar`（libarchive）。macOS 自带该工具，Ubuntu 使用 `libarchive-tools` 软件包，Windows 使用系统自带的 `tar.exe`。
+
+请使用已修复安全问题的 Node.js 版本（24.x 系列至少使用 24.24.0）。CI 使用 Node.js 24 和 Rust 1.101.0 构建。本地运行 `pnpm audit` 和 `cargo audit`。[依赖审计](../.github/workflows/dependency-audit.yml)会在依赖变更 PR 和每周一额外核对 pnpm 自身的 GitHub 安全公告。
 
 ```bash
 rustup target add wasm32-unknown-unknown

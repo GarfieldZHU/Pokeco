@@ -87,8 +87,8 @@ try {
     writeEncounters(snapshot, assets, atlasData),
     writeMapData(assets, new URL('data/world/', root), atlasData),
   ]);
-  const compiler = require.resolve('typescript/bin/tsc');
-  execFileSync(process.execPath, [compiler, '--declaration', '--emitDeclarationOnly', '--strict',
+  const compiler = join(require.resolve('typescript/package.json'), '..', 'bin', 'tsc');
+  execFileSync(process.execPath, [compiler, '--ignoreConfig', '--declaration', '--emitDeclarationOnly', '--strict',
     '--target', 'ES2022', '--module', 'ESNext', '--moduleResolution', 'Bundler',
     '--lib', 'ES2024,DOM,DOM.Iterable', '--rootDir', 'typescript', '--outDir', join(assets, 'types'), 'typescript/api.ts',
   ], { cwd, stdio: 'inherit' });
