@@ -1,3 +1,4 @@
+import { writeTerrainArchives } from './build-terrain-archives.ts';
 import { writeRoads } from './build-roads.ts';
 import { build, transform } from 'esbuild';
 import { terrainRoot } from './sheet-input.ts';
@@ -82,6 +83,7 @@ try {
   await buildAtlasCatalog(assets, atlasData, scenes, new URL('data/world/', root), terrainDirectory, { applyOverrides });
   await cp(new URL('data/buildings/', root), join(assets, 'buildings'), { recursive: true });
   await writeTerrainFields(assets);
+  await writeTerrainArchives(assets);
   await writeRoads(assets);
   await Promise.all([
     writeEncounters(snapshot, assets, atlasData),
@@ -95,7 +97,7 @@ try {
   // Share the atlas engine across the demo and SDK. Preserve named entry URLs
   // for opt-in renderers and keep dynamic imports out of the first paint.
   // Direct module imports and the SDK must share the same AtlasError constructor.
-  const entries = new Set(['main', 'api', 'atlas-types', 'atlas-frame', 'gpu-terrain', 'terrain-effects', 'gpu-sprites',
+  const entries = new Set(['main', 'api', 'terrain-archive', 'atlas-types', 'atlas-frame', 'gpu-terrain', 'terrain-effects', 'gpu-sprites',
     'pokedex-app', 'pokedex-detail', 'dex-narration', 'roads', 'encounters', 'route-planning']);
   const { metafile } = await build({
     absWorkingDir: cwd, entryPoints: [...entries].map(name => 'typescript/' + name + '.ts'),
@@ -127,7 +129,7 @@ try {
   await writeFile(join(outputDir, 'sinnoh-review.html'), review.replaceAll('__POKECO_ASSETS__', assetRoot));
   const example = await readFile(new URL('web/atlas-example.html', root), 'utf8');
   await writeFile(join(outputDir, 'atlas-example.html'), example.replaceAll('__POKECO_ASSETS__', assetRoot));
-  for (const [source, output] of [['LICENSE', 'LICENSE'], ['data/pokeapi/LICENSE.md', 'POKEAPI-LICENSE.md']]) {
+  for (const [source, output] of [['LICENSE', 'LICENSE'], ['TERRAIN-LICENSES.txt', 'TERRAIN-LICENSES.txt'], ['data/pokeapi/LICENSE.md', 'POKEAPI-LICENSE.md']]) {
     await copyFile(new URL(source, root), join(outputDir, output));
   }
 } finally {

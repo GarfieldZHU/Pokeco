@@ -2,6 +2,8 @@
 
 [English](../../docs/api.md) | 中文 · [地图设计](map-design.md) · [追踪 Issue #2](https://github.com/GarfieldZHU/Pokeco/issues/2)
 
+**PMTiles v3（可选）**　挂载传 `terrainArchive: true`，或打开 `?pmtiles=1#map`。每张纹理底图的 `terrain/<sheet>/tiles.pmtiles` 纳入发布哈希。预览和 L1 沿用单图。L2 起按需加载读取器，复用位图缓存，合并至多 512 KiB 的相邻范围。取消一块不影响其他使用者。范围错误、单次读取超过两秒、尺寸错误或 ETag 变化时，该图在本次挂载内退回独立 WebP。部署保留两套文件，跨域需暴露 Content-Range 和 ETag。
+
 ## 宫门市剧情进度
 
 在伽勒尔地区索引选择进度，或打开 `?wyndon=key#map`。切换会重新加载地图，浏览器历史记录保留选项。API 使用 `createAtlasClient({ manifestUrl, wyndon: 'key' })`，每个客户端独立。切换后重新发起搜索，不复用旧分页游标。

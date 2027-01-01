@@ -63,8 +63,17 @@ async function fieldReady(page: Page, key: string) {
     await page.waitForFunction(key => window.pokecoTestMap!()!.renderer.diagnostics().gpu()?.effects?.fieldKeys.includes(key), key);
     await terrainFrame(page);
 }
-async function snap(page: Page, name?: string) { const clip = await page.locator('#atlas-canvas').boundingBox(); assert.ok(clip); const png = await page.screenshot({ clip, scale: 'device' }); if (output && name)
-    await writeFile(resolve(output, name + '.png'), png); return png; }
+async function snap(page: Page, name?: string) {
+    const box = await page.locator('#atlas-canvas').boundingBox();
+    assert.ok(box);
+    // Fractional CSS positions in separate Firefox contexts can differ by
+    // less than half a device pixel. Snap to the DPR2 grid before clipping.
+    const snapEdge = (n: number) => Math.round(n * 2) / 2;
+    const clip = { x: snapEdge(box.x), y: snapEdge(box.y), width: snapEdge(box.width), height: snapEdge(box.height) };
+    const png = await page.screenshot({ clip, scale: 'device' });
+    if (output && name) await writeFile(resolve(output, name + '.png'), png);
+    return png;
+}
 async function diff(page: Page, a: Buffer, b: Buffer) {
     return page.evaluate(async ([a, b]) => {
         async function pixels(data: string) { const image = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob()); const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height; const ctx = canvas.getContext('2d')!; ctx.drawImage(image, 0, 0); image.close(); return ctx.getImageData(0, 0, canvas.width, canvas.height).data; }

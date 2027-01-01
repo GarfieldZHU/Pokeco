@@ -146,6 +146,8 @@ export class SheetTexture {
   private readonly cache = new Map<string, ImageBitmap>();
   private readonly pinned = new Set<string>();
   private used = 0;
+  private archive?: Promise<import('./terrain-archive.js').TileArchive>;
+  private useArchive: boolean;
   private readonly tile: number;
   private readonly pad: number;
   private readonly levels: number[];
@@ -167,7 +169,8 @@ export class SheetTexture {
     };
   }
 
-  constructor(base: URL, size: Point, spec: Pyramid, redraw: (overview: boolean) => void, enableCloseup = false) {
+  constructor(base: URL, size: Point, spec: Pyramid, redraw: (overview: boolean) => void, enableCloseup = false, useArchive = false) {
+    this.useArchive = useArchive;
     this.base = base;
     this.size = size;
     this.redraw = redraw;
@@ -215,9 +218,25 @@ export class SheetTexture {
     try {
       const requestSignal = key.startsWith('closeup/')
         ? AbortSignal.any([signal, AbortSignal.timeout(closeupTimeout)]) : signal;
-      const response = await fetch(new URL(key, this.base), { signal: requestSignal });
-      if (!response.ok) throw new Error('Missing terrain');
-      const image = await createImageBitmap(await response.blob(), { premultiplyAlpha: 'premultiply' });
+      let image: ImageBitmap | undefined;
+      if (this.useArchive && key !== 'preview.webp' && !key.startsWith('1/')) {
+        try {
+          this.archive ??= import('./terrain-archive.js').then(m => new m.TileArchive(this.base,this.size,this.tile));
+          image = await (await this.archive).decode(key,requestSignal,width,height);
+        } catch {
+          if (requestSignal.aborted) throw requestSignal.reason;
+          // A host may ignore Range, omit ETag, or serve a stale archive.
+          // Disable only this sheet and retry the original tile immediately.
+          this.useArchive = false;
+          this.archive = undefined;
+        }
+      }
+      if (!image) {
+        requestSignal.throwIfAborted();
+        const response = await fetch(new URL(key, this.base), { signal: requestSignal });
+        if (!response.ok) throw new Error('Missing terrain');
+        image = await createImageBitmap(await response.blob(), { premultiplyAlpha: 'premultiply' });
+      }
       if (requestSignal.aborted || image.width !== width || image.height !== height) {
         image.close();
         throw new Error('Invalid terrain');
