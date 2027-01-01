@@ -4,14 +4,14 @@
 
 [从水脉市打开审核图](https://garfieldzhu.github.io/Pokeco/sinnoh-review.html#sinnoh/canalave-city)。审核图与主地图共用外景数据。关闭占地可检查底图街道。
 
-本版登记 99 个地点、97 段线路。下表链接至各地资料，查阅时以第四世代《白金》章节为准。建筑身份与通行关系来自资料，尺寸、街道走向、门位、洞口投影及岸线形状均为项目推算。86 栋外景只覆盖已选建筑，尚未穷举所有民宅，也没有逐格实测坐标。
+本版登记 99 个地点、97 段线路。下表链接至各地资料，查阅时以第四世代《白金》章节为准。建筑身份与通行关系来自资料，尺寸、街道走向、门位、洞口投影及岸线形状均为项目推算。89 栋外景只覆盖已选建筑，尚未穷举所有民宅，也没有逐格实测坐标。
 
 | 聚落及资料 | 栋数 | 建筑 |
 | --- | ---: | --- |
 | [双叶镇](https://bulbapedia.bulbagarden.net/wiki/Twinleaf_Town) | 3 | 主角家、劲敌家、民居 |
 | [真砂镇](https://bulbapedia.bulbagarden.net/wiki/Sandgem_Town) | 4 | 山梨博士研究所、助手家、宝可梦中心、友好商店 |
 | [祝庆市](https://bulbapedia.bulbagarden.net/wiki/Jubilife_City) | 7 | 祝庆电视台、全球终端、训练家学校、宝可梦中心、友好商店、宝可表公司、祝庆公寓 |
-| [黑金市](https://bulbapedia.bulbagarden.net/wiki/Oreburgh_City) | 4 | 炭坑博物馆、黑金道馆、宝可梦中心、友好商店 |
+| [黑金市](https://bulbapedia.bulbagarden.net/wiki/Oreburgh_City) | 6 | 炭坑博物馆、黑金道馆、宝可梦中心、友好商店、商店西侧民居、博物馆东南民居 |
 | [花苑镇](https://bulbapedia.bulbagarden.net/wiki/Floaroma_Town) | 4 | 花店、宝可梦中心、友好商店、民居 |
 | [百代市](https://bulbapedia.bulbagarden.net/wiki/Eterna_City) | 8 | 百代道馆、银河百代大楼、自行车店、中药店、宝可梦中心、百代公寓、友好商店、地下爷爷的家 |
 | [缘之市](https://bulbapedia.bulbagarden.net/wiki/Hearthome_City) | 9 | 华丽大赛会场、宝可梦爱好俱乐部、宝芬料理屋、缘之道馆、宝可梦中心、友好商店、异文化建筑、旅馆、水木的家 |
@@ -19,7 +19,7 @@
 | [帷幕市](https://bulbapedia.bulbagarden.net/wiki/Veilstone_City) | 8 | 银河仓库、百货公司、帷幕道馆、宝可梦中心、银河队总部、帷幕游戏厅、奖品兑换处、按摩屋 |
 | [湿原市](https://bulbapedia.bulbagarden.net/wiki/Pastoria_City) | 5 | 湿原道馆、宝可梦中心、友好商店、招式回忆屋、民居 |
 | [神和镇](https://bulbapedia.bulbagarden.net/wiki/Celestic_Town) | 3 | 民居商店、竹兰家、宝可梦中心 |
-| [水脉市](https://bulbapedia.bulbagarden.net/wiki/Canalave_City) | 6 | 图书馆、水脉道馆、旅馆、宝可梦中心、友好商店、遗忘爷爷的家 |
+| [水脉市](https://bulbapedia.bulbagarden.net/wiki/Canalave_City) | 7 | 图书馆、水脉道馆、旅馆、宝可梦中心、友好商店、遗忘爷爷的家、水手的家 |
 | [雪峰市](https://bulbapedia.bulbagarden.net/wiki/Snowpoint_City) | 5 | 雪峰道馆、东北民居、宝可梦中心、友好商店、雪峰神殿 |
 | [滨海市](https://bulbapedia.bulbagarden.net/wiki/Sunyshore_City) | 6 | 滨海市场、灯塔、滨海道馆、宝可梦中心、丝带赠送者的家、友好商店 |
 | [战斗区](https://bulbapedia.bulbagarden.net/wiki/Fight_Area) | 3 | 宝可梦中心、友好商店、对战开拓区入口 |
@@ -98,3 +98,7 @@ node scripts/check-hgss.ts
 ### 归途洞窟的进入条件
 
 《白金》[归途洞窟](https://bulbapedia.bulbagarden.net/wiki/Turnback_Cave)的地表路线只到洞口。剧情抵达送行之泉后，仍需进入名人堂（`hall-of-fame`）才能入洞。毁坏的世界支路保留 `postgame-turnback-portal` 条件，两段返回均无附加条件。洞内示意线概括 30 室内寻找三柱的目标，随机房间无法按线逐门导航。
+
+### 民居补绘（#157，本地候选）
+
+[黑金市](https://bulbapedia.bulbagarden.net/wiki/Oreburgh_City)按《白金》道具位置补商店西侧的治愈球民居和博物馆东南、中心以东的超级球民居。西北交换屋与商店西侧民居是否同址仍待核实，暂不附加交换功能或重复计数。[水脉市](https://bulbapedia.bulbagarden.net/wiki/Canalave_City)水手住宅位于西岸码头附近。门前短路接已有港口通道，不改变航路解锁。三处均采用示意占地和南向门，未测绘室内。

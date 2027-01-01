@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import { previewServer } from './preview.ts';
 import { terrainFrame } from './terrain-frame.ts';
 
-const towns = ['sinnoh/sandgem-town','sinnoh/solaceon-town','sinnoh/hearthome-city',
+const towns = ['sinnoh/canalave-city','sinnoh/oreburgh-city','sinnoh/sandgem-town','sinnoh/solaceon-town','sinnoh/hearthome-city',
   'unova/nimbasa-city','unova/icirrus-city','unova/opelucid-city','unova/mistralton-city'];
 const server = previewServer();
 server.listen(0, '127.0.0.1');

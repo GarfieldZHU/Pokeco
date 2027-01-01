@@ -8257,6 +8257,46 @@
             0,
             -3
           ]
+        ],
+        [
+          [
+            -9,
+            -4
+          ],
+          [
+            -9,
+            -3
+          ]
+        ],
+        [
+          [
+            -9,
+            -3
+          ],
+          [
+            -5,
+            -3
+          ]
+        ],
+        [
+          [
+            11,
+            6
+          ],
+          [
+            11,
+            7
+          ]
+        ],
+        [
+          [
+            11,
+            7
+          ],
+          [
+            7,
+            7
+          ]
         ]
       ],
       "buildings": [
@@ -8330,6 +8370,42 @@
             "zh": "友好商店",
             "en": "Poké Mart",
             "ja": "フレンドリィショップ"
+          }
+        },
+        {
+          "id": "sinnoh/oreburgh-mart-west-house",
+          "center": [
+            -9,
+            -5
+          ],
+          "size": [
+            3,
+            2
+          ],
+          "kind": "house",
+          "source": "platinum-oreburgh",
+          "names": {
+            "zh": "商店西侧民居",
+            "en": "House west of the Mart",
+            "ja": "ショップ西の民家"
+          }
+        },
+        {
+          "id": "sinnoh/oreburgh-east-house",
+          "center": [
+            11,
+            5
+          ],
+          "size": [
+            3,
+            2
+          ],
+          "kind": "house",
+          "source": "platinum-oreburgh",
+          "names": {
+            "zh": "博物馆东南民居",
+            "en": "House southeast of the museum",
+            "ja": "博物館南東の民家"
           }
         }
       ]
@@ -10227,6 +10303,36 @@
             -4,
             0
           ]
+        ],
+        [
+          [
+            -19,
+            9.5
+          ],
+          [
+            -19,
+            10.5
+          ]
+        ],
+        [
+          [
+            -19,
+            10.5
+          ],
+          [
+            -15.5,
+            10.5
+          ]
+        ],
+        [
+          [
+            -15.5,
+            10.5
+          ],
+          [
+            -15.5,
+            9
+          ]
         ]
       ],
       "buildings": [
@@ -10336,6 +10442,24 @@
             "zh": "遗忘爷爷的家",
             "en": "Move Deleter",
             "ja": "わすれオヤジの家"
+          }
+        },
+        {
+          "id": "sinnoh/canalave-sailor-house",
+          "center": [
+            -19,
+            8.75
+          ],
+          "size": [
+            3,
+            1.5
+          ],
+          "kind": "house",
+          "source": "platinum-canalave",
+          "names": {
+            "zh": "水手的家",
+            "en": "Sailor Eldritch’s house",
+            "ja": "船乗りの家"
           }
         }
       ]

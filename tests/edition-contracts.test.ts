@@ -4,7 +4,8 @@ import test from 'node:test';
 import type { Point } from '../typescript/atlas-types.ts';
 import { BuildingRegistry } from '../typescript/building-controls.ts';
 import { lightStrength } from '../typescript/map-lighting.ts';
-import { townBuildingOpacity, type TownExterior } from '../typescript/town-buildings.ts';
+import { distanceToLineSquared, roundRoute } from '../typescript/map-lines.ts';
+import { townBuildingOpacity, townStreetWidth, type TownExterior } from '../typescript/town-buildings.ts';
 import { localTimePeriod } from '../typescript/time-of-day.ts';
 import { inside, landMode, streetAccess } from '../typescript/road-model.ts';
 
@@ -21,7 +22,7 @@ type Layout = {size: Point; nodes: Record<string,Point>; layers: {terrain: strin
 const promoted: Record<string, [settlements: number, roofs: number, landmark: string]> = {
   unova: [15, 39, 'nuvema-juniper'],
   johto: [10, 76, 'bell-tower'], kanto: [10, 68, 'oak-lab'],
-  hoenn: [16, 90, 'mauville-gym'], sinnoh: [17, 86, 'sunyshore-lighthouse'],
+  hoenn: [16, 90, 'mauville-gym'], sinnoh: [17, 89, 'sunyshore-lighthouse'],
 };
 for (const sheetId of Object.keys(sheets)) {
   const edition = read<Edition>('editions/' + sheetId);
@@ -172,4 +173,34 @@ test('Black/White service buildings share town access and preserve local relatio
     if (city === 'opelucid') assert.ok(site('drayden').center[0] < x && site('drayden').center[1] < y);
     if (city === 'mistralton') assert.ok(site('move-house').center[0] > x && site('gym').center[1] < y);
   }
+});
+
+test('Platinum homes respect the museum, Mart and west-bank pier (#157)', () => {
+  const sites = new Map(inventory.towns.flatMap(t => t.buildings.map(b => [b.id, b.center] as const)));
+  const at = (id: string) => sites.get('sinnoh/' + id)!;
+  const [east,south] = at('oreburgh-east-house');
+  const [museumX,museumY] = at('oreburgh-museum');
+  assert.ok(east > museumX && south > museumY && east > at('oreburgh-center')[0]);
+  const [west,row] = at('oreburgh-mart-west-house');
+  const [shopX,shopY] = at('oreburgh-mart');
+  assert.ok(west < shopX && row === shopY);
+  const [homeX,homeY] = at('canalave-sailor-house');
+  const [gymX,gymY] = at('canalave-gym');
+  assert.ok(homeX > gymX && homeX < at('canalave-mart')[0] && homeY > gymY);
+});
+
+test('the sailor spur reaches the rendered pier bend after corner rounding', () => {
+  const city = inventory.towns.find(t => t.townId === 'sinnoh/canalave-city')!;
+  const layout = read<Layout & {overrides:{feature:string;from:string;via:Point[];to:string}[]}>('regional-layouts/platinum');
+  const port = layout.overrides.find(r => r.feature === 'sinnoh/canalave-port')!;
+  const origin = layout.nodes[city.townId];
+  const style = read<{maps: Record<string,{route:number}>}>('terrain-style');
+  const line = roundRoute([layout.nodes[port.from],...port.via,layout.nodes[port.to]],style.maps['sheet:platinum'].route);
+  const house = city.buildings.find(b => b.id === 'sinnoh/canalave-sailor-house')!;
+  const [x,y] = house.center;
+  const door = city.paths.find(p => p[0][0] === x && p[0][1] === y+house.size[1]/2)!;
+  const next = (p: Point) => city.paths.find(path => path[0][0] === p[0] && path[0][1] === p[1])!.at(-1)!;
+  const [u,v] = next(next(door.at(-1)!));
+  const point: Point = [origin[0]+u,origin[1]+v];
+  assert.ok(line.slice(1).some((end,i) => distanceToLineSquared(point,line[i],end) <= (townStreetWidth/2)**2));
 });
