@@ -72,12 +72,12 @@ node scripts/check-hgss.ts
 - [迷幻洞窟](https://bulbapedia.bulbagarden.net/wiki/Wayward_Cave)自行车道下方有两个互不相通的入口。进路需要居合斩，同伴支路需要碎岩，自行车跳台仅在暗门地下层。《白金》没有沿用《钻石／珍珠》的怪力门槛。
 - [荒芜小道](https://bulbapedia.bulbagarden.net/wiki/Ravaged_Path)靠碎岩打通 204 号道路南北口，北岸为冲浪支路。
 - [黑金闸口](https://bulbapedia.bulbagarden.net/wiki/Oreburgh_Gate)东西主通道保持畅通，仅下楼需要碎岩。两层楼梯投影重合。
-- [天冠山](https://bulbapedia.bulbagarden.net/wiki/Mt._Coronet)南侧一层的 207 和 208 号道路通道无门槛。从东口到雪地需要怪力和心齐湖剧情，碎岩用于旁侧道具。山顶方向仅记录冲浪和攀岩两项必要条件，保持待核。
+- [天冠山](https://bulbapedia.bulbagarden.net/wiki/Mt._Coronet)南侧一层的 207 和 208 号道路通道无门槛。从东口到雪地需要怪力和心齐湖剧情，碎岩用于旁侧道具。按[《白金》登山流程](https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Platinum/Part_16)，冲浪和攀岩通往二层，继续北上至三层需要怪力。东侧阶梯只返回二层独立小室。207 号道路高台是尽头。详图止于山腰雪地出口，至枪之柱的后续通路仍待核实。坐标和轮廓为示意。PokéAPI 分区 12、13 对应主楼层，不把遭遇点分配到小室。
 - [钢铁岛](https://bulbapedia.bulbagarden.net/wiki/Iron_Island)上层合并展示入口与地下一层，西侧为尽头。东侧升降台通往地下二层，同伴在西，工人支洞在东。银河队离开后可乘升降台前往地下三层。钢铁遗迹仅标出入口。返程升降台和单向落差合并投影至地表钢铁岛节点，从地表只能进入矿井上层。
 - [冠军之路](https://bulbapedia.bulbagarden.net/wiki/Victory_Road_(Sinnoh))东侧支路需要进入名人堂并取得全国图鉴。返回不设额外条件。
 - [随意遗迹](https://bulbapedia.bulbagarden.net/wiki/Solaceon_Ruins)按铭文的六次楼梯选择前往秘传学习器 05。七个房间按解谜顺序编号，楼梯间距为示意。
 
-`coverage-evidence.json` 的八条勘测记录分别注明范围。只有版本路网和跨层入口带有可计算的通行条件。天冠山北侧与登顶路线、冠军之路主通道、随意遗迹死路和单向跳台仍待核实。归途洞窟保留传送口进路，随机房间不绘制固定顺序。
+`coverage-evidence.json` 的八条勘测记录分别注明范围。只有版本路网和跨层入口带有可计算的通行条件。天冠山高处雪坡与登顶洞室、冠军之路支路、随意遗迹死路和单向跳台仍待核实。归途洞窟保留传送口进路，随机房间不绘制固定顺序。
 
 ## 逐栋校对 · #157
 
@@ -93,7 +93,7 @@ node scripts/check-hgss.ts
 
 ### 遭遇楼层
 
-锁定的 PokéAPI 遭遇分区可明确对应天冠山、冠军之路、黑金闸口、迷幻洞窟和钢铁岛的 11 个楼层或入口分区。`data/world/encounter-anchors.json` 保留分区原名，复用《白金》示意图的已有定位点。点位仅指楼层，不表示精确刷新格。各分区均有《钻石》《珍珠》《白金》记录，按所选版本筛选。某物种在当前已映射楼层没有记录时，不再用整个洞窟的点代替。冠军之路一层横跨三幅示意图，缺少更精确的资料，暂不拆分遭遇记录。
+锁定的 PokéAPI 遭遇分区可明确对应天冠山、冠军之路、黑金闸口、迷幻洞窟和钢铁岛的 13 个楼层或入口分区。`data/world/encounter-anchors.json` 保留分区原名，复用《白金》示意图的已有定位点。点位仅指楼层，不表示精确刷新格。各分区均有《钻石》《珍珠》《白金》记录，按所选版本筛选。某物种在当前已映射楼层没有记录时，不再用整个洞窟的点代替。冠军之路一层横跨三幅示意图，缺少更精确的资料，暂不拆分遭遇记录。
 
 ### 归途洞窟的进入条件
 

@@ -237,6 +237,8 @@ for (const [location, area, scene] of [[472, 417, 'hoenn-route-124-seabed'], [47
 }
 for (const [location, area, sceneId] of [
   [10, 11, 'platinum-coronet-south'],
+  [10, 12, 'platinum-coronet-2f'],
+  [10, 13, 'platinum-coronet-3f'],
   [10, 21, 'platinum-coronet-snow-exit'],
   [10, 22, 'platinum-coronet-north'],
   [10, 23, 'platinum-coronet-lake'],

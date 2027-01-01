@@ -2,6 +2,8 @@
   {"location":"hoenn-route-124","area":"underwater","feature":"hoenn/route-124-underwater","scene":"hoenn-route-124-seabed","useFeatureName":true},
   {"location":"hoenn-route-126","area":"underwater","feature":"hoenn/route-126-underwater","scene":"hoenn-route-126-layer","useFeatureName":true},
   {"location":"mt-coronet","area":"1f-route-207","feature":"sinnoh/mt-coronet","scene":"platinum-coronet-south"},
+  {"location":"mt-coronet","area":"2f","feature":"sinnoh/coronet-boulder","scene":"platinum-coronet-2f"},
+  {"location":"mt-coronet","area":"3f","feature":"sinnoh/coronet-snow-door","scene":"platinum-coronet-3f"},
   {"location":"mt-coronet","area":"1f-route-216","feature":"sinnoh/coronet-snow","scene":"platinum-coronet-snow-exit"},
   {"location":"mt-coronet","area":"1f-route-211","feature":"sinnoh/coronet-north-west","scene":"platinum-coronet-north"},
   {"location":"mt-coronet","area":"b1f","feature":"sinnoh/coronet-lake-stair","scene":"platinum-coronet-lake"},
