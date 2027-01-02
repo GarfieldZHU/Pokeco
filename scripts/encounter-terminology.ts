@@ -51,6 +51,30 @@ export function itemCondition(slug: string, items: ReadonlyMap<string, AtlasName
 }
 
 const areaTerms = new Map<string, [string, string]>([
+  ['0-9-different-unown-caught', ['已捕获 0–9 种未知图腾', 'アンノーンを 0～9 種類捕獲']],
+  ['10-25-different-unown-caught', ['已捕获 10–25 种未知图腾', 'アンノーンを 10～25 種類捕獲']],
+  ['26-plus-different-unown-caught', ['已捕获至少 26 种未知图腾', 'アンノーンを 26 種類以上捕獲']],
+  ['inside-b1f', ['内部 · 地下 1 层', '内部 · 地下 1 階']], ['inside-exit', ['内部出口', '内部の出口']],
+  ['before-pillar-1', ['第 1 根柱子前', '1 本目の柱の手前']], ['after-pillar-3', ['第 3 根柱子后', '3 本目の柱の先']],
+  ['between-pillars-1-and-2', ['第 1、2 根柱子之间', '1 本目と 2 本目の柱の間']],
+  ['between-pillars-2-and-3', ['第 2、3 根柱子之间', '2 本目と 3 本目の柱の間']],
+  ['dining-room', ['餐厅', '食堂']], ['2f-private-room', ['2 层私人房间', '2 階の個室']],
+  ['2f-leftmost-room', ['2 层最左侧房间', '2 階の左端の部屋']], ['2f-rightmost-room', ['2 层最右侧房间', '2 階の右端の部屋']],
+  ['2f-left-room', ['2 层左侧房间', '2 階の左の部屋']], ['2f-right-room', ['2 层右侧房间', '2 階の右の部屋']],
+  ['2f-middle-room', ['2 层中央房间', '2 階の中央の部屋']], ['4f-middle-room', ['4 层中央房间', '4 階の中央の部屋']],
+  ['before-galactic-intervention', ['银河队介入前', 'ギンガ団の介入前']],
+  ['after-galactic-intervention', ['银河队介入后', 'ギンガ団の介入後']],
+  ['b2f-left', ['地下 2 层左侧', '地下 2 階左側']], ['b2f-right', ['地下 2 层右侧', '地下 2 階右側']],
+  ['lower-cave', ['下层洞窟', '下層の洞窟']], ['upper-cave', ['上层洞窟', '上層の洞窟']],
+  ['high-tide', ['涨潮时', '満潮時']], ['low-tide', ['退潮时', '干潮時']],
+  ['lake', ['湖中', '湖内']], ['lakeside', ['湖畔', '湖畔']],
+  ['outer', ['外侧', '外側']], ['inner', ['内侧', '内側']],
+  ['west-exit', ['西出口', '西出口']], ['east-exit', ['东出口', '東出口']], ['south-exit', ['南出口', '南出口']],
+  ['north-gate', ['北侧关口', '北ゲート']], ['inside-cave', ['洞内', '洞窟内']],
+  ['cave-gate', ['洞口', '洞窟の入口']], ['mountainside', ['山腰', '山腹']],
+  ['hidden-grotto-pond', ['隐藏洞穴 · 池塘', '隠し穴 · 池']],
+  ['hidden-grotto-stairs', ['隐藏洞穴 · 楼梯', '隠し穴 · 階段']],
+  ['hidden-grotto-dark-grass', ['隐藏洞穴 · 深色草丛', '隠し穴 · 濃い草むら']],
   ['throne-room', ['王座之间', '玉座の間']],
   ['exterior-snowfall', ['室外 · 降雪', '屋外・雪']], ['exterior-blizzard', ['室外 · 暴风雪', '屋外・吹雪']],
   ['4f-small-room', ['4 层小房间', '4 階の小部屋']], ['1f-from-exterior', ['1 层室外入口', '屋外から入る1階']],
@@ -64,7 +88,18 @@ const areaTerms = new Map<string, [string, string]>([
   ['all-areas', ['全部区域', '全エリア']], ['contest-hall', ['华丽大赛会场', 'コンテスト会場']],
 ]);
 
-export function areaTerm(slug: string, english: string, parent: AtlasNames): ReviewedNames | undefined {
+const directions = new Map<string, [string, string]>([
+  ['north',['北','北']], ['south',['南','南']], ['east',['东','東']], ['west',['西','西']],
+  ['north-east',['东北','北東']], ['north-west',['西北','北西']],
+  ['south-east',['东南','南東']], ['south-west',['西南','南西']],
+]);
+
+export function areaTerm(slug: string, english: string, parent: AtlasNames,
+  destination?: (id: string) => AtlasNames | undefined): ReviewedNames | undefined {
+  // Translate the numbered area itself. A parent may describe only one segment.
+  const road = !slug && /^(?:Road|Route) ([1-9]\d*)$/.exec(english);
+  if (road && /^Route ([1-9]\d*)\b/.exec(parent.en)?.[1] === road[1])
+    return { zh: road[1] + ' 号道路', ja: road[1] + '番道路' };
   if (!slug && english && english === parent.en && parent.zh && parent.ja) {
     return { zh: parent.zh, ja: parent.ja };
   }
@@ -78,6 +113,29 @@ export function areaTerm(slug: string, english: string, parent: AtlasNames): Rev
   if (approach) return { zh: '1 层 · ' + approach[1] + ' 号道路', ja: '1 階 · ' + approach[1] + '番道路' };
   const term = areaTerms.get(slug);
   if (term) return { zh: term[0], ja: term[1] };
+  const relative = /^([a-z-]+)-of-route-([1-9]\d*)$/.exec(slug);
+  if (relative) {
+    const side = directions.get(relative[1]);
+    if (side) return { zh: relative[2] + ' 号道路' + side[0] + '侧', ja: relative[2] + '番道路の' + side[1] + '側' };
+  }
+  const toward = /^(north|south|east|west)-towards-([a-z-]+)$/.exec(slug);
+  if (toward) {
+    const to = destination?.(toward[2]);
+    const side = directions.get(toward[1])!;
+    if (to?.ja && to.zh && to.zh !== to.en)
+      return { zh: side[0] + '段 · 往' + to.zh, ja: side[1] + '側 · ' + to.ja + '方面' };
+  }
+  const route = /^route-([1-9]\d*)$/.exec(slug);
+  if (route) return { zh: route[1] + ' 号道路', ja: route[1] + '番道路' };
+  const pillar = /^pillar-([123])$/.exec(slug);
+  if (pillar) return { zh: '第 ' + pillar[1] + ' 根柱子', ja: pillar[1] + ' 本目の柱' };
+  const numbered = /^room-([1-9]\d*)$/.exec(slug);
+  if (numbered) return { zh: '房间 ' + numbered[1], ja: '部屋 ' + numbered[1] };
+  if (/^[a-i]$/.test(slug)) return { zh: '区域 ' + slug.toUpperCase(), ja: 'エリア ' + slug.toUpperCase() };
+  if (/^interior-[a-d]$/.test(slug)) return { zh: '内部 ' + slug.slice(-1).toUpperCase(), ja: '内部 ' + slug.slice(-1).toUpperCase() };
+  if (/^empty-floor-[xy]$/.test(slug)) return { zh: '空楼层 ' + slug.slice(-1).toUpperCase(), ja: '空きフロア ' + slug.slice(-1).toUpperCase() };
+  const basement = /^bf([1-9]\d*)$/.exec(slug);
+  if (basement) return floorNames('b' + basement[1] + 'f');
   const den = /^max-den-([a-z])$/.exec(slug);
   if (den) {
     const letter = den[1].toUpperCase();

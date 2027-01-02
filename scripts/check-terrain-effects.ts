@@ -17,7 +17,7 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const address = server.address();
 assert.ok(address && typeof address === 'object');
-const base = `http://127.0.0.1:${address.port}/`;
+const base = process.argv.find(arg => arg.startsWith('--base='))?.slice(7) ?? `http://127.0.0.1:${address.port}/`;
 const metal = process.argv.includes('--metal');
 const output = process.argv.find(arg => arg.startsWith('--output='))?.slice(9);
 if (output)
@@ -61,6 +61,18 @@ async function camera(page: Page, id: string, point: Point, scale: number) {
 }
 async function fieldReady(page: Page, key: string) {
     await page.waitForFunction(key => window.pokecoTestMap!()!.renderer.diagnostics().gpu()?.effects?.fieldKeys.includes(key), key);
+    await terrainFrame(page);
+}
+async function alignStack(page: Page) {
+    // Chromium can resample a fractional CSS origin differently after
+    // promoting an animated layer. Align the entire stack as one unit
+    // for the pixel comparison, preserving relative plane positions.
+    await page.locator('#atlas-canvas').evaluate(canvas => {
+        const {x, y} = canvas.getBoundingClientRect();
+        // Keep the same compositing layer before and after the first water draw.
+        canvas.parentElement!.style.willChange = 'transform';
+        canvas.parentElement!.style.translate = `${Math.round(x) - x}px ${Math.round(y) - y}px`;
+    });
     await terrainFrame(page);
 }
 async function snap(page: Page, name?: string) {
@@ -128,14 +140,7 @@ try {
             await camera(page, 'hgss', [365, 318], 38);
             await page.evaluate(() => window.pokecoTestMap!()!.renderer.redraw());
             await terrainFrame(page);
-            // Chromium can resample a fractional CSS origin differently after
-            // promoting an animated layer. Align the entire stack as one unit
-            // for the pixel comparison, preserving relative plane positions.
-            await page.locator('#atlas-canvas').evaluate(canvas => {
-                const {x, y} = canvas.getBoundingClientRect();
-                canvas.parentElement!.style.translate = `${Math.round(x) - x}px ${Math.round(y) - y}px`;
-            });
-            await terrainFrame(page);
+            await alignStack(page);
             const daylight = await snap(page, mobile ? 'falls-day-mobile' : 'falls-day');
             await page.evaluate(() => window.pokecoTestMap!()!.setTerrainEffects({ water: true }));
             await fieldReady(page, 'hgss-water');
@@ -230,10 +235,18 @@ try {
                 const compact = await open(false, true);
                 try {
                     await camera(compact.page, 'hgss', [316, 334], 65);
+                    await alignStack(compact.page);
                     await compact.page.evaluate(() => window.pokecoTestMap!()!.setTerrainEffects({ semanticFields: true }));
                     await fieldReady(compact.page, 'hgss-new-bark');
                     const compactDiff = await diff(compact.page, baked, await snap(compact.page, 'field-compact'));
                     console.log(JSON.stringify({ compactDiff, compactQualityGate: compactDiff.mean < 5 && compactDiff.strong < .025 }));
+                    if (process.argv.includes('--audit-compact')) {
+                        await page.evaluate(() => window.pokecoTestMap!()!.setTerrainEffects({semanticFields:false}));
+                        const { compactTerrainAudit } = await import('./compact-terrain-audit.ts');
+                        await compactTerrainAudit(page, compact.page, gunzipSync(await readFile(new URL('field-hgss-new-bark.gz', assets))), snap);
+                        await page.evaluate(() => window.pokecoTestMap!()!.setTerrainEffects({semanticFields:true}));
+                        await fieldReady(page, 'hgss-new-bark');
+                    }
                     assert.deepEqual(compact.errors, []);
                 }
                 finally {
@@ -247,7 +260,7 @@ try {
                 await fieldReady(page, 'hgss-new-bark');
             }
             if (!mobile) {
-                // Lake Verity has baked tiles. Unova still needs water on the vector plane.
+                // Both Sinnoh and Unova now ship baked terrain.
                 for (const [id, point] of [['platinum', [140, 403]], ['black-white', [449, 225]]] as const) {
                     await camera(page, id, [...point], 22);
                     const dry = await snap(page);

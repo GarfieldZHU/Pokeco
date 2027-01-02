@@ -14,7 +14,7 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const address = server.address();
 assert.ok(address && typeof address === 'object');
-const base = 'http://127.0.0.1:' + address.port + '/';
+const base = process.argv.find(arg => arg.startsWith('--base='))?.slice(7) ?? 'http://127.0.0.1:' + address.port + '/';
 const browser = await chromium.launch();
 const views = [
   ['overview', 0, 0, 0, 'hgss'], ['regional', 316.5, 334.5, 1.1, 'hgss'],

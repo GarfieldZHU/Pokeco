@@ -6,7 +6,7 @@ English | [中文](../zh_CN/docs/pokedex-ecology.md) · [Roadmap](issue-roadmap.
 
 For the pinned snapshot, all 66 methods, 363 conditions and 53 versions have Chinese and Japanese labels. The build prefers each upstream language independently. Project translations in `data/world/encounter-terminology.json` use the condition identifier and the pinned English description. For the three bird captures without English text, the identifier supplies the meaning. Preserve alternatives, joint party requirements and event order.
 
-Of 1,541 area records, 2 have upstream or mapped Chinese and Japanese names, 760 use reviewed rules, and 779 still fall back. Empty area identifiers only reuse a parent translation when the English names match exactly. Den letters and floor numbers stay distinct. These are labels, not new placements. Inspect `encounters/locale-coverage.json` after building and run `node scripts/check-encounters.ts` for both indexes. [Remaining area work](https://github.com/GarfieldZHU/Pokeco/issues/50).
+Of 1,541 area records, 2 have upstream or mapped Chinese and Japanese names, 1,040 use reviewed rules, and 499 still fall back. A numbered Road label must match its parent Route number. Directional segments use same-region atlas names, while Friend Safari types use the pinned type table. Floors, tide stages and cave pillars retain distinct labels. Unknown areas keep their fallback. Den letters and floor numbers stay distinct. These are labels, not new placements. Inspect `encounters/locale-coverage.json` after building and run `node scripts/check-encounters.ts` for both indexes. [Remaining area work](https://github.com/GarfieldZHU/Pokeco/issues/50).
 
 The [Great Crater of Paldea](https://bulbapedia.bulbagarden.net/wiki/Great_Crater_of_Paldea) records for Rayquaza use the existing surface landmark for both DLC editions. The marker denotes the named location. The exact cliff position is unknown in atlas coordinates. The separate Area Zero and Underdepths scenes retain their own entrances.
 
@@ -45,7 +45,9 @@ The build emits `encounters/coverage.json` with counts by source and edition. Of
 
 | Recorded locations | Mapped in at least one edition | Unmapped | Locations missing any edition | Missing location and edition pairs |
 | --- | --- | --- | --- | --- |
-| 693 | 507 | 186 | 189 | 406 |
+| 693 | 507 | 186 | 187 | 399 |
+
+[Kanto Victory Road](https://bulbapedia.bulbagarden.net/wiki/Victory_Road_(Kanto)) uses only the world anchor for Gold, Silver, Crystal and both Let’s Go editions. The HGSS sheet remains exclusive to its two editions. [Maniac Tunnel](https://bulbapedia.bulbagarden.net/wiki/Maniac_Tunnel) shares an entrance with the earlier cave. Diamond and Pearl use only the world entrance. Platinum also has a regional entrance. Areas 115–117 preserve the three Unown collection stages.
 
 All 51 Unova locations with Black/White encounters have a map reference. [N’s Castle](https://bulbapedia.bulbagarden.net/wiki/N%27s_Castle), the [Trial Chamber](https://bulbapedia.bulbagarden.net/wiki/Trial_Chamber) and the [Guidance Chamber](https://bulbapedia.bulbagarden.net/wiki/Guidance_Chamber) use the League, Victory Road and Mistralton Cave as surface access points. Names and encounter records identify the interiors. A marker indicates access only, with no claim of encounters along the entire road. These anchors apply only to Black and White. Sequel placements remain separate.
 

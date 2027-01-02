@@ -11,7 +11,7 @@ export async function checkLumiosePlan(page: Page) {
   const result = await page.evaluate(async scene => {
     const { assets } = await (await fetch('release.json')).json();
     const plan: typeof import('../typescript/lumiose-districts.ts') =
-      await import('/'+assets+'/lumiose-districts.js');
+      await import(new URL(assets+'/lumiose-districts.js', document.baseURI).href);
     const scale = 8, width = scene.size[0]*scale, height = scene.size[1]*scale;
     function raster(layer: string) {
       const canvas = document.createElement('canvas');

@@ -83,7 +83,7 @@ for (const location of index.locations) {
     const placements = features.get(location.featureId)?.placements;
     assert.ok(placements);
     for (const { versionIds, ...spot } of location.placements) {
-      const room = [387,415,416].includes(location.id);
+      const room = [180,387,415,416].includes(location.id);
       if (room) assert.equal(spot.bounds,undefined);
       assert.ok(placements.some(({ view, anchor, bounds }) =>
         JSON.stringify({ view, anchor, bounds: room ? undefined : bounds }) === JSON.stringify(spot)));
@@ -171,7 +171,7 @@ for (const language of ['zh', 'ja'] as const) {
   assert.equal(locales.methods[language].fallback, 0);
   assert.equal(locales.versions[language].fallback, 0);
   assert.ok(locales.conditions[language].reviewed >= 240);
-  assert.ok(locales.areas[language].fallback <= 779);
+  assert.ok(locales.areas[language].fallback <= 499);
 }
 assert.equal(index.methods.find(value => value.id === 5)?.names?.ja, 'なみのり');
 assert.equal(index.conditions.find(value => value.id === 3)?.names?.zh, '清晨');
@@ -196,6 +196,10 @@ for (const { id, identifier } of await readTable(snapshot, 'locations')) {
   const expected = expectedAliases[identifier];
   if (expected) assert.equal(byLocation.get(+id)?.featureId, expected);
 }
+assert.equal(byLocation.get(34)?.areaNames?.[144]?.zh, '南段 · 往祝庆市');
+assert.equal(byLocation.get(698)?.areaNames?.[1309]?.ja, '129番道路の南東側');
+assert.equal(byLocation.get(680)?.areaNames?.[1325]?.zh, '水属性');
+assert.equal(byLocation.get(680)?.areaNames?.[1325]?.ja, 'みずタイプ');
 assert.equal(byLocation.get(387)?.areaNames?.[1170]?.zh, '王座之间');
 assert.equal(byLocation.get(387)?.areaNames?.[1170]?.ja, '玉座の間');
 for (const [id, anchor, room] of [[387,'pokemon-league', "N's Castle"], [415,'victory-road','Trial Chamber'],
@@ -213,11 +217,15 @@ for (const place of index.locations.filter(l=>l.region==='unova')) {
     assert.ok(place.placements.some(spot=>encounterPlacementMatches(spot,id)), 'Missing BW entrance '+place.id);
 }
 
+assert.deepEqual(byLocation.get(180)?.names, {en:'Maniac Tunnel', zh:'遗迹迷隧道', ja:'マニアトンネル'});
+assert.ok(byLocation.get(180)?.placements.every(p => !p.bounds));
+assert.match(byLocation.get(180)!.areaNames![117].ja!, /26 種類以上/);
+assert.match(byLocation.get(22)!.areaNames![116].zh, /10–25/);
 const scoped = [
   [152, 15, [{ kind: 'region', sheetId: 'hgss' }, { kind: 'world' }]],
-  [152, 31, []],
-  [180, 14, [{ kind: 'region', sheetId: 'platinum' }]],
-  [180, 12, []],
+  ...[4,5,6,31,32].map(version => [152, version, [{ kind: 'world' }]] as const),
+  [180, 14, [{ kind: 'region', sheetId: 'platinum' }, {kind:'world'}]],
+  ...[12,13].map(version => [180, version, [{ kind: 'world' }]] as const),
   [1050, 29, [{ kind: 'scene', sceneId: 'usum-us-megalopolis' }]],
   [1050, 30, [{ kind: 'scene', sceneId: 'usum-um-megalopolis' }]],
 ] as const;

@@ -20,7 +20,7 @@
   "kanto-victory-road-1": {
     "feature": "kanto/victory-road",
     "source": "https://bulbapedia.bulbagarden.net/wiki/Victory_Road_(Kanto)",
-    "views": { "region/hgss": ["heartgold", "soulsilver"], "world": ["heartgold", "soulsilver"] }
+    "views": { "region/hgss": ["heartgold", "soulsilver"], "world": ["gold", "silver", "crystal", "heartgold", "soulsilver", "lets-go-pikachu", "lets-go-eevee"] }
   },
   "kanto-victory-road-2": {
     "feature": "kanto/victory-road",
@@ -35,8 +35,10 @@
   },
   "maniac-tunnel": {
     "feature": "sinnoh/ruin-maniac-cave",
-    "source": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Platinum/Part_9",
-    "views": { "region/platinum": ["platinum"] }
+    "interiorZh": "遗迹迷隧道",
+    "interiorJa": "マニアトンネル",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Maniac_Tunnel",
+    "views": { "region/platinum": ["platinum"], "world": ["diamond", "pearl", "platinum"] }
   },
   "ultra-megalopolis": {
     "feature": "ultra-space/megalopolis",

@@ -11,11 +11,11 @@ import { EVENTS_SOURCE, readReviewedEncounters } from './build-reviewed-encounte
 
 export async function writeEncounters(snapshot: URL, output: string, atlas: Atlas): Promise<void> {
   const [encounters, areas, areaProse, locations, locationNames, regions, regionNames, pokemon, speciesNames, versions,
-    versionNames, slots, methods, methodNames, flags, conditions, conditionNames, languages, nationalSpecies, items, itemNames] = await Promise.all([
+    versionNames, slots, methods, methodNames, flags, conditions, conditionNames, languages, nationalSpecies, items, itemNames, types, typeNames] = await Promise.all([
     'encounters', 'location_areas', 'location_area_prose', 'locations', 'location_names', 'regions', 'region_names',
     'pokemon', 'pokemon_species_names', 'versions', 'version_names', 'encounter_slots', 'encounter_methods',
     'encounter_method_prose', 'encounter_condition_value_map', 'encounter_condition_values',
-    'encounter_condition_value_prose', 'languages', 'pokemon_species', 'items', 'item_names',
+    'encounter_condition_value_prose', 'languages', 'pokemon_species', 'items', 'item_names', 'types', 'type_names',
   ].map(name => readTable(snapshot, name)));
   const manifest = JSON.parse(await readFile(new URL('manifest.json', snapshot), 'utf8')) as {
     source_repository: string; source_commit: string;
@@ -145,7 +145,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
   const byLocation = Map.groupBy(serialized, row => row[1]);
   const bySpecies = Map.groupBy(serialized, row => row[4]);
   const scoped = JSON.parse(await readFile(new URL('../data/world/encounter-location-placements.json', import.meta.url), 'utf8')) as
-    Record<string, { feature: string; source: string; region?: string; interiorZh?: string; views: Record<string, string[]> }>;
+    Record<string, { feature: string; source: string; region?: string; interiorZh?: string; interiorJa?: string; views: Record<string, string[]> }>;
   const gameIds = new Map(versions.map(version => [version.identifier, +version.id]));
   const scopedLocations = new Map<number, { featureId: string; placements: EncounterLocation['placements']; placementSource: string; region?: string }>();
   for (const [slug, { feature, source, region, views }] of Object.entries(scoped)) {
@@ -180,13 +180,23 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
     const scopedLocation = scopedLocations.get(+location.id);
     // A surface access point can represent an interior. Keep the room's
     // source identity in all three locales instead of relabelling it as the road.
-    const interiorZh = scoped[location.identifier]?.interiorZh;
-    const names = interiorZh ? { ...labelLocation(location.id, location.identifier), zh: interiorZh }
+    const { interiorZh, interiorJa } = scoped[location.identifier] ?? {};
+    const interior = interiorZh && labelLocation(location.id, location.identifier, true);
+    const names = interior ? { ...interior, zh: interior.zh || interiorZh!, ja: interior.ja || interiorJa }
       : (scopedLocation && byFeature.get(scopedLocation.featureId)?.names) ?? feature?.names ?? labelLocation(location.id, location.identifier.replaceAll('-', ' '));
     return [location.id, { region, feature, scopedLocation, names }] as const;
   }));
+  const labelType = localized(typeNames, 'type_id');
+  const safariTypes = new Map(types.map(type => [type.identifier, labelType(type.id, '', true)]));
   const areaLabels = resolveEncounterNames(areas, row => namedAreas.has(row.id) ? areaFeatures.get(row.id)!.names : labelArea(row.id, '', true),
-    row => areaTerm(row.identifier, labelArea(row.id, '', true).en, parents.get(row.location_id)!.names));
+    row => {
+      const parent = parents.get(row.location_id)!;
+      const english = labelArea(row.id, '', true).en;
+      const type = safariTypes.get(row.identifier);
+      if (type?.ja && type.zh && english === 'Friend Safari (' + type.en + ')')
+        return { zh: type.zh + '属性', ja: type.ja + 'タイプ' };
+      return areaTerm(row.identifier, english, parent.names, id => byFeature.get(parent.region + '/' + id)?.names);
+    });
   const mapped: EncounterLocation[] = locations.map(location => {
     const { region, feature, scopedLocation, names } = parents.get(location.id)!;
     const locationAreas = areasByLocation.get(location.id) ?? [];
