@@ -84,7 +84,7 @@ impl TownBuildings {
         let mut towns = HashSet::new();
         let mut buildings = HashSet::new();
         for town in &self.towns {
-            let limit = if town.sheet_id == "platinum" {
+            let limit = if town.sheet_id == "platinum" || town.town_id == "kalos/lumiose-city" {
                 36.0
             } else {
                 16.0

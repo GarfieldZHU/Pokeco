@@ -19,7 +19,7 @@ Fit the elevation inside the registered plot, seat its door on the bottom midpoi
 
 The current eight surface edition sheets contain 116 settlement entries. Showing each game's known facilities is feasible with a reviewed exterior inventory for each edition. The pinned PokéAPI data helps match and localize places. Its location and area endpoints describe geography and encounters at the named-place level. Building footprints and town streets need edition-specific references and authored map positions. [PokéAPI location schema](https://pokeapi.co/v2#locations-group)
 
-Local Black/White preview (#172) adds 35 original vector exteriors across 13 settlements. This brings the local inventory to 93 sites and 355 buildings, covering 66 of 116 settlement entries. The other 50 include [Black City](https://bulbapedia.bulbagarden.net/wiki/Black_City) and [White Forest](https://bulbapedia.bulbagarden.net/wiki/White_Forest), which share cell [689,306] and await edition selection (#181). See the town sources in `town-buildings.json` for facility identities. Footprints, street paths and door lights are schematic. The published baseline has 80 sites and 320 buildings.
+The v19 baseline has 355 buildings at 93 sites. The [Unova and Kalos survey](kalos-unova-survey.md) uses local staging. Black City and White Forest share a location and remain edition-specific.
 
 ![Edition elevations](assets/buildings/edition-elevations.png)
 
@@ -117,3 +117,16 @@ Run the staged terrain bake for Emerald after geometry edits. Verify the new pac
 ### Town focus and overlays
 
 On explicit focus, the camera first tries a small translation at the original scale. It tests both upper corners (caption and minimap), the scale strip, zoom controls and viewport edges against every building footprint. It can back off in 2.5% steps, keeping roofs visible. If no solution fits, lower controls take priority. The mobile caption in its own row and a bare SDK canvas reserve no overlay space. The four browser audit sizes are 1366×900, 1080×710, 360×800 and 320×800.
+
+### Sinnoh and Unova local survey (#210, #211)
+
+The staged inventory compares all 17 Platinum and 13 mapped Black/White settlement groups with their linked city records. Changes below encode relative positions. Grid distances, exact turns and doorway cells are schematic. These masks require new base tiles and matching Platinum close-ups before deployment.
+
+- [Sandgem](https://bulbapedia.bulbagarden.net/wiki/Sandgem_Town) puts the Mart northeast, the Center beside the lab and the assistant south. [Hearthome](https://bulbapedia.bulbagarden.net/wiki/Hearthome_City) places Bebe beside the Center. [Solaceon](https://bulbapedia.bulbagarden.net/wiki/Solaceon_Town) places the seal house at the east end.
+- [Nimbasa](https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City), [Icirrus](https://bulbapedia.bulbagarden.net/wiki/Icirrus_City) and [Opelucid](https://bulbapedia.bulbagarden.net/wiki/Opelucid_City) gain their missing Centers. Drayden lives northwest of the last one. [Mistralton](https://bulbapedia.bulbagarden.net/wiki/Mistralton_City) separates the northern hangar Gym from the Move Family east of the Center. These four additions bring the local Black/White inventory to 39. No separate Mart or sequel-only facility is implied.
+
+The [Solaceon Seal Case house](https://bulbapedia.bulbagarden.net/wiki/Walkthrough%3APok%C3%A9mon_Platinum/Part_7) uses a residential facade. [Mistralton Gym](https://bulbapedia.bulbagarden.net/wiki/Mistralton_Gym) has a barrel-roof hangar. The mountain toes retreat north of Mistralton and Opelucid without moving doors or streets. The builder rejects BW footprints and street approaches on mountains, cliffs and volcanic terrain. Before hit testing, compare deployed IDs, positions, dimensions and paths with the source inventory so an omitted building fails the audit.
+
+Run `node scripts/check-town-approaches.ts` after the staged build, or pass the public Demo URL after publishing. The 13-town audit covers Platinum, X/Y and both Black and White, including daylight, night, hidden roofs and restored roofs. It checks the same projected centers after each toggle. Labels stay hidden and the last two passes hide routes to prevent a shared landmark from being mistaken for a roof. The test runs at 1366, 360 and 320 CSS pixels.
+
+The local candidate covers 416 buildings at 109 sites, including 89 in Sinnoh, 39 in Unova and 54 in Kalos. The [Sinnoh survey](sinnoh-survey.md) records the three additional houses. Check the live manifest for published coverage.

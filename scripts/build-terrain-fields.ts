@@ -82,13 +82,22 @@ export function waterField(sheet: RegionalSheet, profile: ReturnType<typeof terr
   const mask = rasterMaterials(sheet, profile, { width, height, x: 0, y: 0, density: 1 });
   const shore = distance(mask, width, height, wet);
   const falls = distance(mask, width, height, id => id === 6);
+  // Relative optical depth at eight cells from the shore, in materials[] order.
+  const depths = [92, 20, 44, 64, 36, 112, 0];
   const out = new Uint8Array(mask.length * 3);
   for (let i = 0; i < mask.length; i++) {
-    // Erode the wet coverage to keep shader motion away from the baked shore.
-    if (wet(mask[i])) out[3 * i] = Math.round(255 * Math.min(1, Math.max(0, (shore[i] - .5) / 1.5)));
-    if (mask[i] === 6) out[3 * i + 1] = Math.round(255 * Math.min(1, Math.max(0, falls[i] - .5)));
-    // Inland/coastal water coverage for vector-only sheets; omit open ocean.
-    if (mask[i] >= 1 && mask[i] <= 6 && mask[i] !== 5) out[3 * i + 2] = out[3 * i];
+    const id = mask[i], offset = 3 * i;
+    if (!wet(id)) {
+      // B > R marks only the first dry bank cell. Exclude ice, rock and relief.
+      if (shore[i] === .5 && (id === 7 || id === 8 || id === 14 || id >= 16)) out[offset + 2] = 64;
+      continue;
+    }
+    // R erodes motion away from the baked shore. B copies R outside open sea.
+    out[offset] = Math.round(255 * Math.min(1, Math.max(0, (shore[i] - .5) / 1.5)));
+    if (id !== 0 && id !== 5) out[offset + 2] = out[offset];
+    // The eroded waterfall lip separates the reserved G=255 core from depth.
+    out[offset + 1] = id === 6 && falls[i] > .5 ? 255
+      : Math.round(depths[id] * Math.min(1, Math.max(0, (shore[i] - 1.5) / 6.5)));
   }
   return out;
 }

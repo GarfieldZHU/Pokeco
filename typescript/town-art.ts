@@ -1,3 +1,7 @@
+export { districtLights } from './lumiose-districts.js';
+import { paintDistricts, prismLights } from './lumiose-districts.js';
+import { reflectWindows } from './shore-light.js';
+import { paintLumiose } from './lumiose-art.js';
 import { sharedElevation, elevationFit, paintShared, serviceLights } from './town-elevations.js';
 import { roofBatchSpan } from './roof-batch.js';
 import { designs, landings, paintCaveExterior, townStreetWidth, hasLandmark,
@@ -213,7 +217,8 @@ export function paintTownExterior(ctx: CanvasRenderingContext2D, town: TownExter
       }
       streetPaths.set(town, streets);
     }
-    ctx.lineCap = 'round';
+    // Stops sit on the center of an existing road or a doorway.
+    ctx.lineCap = 'butt';
     ctx.lineJoin = 'round';
     ctx.strokeStyle = floating ? '#67442d' : '#93774373';
     ctx.lineWidth = townStreetWidth;
@@ -291,7 +296,8 @@ function facade(w: number, h: number, art?: HTMLImageElement): Point {
 
 export function paintTownLights(ctx: CanvasRenderingContext2D, town: TownExterior, origin: Point,
   cell: number, opacity: number, glow: typeof import('./map-lighting.js').paintBeacon,
-  exteriors?: readonly Exterior[]): void {
+  exteriors?: readonly Exterior[], sheet?: import('./regional.js').RegionalSheet): void {
+  const lamps: Parameters<typeof reflectWindows>[3] = [];
   ctx.save();
   ctx.translate(...origin);
   ctx.scale(cell, cell);
@@ -306,7 +312,8 @@ export function paintTownLights(ctx: CanvasRenderingContext2D, town: TownExterio
     const shared = sharedElevation(id);
     const key = !shared && illustrations.get(id);
     const art = key && (!color || color === original) ? artwork.get(key) : undefined;
-    const fitted = key && art?.naturalWidth ? illustrationLights[key] : undefined;
+    const fitted = id === 'kalos/prism-tower' ? prismLights
+      : key && art?.naturalWidth ? illustrationLights[key] : undefined;
     const lights = (custom ? b.style?.lights : undefined) ?? (shared ? serviceLights : fitted) ?? profiles[shape] ?? windows;
     if (!lights.length) continue;
     const [w,h] = shared ? elevationFit(shared,...b.size) : facade(...b.size,art);
@@ -315,10 +322,12 @@ export function paintTownLights(ctx: CanvasRenderingContext2D, town: TownExterio
     for (const {at:[u,v],kind = 'warm',radius = .21} of lights) {
       const point: Point = [left+u*w,top+v*h];
       const r = Math.min(w,h)*radius;
+      if (sheet) lamps.push({point,radius:r,kind});
       glow(ctx,point,r,.83,kind);
       if (r*cell >= 4) glow(ctx,point,r*.28,.98,kind);
     }
   }
+  if (sheet) reflectWindows(ctx,town,sheet,lamps);
   ctx.restore();
 }
 
@@ -343,7 +352,6 @@ const illustrations = new Map(Object.entries({
   'sinnoh/hearthome-hotel': 'celadon',
   'sinnoh/solaceon-daycare': 'red',
   'sinnoh/solaceon-news': 'office',
-  'sinnoh/solaceon-seals': 'flowers',
   'sinnoh/veilstone-warehouse': 'arcade',
   'sinnoh/veilstone-store': 'platinum/veilstone-store',
   'sinnoh/veilstone-headquarters': 'platinum/headquarters',
@@ -468,22 +476,44 @@ function stamp(ctx: CanvasRenderingContext2D, id: string, shape: Shape, color: s
     image.width = image.height = resolution;
     const brush = image.getContext('2d')!;
     brush.scale(resolution / 100, resolution / 100);
-    if (shared) {
+    // Ground the fitted facade, leaving the last two units clear for the door.
+    const foot = shared ? elevationFit(shared,w,h)[0]/w : facade(w,h,art)[0]/w;
+    brush.save();
+    brush.translate(51,93);
+    brush.scale(47*foot,5);
+    const contact = brush.createRadialGradient(0,0,.36,0,0,1);
+    contact.addColorStop(0,'#172e36a0');
+    contact.addColorStop(1,'#172e3600');
+    brush.fillStyle = contact;
+    brush.fillRect(-1,-1,2,2);
+    brush.restore();
+    brush.save();
+    if (id.startsWith('kalos/')) {
+      paintLumiose(brush,id,color,level);
+    } else if (shared) {
       const accent = (shared === 'home' || shared === 'gym') && id !== 'house' ? color : undefined;
       paintShared(brush,shared,sheetId,id,w,h,level,tint ?? (id.startsWith('kanto/') || id.startsWith('johto/') || id.startsWith('unova/nuvema-') ? accent : undefined));
     } else if (ready) {
       const [fw,fh] = facade(w,h,art);
       const width = 100*fw/w, height = 100*fh/h;
-      brush.fillStyle = '#253b3040';
-      brush.beginPath();
-      brush.ellipse(51, 94, width * .47, 5, 0, 0, Math.PI * 2);
-      brush.fill();
       // Keep individual landmark silhouettes. Flatten specular highlights
       // once in the stamp, never during camera motion.
       brush.filter = level <= 64 ? 'saturate(.82) contrast(.86)' : 'saturate(.9) contrast(.93)';
       brush.imageSmoothingQuality = 'high';
       brush.drawImage(art, 50 - width / 2, 100 - height, width, height);
     } else paintElevation(brush, id, shape, color, detail);
+    brush.restore();
+    // Alpha difference picks out the north-west silhouette without expanding it.
+    const rim = document.createElement('canvas');
+    rim.width = rim.height = resolution;
+    const edge = rim.getContext('2d')!;
+    edge.fillStyle = '#fff4cb';
+    edge.fillRect(0,0,resolution,resolution*.84);
+    edge.globalCompositeOperation = 'destination-out';
+    edge.drawImage(image,resolution*.01,resolution*.012);
+    brush.globalCompositeOperation = 'source-atop';
+    brush.globalAlpha = .28;
+    brush.drawImage(rim,0,0,100,100);
     if (level < resolution) {
       const reduced = document.createElement('canvas');
       reduced.width = reduced.height = level;
@@ -841,4 +871,15 @@ function paintElevation(ctx: CanvasRenderingContext2D, id: string, shape: Shape,
     hedge(12, 92);
     hedge(82, 89);
   }
+}
+
+export function drawDistricts(ctx: CanvasRenderingContext2D, scene: import('./scene.js').TileScene,
+  show: (id:string)=>boolean) {
+  paintDistricts(ctx, scene, show, (id,center,size)=>{
+    if (id==='center') return paintRoof(ctx,{kind:'center',center,size},false,undefined,'x-y');
+    if (id==='gare') id='lumiose-station';
+    if (designs['kalos/'+id]) return drawLandmark(ctx,'kalos/'+id,center,size,false,undefined,'x-y');
+    const tint = ['#81616d','#737e88','#48847e','#9c6447','#826990'][Number(id.at(-1))] ?? '#56798d';
+    stamp(ctx,'kalos/'+id,'office',tint,3,center,size,false,'x-y');
+  });
 }

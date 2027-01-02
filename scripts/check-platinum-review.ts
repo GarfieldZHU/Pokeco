@@ -105,7 +105,7 @@ try {
       }
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
-    assert.equal(count, 86);
+    assert.equal(count, 89);
     await page.locator('#next').press('Enter');
     await settle();
     assert.equal(await select.inputValue(), ids[17]);

@@ -12,11 +12,12 @@ try {
   await once(server,'listening');
   const address = server.address();
   assert.ok(address && typeof address === 'object');
+  const base = process.argv.find(arg => arg.startsWith('--base='))?.slice(7) ?? 'http://127.0.0.1:'+address.port+'/';
   for (const [width, lang] of [[320,'ja'],[360,'zh'],[1366,'en']] as const) {
     const page = await browser.newPage({ viewport:{width,height:820} });
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto('http://127.0.0.1:'+address.port+'/?unova=both&lang='+lang+'#map');
+    await page.goto(base+'?unova=both&lang='+lang+'#map');
     const picker = page.locator('#unova-edition');
     for (const variant of ['black','black-market','white']) {
       await Promise.all([page.waitForURL(url => url.searchParams.get('unova') === variant),picker.selectOption(variant)]);

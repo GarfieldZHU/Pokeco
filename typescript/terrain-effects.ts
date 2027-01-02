@@ -7,9 +7,13 @@ export type TerrainEffectSheet = { id: string; size: Point; rect: readonly [numb
 export type TerrainEffectFrame = { period?: TimePeriod; ocean?: { path: Path2D; size: Point; rect: readonly [number, number, number, number] } };
 export type TerrainEffectFactory = (gl: WebGL2RenderingContext, invalidate: () => void) => TerrainEffects;
 
-// One R8/RG8 field per sheet and one small semantic chunk, independent of the tile LRU.
+// One RGB8 water field per sheet and one small semantic chunk, independent of the tile LRU.
 const budget = 16 * 1024 * 1024;
 let residentBytes = 0;
+// See docs/gpu-terrain.md for the linear-filtered water field contract.
+// Orthographic reflection uses wave crests as a grazing-angle proxy. Vector-only
+// sheets approximate depth with a blue wash because they have no base texel.
+// Keep GLSL notes outside the literal so they do not ship in the browser shell.
 const fragment = `#version 300 es
 precision highp float;
 uniform sampler2D tile;
@@ -37,6 +41,14 @@ float wave(vec2 p) {
   float b = sin(p.x*.38-p.y*.65+clockTime*.75);
   return pow(max(0.,a*.68+b*.32),5.);
 }
+float reflection(float crest, float coverage) {
+  float fresnel=.02+.98*pow(.36+.32*crest,5.);
+  float foam=(1.-coverage)*(.032+.09*crest);
+  return coverage*(foam+.12*fresnel+.036*crest);
+}
+float plunge(vec2 p) {
+  return pow(max(0.,sin(p.y*2.7-clockTime*5.8+sin(p.x*2.1)*1.5)),4.);
+}
 float grain(vec2 p) {
   vec2 q=fract(p*vec2(1.37,1.83));
   return fract(sin(dot(floor(p),vec2(12.9898,78.233)))*43758.5453)*smoothstep(.05,.35,min(q.x,q.y));
@@ -56,23 +68,30 @@ void main() {
   if(oceanPass==1) {
     float wet=1.;
     if(all(greaterThanEqual(q,vec2(0.)))&&all(lessThanEqual(q,vec2(1.)))) wet=texture(waterMask,q).r;
-    float alpha=wet*(.012+.045*wave(p*.68));
+    float alpha=.009*wet+reflection(wave(p*.68),wet);
     color=vec4(vec3(.55,.84,.91)*alpha,alpha);
-  } else if(oceanPass==2) {
+  } else if(oceanPass==2 || wetEnabled>.5) {
     vec3 wet=texture(waterMask,q).rgb;
-    float plunge=pow(max(0.,sin(p.y*2.7-clockTime*5.8+sin(p.x*2.1)*1.5)),4.);
-    float alpha=wet.b*mix(.045*wave(p),.10*plunge,wet.g);
-    color=vec4(vec3(.65,.93,1.)*alpha,alpha);
-  } else {
-    color=texture(tile,uv);
-    if(wetEnabled>.5) {
-      vec2 wet=texture(waterMask,q).rg;
-      float shimmer=wave(p);
-      // The existing waterfall's authored lip/plunge gradient defines its downward axis.
-      float plunge=pow(max(0.,sin(p.y*2.7-clockTime*5.8+sin(p.x*2.1)*1.5)),4.);
-      float light=wet.x*mix(.045*shimmer-.012,.12*plunge-.018,wet.y);
+    float bank=max(0.,wet.b-wet.r);
+    float fall=smoothstep(.48,1.,wet.g);
+    float depth=min(1.,wet.g*(255./112.))*(1.-fall);
+    float coverage=oceanPass==2?min(wet.r,wet.b):wet.r;
+    float light=mix(reflection(wave(p),wet.r),.11*plunge(p)*wet.r,fall);
+    if(oceanPass==2) {
+      light*=wet.b;
+      float washAlpha=.16*bank+.045*depth*coverage;
+      color=vec4(vec3(.65,.93,1.)*light+vec3(.03,.14,.19)*washAlpha,light+washAlpha);
+    } else {
+      color=texture(tile,uv);
+      color.rgb*=exp(-vec3(.08,.035,.012)*depth*coverage);
+      color.rgb*=1.-vec3(.24,.14,.08)*bank;
+      light-=coverage*mix(.014,.018,fall);
       color.rgb=clamp(color.rgb+light*vec3(.74,1.,1.)*color.a,vec3(0.),vec3(color.a));
     }
+  } else {
+    color=texture(tile,uv);
+  }
+  if(oceanPass==0) {
     if(fieldEnabled>.5) {
       vec2 f=(screen-fieldRect.xy)/fieldRect.zw;
       if(all(greaterThanEqual(f,vec2(0.)))&&all(lessThan(f,vec2(1.)))) {

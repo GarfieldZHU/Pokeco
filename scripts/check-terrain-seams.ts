@@ -15,6 +15,7 @@ try {
   const sheets = [
     { id: 'hgss', width: 768, height: 512, levels: [2, 4, 8, 16, 32] },
     { id: 'emerald', width: 896, height: 576, levels: [2, 4, 8] },
+    { id: 'x-y', width: 896, height: 576, levels: [2, 4, 8] },
     { id: 'black-white', width: 896, height: 576, levels: [2, 4, 8] },
     { id: 'platinum', width: 896, height: 576, levels: [2, 4, 8, 16, 32] },
   ];

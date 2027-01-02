@@ -45,7 +45,9 @@ PKHeX 野外合法性表覆盖帕底亚、北上乡及生态巨蛋。该来源�
 
 | 有记录地点 | 至少一个版本有落点 | 完全未绘 | 存在版本缺口的地点 | 缺失的地点与版本组合 |
 | --- | --- | --- | --- | --- |
-| 693 | 504 | 189 | 191 | 412 |
+| 693 | 507 | 186 | 189 | 406 |
+
+《黑／白》的 51 处合众遭遇地点都有地表定位。[Ｎ的城堡](https://bulbapedia.bulbagarden.net/wiki/N%27s_Castle)、[试练之室](https://bulbapedia.bulbagarden.net/wiki/Trial_Chamber)和[引导之室](https://bulbapedia.bulbagarden.net/wiki/Guidance_Chamber)分别借用联盟、冠军之路和吹寄洞穴的入口。地点名称和遭遇记录仍指向室内，标记仅表示入口，不表示整条道路均有分布。仅《黑／白》使用这些入口，《黑２／白２》保留独立的定位缺口。
 
 
 `encounters/index.json` 提供补充来源的记录 ID 范围、固定版本、许可文件与清单相对路径。原 PokéAPI 记录沿用 BSD 许可，PKHeX 衍生记录独立沿用 GNU GPL v3。来源清单、许可副本、交叉映射及审核报告随版本发布。原创活动事实标注采用 MIT，地图和图鉴的相关遭遇记录中展示来源链接。[补充资料包](../../data/encounter-sources/pkhex-sv/README.md) 说明可复核导入、数据校验及精度限制。

@@ -151,7 +151,24 @@
     "bw-opelucid": "https://bulbapedia.bulbagarden.net/wiki/Opelucid_City",
     "bw-lacunosa": "https://bulbapedia.bulbagarden.net/wiki/Lacunosa_Town",
     "bw-undella": "https://bulbapedia.bulbagarden.net/wiki/Undella_Town",
-    "bw-anville": "https://bulbapedia.bulbagarden.net/wiki/Anville_Town"
+    "bw-anville": "https://bulbapedia.bulbagarden.net/wiki/Anville_Town",
+    "xy-lumiose": "https://bulbapedia.bulbagarden.net/wiki/Lumiose_City",
+    "xy-prism": "https://bulbapedia.bulbagarden.net/wiki/Prism_Tower",
+    "xy-vaniville-town": "https://bulbapedia.bulbagarden.net/wiki/Vaniville_Town",
+    "xy-aquacorde-town": "https://bulbapedia.bulbagarden.net/wiki/Aquacorde_Town",
+    "xy-santalune-city": "https://bulbapedia.bulbagarden.net/wiki/Santalune_City",
+    "xy-camphrier-town": "https://bulbapedia.bulbagarden.net/wiki/Camphrier_Town",
+    "xy-ambrette-town": "https://bulbapedia.bulbagarden.net/wiki/Ambrette_Town",
+    "xy-cyllage-city": "https://bulbapedia.bulbagarden.net/wiki/Cyllage_City",
+    "xy-geosenge-town": "https://bulbapedia.bulbagarden.net/wiki/Geosenge_Town",
+    "xy-shalour-city": "https://bulbapedia.bulbagarden.net/wiki/Shalour_City",
+    "xy-laverre-city": "https://bulbapedia.bulbagarden.net/wiki/Laverre_City",
+    "xy-dendemille-town": "https://bulbapedia.bulbagarden.net/wiki/Dendemille_Town",
+    "xy-anistar-city": "https://bulbapedia.bulbagarden.net/wiki/Anistar_City",
+    "xy-couriway-town": "https://bulbapedia.bulbagarden.net/wiki/Couriway_Town",
+    "xy-snowbelle-city": "https://bulbapedia.bulbagarden.net/wiki/Snowbelle_City",
+    "xy-kiloude-city": "https://bulbapedia.bulbagarden.net/wiki/Kiloude_City",
+    "xy-coumarine-city": "https://bulbapedia.bulbagarden.net/wiki/Coumarine_City"
   },
   "towns": [
     {
@@ -7718,132 +7735,80 @@
       "paths": [
         [
           [
-            -6,
+            -4,
             -3.5
           ],
           [
-            -6,
-            -2.5
-          ]
-        ],
-        [
-          [
-            -6,
+            -4,
             -2.5
           ],
           [
-            0,
-            -2.5
-          ]
-        ],
-        [
-          [
-            0,
+            10,
             -2.5
           ],
           [
-            0,
-            0
+            10,
+            -5
           ]
         ],
         [
           [
-            8,
-            4
-          ],
-          [
-            8,
-            5
-          ]
-        ],
-        [
-          [
-            8,
-            5
-          ],
-          [
-            11,
-            5
-          ]
-        ],
-        [
-          [
-            11,
-            0
-          ],
-          [
-            11,
-            5
-          ]
-        ],
-        [
-          [
-            0,
-            0
-          ],
-          [
-            11,
-            0
-          ]
-        ],
-        [
-          [
-            5,
+            1,
             -4
           ],
           [
-            5,
-            -3
-          ]
-        ],
-        [
-          [
-            0,
-            -3
-          ],
-          [
-            5,
-            -3
-          ]
-        ],
-        [
-          [
-            0,
-            -3
-          ],
-          [
-            0,
+            1,
             -2.5
           ]
         ],
         [
           [
-            -9,
+            0,
+            -2.5
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            8,
             4
           ],
           [
-            -9,
+            8,
             5
           ]
         ],
         [
           [
-            -12,
+            8,
             5
           ],
           [
-            -9,
+            11,
             5
           ]
         ],
         [
           [
-            -12,
+            11,
             0
           ],
           [
-            -12,
+            11,
             5
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            11,
+            0
           ]
         ]
       ],
@@ -7851,7 +7816,7 @@
         {
           "id": "sinnoh/sandgem-lab",
           "center": [
-            -6,
+            -4,
             -5
           ],
           "size": [
@@ -7887,7 +7852,7 @@
         {
           "id": "sinnoh/sandgem-center",
           "center": [
-            5,
+            1,
             -5
           ],
           "size": [
@@ -7905,8 +7870,8 @@
         {
           "id": "sinnoh/sandgem-mart",
           "center": [
-            -9,
-            3
+            10,
+            -6
           ],
           "size": [
             3,
@@ -8309,6 +8274,46 @@
             0,
             -3
           ]
+        ],
+        [
+          [
+            -9,
+            -4
+          ],
+          [
+            -9,
+            -3
+          ]
+        ],
+        [
+          [
+            -9,
+            -3
+          ],
+          [
+            -5,
+            -3
+          ]
+        ],
+        [
+          [
+            11,
+            6
+          ],
+          [
+            11,
+            7
+          ]
+        ],
+        [
+          [
+            11,
+            7
+          ],
+          [
+            7,
+            7
+          ]
         ]
       ],
       "buildings": [
@@ -8382,6 +8387,42 @@
             "zh": "友好商店",
             "en": "Poké Mart",
             "ja": "フレンドリィショップ"
+          }
+        },
+        {
+          "id": "sinnoh/oreburgh-mart-west-house",
+          "center": [
+            -9,
+            -5
+          ],
+          "size": [
+            3,
+            2
+          ],
+          "kind": "house",
+          "source": "platinum-oreburgh",
+          "names": {
+            "zh": "商店西侧民居",
+            "en": "House west of the Mart",
+            "ja": "ショップ西の民家"
+          }
+        },
+        {
+          "id": "sinnoh/oreburgh-east-house",
+          "center": [
+            11,
+            5
+          ],
+          "size": [
+            3,
+            2
+          ],
+          "kind": "house",
+          "source": "platinum-oreburgh",
+          "names": {
+            "zh": "博物馆东南民居",
+            "en": "House southeast of the museum",
+            "ja": "博物館南東の民家"
           }
         }
       ]
@@ -8954,51 +8995,35 @@
         ],
         [
           [
-            10,
+            12,
             -6.5
           ],
           [
-            10,
-            -5.5
-          ]
-        ],
-        [
-          [
-            0,
+            12,
             -5.5
           ],
           [
-            10,
+            0,
             -5.5
           ]
         ],
         [
           [
-            4,
+            3,
             -7
           ],
           [
-            4,
-            -6
+            3,
+            -5.5
           ]
         ],
         [
           [
-            0,
-            -6
+            7,
+            -7
           ],
           [
-            4,
-            -6
-          ]
-        ],
-        [
-          [
-            0,
-            -6
-          ],
-          [
-            0,
+            7,
             -5.5
           ]
         ],
@@ -9061,26 +9086,6 @@
             0,
             13
           ]
-        ],
-        [
-          [
-            -10,
-            7
-          ],
-          [
-            -10,
-            8
-          ]
-        ],
-        [
-          [
-            -10,
-            8
-          ],
-          [
-            -6,
-            8
-          ]
         ]
       ],
       "buildings": [
@@ -9141,7 +9146,7 @@
         {
           "id": "sinnoh/hearthome-gym",
           "center": [
-            10,
+            12,
             -8
           ],
           "size": [
@@ -9159,7 +9164,7 @@
         {
           "id": "sinnoh/hearthome-center",
           "center": [
-            4,
+            3,
             -8
           ],
           "size": [
@@ -9231,8 +9236,8 @@
         {
           "id": "sinnoh/hearthome-bebe",
           "center": [
-            -10,
-            6
+            7,
+            -8
           ],
           "size": [
             3,
@@ -9354,22 +9359,16 @@
         ],
         [
           [
-            -10,
-            -5
+            10,
+            6
           ],
           [
-            -10,
-            -4
-          ]
-        ],
-        [
-          [
-            -10,
-            -4
+            10,
+            7
           ],
           [
-            -5,
-            -4
+            5,
+            7
           ]
         ]
       ],
@@ -9449,8 +9448,8 @@
         {
           "id": "sinnoh/solaceon-seals",
           "center": [
-            -10,
-            -6
+            10,
+            5
           ],
           "size": [
             3,
@@ -10321,6 +10320,36 @@
             -4,
             0
           ]
+        ],
+        [
+          [
+            -19,
+            9.5
+          ],
+          [
+            -19,
+            10.5
+          ]
+        ],
+        [
+          [
+            -19,
+            10.5
+          ],
+          [
+            -15.5,
+            10.5
+          ]
+        ],
+        [
+          [
+            -15.5,
+            10.5
+          ],
+          [
+            -15.5,
+            9
+          ]
         ]
       ],
       "buildings": [
@@ -10430,6 +10459,24 @@
             "zh": "遗忘爷爷的家",
             "en": "Move Deleter",
             "ja": "わすれオヤジの家"
+          }
+        },
+        {
+          "id": "sinnoh/canalave-sailor-house",
+          "center": [
+            -19,
+            8.75
+          ],
+          "size": [
+            3,
+            1.5
+          ],
+          "kind": "house",
+          "source": "platinum-canalave",
+          "names": {
+            "zh": "水手的家",
+            "en": "Sailor Eldritch’s house",
+            "ja": "船乗りの家"
           }
         }
       ]
@@ -11723,6 +11770,24 @@
             7,
             -2
           ]
+        ],
+        [
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            -2,
+            5
+          ],
+          [
+            -2,
+            4.2
+          ]
         ]
       ],
       "buildings": [
@@ -11778,6 +11843,24 @@
             "zh": "雷文道馆",
             "en": "Nimbasa Gym",
             "ja": "ライモンジム"
+          }
+        },
+        {
+          "id": "unova/nimbasa-center",
+          "center": [
+            -2,
+            3
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "center",
+          "source": "bw-nimbasa",
+          "names": {
+            "zh": "宝可梦中心",
+            "en": "Pokémon Center",
+            "ja": "ポケモンセンター"
           }
         }
       ]
@@ -11887,6 +11970,24 @@
             5,
             -2
           ]
+        ],
+        [
+          [
+            -6,
+            -8.5
+          ],
+          [
+            -6,
+            -7
+          ],
+          [
+            -3,
+            -7
+          ],
+          [
+            -3,
+            -2
+          ]
         ]
       ],
       "buildings": [
@@ -11929,8 +12030,8 @@
         {
           "id": "unova/mistralton-gym",
           "center": [
-            5,
-            -4.5
+            -6,
+            -10
           ],
           "size": [
             4,
@@ -11942,6 +12043,24 @@
             "zh": "吹寄道馆",
             "en": "Mistralton Gym",
             "ja": "フキヨセジム"
+          }
+        },
+        {
+          "id": "unova/mistralton-move-house",
+          "center": [
+            5,
+            -4
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "house",
+          "source": "bw-mistralton",
+          "names": {
+            "zh": "招式之家",
+            "en": "Move Family House",
+            "ja": "わざの家"
           }
         }
       ]
@@ -11972,6 +12091,24 @@
           [
             6,
             -2
+          ]
+        ],
+        [
+          [
+            4,
+            0
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            7,
+            4.2
           ]
         ]
       ],
@@ -12011,6 +12148,24 @@
             "en": "Pokémon Fan Club",
             "ja": "ポケモンだいすきクラブ"
           }
+        },
+        {
+          "id": "unova/icirrus-center",
+          "center": [
+            7,
+            3
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "center",
+          "source": "bw-icirrus",
+          "names": {
+            "zh": "宝可梦中心",
+            "en": "Pokémon Center",
+            "ja": "ポケモンセンター"
+          }
         }
       ]
     },
@@ -12036,6 +12191,24 @@
           [
             6,
             -2
+          ]
+        ],
+        [
+          [
+            7,
+            0
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            10,
+            5
+          ],
+          [
+            10,
+            4.2
           ]
         ]
       ],
@@ -12092,6 +12265,24 @@
             "zh": "夏卡家",
             "en": "Drayden’s house",
             "ja": "シャガの家"
+          }
+        },
+        {
+          "id": "unova/opelucid-center",
+          "center": [
+            10,
+            3
+          ],
+          "size": [
+            3,
+            2.4
+          ],
+          "kind": "center",
+          "source": "bw-opelucid",
+          "names": {
+            "zh": "宝可梦中心",
+            "en": "Pokémon Center",
+            "ja": "ポケモンセンター"
           }
         }
       ]
@@ -12310,6 +12501,1670 @@
             "zh": "铁道员家",
             "en": "Depot agent’s house",
             "ja": "鉄道員の家"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "x-y",
+      "townId": "kalos/lumiose-city",
+      "paths": [
+        [
+          [
+            5,
+            -24
+          ],
+          [
+            5,
+            -26
+          ]
+        ],
+        [
+          [
+            5,
+            -17
+          ],
+          [
+            2,
+            -17
+          ],
+          [
+            2,
+            -24
+          ]
+        ],
+        [
+          [
+            11,
+            -21
+          ],
+          [
+            11,
+            -24
+          ]
+        ],
+        [
+          [
+            -9,
+            -22
+          ],
+          [
+            -9,
+            -26
+          ]
+        ],
+        [
+          [
+            0,
+            18
+          ],
+          [
+            0,
+            24
+          ],
+          [
+            3,
+            24
+          ]
+        ],
+        [
+          [
+            -2,
+            18
+          ],
+          [
+            -2,
+            24
+          ],
+          [
+            -5,
+            24
+          ]
+        ],
+        [
+          [
+            -8,
+            16
+          ],
+          [
+            -8,
+            13
+          ]
+        ],
+        [
+          [
+            -14,
+            13
+          ],
+          [
+            -14,
+            18.5
+          ],
+          [
+            -17,
+            18.5
+          ]
+        ],
+        [
+          [
+            -21,
+            -1.5
+          ],
+          [
+            -15,
+            -1.5
+          ]
+        ],
+        [
+          [
+            -13,
+            -20
+          ],
+          [
+            -13,
+            -21.5
+          ],
+          [
+            -15,
+            -21.5
+          ]
+        ],
+        [
+          [
+            0,
+            8
+          ],
+          [
+            -4,
+            8
+          ]
+        ],
+        [
+          [
+            21,
+            -6.5
+          ],
+          [
+            25,
+            -6.5
+          ]
+        ],
+        [
+          [
+            21,
+            -4.5
+          ],
+          [
+            17,
+            -4.5
+          ]
+        ],
+        [
+          [
+            13,
+            -11
+          ],
+          [
+            13,
+            -12.75
+          ]
+        ],
+        [
+          [
+            8,
+            -22
+          ],
+          [
+            8,
+            -16.25
+          ],
+          [
+            10,
+            -16.25
+          ]
+        ],
+        [
+          [
+            -13,
+            -19
+          ],
+          [
+            -13,
+            -16.75
+          ],
+          [
+            -11,
+            -16.75
+          ]
+        ],
+        [
+          [
+            -1,
+            -24
+          ],
+          [
+            -1,
+            -17.5
+          ],
+          [
+            -3,
+            -17.5
+          ]
+        ],
+        [
+          [
+            8.7,
+            -10.5
+          ],
+          [
+            5,
+            -10.5
+          ]
+        ],
+        [
+          [
+            -21,
+            -5.75
+          ],
+          [
+            -17.5,
+            -5.75
+          ]
+        ],
+        [
+          [
+            -20,
+            3
+          ],
+          [
+            -17,
+            3
+          ]
+        ],
+        [
+          [
+            -11,
+            -1.75
+          ],
+          [
+            -8,
+            -1.75
+          ]
+        ],
+        [
+          [
+            -15,
+            11.5
+          ],
+          [
+            -22,
+            11.5
+          ]
+        ],
+        [
+          [
+            -13,
+            20.5
+          ],
+          [
+            -11,
+            20.5
+          ]
+        ],
+        [
+          [
+            4,
+            18
+          ],
+          [
+            4,
+            13.25
+          ]
+        ],
+        [
+          [
+            -2,
+            8
+          ],
+          [
+            -2,
+            13.5
+          ],
+          [
+            -4,
+            13.5
+          ]
+        ],
+        [
+          [
+            13,
+            21.5
+          ],
+          [
+            9,
+            21.5
+          ]
+        ],
+        [
+          [
+            19,
+            5.5
+          ],
+          [
+            23,
+            5.5
+          ]
+        ],
+        [
+          [
+            6.5,
+            17.8
+          ],
+          [
+            6.5,
+            16.5
+          ]
+        ],
+        [
+          [
+            -13,
+            14.5
+          ],
+          [
+            -18,
+            14.5
+          ]
+        ],
+        [
+          [
+            -19,
+            4.5
+          ],
+          [
+            -25,
+            4.5
+          ]
+        ],
+        [
+          [
+            -21,
+            -4.5
+          ],
+          [
+            -25,
+            -4.5
+          ]
+        ],
+        [
+          [
+            20,
+            -11
+          ],
+          [
+            20,
+            -13.5
+          ]
+        ],
+        [
+          [
+            -5.5,
+            -23
+          ],
+          [
+            -5.5,
+            -25.75
+          ]
+        ],
+        [
+          [
+            0,
+            -24.75
+          ],
+          [
+            -2,
+            -24.75
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "kalos/lumiose-magenta-center",
+          "center": [
+            -15,
+            -3
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "center",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "粉色广场宝可梦中心",
+            "en": "Magenta Pokémon Center",
+            "ja": "ローズ広場 ポケモンセンター"
+          }
+        },
+        {
+          "id": "kalos/poke-ball-boutique",
+          "center": [
+            -15,
+            -23
+          ],
+          "size": [
+            3.6,
+            3
+          ],
+          "kind": "shop",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "精灵球馆",
+            "en": "Poké Ball Boutique",
+            "ja": "ボール専門店"
+          }
+        },
+        {
+          "id": "kalos/boutique-couture",
+          "center": [
+            -4,
+            6.5
+          ],
+          "size": [
+            3.5,
+            3
+          ],
+          "kind": "shop",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "时尚服饰馆",
+            "en": "Boutique Couture",
+            "ja": "メゾン ド ポルテ"
+          }
+        },
+        {
+          "id": "kalos/prism-tower",
+          "center": [
+            0,
+            -3
+          ],
+          "size": [
+            4.8,
+            6
+          ],
+          "kind": "gym",
+          "source": "xy-prism",
+          "names": {
+            "zh": "棱镜塔",
+            "en": "Prism Tower",
+            "ja": "プリズムタワー"
+          }
+        },
+        {
+          "id": "kalos/lumiose-station",
+          "center": [
+            25,
+            -3
+          ],
+          "size": [
+            5,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "密阿雷车站",
+            "en": "Lumiose Station",
+            "ja": "ミアレステーション"
+          }
+        },
+        {
+          "id": "kalos/lumiose-museum",
+          "center": [
+            5,
+            -28
+          ],
+          "size": [
+            4,
+            4
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "密阿雷美术馆",
+            "en": "Lumiose Museum",
+            "ja": "ミアレびじゅつかん"
+          }
+        },
+        {
+          "id": "kalos/hotel-richissime",
+          "center": [
+            11,
+            -26
+          ],
+          "size": [
+            4.5,
+            4
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "秀丽世大酒店",
+            "en": "Hotel Richissime",
+            "ja": "グランドホテル シュールリッシュ"
+          }
+        },
+        {
+          "id": "kalos/lumiose-north-center",
+          "center": [
+            5,
+            -18
+          ],
+          "size": [
+            3,
+            2
+          ],
+          "kind": "center",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "北侧宝可梦中心",
+            "en": "North Boulevard Pokémon Center",
+            "ja": "ノースサイド ポケモンセンター"
+          }
+        },
+        {
+          "id": "kalos/lumiose-galette",
+          "center": [
+            -9,
+            -27
+          ],
+          "size": [
+            2,
+            2
+          ],
+          "kind": "shop",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "格雷派饼店",
+            "en": "Galette Stand",
+            "ja": "ミアレガレット屋"
+          }
+        },
+        {
+          "id": "kalos/sycamore-lab",
+          "center": [
+            3,
+            22
+          ],
+          "size": [
+            4,
+            4
+          ],
+          "kind": "lab",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "布拉塔诺宝可梦研究所",
+            "en": "Sycamore Pokémon Lab",
+            "ja": "プラターヌ ポケモン研究所"
+          }
+        },
+        {
+          "id": "kalos/pr-video-studio",
+          "center": [
+            -5,
+            22
+          ],
+          "size": [
+            4,
+            4
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "训练家宣传片摄影棚",
+            "en": "PR Video Studio",
+            "ja": "トレーナープロモスタジオ"
+          }
+        },
+        {
+          "id": "kalos/lumiose-south-center",
+          "center": [
+            -8,
+            11.5
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "center",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "南侧宝可梦中心",
+            "en": "South Boulevard Pokémon Center",
+            "ja": "サウスサイド ポケモンセンター"
+          }
+        },
+        {
+          "id": "kalos/cafe-soleil",
+          "center": [
+            -17,
+            17
+          ],
+          "size": [
+            3.5,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "旭日咖啡馆",
+            "en": "Café Soleil",
+            "ja": "カフェ・ソレイユ"
+          }
+        },
+        {
+          "id": "kalos/battle-institute",
+          "center": [
+            25,
+            -8
+          ],
+          "size": [
+            4,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "试炼屋",
+            "en": "Battle Institute",
+            "ja": "トライアルハウス"
+          }
+        },
+        {
+          "id": "kalos/cafe-bataille",
+          "center": [
+            17,
+            -6
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "对战迷咖啡馆",
+            "en": "Café Bataille",
+            "ja": "カフェ・バタイユ"
+          }
+        },
+        {
+          "id": "kalos/cafe-action",
+          "center": [
+            13,
+            -14
+          ],
+          "size": [
+            3,
+            2.5
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "开拍咖啡馆",
+            "en": "Café Action!",
+            "ja": "カフェ・リテイク"
+          }
+        },
+        {
+          "id": "kalos/cafe-ultimo",
+          "center": [
+            10,
+            -17.5
+          ],
+          "size": [
+            3,
+            2.5
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "极训咖啡馆",
+            "en": "Café Ultimo",
+            "ja": "カフェ・アルティメット"
+          }
+        },
+        {
+          "id": "kalos/cafe-triste",
+          "center": [
+            -11,
+            -18
+          ],
+          "size": [
+            3,
+            2.5
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "罗雀咖啡馆",
+            "en": "Café Triste",
+            "ja": "カフェ・カンコドール"
+          }
+        },
+        {
+          "id": "kalos/juice-shoppe",
+          "center": [
+            -3,
+            -19
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "shop",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "果汁馆",
+            "en": "Juice Shoppe",
+            "ja": "しるや"
+          }
+        },
+        {
+          "id": "kalos/restaurant-le-wow",
+          "center": [
+            5,
+            -12
+          ],
+          "size": [
+            4,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "鼎极餐馆",
+            "en": "Restaurant Le Wow",
+            "ja": "レストラン・ド・キワミ"
+          }
+        },
+        {
+          "id": "kalos/lysandre-cafe",
+          "center": [
+            -17.5,
+            -7
+          ],
+          "size": [
+            2.8,
+            2.5
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "弗拉达利咖啡店",
+            "en": "Lysandre Café",
+            "ja": "フラダリカフェ"
+          }
+        },
+        {
+          "id": "kalos/lumiose-press",
+          "center": [
+            -17,
+            1.5
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "密阿雷出版社",
+            "en": "Lumiose Press",
+            "ja": "ミアレ出版"
+          }
+        },
+        {
+          "id": "kalos/loto-id",
+          "center": [
+            -8,
+            -3
+          ],
+          "size": [
+            3,
+            2.5
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "ID抽奖中心",
+            "en": "Loto-ID Center",
+            "ja": "IDくじセンター"
+          }
+        },
+        {
+          "id": "kalos/shutterbug-cafe",
+          "center": [
+            -22,
+            10
+          ],
+          "size": [
+            3.5,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "定焦咖啡馆",
+            "en": "Shutterbug Café",
+            "ja": "カフェ・フォーカス"
+          }
+        },
+        {
+          "id": "kalos/coiffure-clips",
+          "center": [
+            -11,
+            19
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "shop",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "包厢沙龙",
+            "en": "Coiffure Clips",
+            "ja": "サロン・ド・ロージュ"
+          }
+        },
+        {
+          "id": "kalos/cafe-introversion",
+          "center": [
+            4,
+            12
+          ],
+          "size": [
+            3,
+            2.5
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "帕生咖啡店",
+            "en": "Café Introversion",
+            "ja": "カフェ・ひとみしり"
+          }
+        },
+        {
+          "id": "kalos/stone-emporium",
+          "center": [
+            -4,
+            12
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "shop",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "石头馆",
+            "en": "Stone Emporium",
+            "ja": "いしや"
+          }
+        },
+        {
+          "id": "kalos/restaurant-le-nah",
+          "center": [
+            9,
+            20
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "谱通餐馆",
+            "en": "Restaurant Le Nah",
+            "ja": "レストラン・ド・フツー"
+          }
+        },
+        {
+          "id": "kalos/cafe-classe",
+          "center": [
+            23,
+            4
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "时髦咖啡馆",
+            "en": "Café Classe",
+            "ja": "カフェ・アラモード"
+          }
+        },
+        {
+          "id": "kalos/cafe-woof",
+          "center": [
+            6.5,
+            15
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "汪汪咖啡馆",
+            "en": "Café Woof",
+            "ja": "カフェ・トウトウ"
+          }
+        },
+        {
+          "id": "kalos/friseur-furfrou",
+          "center": [
+            -18,
+            13
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "shop",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "宝可美容沙龙馆",
+            "en": "Friseur Furfrou",
+            "ja": "ポケサロン グルーミング"
+          }
+        },
+        {
+          "id": "kalos/cafe-rouleau",
+          "center": [
+            -25,
+            3
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "回旋咖啡馆",
+            "en": "Café Rouleau",
+            "ja": "カフェ・スラローム"
+          }
+        },
+        {
+          "id": "kalos/cafe-gallant",
+          "center": [
+            -25,
+            -6
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "英俊咖啡馆",
+            "en": "Café Gallant",
+            "ja": "カフェ・おとこまえ"
+          }
+        },
+        {
+          "id": "kalos/cafe-kizuna",
+          "center": [
+            20,
+            -15
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "牵绊咖啡馆",
+            "en": "Café Kizuna",
+            "ja": "カフェ・パルトネール"
+          }
+        },
+        {
+          "id": "kalos/looker-bureau",
+          "center": [
+            -5.5,
+            -27
+          ],
+          "size": [
+            2.5,
+            2.5
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "帅哥侦探事务所",
+            "en": "Looker Bureau",
+            "ja": "ハンサムハウス"
+          }
+        },
+        {
+          "id": "kalos/cafe-cyclone",
+          "center": [
+            -2,
+            -26
+          ],
+          "size": [
+            3,
+            2.5
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "龙卷风咖啡馆",
+            "en": "Café Cyclone",
+            "ja": "カフェ・ツイスター"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "x-y",
+      "townId": "kalos/vaniville-town",
+      "paths": [
+        [
+          [
+            -3,
+            0
+          ],
+          [
+            -3,
+            -2.5
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "kalos/vaniville-home",
+          "center": [
+            -3,
+            -4
+          ],
+          "size": [
+            3.6,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-vaniville-town",
+          "names": {
+            "zh": "主角的家",
+            "en": "Player’s house",
+            "ja": "主人公の家"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "x-y",
+      "townId": "kalos/aquacorde-town",
+      "paths": [
+        [
+          [
+            -3,
+            0
+          ],
+          [
+            -3,
+            -2.5
+          ]
+        ],
+        [
+          [
+            3,
+            0
+          ],
+          [
+            3,
+            -2.5
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "kalos/aquacorde-ball-shop",
+          "center": [
+            -3,
+            -4
+          ],
+          "size": [
+            3.6,
+            3
+          ],
+          "kind": "shop",
+          "source": "xy-aquacorde-town",
+          "names": {
+            "zh": "精灵球专卖店",
+            "en": "Poké Ball Shop",
+            "ja": "モンスターボール屋"
+          }
+        },
+        {
+          "id": "kalos/aquacorde-healing",
+          "center": [
+            3,
+            -4
+          ],
+          "size": [
+            3.6,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-aquacorde-town",
+          "names": {
+            "zh": "回复店",
+            "en": "Healing shop",
+            "ja": "回復の店"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "x-y",
+      "townId": "kalos/santalune-city",
+      "paths": [
+        [
+          [
+            -3,
+            0
+          ],
+          [
+            -3,
+            -2.5
+          ]
+        ],
+        [
+          [
+            4,
+            0
+          ],
+          [
+            4,
+            -2.25
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "kalos/santalune-school",
+          "center": [
+            -3,
+            -4
+          ],
+          "size": [
+            3.6,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-santalune-city",
+          "names": {
+            "zh": "训练家学校",
+            "en": "Trainers’ School",
+            "ja": "トレーナーズスクール"
+          }
+        },
+        {
+          "id": "kalos/santalune-gym",
+          "center": [
+            4,
+            -4
+          ],
+          "size": [
+            4.5,
+            3.5
+          ],
+          "kind": "gym",
+          "source": "xy-santalune-city",
+          "names": {
+            "zh": "白檀道馆",
+            "en": "Santalune Gym",
+            "ja": "ハクダンジム"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "x-y",
+      "townId": "kalos/camphrier-town",
+      "paths": [
+        [
+          [
+            -4,
+            0
+          ],
+          [
+            -4,
+            -2.5
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "kalos/camphrier-hotel",
+          "center": [
+            -4,
+            -4
+          ],
+          "size": [
+            3.6,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-camphrier-town",
+          "names": {
+            "zh": "古木酒店",
+            "en": "Hotel Camphrier",
+            "ja": "ホテル・コボク"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "x-y",
+      "townId": "kalos/ambrette-town",
+      "paths": [
+        [
+          [
+            4,
+            0
+          ],
+          [
+            4,
+            -2.5
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "kalos/ambrette-fossil-lab",
+          "center": [
+            4,
+            -4
+          ],
+          "size": [
+            3.6,
+            3
+          ],
+          "kind": "lab",
+          "source": "xy-ambrette-town",
+          "names": {
+            "zh": "化石研究所",
+            "en": "Fossil Lab",
+            "ja": "カセキ研究所"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "x-y",
+      "townId": "kalos/cyllage-city",
+      "paths": [
+        [
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            -2.25
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "kalos/cyllage-gym",
+          "center": [
+            6,
+            -4
+          ],
+          "size": [
+            4.5,
+            3.5
+          ],
+          "kind": "gym",
+          "source": "xy-cyllage-city",
+          "names": {
+            "zh": "遥香道馆",
+            "en": "Cyllage Gym",
+            "ja": "ショウヨウジム"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "x-y",
+      "townId": "kalos/geosenge-town",
+      "paths": [
+        [
+          [
+            -4,
+            0
+          ],
+          [
+            -4,
+            -2.5
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "kalos/geosenge-hotel",
+          "center": [
+            -4,
+            -4
+          ],
+          "size": [
+            3.6,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-geosenge-town",
+          "names": {
+            "zh": "海雪酒店",
+            "en": "Hotel Marine Snow",
+            "ja": "ホテル・マリンスノー"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "x-y",
+      "townId": "kalos/shalour-city",
+      "paths": [
+        [
+          [
+            -4,
+            0
+          ],
+          [
+            -4,
+            -2.25
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "kalos/shalour-gym",
+          "center": [
+            -4,
+            -4
+          ],
+          "size": [
+            4.5,
+            3.5
+          ],
+          "kind": "gym",
+          "source": "xy-shalour-city",
+          "names": {
+            "zh": "娑罗道馆",
+            "en": "Shalour Gym",
+            "ja": "シャラジム"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "x-y",
+      "townId": "kalos/laverre-city",
+      "paths": [
+        [
+          [
+            4,
+            0
+          ],
+          [
+            4,
+            -2.5
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "kalos/laverre-gym",
+          "center": [
+            4,
+            -5
+          ],
+          "size": [
+            5.5,
+            5
+          ],
+          "kind": "gym",
+          "source": "xy-laverre-city",
+          "names": {
+            "zh": "香薰道馆",
+            "en": "Laverre Gym",
+            "ja": "クノエジム"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "x-y",
+      "townId": "kalos/dendemille-town",
+      "paths": [
+        [
+          [
+            -3,
+            0
+          ],
+          [
+            -3,
+            -1.5
+          ]
+        ],
+        [
+          [
+            3,
+            0
+          ],
+          [
+            3,
+            -4.5
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "kalos/dendemille-center",
+          "center": [
+            -3,
+            -3
+          ],
+          "size": [
+            3.6,
+            3
+          ],
+          "kind": "center",
+          "source": "xy-dendemille-town",
+          "names": {
+            "zh": "宝可梦中心",
+            "en": "Pokémon Center",
+            "ja": "ポケモンセンター"
+          }
+        },
+        {
+          "id": "kalos/dendemille-moves",
+          "center": [
+            3,
+            -6
+          ],
+          "size": [
+            3.6,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-dendemille-town",
+          "names": {
+            "zh": "招式之家",
+            "en": "Move Reminder and Deleter",
+            "ja": "技思い出し・忘れ屋"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "x-y",
+      "townId": "kalos/anistar-city",
+      "paths": [
+        [
+          [
+            -2,
+            0
+          ],
+          [
+            -2,
+            -2
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "kalos/anistar-gym",
+          "center": [
+            -2,
+            -3.5
+          ],
+          "size": [
+            3.5,
+            3
+          ],
+          "kind": "gym",
+          "source": "xy-anistar-city",
+          "names": {
+            "zh": "百刻道馆",
+            "en": "Anistar Gym",
+            "ja": "ヒャッコクジム"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "x-y",
+      "townId": "kalos/couriway-town",
+      "paths": [
+        [
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            5.5
+          ],
+          [
+            5,
+            5.5
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "kalos/couriway-hotel",
+          "center": [
+            5,
+            4
+          ],
+          "size": [
+            3.6,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-couriway-town",
+          "names": {
+            "zh": "连理酒店",
+            "en": "Couriway Hotel",
+            "ja": "ホテル・レンリ"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "x-y",
+      "townId": "kalos/snowbelle-city",
+      "paths": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            4,
+            6
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "kalos/snowbelle-gym",
+          "center": [
+            4,
+            4
+          ],
+          "size": [
+            5,
+            4
+          ],
+          "kind": "gym",
+          "source": "xy-snowbelle-city",
+          "names": {
+            "zh": "映雪道馆",
+            "en": "Snowbelle Gym",
+            "ja": "エイセツジム"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "x-y",
+      "townId": "kalos/kiloude-city",
+      "paths": [
+        [
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            -3.5
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "kalos/kiloude-safari",
+          "center": [
+            6,
+            -5
+          ],
+          "size": [
+            3.6,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-kiloude-city",
+          "names": {
+            "zh": "朋友狩猎",
+            "en": "Friend Safari",
+            "ja": "フレンドサファリ"
+          }
+        }
+      ]
+    },
+    {
+      "sheetId": "x-y",
+      "townId": "kalos/coumarine-city",
+      "paths": [
+        [
+          [
+            -4,
+            0
+          ],
+          [
+            -4,
+            -2.5
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "id": "kalos/coumarine-hotel",
+          "center": [
+            -4,
+            -4
+          ],
+          "size": [
+            3.6,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-coumarine-city",
+          "names": {
+            "zh": "比翼酒店",
+            "en": "Coumarine Hotel",
+            "ja": "ホテル・ヒヨク"
           }
         }
       ]

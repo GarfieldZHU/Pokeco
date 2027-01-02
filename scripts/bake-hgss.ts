@@ -22,7 +22,7 @@ export async function bakeSheet(sheetId: string, input: ReturnType<typeof sheetI
   try {
     const page = await browser.newPage();
     page.on('console', message => { if (message.text().startsWith('Reef guide:')) console.log(message.text()); });
-    for (const file of ['typescript/map-lines.ts', 'scripts/hoenn-terrain.ts', 'scripts/inland-water.ts', 'scripts/hgss-art.ts']) {
+    for (const file of ['typescript/map-lines.ts', 'typescript/icirrus.ts', 'scripts/hoenn-terrain.ts', 'scripts/inland-water.ts', 'scripts/hgss-art.ts']) {
       const content = stripTypeScriptTypes(await read(file)).replace(/^import .*$/gm, '').replace(/^export /gm, '');
       await page.addScriptTag({ content });
     }

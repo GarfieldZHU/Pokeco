@@ -45,7 +45,9 @@ The build emits `encounters/coverage.json` with counts by source and edition. Of
 
 | Recorded locations | Mapped in at least one edition | Unmapped | Locations missing any edition | Missing location and edition pairs |
 | --- | --- | --- | --- | --- |
-| 693 | 504 | 189 | 191 | 412 |
+| 693 | 507 | 186 | 189 | 406 |
+
+All 51 Unova locations with Black/White encounters have a map reference. [N’s Castle](https://bulbapedia.bulbagarden.net/wiki/N%27s_Castle), the [Trial Chamber](https://bulbapedia.bulbagarden.net/wiki/Trial_Chamber) and the [Guidance Chamber](https://bulbapedia.bulbagarden.net/wiki/Guidance_Chamber) use the League, Victory Road and Mistralton Cave as surface access points. Names and encounter records identify the interiors. A marker indicates access only, with no claim of encounters along the entire road. These anchors apply only to Black and White. Sequel placements remain separate.
 
 
 For analysis, `encounters/index.json` advertises each supplemental source with its record ID range, revision, license and license/manifest relative paths. Original PokéAPI rows retain their BSD license. The supplemental PKHeX-derived rows retain GNU GPL v3. Source manifests, license copies, crosswalk and audit files are part of the versioned release. The original factual event annotations use MIT. The Pokédex and map show source-specific links alongside the records. The [source package](../data/encounter-sources/pkhex-sv/README.md) describes reproducible import, validation and remaining precision limits.

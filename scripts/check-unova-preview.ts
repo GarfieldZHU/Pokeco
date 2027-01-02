@@ -1,4 +1,4 @@
-// Verify the restored BW pyramid and both rendering paths.
+// Exercise both rendering paths against BW or the explicitly staged XY pyramid.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdir } from 'node:fs/promises';
@@ -6,11 +6,18 @@ import { chromium } from 'playwright';
 import { previewServer } from './preview.ts';
 import { terrainFrame } from './terrain-frame.ts';
 
-const areas = [
+const kalos = process.argv.includes('--kalos');
+const sheetId = kalos ? 'x-y' : 'black-white';
+const output = kalos ? 'target/kalos-review/' : 'target/unova-review/';
+const areas = kalos ? [
+  ['plaza',448.5,264.5], ['prism-tower',448.5,264.5], ['canal',437.5,258.5],
+  ['anistar',753.5,225.5], ['snowbelle',648.5,420.5], ['coumarine',366.5,133.5],
+  ['laverre',492.5,170.5], ['station',473.5,264.5],
+] as const : [
   ['village-bridge',552.5,104.5], ['tubeline-bridge',365.5,91.5],
   ['skyarrow-bridge',484.5,337.5], ['marvelous-bridge',531.5,250.5],
   ['driftveil-drawbridge',331.5,241.5], ['desert-resort',369.5,287.5],
-  ['undella-bay',807.5,220.5], ['moor-of-icirrus',331.5,111.5], ['lostlorn-forest',486.5,199.5],
+  ['undella-bay',807.5,220.5], ['moor-of-icirrus',305.5,81.5], ['lostlorn-forest',486.5,199.5],
 ] as const;
 const server = previewServer();
 const browser = await chromium.launch({executablePath: process.env.POKECO_CHROMIUM});
@@ -19,35 +26,36 @@ try {
   await once(server,'listening');
   const address = server.address();
   assert.ok(address && typeof address === 'object');
-  await mkdir('target/unova-review',{recursive:true});
+  const base = process.argv.find(arg => arg.startsWith('--base='))?.slice(7) ?? 'http://127.0.0.1:'+address.port+'/';
+  await mkdir(output,{recursive:true});
   for (const width of [1366,360,320]) for (const gpu of [false,true]) {
     const page = await browser.newPage({viewport:{width,height:820},hasTouch:width<400,reducedMotion:'reduce'});
     const errors: string[] = [];
     const tiles = new Set<string>();
     page.on('pageerror', e => errors.push(e.message));
     page.on('response', response => {
-      if (!response.url().includes('/terrain/black-white/')) return;
+      if (!response.url().includes('/terrain/'+sheetId+'/')) return;
       if (!response.ok()) errors.push(response.url());
       if (/\/8\/.+\.webp/.test(response.url())) tiles.add(response.url());
     });
-    await page.goto('http://127.0.0.1:'+address.port+'/?lang=zh'+(gpu?'&gpu=1':'')+'#map');
+    await page.goto(base+'?lang=zh'+(gpu?'&gpu=1':'')+'#map');
     await page.waitForFunction(() => window.pokecoTestMap?.());
     await page.evaluate(() => window.pokecoTestMap!()!.setRoadStyle({mode:'surface'}));
     for (const [i,[id,x,y]] of areas.entries()) {
-      await page.evaluate(({x,y,i}) => {
+      await page.evaluate(({x,y,i,sheetId}) => {
         const map = window.pokecoTestMap!()!, r = map.renderer;
-        const s = r.diagnostics().worldSheets.find(s => s.id === 'black-white')!;
+        const s = r.diagnostics().worldSheets.find(s => s.id === sheetId)!;
         map.setLayerVisibility('buildings', i % 2 !== 0);
         map.setLocale((['zh','en','ja'] as const)[i%3]);
         map.setTimeOfDay(i%2?'night':'day',true);
-        map.setCamera({center:s.project([x,y]),scale:Math.min(9/(r.fitScale*s.cell),r.maxCameraScale)}, {animate:false});
-      }, {x,y,i});
+        map.setCamera({center:s.project([x,y]),scale:Math.min((sheetId === 'x-y' ? 14 : 9)/(r.fitScale*s.cell),r.maxCameraScale)}, {animate:false});
+      }, {x,y,i,sheetId});
       await terrainFrame(page);
-      const result = await page.evaluate(({x,y}) => {
+      const result = await page.evaluate(({x,y,sheetId}) => {
         const map = window.pokecoTestMap!()!, d = map.renderer.diagnostics();
-        const s = d.worldSheets.find(s => s.id === 'black-white')!;
+        const s = d.worldSheets.find(s => s.id === sheetId)!;
         const origin = document.querySelector('#atlas-canvas')!.getBoundingClientRect();
-        for (const control of document.querySelectorAll('.map-hud > *')) {
+        for (const control of document.querySelectorAll('.map-hud > *, .map-caption, .atlas-minimap')) {
           const box = control.getBoundingClientRect();
           if (!box.width || !box.height) continue;
           for (const label of d.labelBounds()) {
@@ -58,17 +66,63 @@ try {
         }
         return {ids:map.queryRenderedFeatures(map.project(s.project([x,y]))).map(f=>f.id),
           gpu: (d.gpu()?.draws ?? 0)>0, overflow:document.documentElement.scrollWidth>innerWidth};
-      }, {x,y});
+      }, {x,y,sheetId});
+      if (id === 'prism-tower') assert.ok(result.ids.includes('kalos/prism-tower'));
       if (id.endsWith('bridge')) assert.ok(result.ids.includes('unova/'+id),id+' '+result.ids);
       assert.equal(result.overflow,false);
       if (gpu) assert.ok(result.gpu);
       const clip = await page.locator('#atlas-canvas').boundingBox();
       assert.ok(clip);
-      await page.screenshot({clip,path:'target/unova-review/'+width+'-'+(gpu?'gl':'canvas')+'-'+id+'.png'});
+      await page.screenshot({clip,path:output+width+'-'+(gpu?'gl':'canvas')+'-'+id+'.png'});
+      if (id === 'moor-of-icirrus') {
+        const layer = 'terrain:unova-winter';
+        const toggle = page.locator('input[data-layer="'+layer+'"]');
+        assert.equal(await toggle.isChecked(),false);
+        await page.evaluate(() => {
+          const m = window.pokecoTestMap!()!;
+          m.setTimeOfDay('day',false);
+          m.setLayerVisibility('places',false);
+          m.setLayerVisibility('routes',false);
+        });
+        await terrainFrame(page);
+        const sample = () => page.evaluate(() => {
+          const m = window.pokecoTestMap!()!;
+          const s = m.renderer.diagnostics().worldSheets.find(s=>s.id==='black-white')!;
+          const canvas = document.querySelector<HTMLCanvasElement>('#atlas-canvas')!;
+          const [x,y] = m.project(s.project([311,84]));
+          const dpr = canvas.width/canvas.getBoundingClientRect().width;
+          return {color:Array.from(canvas.getContext('2d')!.getImageData(x*dpr,y*dpr,1,1).data),camera:m.getState().camera};
+        });
+        const normal = await sample();
+        for (const enabled of [true,false]) {
+          if (enabled) {
+            const legend = page.locator('#map-legend > summary');
+            await legend.click();
+            await page.locator('details:has(> #view-layers) > summary').click();
+            await toggle.waitFor({state:'visible',timeout:5000});
+            if (width < 400) await toggle.tap();
+            else await toggle.press('Space');
+            await legend.click();
+          } else await page.evaluate(layer => window.pokecoTestMap!()!.setLayerVisibility(layer,false),layer);
+          await terrainFrame(page);
+          const result = await sample();
+          assert.equal(await toggle.isChecked(),enabled);
+          assert.deepEqual(result.camera,normal.camera);
+          if (enabled) {
+            assert.ok(result.color[2] > normal.color[2]+30, JSON.stringify([width,gpu,normal,result]));
+            await page.screenshot({clip,path:output+width+'-'+(gpu?'gl':'canvas')+'-winter.png'});
+          } else assert.deepEqual(result.color,normal.color);
+        }
+        await page.evaluate(() => {
+          const m=window.pokecoTestMap!()!;
+          m.setLayerVisibility('places',true);
+          m.setLayerVisibility('routes',true);
+        });
+      }
     }
     // Probe the actual roof and lower rail pass at a fixed camera. Keep labels
     // out of the sample so a locale change cannot satisfy the color checks.
-    for (const village of [true,false]) {
+    if (!kalos) for (const village of [true,false]) {
       await page.evaluate(village => {
         const map = window.pokecoTestMap!()!, r = map.renderer;
         const s = r.diagnostics().worldSheets.find(s => s.id === 'black-white')!;
@@ -92,10 +146,10 @@ try {
         },village);
         assert.equal(pixels > 10, !village || visible, JSON.stringify({width,gpu,village,visible,pixels}));
       }
-      await page.locator('#atlas-canvas').screenshot({path:'target/unova-review/'+width+'-'+(gpu?'gl':'canvas')+(village?'-roofs':'-rails')+'.png'});
+      await page.locator('#atlas-canvas').screenshot({path:output+width+'-'+(gpu?'gl':'canvas')+(village?'-roofs':'-rails')+'.png'});
     }
     // Check the actual facade pass independent of changes in the sky tint.
-    const count = await page.evaluate(async () => {
+    const count = await page.evaluate(async sheetId => {
       const map = window.pokecoTestMap!()!;
       map.setLayerVisibility('buildings',true);
       map.setLayerVisibility('places',false);
@@ -103,7 +157,7 @@ try {
       const canvas = document.querySelector<HTMLCanvasElement>('#atlas-canvas')!;
       const ctx = canvas.getContext('2d')!;
       const frame = () => new Promise<void>(done => requestAnimationFrame(() => done()));
-      const groups = map.data.townBuildings!.filter(t => t.sheetId === 'black-white');
+      const groups = map.data.townBuildings!.filter(t => t.sheetId === sheetId);
       let checked = 0;
       for (const town of groups) {
         map.focusTownExterior(town.townId,{animate:false});
@@ -133,9 +187,9 @@ try {
         }
       }
       return {towns:groups.length,checked};
-    });
-    assert.ok(count.towns >= 13 && count.checked >= 35);
-    assert.ok(tiles.size,'No Unova L8 imagery loaded');
+    },sheetId);
+    assert.ok(count.towns >= (kalos ? 16 : 13) && count.checked >= (kalos ? 54 : 39));
+    assert.ok(tiles.size,'No '+sheetId+' L8 imagery loaded');
     assert.deepEqual(errors,[]);
     console.log({width,gpu,tiles:tiles.size,areas:areas.length,...count});
     await page.close();

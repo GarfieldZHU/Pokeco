@@ -122,3 +122,7 @@ The regional sheets combine game landmarks with schematic drainage. The mouths r
 Overlay the channels after land and extend each outlet through the coastline. Keep the water mask continuous under decks. Define only the actual deck spans in `riverBridges` in `typescript/map-lines.ts`. The route layer draws the planks. The baker checks dry landings, checks wet crossings on those roads, and flood-fills ten local systems at cell centres after contour rounding and erosion. Check raw and rounded Surf/ferry approaches separately. Never infer navigability from the flood fill.
 
 Waterfall v2 carries upstream streaks over an irregular lip and fans them out into broken spray. Shelf heights on both banks use the regional northwest light. Keep foam and rocks off the opposite surface. Render the water treatment after ordinary wave decoration so horizontal ripples cannot cut across the drop.
+
+## Ground contact and shore materials (#221)
+
+The elevation cache fits contact shade to facade width and offsets it southeast. A one-percent alpha difference lights the northwest silhouette inside the stamp. The bottom 16% is excluded from the rim so door steps stay clear. Both passes run before downsampling. Building hit boxes and the 6–10 CSS px/cell fade stay unchanged. The [water field](gpu-terrain.md) supplies depth, bank wetness, foam and sky response without changing the tile pyramid. Keep the highest terrain level until the independent compact-field quality check passes.

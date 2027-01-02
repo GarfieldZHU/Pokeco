@@ -15,9 +15,27 @@ test('field uses authored painter order, lossless material IDs and eroded wet/fa
     const mask = waterField(sheet, profile);
     const sample = (x: number, y: number) => [...mask.subarray((y * 32 + x) * 3, (y * 32 + x) * 3 + 3)];
     assert.deepEqual(sample(10, 8), [0, 0, 0]);
+    assert.deepEqual(sample(11, 8), [0, 0, 64]); // stationary wet bank
     assert.deepEqual(sample(12, 8), [0, 0, 0]); // shore eroded
     assert.deepEqual(sample(17, 13), [255, 255, 255]);
     assert.deepEqual(sample(13, 20), [170, 0, 170]);
+});
+test('optical depth and dry bank codes cannot trigger the waterfall or vector passes', () => {
+    const depths = (['shallows', 'lagoon', 'water', 'lake', 'ocean', 'deep_sea'] as const).map(terrain => {
+        const field = waterField({ ...sheet, layers: [
+            sheet.layers[0], { terrain, polygon: [[0, 0], [8, 0], [8, 32], [0, 32]] },
+        ] }, profile);
+        const sample = (x: number) => [...field.subarray((16 * 32 + x) * 3, (16 * 32 + x + 1) * 3)];
+        const [coverage, depth, vector] = sample(0);
+        assert.equal(coverage, 255);
+        assert.equal(vector, terrain === 'ocean' || terrain === 'deep_sea' ? 0 : coverage);
+        assert.ok(depth > sample(4)[1] && sample(4)[1] > sample(6)[1]);
+        assert.ok(depth < .48 * 255);
+        assert.deepEqual(sample(8), [0, 0, 64]);
+        assert.deepEqual(sample(9), [0, 0, 0]);
+        return depth;
+    });
+    assert.ok(depths.every((depth, i) => i === 0 || depth > depths[i - 1]));
 });
 test('semantic field is deterministic and overlapping chunks share categorical and continuous channels', () => {
     const a = semanticField(sheet, profile, { x: 0, y: 0, size: 16, density: 4 });

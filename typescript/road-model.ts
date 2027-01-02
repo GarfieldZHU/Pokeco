@@ -327,6 +327,13 @@ export function survey(sheet: RegionalSheet, exteriors: readonly TownExterior[] 
         ],
       };
     }
+    // Preserve the shared eastbound avenue before snapping to the station
+    // entrance. Otherwise its diagonal shortcut clips the tower footprint
+    // and the detour creates a second curb just below the avenue.
+    if (roadId(s) === 'kalos/lumiose-station:walk:448,267>473,264' &&
+        s.points[1][1] === 267 && s.points[1][0] > 456) {
+      s = {...s, points:[s.points[0],[456,267],...s.points.slice(1)]};
+    }
     if (!landMode(s.mode)) return result;
     s = { ...s, points: clearStreet(s.points, blocks) };
     let start = 0;
@@ -448,6 +455,14 @@ export function approach(id: string, door: Point): readonly Point[] {
 // A local spur is illustrative. Never extend a street across a mountain,
 // another building, or a lagoon just to satisfy the entrance inventory.
 export function streetAccess(town: TownExterior, id: string, door: Point) {
+  // These doors open directly onto the existing avenue and station walk.
+  // Keep the surveyed pavement when overlays move or hide the facade.
+  if (town.townId === 'kalos/lumiose-city') {
+    if (id === 'kalos/prism-tower' && door[0] === 0 && door[1] === 0)
+      return {kind: 'street', path: [[0,1] as Point, door]};
+    if (id === 'kalos/lumiose-station' && door[0] === 25 && door[1] === -1.5)
+      return {kind: 'street', path: [[25,0] as Point, door]};
+  }
   const path = approach(id, door);
   if (path.length) return { kind: 'axis', path };
   let distance = Infinity, start: Point | undefined;

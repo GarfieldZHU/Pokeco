@@ -1,9 +1,10 @@
+import { moorDepth } from '../typescript/icirrus.ts';
 import { checkInlandWater } from './inland-water.ts';
 // All positions are in the authored scene plane. Generate art before slicing.
 import type { RegionalSheet } from '../typescript/regional.ts';
 import type { TownExterior } from '../typescript/town-buildings.ts';
 import type { Point } from '../typescript/atlas-types.ts';
-import { traceContour, roundRoute, riverBridges } from '../typescript/map-lines.ts';
+import { distanceToLineSquared, traceContour, roundRoute, streetCurve, riverBridges } from '../typescript/map-lines.ts';
 import { hoennReefGuides } from './hoenn-terrain.ts';
 
 type Clearance = Pick<TownExterior, 'center' | 'paths'> & {
@@ -70,6 +71,7 @@ const kinds = [
   'lagoon',
   'sand',
   'marsh',
+  'city',
 ];
 // All layers share one pixel plane, including the neighbourhood outside each output tile.
 function makeMask(scene: RegionalSheet, profile: Profile, w: number, h: number, towns: Clearance[],
@@ -379,7 +381,7 @@ function surfaceRoutePoints(scene: RegionalSheet, route: RegionalSheet['segments
     ...scene.segments.flatMap(({ points }) => [points[0].join(','), points.at(-1)!.join(',')]),
   ]);
   const points = route.offshore_only ? route.points.slice(1, -1) : route.points;
-  return roundRoute(points, radius, anchors).map(([x, y]): Point => [x + .5, y + .5]);
+  return streetCurve(route.feature, points, radius, anchors).map(([x, y]): Point => [x + .5, y + .5]);
 }
 
 // Flood each catchment separately in the final eroded mask. Restrict the
@@ -450,7 +452,7 @@ function checkSinnohLandings(scene: RegionalSheet, mask: Uint8Array, w: number, 
     }
     for (const rounding of [0, radius]) {
       const points = surfaceRoutePoints(scene, segment, rounding);
-      const spans = decks.map(deck => roundRoute(deck.points, rounding));
+      const spans = decks.map(deck => streetCurve(deck.feature, deck.points, rounding));
       for (let i = 1; i < points.length; i++) {
         const [a, b] = points[i - 1], [u, v] = points[i];
         const steps = Math.max(1, Math.ceil(Math.hypot(u - a, v - b) * 2));
@@ -757,6 +759,7 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
   const { mask, clear } = makeMask(scene, style, w, h, towns);
   const hoenn = scene.regions.includes('hoenn');
   const sinnoh = scene.regions.includes('sinnoh');
+  const kalos = scene.regions.includes('kalos');
   const unova = scene.regions.includes('unova');
   const hgss = scene.regions.includes('johto');
   const islandBluff = (x: number, y: number) => hgss && (
@@ -829,6 +832,10 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
     }
     for (const [x,y] of [[486,199], [515,511], [511,250], [529,103], [576,105]]) {
       if (mask[(y * unit + 4) * w + x * unit + 4] < 3) throw new Error('Submerged Unova approach at ' + [x,y]);
+    }
+  } else if (kalos && !patch) {
+    for (const [x,y,key] of [[448,264,14],[473,264,14],[441,259,2],[437,258,2],[455,274,2],[461,276,2],[467,281,2],[648,420,8],[436,272,4]]) {
+      if (mask[(y * unit + 4) * w + x * unit + 4] !== key) throw Error('Kalos material mismatch at ' + [x,y]);
     }
   } else if (!patch) checkRiverSystems(scene, mask, w, hoenn);
   checkWaterRoutes(scene, mask, w, style.route ?? 4);
@@ -987,13 +994,30 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
         }
       } else if (volcano && x > islandX && x < islandEndX && y > islandY && y < islandEndY) {
         volcano((x - islandX) * cinnabar.units / unit, (y - islandY) * cinnabar.units / unit, rgba, p, grain);
-      } else if (unova && k === 12) {
+      } else if (kalos && k === 14) {
+        // Light limestone setts. Use the sheet origin so joints meet across tiles.
+        const radius = Math.hypot(x-448.5*unit,y-264.5*unit);
+        const plaza = radius < 5.7*unit;
+        const rim = plaza && (Math.abs(radius-5.35*unit) < 1.8 || Math.abs(radius-4.3*unit) < 1.2
+          || Math.abs(radius-3.2*unit) < .9);
+        const spoke = plaza && Math.abs(Math.sin(8*Math.atan2(y-264.5*unit,x-448.5*unit))) < .21;
+        const inlay = plaza && spoke && radius>4.3*unit && radius<5.35*unit;
+        const joint = plaza ? radius % 6 < .9 : y % 5 < .8 || (x + 4*Math.floor(y/5)) % 9 < .9;
+        const curb = Math.abs(radius-30*unit) < 1.6 || Math.abs(radius-29.4*unit)<.8;
+        const terrace = radius > 29.4*unit && radius < 32*unit;
+        const light = grain + 11*wash + (plaza ? 19 : terrace ? -12 : 0) - (curb ? 32 : 0) - (joint || spoke ? 13 : 0) - (rim ? 43 : 0);
+        rgba[p] = 210 + light - (rim ? 21 : 0) - (inlay ? 110 : 0);
+        rgba[p+1] = 198 + light - (inlay ? 28 : 0);
+        rgba[p+2] = 171 + light + (rim ? 23 : 0);
+        rgba[p+3] = 255;
+      } else if ((unova || kalos) && k === 12) {
         // Desert Resort. Long windward faces, narrow slip faces, fine ripples.
         const lee = y * .074 + x * .028 + 2.2 * wash;
         const ridge = Math.sin(lee) - .38 * Math.sin(2 * lee);
         ramp(bankInk, .63 + .16 * ridge + .035 * Math.sin(lee * 9 + fine) + .18 * wash, rgba, p, grain);
-      } else if (unova && k === 13) {
-        const pool = noise(x / 41, y / 24) + .3 * wash;
+      } else if ((unova || kalos) && k === 13) {
+        const pool = unova ? .46 + .32*wash - 1.28*smooth(clamp(.54 + moorDepth(x/unit,y/unit)))
+          : noise(x / 41, y / 24) + .3 * wash;
         ramp(peatInk, .47 + .36 * pool, rgba, p, grain + (pool < -.24 ? 5 * noise(x / 19, y / 2) : 0));
       } else if (sinnoh && k === 13) {
         // Six reed basins flank the Great Marsh tram corridor. Keep the
@@ -1016,6 +1040,10 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
         const sun = (u + v) * (rim < .46 ? .29 : -.26);
         ramp(ashInk, .55 + sun + .16 * gullies + .28 * wash + .22 * Math.exp(-Math.abs(rim - .46) * 22)
           - .35 * clamp((.4 - rim) * 6), rgba, p, grain);
+      } else if (kalos && k === 4 && Math.hypot(x-448.5*unit,y-264.5*unit)<21*unit) {
+        // A route's rectangular exclusion mask is not a lawn material boundary.
+        const stripe = Math.cos((x+y)*.42);
+        ramp(forestInk, .88 + stripe*.028 + wash*.18 + fine*.05, rgba, p, grain);
       } else if (k === 4) {
         ramp(forestInk, (output.clear[i] ? .73 : .4) + wash * .33, rgba, p, grain);
       } else if (k >= 5 && k <= 8) {
@@ -1200,11 +1228,20 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
         rgba[p + 1] -= 5;
         rgba[p + 2] += 12 + 6 * shade;
       }
-      if (k >= 3 && d < 8 + wash * 3 + fine) {
+      if (kalos && k === 14 && d < 10) {
+        // Quay coping replaces the natural sand lip on urban canal banks.
+        const light = d < 2 ? -65 : d < 4 ? 24 : d < 5 || d > 9 ? -28 : 4;
+        rgba[p] = 201 + light; rgba[p+1] = 198 + light; rgba[p+2] = 172 + light;
+      } else if (k >= 3 && d < 8 + wash * 3 + fine) {
         const lip = d < 1 ? -0.14 : d < 3 ? 0.12 : d < 5 ? 0.78 : 0.97;
         ramp(bankInk, lip, rgba, p, grain);
       }
     }
+  if (kalos && !patch) {
+    for (let i = 0; i < mask.length; i++) {
+      if (mask[i] === 14 && rgba[i*4+3] !== 255) throw Error('Transparent city pavement at pixel ' + i);
+    }
+  }
   ctx.putImageData(picture, 0, 0);
   if (patch) {
     // Match the v1 RNG state at the start of decoration. Replay the existing
@@ -1216,9 +1253,10 @@ export function makeArt(scene: RegionalSheet, style: Profile, towns: Clearance[]
   if (hgss) for (let y = islandY; y < islandEndY; y++) for (let x = islandX; x < islandEndX; x++) {
     if (mask[y * w + x] === 3) mask[y * w + x] = 9;
   }
-  decorate(hgss, hoenn, sinnoh, ctx, clear, w, h, mask, coast, woods, rand, patch && [
+  const matureTrees = decorate(hgss, hoenn, sinnoh, unova, ctx, clear, w, h, mask, coast, woods, rand, patch && [
     originX * ratio, originY * ratio, (originX + outW) * ratio, (originY + outH) * ratio,
   ]);
+  if (kalos && !patch) lumioseGardens(ctx, scene, towns, mask, coast, w, matureTrees);
   ctx.resetTransform();
   // Fade the open sea into the common world water, never fade islands or narrow channels.
   const result = ctx.getImageData(0, 0, outW, outH);
@@ -1308,7 +1346,72 @@ const peatInk = palette('316469 538a80 82ac83 b2b976 99904e 787445');
 const ashInk = palette('393c49 55505b 766970 9c8880 b49d8d d6bd9f');
 const lavaInk = palette('563e42 86594a b6714a d39861 f0c279');
 const bankInk = palette('674e46 a7805a d39f67 f4d796 f7e6a1');
-function decorate(hgss: boolean, hoenn: boolean, sinnoh: boolean, ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h: number, mask: Uint8Array, coast: Float32Array, woods: Float32Array, rand: () => number, clip?: readonly [number, number, number, number]) {
+// Small street trees use their actual canopy radius. The forest clearance
+// mask reserves six cells for mature trees and would erase every inner court.
+function lumioseGardens(ctx: CanvasRenderingContext2D, scene: RegionalSheet, towns: Clearance[],
+  mask: Uint8Array, coast: Float32Array, width: number, matureTrees: ReturnType<typeof decorate>) {
+  const town = towns.find(t => t.center[0] === 448.5 && t.center[1] === 267.5);
+  if (!town) return;
+  const walks = scene.segments.filter(s => s.points.some(([x,y]) => Math.hypot(x-448,y-264)<34))
+    .map(s => surfaceRoutePoints(scene,s,4));
+  walks.push(...town.paths.map(path => path.map(([x,y]): Point => [x+town.center[0],y+town.center[1]])));
+  const planted: [number,number,number][] = [];
+  for (const [u,v,size] of matureTrees) {
+    if (Math.hypot(u/unit-448.5,v/unit-264.5)<35) planted.push([u/unit,v/unit,1.35*size/unit]);
+  }
+  const fits = (x:number,y:number,r:number) => {
+    if (Math.hypot(x-448.5,y-264.5)<6+r || planted.some(([a,b,d])=>Math.hypot(a-x,b-y)<r+d+.35)) return false;
+    for (let v=Math.floor((y-r)*unit);v<=(y+r)*unit;v++)
+      for (let u=Math.floor((x-r)*unit);u<=(x+r)*unit;u++)
+        if ((mask[v*width+u]!==14 && mask[v*width+u]!==4) || coast[v*width+u]<5) return false;
+    if (town.buildings.some(({center:[a,b],size:[w,h]}) =>
+      Math.abs(x-town.center[0]-a)<w/2+r+.45 && Math.abs(y-town.center[1]-b)<h/2+r+.6)) return false;
+    if (walks.some(path=>path.some((p,i)=>i>0 && distanceToLineSquared([x,y],path[i-1],p)<(r+1)**2))) return false;
+    planted.push([x,y,r]);
+    return true;
+  };
+  ctx.save();
+  ctx.scale(unit,unit);
+  function disc(x:number,y:number,r:number,color:string) {
+    ctx.fillStyle=color;
+    ctx.beginPath(); ctx.arc(x,y,r,0,2*Math.PI); ctx.fill();
+  }
+  // Paved pocket squares with shallow ornamental basins, never navigable water.
+  for (const [x,y] of [[422.5,265],[466,246],[458,288],[444,256],[470,271],[440,242]]) {
+    if (!fits(x,y,2)) continue;
+    disc(x,y,2,'#b79e7d'); disc(x,y,1.88,'#f5e7c9');
+    disc(x,y,1.34,'#667780'); disc(x,y,1.18,'#8ccfce'); disc(x,y,.94,'#55a8b6');
+    for (const side of [-1,1]) disc(x+side*.72,y,.14,'#ecffff');
+    disc(x,y,.49,'#458699'); disc(x,y-.18,.36,'#ffefcb'); disc(x,y-.36,.2,'#fff');
+  }
+  function tree(x:number,y:number,idx:number) {
+    const r = idx%4===0 ? .92 : .72;
+    if (!fits(x,y,r+.16)) return;
+    disc(x+.13,y+.16,r,'#65574763');
+    const lawn = mask[Math.floor(y*unit)*width+Math.floor(x*unit)]===4;
+    disc(x,y,r,lawn?'#46774f':'#f6e2bc');
+    disc(x,y,r*.9,'#44644e');
+    disc(x-.05,y-.08,r*.75,idx%5 ? '#679657':'#bc7364');
+    disc(x-.16,y-.24,r*.48,idx%5 ? '#98ba64':'#f4af88');
+    disc(x+.23,y-.23,.14,'#cbd781');
+    disc(x+.26,y+.18,.19,idx%5 ? '#79a750':'#db8d79');
+    disc(x-.24,y-.33,.10,'#d9d98d');
+  }
+  // Clustered flowering trees in the inner parks along the two canal reaches.
+  for (let v=-16;v<=16;v+=2) for (let u=-16;u<=16;u+=2) {
+    const x=448.5+u+.55*Math.sin(v), y=264.5+v+.5*Math.sin(u);
+    if (mask[Math.floor(y*unit)*width+Math.floor(x*unit)]===4) tree(x,y,u+v);
+  }
+  for (const [radius,count] of [[28,56],[24,48],[17,36],[9,20]]) {
+    for (let i=0;i<count;i++) {
+      const t=2*Math.PI*i/count;
+      tree(448.5+radius*Math.cos(t),264.5+radius*Math.sin(t),i);
+    }
+  }
+  ctx.restore();
+}
+
+function decorate(hgss: boolean, hoenn: boolean, sinnoh: boolean, unova: boolean, ctx: CanvasRenderingContext2D, clear: Uint8Array, w: number, h: number, mask: Uint8Array, coast: Float32Array, woods: Float32Array, rand: () => number, clip?: readonly [number, number, number, number]) {
   // Skip drawing off-patch primitives, but consume their random values as usual.
   const visible = (x: number, y: number, reach: number) => !clip ||
     (x + reach >= clip[0] && y + reach >= clip[1] && x - reach < clip[2] && y - reach < clip[3]);
@@ -1412,6 +1515,13 @@ function decorate(hgss: boolean, hoenn: boolean, sinnoh: boolean, ctx: CanvasRen
       }
     }
     if (k >= 3 && d < 10 && rand() < 0.14) boulder(x, y, 1 + rand() ** 3 * 5);
+    // Cut stumps on the shallow, walkable Moor. Never stamp on the Route 8 fork.
+    if (unova && k === 13 && !clear[i] && y < 98*unit && noise(x/41,y/24) < -.22 && i % 13 === 0) {
+      oval(x,y+1,4,1.6,'#394f4788');
+      oval(x,y,2.6,2,'#614d37');
+      oval(x,y-1.6,2.5,1.4,'#d1ae6e');
+      oval(x,y-1.6,1.3,.7,'#926a41');
+    }
     if (k === 13 && !sinnoh && !clear[i] && noise(x/41,y/24) > .14) {
       oval(x,y,2.8,.85,'#415d4780');
       stroke(x-1,y,x-2,y-3,'#5b703c',.9);
@@ -1647,4 +1757,5 @@ function decorate(hgss: boolean, hoenn: boolean, sinnoh: boolean, ctx: CanvasRen
     [547.3,153.7,7,2], [549.7,154.1,9,1], [549.3,155.9,8,0],
   ]) trees.push([x * unit, y * unit, size, tone]);
   for (const tree of trees.sort((a, b) => a[1] - b[1])) canopy(...tree);
+  return trees;
 }

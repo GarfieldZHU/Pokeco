@@ -118,6 +118,8 @@ API 1.2 advertises `continuous-world.v1`. The world camera draws published regio
 
 API 1.3 advertises `terrain-style.v1`. The renderer loads the release’s terrain style and exposes `terrain:textures` as a child of `terrain`. The style changes rendering while preserving the coordinate, topology and transfer contracts.
 
+The staged catalog adds the opt-in `terrain:unova-winter` layer. Zoom to Unova in the world view or open the `black-white` regional sheet to use the legend switch. Each view stores its own setting. Check `map.listLayers().some(l => l.id === 'terrain:unova-winter')` before calling `map.setLayerVisibility('terrain:unova-winter', true)`. Pass `false` to restore the default. Hiding the parent `terrain` layer also hides ice. Routes, encounter data and traversal rules remain unchanged.
+
 API 1.4 advertises `world-ocean.v1`. The world view exposes `terrain:ocean` under `terrain`. It controls decorative depth bands, currents and swell marks independently of `terrain:textures`. The parent `terrain` layer masks both. Regional sheets and local scenes keep their own terrain controls. Ocean artwork leaves feature geometry, spatial results and navigable connections unchanged.
 
 API 1.4 also advertises `renderer-bootstrap.v1`. The bundled client shares the renderer bootstrap and Wasm across mounts on the same release and defers the full catalog until a feature query needs it. A query-only client can still request the view index or catalog independently. The SDK reads earlier releases through their individual assets. Always import the ESM from the same manifest used to create the client.

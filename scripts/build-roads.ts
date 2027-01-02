@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { streetAccess, approaches, roadId, survey, landMode } from '../typescript/road-model.ts';
 import { landings } from '../typescript/town-buildings.ts';
-import { roundRoute, riverBridges, landingDecks, ferryLandings } from '../typescript/map-lines.ts';
+import { streetCurve, riverBridges, landingDecks, ferryLandings } from '../typescript/map-lines.ts';
 import { terrainProfile } from '../typescript/terrain-style.ts';
 import type { RendererBootstrap } from '../typescript/atlas-client.ts';
 
@@ -70,7 +70,7 @@ export async function writeRoads(assets: string) {
         source,
         legacyCoreAt20px: landMode(mode) ? 9 : 2,
         access: Object.hasOwn(approaches, feature),
-        runs: runs({ ...s, points: roundRoute(points, radius, anchors) }),
+        runs: runs({ ...s, points: streetCurve(s.feature, points, radius, anchors) }),
       };
     });
     const towns = data.townBuildings?.filter((t) => t.sheetId === id) ?? [];

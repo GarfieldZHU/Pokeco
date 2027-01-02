@@ -18,7 +18,7 @@ import { fieldViewScale, interpolateCamera, MapGestures, OverviewZoom, zoomCamer
 import { prepareWorldSheet, type WorldSheetData } from './world-sheets.js';
 import { distanceToLineSquared, ferryLandings, caveFace, type CaveFace, traceContour } from './map-lines.js';
 import { encodeRouteLines, jsRenderGeometry, type LabelAnchor, type RenderGeometry, type RouteLines, type ScreenBox as Bounds } from './render-geometry.js';
-import { frameTown, worldRegionOutlineOpacity, worldTownMarkerOpacity } from './map-display.js';
+import { exteriorScale, frameTown, worldRegionOutlineOpacity, worldTownMarkerOpacity } from './map-display.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { Bounds as WorldBounds, EventSource, Exterior, FeatureRef, SurfaceCoordinates } from './atlas-types.js';
 import { fillRipples, OCEAN_BASE, paintOcean } from './world-ocean.js';
@@ -117,6 +117,7 @@ export interface AtlasSelection {
 
 export type MapTarget = AtlasSelection | FeatureRef;
 type RenderHooks = {
+  reflect?: () => boolean;
   roofBatch?: () => import('./gpu-sprites.js').GpuSprites | undefined;
   lighting?: () => TimePeriod | undefined;
   portalLights?: () => ReadonlySet<string> | undefined;
@@ -831,7 +832,7 @@ export class AtlasMap {
       const cell = zoom * plot.unit;
       // Fit outlying landmarks (e.g. Snowpoint Temple) on short phone canvases.
       // Keep the same fade and hit thresholds for every town at this viewport.
-      const opacity = townBuildingOpacity(cell * Math.min(1.5, Math.max(1, 390 / Math.min(...this.viewport))));
+      const opacity = townBuildingOpacity(cell * exteriorScale(this.viewport));
       if (!opacity) return [];
       const screen = this.toScreen(plot.origin);
       return this.visible(screen, cell * plot.radius) ? [{ plot, screen, cell, opacity }] : [];
@@ -1035,7 +1036,7 @@ export class AtlasMap {
   }
 
   private shows(id: string): boolean {
-    return this.hooks.show?.(id) ?? true;
+    return this.hooks.show?.(id) ?? (id !== 'terrain:unova-winter');
   }
 
   renderedBaseFeatures(point: Point): string[] {
@@ -1490,7 +1491,8 @@ export class AtlasMap {
         }
         art!.paintTownExterior(ctx, plot.town, screen, cell, opacity, this.selectedPlace, exteriors, plot.resolveCave, !lanes, this.hooks.roofBatch);
         if (period) ctx.restore();
-        if (period && lightStrength(period)) art!.paintTownLights(ctx, plot.town, screen, cell, opacity * lightStrength(period), paintBeacon, exteriors);
+        if (period && lightStrength(period)) art!.paintTownLights(ctx, plot.town, screen, cell, opacity * lightStrength(period), paintBeacon, exteriors,
+          this.hooks.reflect?.() ? this.worldSheets.find(s=>s.id===plot.town.sheetId)?.sheet : undefined);
       }
     };
 
@@ -1514,12 +1516,17 @@ export class AtlasMap {
         } else this.drawCellGrid(ctx);
       }
       if (period) paintAtmosphere(ctx, period, this.viewport);
+      if (period && this.shows('buildings') && this.cachedScene?.detail === this.detail) {
+        const [x,y,w,h] = this.detailArea(this.detail);
+        this.townArt?.districtLights(ctx,this.cachedScene.scene,origin[0]+x*zoom,origin[1]+y*zoom,
+          w*zoom,h*zoom,lightStrength(period),paintBeacon);
+      }
       paintTowns();
       const shown = locations.filter(place => !roofMarkers?.has(place.key) && this.placeVisible(place)
         && (!regional || this.scale >= 1.75 || place.record.kind === 'town' || place.key === this.selectedPlace));
       if (this.shows('places')) {
         for (const place of shown) this.drawPlace(ctx, place, 3);
-        this.drawLocationLabels(ctx, towns.length ? [...townLabels(), ...shown] : shown, [...this.hudBounds, ...roofBounds]);
+        this.drawLocationLabels(ctx, towns.length ? [...townLabels(), ...shown] : shown, [...this.hudBounds, ...this.headerBounds, ...roofBounds]);
       }
       this.hooks.draw?.(ctx);
       ctx.restore();
@@ -1567,7 +1574,7 @@ export class AtlasMap {
         continue;
       }
       this.diagnosedPatches?.add(patch.sceneId);
-      if (terrain) {
+      if (terrain && scene.id !== 'za-lumiose-districts') {
         ctx.strokeStyle = '#cfbd92';
         ctx.setLineDash([4, 3]);
         ctx.strokeRect(x, y, width, height);
@@ -1604,6 +1611,8 @@ export class AtlasMap {
       }
       paintMoonlight(ctx,this.moonWater,this.worldSize,origin,zoom,1);
     }
+    if (period && this.shows('buildings')) for (const {entry:{scene},x,y,width,height,opacity} of patches)
+      this.townArt?.districtLights(ctx,scene,x,y,width,height,opacity*lightStrength(period),paintBeacon);
     paintTowns();
     if (this.shows('places')) {
       const townOpacity = worldTownMarkerOpacity(this.scale);
@@ -1613,7 +1622,7 @@ export class AtlasMap {
         for (const place of region.locations) this.drawPlace(ctx, place, markerSize, townOpacity);
       }
       this.drawRegionLabels(ctx);
-      const labels = [...this.labels.values(), ...this.hudBounds];
+      const labels = [...this.labels.values(), ...this.hudBounds, ...this.headerBounds];
       if (towns.length) {
         labels.push(...roofBounds);
         this.drawLocationLabels(ctx, townLabels(), labels);

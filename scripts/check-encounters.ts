@@ -83,7 +83,10 @@ for (const location of index.locations) {
     const placements = features.get(location.featureId)?.placements;
     assert.ok(placements);
     for (const { versionIds, ...spot } of location.placements) {
-      assert.ok(placements.some(({ view, anchor, bounds }) => JSON.stringify({ view, anchor, bounds }) === JSON.stringify(spot)));
+      const room = [387,415,416].includes(location.id);
+      if (room) assert.equal(spot.bounds,undefined);
+      assert.ok(placements.some(({ view, anchor, bounds }) =>
+        JSON.stringify({ view, anchor, bounds: room ? undefined : bounds }) === JSON.stringify(spot)));
       if (versionIds) {
         assert.equal(new URL(location.placementSource!).protocol, 'https:');
         assert.ok(versionIds.length > 0 && versionIds.every(id => location.versions.includes(id)));
@@ -193,6 +196,23 @@ for (const { id, identifier } of await readTable(snapshot, 'locations')) {
   const expected = expectedAliases[identifier];
   if (expected) assert.equal(byLocation.get(+id)?.featureId, expected);
 }
+assert.equal(byLocation.get(387)?.areaNames?.[1170]?.zh, '王座之间');
+assert.equal(byLocation.get(387)?.areaNames?.[1170]?.ja, '玉座の間');
+for (const [id, anchor, room] of [[387,'pokemon-league', "N's Castle"], [415,'victory-road','Trial Chamber'],
+  [416,'mistralton-cave','Guidance Chamber']] as const) {
+  const location = byLocation.get(id)!;
+  assert.equal(location.featureId, 'unova/'+anchor);
+  assert.equal(location.names?.en,room);
+  assert.notEqual(location.names?.zh,room);
+  assert.notEqual(location.names?.ja,room);
+  assert.deepEqual(location.placements.map(p=>p.view),[{kind:'region',sheetId:'black-white'},{kind:'world'}]);
+  for (const spot of location.placements) assert.deepEqual(spot.versionIds,[17,18]);
+}
+for (const place of index.locations.filter(l=>l.region==='unova')) {
+  for (const id of place.versions.filter(v=>v===17 || v===18))
+    assert.ok(place.placements.some(spot=>encounterPlacementMatches(spot,id)), 'Missing BW entrance '+place.id);
+}
+
 const scoped = [
   [152, 15, [{ kind: 'region', sheetId: 'hgss' }, { kind: 'world' }]],
   [152, 31, []],

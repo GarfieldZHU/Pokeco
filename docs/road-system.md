@@ -123,6 +123,10 @@ The X/Y [Saison Canal](https://bulbapedia.bulbagarden.net/wiki/Saison_Canal) now
 
 Surface streets use short overlapping elbows where surveyed legs share an endpoint. Door caps stay flat. A cached path holds the public lanes and each draw adds only the active entrances. At Canalave Library a short link reaches the rounded west bank turn. The road check compares its endpoint with the emitted port centerline, without changing the bridge, routing graph or terrain pack.
 
+Surface mode checks intersecting ground-level walking and trail centerlines, including T junctions and shared tips. A short radial fade over the two road cores joins unlike paving without covering nearby land. The street pass clips the lane against the surveyed public surface before fading its approach. This preserves the main road’s texture and night lighting. Keep bridge decks, uncertain water spans and cycle markings independent. This paint operation adds no routing nodes or hit areas.
+
+Lumiose uses four original variations of the existing stone material. Small grey setts follow the ring, pale limestone flags mark the avenues, blue-grey granite slabs lead to the station and warm brick pavers distinguish local streets. The station walk follows the eastern avenue from the tower to cell (456, 267) before bending toward the station door. This schematic alignment keeps the two pavements on one axis in the shared block. These patterns interpret the X/Y atlas street hierarchy. They do not assert exact paving in Legends: Z-A. Explicit color and material settings override the defaults.
+
 ### Surface transitions and bends
 
 [Matched close-ups before and after](assets/roads/joins.png) show snow, gravel, earth, grass, sand and timber. Landscape references include [Johto 29](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_29), [Hoenn 113](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_113), [Sinnoh 216](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_216) and [Unova 4](https://bulbapedia.bulbagarden.net/wiki/Unova_Route_4). Pavement geometry and finishes are atlas interpretations.

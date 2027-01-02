@@ -145,7 +145,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
   const byLocation = Map.groupBy(serialized, row => row[1]);
   const bySpecies = Map.groupBy(serialized, row => row[4]);
   const scoped = JSON.parse(await readFile(new URL('../data/world/encounter-location-placements.json', import.meta.url), 'utf8')) as
-    Record<string, { feature: string; source: string; region?: string; views: Record<string, string[]> }>;
+    Record<string, { feature: string; source: string; region?: string; interiorZh?: string; views: Record<string, string[]> }>;
   const gameIds = new Map(versions.map(version => [version.identifier, +version.id]));
   const scopedLocations = new Map<number, { featureId: string; placements: EncounterLocation['placements']; placementSource: string; region?: string }>();
   for (const [slug, { feature, source, region, views }] of Object.entries(scoped)) {
@@ -164,7 +164,8 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
         throw new Error('Invalid edition-scoped encounter placement ' + slug + '/' + key);
       }
       const { view, anchor, bounds } = placement;
-      return { view, anchor, bounds, versionIds };
+      // A room marker must not light up the entire parent route.
+      return { view, anchor, bounds: scoped[slug].interiorZh ? undefined : bounds, versionIds };
     });
     scopedLocations.set(+location.id, { placements, featureId: feature, placementSource: source, ...(region ? { region } : {}) });
   }
@@ -177,7 +178,11 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
     const exactId = region ? region + '/' + identifier : '';
     const feature = byFeature.get(explicitFeatures.get(location.id) ?? aliases[location.identifier] ?? exactId);
     const scopedLocation = scopedLocations.get(+location.id);
-    const names = (scopedLocation && byFeature.get(scopedLocation.featureId)?.names) ?? feature?.names ?? labelLocation(location.id, location.identifier.replaceAll('-', ' '));
+    // A surface access point can represent an interior. Keep the room's
+    // source identity in all three locales instead of relabelling it as the road.
+    const interiorZh = scoped[location.identifier]?.interiorZh;
+    const names = interiorZh ? { ...labelLocation(location.id, location.identifier), zh: interiorZh }
+      : (scopedLocation && byFeature.get(scopedLocation.featureId)?.names) ?? feature?.names ?? labelLocation(location.id, location.identifier.replaceAll('-', ' '));
     return [location.id, { region, feature, scopedLocation, names }] as const;
   }));
   const areaLabels = resolveEncounterNames(areas, row => namedAreas.has(row.id) ? areaFeatures.get(row.id)!.names : labelArea(row.id, '', true),

@@ -96,23 +96,25 @@ async function diff(page: Page, a: Buffer, b: Buffer) {
         return { peak, mean: total / count, changed: change / count, strong: big / count, luminance: [lumA / count, lumB / count] };
     }, [a.toString('base64'), b.toString('base64')]);
 }
-async function landAndWater(page: Page, a: Buffer, b: Buffer) {
+async function landAndWater(page: Page, a: Buffer, b: Buffer, [left, top]: Point = [352, 308]) {
     const mask = gunzipSync(await readFile(new URL('field-hgss-water.gz', assets)));
-    const samples: { point: Point; water: boolean; waterfall: boolean }[] = [];
-    for (let y = 308; y < 331; y++) for (let x = 352; x < 381; x++) {
+    const samples: { point: Point; water: boolean; waterfall: boolean; bank: boolean }[] = [];
+    for (let y = top; y < top + 23; y++) for (let x = left; x < left + 29; x++) {
         const i = (y * 768 + x) * 3;
         const wet = mask[i] > 200;
+        const bank = mask[i + 2] > mask[i];
         const dry = mask[i] === 0 && [-769, -768, -767, -1, 1, 767, 768, 769].every(d => mask[i + d * 3] === 0);
-        if (wet || dry) samples.push({ point: [x + .5, y + .5], water: wet, waterfall: mask[i + 1] > 128 });
+        if (bank || wet || dry) samples.push({ bank, point: [x + .5, y + .5], water: wet, waterfall: mask[i + 1] > 128 });
     }
     return page.evaluate(async ({samples, a, b}) => {
         const map = window.pokecoTestMap!()!, sheet = map.renderer.diagnostics().worldSheets.find(s=>s.id==='hgss')!;
         async function image(data:string){const bmp=await createImageBitmap(await(await fetch('data:image/png;base64,'+data)).blob());const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;const ctx=c.getContext('2d')!;ctx.drawImage(bmp,0,0);bmp.close();return {data:ctx.getImageData(0,0,c.width,c.height).data,width:c.width,height:c.height};}
         const [first,second]=await Promise.all([image(a),image(b)]);const canvas=document.querySelector<HTMLCanvasElement>('#atlas-canvas')!;
-        const result={land:0,landChanged:0,water:0,waterChanged:0,falls:0,fallsChanged:0};
+        const result={bank:0,bankChanged:0,land:0,landChanged:0,water:0,waterChanged:0,falls:0,fallsChanged:0};
         for(const sample of samples){const [x,y]=map.project(sheet.project(sample.point));const px=Math.round(x*first.width/canvas.clientWidth),py=Math.round(y*first.height/canvas.clientHeight);if(px<1||py<1||px>=first.width-1||py>=first.height-1)continue;
             const p=(py*first.width+px)*4;const delta=Math.max(...[0,1,2].map(c=>Math.abs(first.data[p+c]-second.data[p+c])));
-            if(sample.water){result.water++;if(delta>1)result.waterChanged++;}else{result.land++;if(delta>2)result.landChanged++;}
+            if(sample.bank){result.bank++;if(delta>2)result.bankChanged++;}
+            else if(sample.water){result.water++;if(delta>1)result.waterChanged++;}else{result.land++;if(delta>2)result.landChanged++;}
             if(sample.waterfall){result.falls++;if(delta>1)result.fallsChanged++;}
         }return result;
     },{samples,a:a.toString('base64'),b:b.toString('base64')});
@@ -149,6 +151,15 @@ try {
             assert.ok(first?.effects);
             await page.waitForTimeout(200);
             assert.equal((await stats(page))?.effects?.animatedFrames, first.effects.animatedFrames, 'Reduced motion freezes water');
+            // Separate water-only restoration from the later night-grade round trip.
+            await page.evaluate(() => window.pokecoTestMap!()!.setTerrainEffects({ water: false }));
+            await terrainFrame(page);
+            const dryAgain = await diff(page, daylight, await snap(page));
+            console.log(JSON.stringify({waterOnlyOff:dryAgain}));
+            if (engine === 'chromium') assert.equal(dryAgain.peak, 0, 'Water-only toggle must restore exact Chromium pixels');
+            else assert.ok(dryAgain.mean < .5 && dryAgain.strong < .001);
+            await page.evaluate(() => window.pokecoTestMap!()!.setTerrainEffects({ water: true }));
+            await fieldReady(page,'hgss-water');
             await page.emulateMedia({ reducedMotion: 'no-preference' });
             await page.waitForFunction(() => window.pokecoTestMap!()!.renderer.diagnostics().gpu()!.effects!.animatedFrames > 2);
             const warm = await stats(page);
@@ -193,6 +204,15 @@ try {
             assert.ok(disabled.mean < .5 && disabled.strong < .001, `Opt-out must restore the original terrain: ${JSON.stringify(disabled)}`);
             await camera(page, 'hgss', [316, 334], 65);
             const baked = await snap(page);
+            if (!mobile) {
+                await page.evaluate(() => window.pokecoTestMap!()!.setTerrainEffects({ water: true }));
+                await fieldReady(page, 'hgss-water');
+                const bank = await landAndWater(page, baked, await snap(page, 'new-bark-water'), [306, 324]);
+                assert.ok(bank.bankChanged > 2 && bank.landChanged / bank.land < .03, JSON.stringify(bank));
+                assert.equal(fieldRequests.filter(path => path.endsWith('field-hgss-water.gz')).length, 1);
+                console.log(JSON.stringify({ bank }));
+                await page.evaluate(() => window.pokecoTestMap!()!.setTerrainEffects({ water: false }));
+            }
             await page.evaluate(() => window.pokecoTestMap!()!.setTerrainEffects({ semanticFields: true }));
             await fieldReady(page, 'hgss-new-bark');
             const hybrid = await snap(page, mobile ? 'field-mobile' : 'field');

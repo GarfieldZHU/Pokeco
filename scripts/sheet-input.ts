@@ -1,3 +1,4 @@
+import { moorPools } from '../typescript/icirrus.ts';
 import { platinumReview } from './platinum-review.ts';
 import { hoennReefGuides, hoennTerrainRevision } from './hoenn-terrain.ts';
 import { createHash } from 'node:crypto';
@@ -9,9 +10,10 @@ import { terrainProfile, type TerrainStyle } from '../typescript/terrain-style.t
 export const terrainRoot = new URL(process.env.POKECO_TERRAIN_STAGE === '1'
   ? '../target/terrain-stage/' : '../data/terrain/', import.meta.url);
 
-// Unpublished pyramids must never become dependencies of a v18 release build.
+// Only a local comparison may omit a published pyramid.
 const omitUnova = process.env.POKECO_TERRAIN_STAGE === '1' && process.env.POKECO_UNOVA_PREVIEW === '0';
-export const bakedSheetIds = ['hgss', 'emerald', 'platinum', ...(omitUnova ? [] : ['black-white'])];
+export const bakedSheetIds = ['hgss', 'emerald', 'platinum', ...(omitUnova ? [] : ['black-white']),
+  'x-y'];
 
 const platinumMouths = new Set([
   'sinnoh/coronet-north-east',
@@ -56,7 +58,8 @@ export function sheetInput(
   if (sheet.layers.some(layer => layer.terrain === 'waterfall')) source.push('waterfall-v3');
   if (sheetId === 'hgss') source.push('coastal-audit-v4');
   if (sheetId === 'emerald') source.push(hoennTerrainRevision, hoennReefGuides, route);
-  if (sheetId === 'black-white') source.push('unova-estuaries-v2', route);
+  if (sheetId === 'black-white') source.push('unova-moor-v4', moorPools, route);
+  if (sheetId === 'x-y') source.push('kalos-boulevards-v4', route);
   if (sheetId === 'platinum') source.push('coronet-v4', route, review?.bridges);
   return { sheet, profile: { coast, contour, route }, towns, review,
     hash: createHash('sha256').update(JSON.stringify(source)).digest('hex') };

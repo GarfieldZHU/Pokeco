@@ -19,7 +19,7 @@
 
 当前八张地表版本图共有 116 个城镇条目。可以按照版本登记每个城镇的游戏内建筑。固定的 PokéAPI 数据可以对齐地点 ID 和多语言名称，地点与分区接口以地点名和遭遇为单位。建筑轮廓、街道与入口仍需要按版本资料核验并绘制。[PokéAPI 地点数据契约](https://pokeapi.co/v2#locations-group)
 
-合众《黑／白》本地预览（#172）为 13 个聚落新增 35 栋原创矢量外景。全图本地累计 93 处、355 栋，覆盖 116 个城镇条目中的 66 个。剩余 50 个包括共用 [689,306] 的[黑色市](https://bulbapedia.bulbagarden.net/wiki/Black_City)与[白色森林](https://bulbapedia.bulbagarden.net/wiki/White_Forest)，等待版本选择机制（#181）。设施身份依据见 `town-buildings.json` 的各镇来源，占地、街道和门灯均为示意。已发布基线为 80 处、320 栋。
+v19 线上基线为 93 处、355 栋。当前[合众与卡洛斯校对](kalos-unova-survey.md)使用本地暂存版本。合众黑色市和白色森林共址，按版本分开，避免重叠。
 
 ![各版本建筑立面](../../docs/assets/buildings/edition-elevations.png)
 
@@ -117,3 +117,16 @@ v17 图集在 16 个城镇登记 81 个外景，另有 9 个独立地点。八�
 ### 聚落聚焦与浮层
 
 主动聚焦时，镜头优先保持比例并小幅平移，逐栋核对标题栏、小地图、比例尺、缩放控件与视口边缘。必要时每次缩小 2.5%，保持屋顶可见。无法兼顾时优先避开底部控件。手机端独占一行的标题栏与无控件的 SDK 画布不占用地图内的浮层空间。浏览器审核覆盖 1366×900、1080×710、360×800 和 320×800。
+
+### 神奥与合众本地校对（#210、#211）
+
+盘点《白金》17 个聚落和《黑／白》已绘的 13 个聚落。以下校正依据城镇资料中的相对方位，格距、道路折点和门槛位置为示意。发布前需配套更新两个地区的底图和神奥近景瓦片。
+
+- [真砂镇](https://bulbapedia.bulbagarden.net/wiki/Sandgem_Town)商店移到东北，中心与研究所相邻，助手家位于南侧。[缘之市](https://bulbapedia.bulbagarden.net/wiki/Hearthome_City)水木家移至中心旁。[随意镇](https://bulbapedia.bulbagarden.net/wiki/Solaceon_Town)贴纸屋移至最东端。
+- [雷文市](https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City)、[雪花市](https://bulbapedia.bulbagarden.net/wiki/Icirrus_City)与[双龙市](https://bulbapedia.bulbagarden.net/wiki/Opelucid_City)补齐中心。夏卡家在双龙中心西北。[吹寄市](https://bulbapedia.bulbagarden.net/wiki/Mistralton_City)机库道馆北移，中心以东补招式之家。合众本地共 39 栋，未增加独立商店或续作限定设施。
+
+[随意镇贴纸屋](https://bulbapedia.bulbagarden.net/wiki/Walkthrough%3APok%C3%A9mon_Platinum/Part_7)按东侧民居绘制。[吹寄道馆](https://bulbapedia.bulbagarden.net/wiki/Mistralton_Gym)采用拱顶机库外景。吹寄和双龙两处的山脚向北退让，保留原有门位与街道。构建过程检查合众屋顶及门前道路是否压上山地、悬崖或火山。验收脚本先对照源清单检查建筑编号、位置、尺寸与街道，再测试点击，防止线上少画建筑仍通过。
+
+暂存构建后运行 `node scripts/check-town-approaches.ts`，发布后可追加公开 Demo 地址。13 城审核覆盖《白金》《X／Y》和《黑》《白》两版，在 1366、360、320 CSS 像素下逐栋核对白天、夜晚、隐藏、恢复四种状态。各次开关复用同一投影中心。全程隐藏标签，后两次隐藏路线，避免把共用地标当成建筑。
+
+本地候选清单共 109 处、416 栋。其中神奥 89 栋，合众 39 栋，卡洛斯 54 栋。新增的三处民居及定位依据见[神奥调查](sinnoh-survey.md)。发布版本仍以线上清单为准。

@@ -1,6 +1,7 @@
+import { moorDepth } from './icirrus.js';
 import { paintCaveExterior, townBuildingOpacity } from './town-buildings.js';
 import type { SheetTexture, TileSink } from './sheet-texture.js';
-import { ferryLandings, landingDecks, sinnohEntrances, caveFace, type CaveFace, riverBridges, roundRoute, contourCorners, traceLine } from './map-lines.js';
+import { ferryLandings, landingDecks, sinnohEntrances, caveFace, type CaveFace, riverBridges, streetCurve, contourCorners, traceLine } from './map-lines.js';
 import { TerrainBrush, terrainProfile, type TerrainStyle } from './terrain-appearance.js';
 import type { Point } from './map-gestures.js';
 import { CELL_PIXELS } from './scene.js';
@@ -58,7 +59,7 @@ export function regionalRoutes(sheet: RegionalSheet, radius: number): RegionalSh
   return sheet.segments.map(segment => {
     // The dock nodes retain graph connectivity. The interior waypoints start and end at the waterline.
     const points = segment.offshore_only ? segment.points.slice(1, -1) : segment.points;
-    return { ...segment, points: roundRoute(points, radius, anchors) };
+    return { ...segment, points: streetCurve(segment.feature, points, radius, anchors) };
   });
 }
 
@@ -200,6 +201,36 @@ function contourPaths(polygon: readonly Point[], radius: number,
   };
 }
 
+// Cache only this 288 × 216 patch, on first use. Rendering never reads back
+// the map canvas and does not invalidate the base pyramid or route graph.
+function frozenMoor() {
+  const image = document.createElement('canvas');
+  image.width = 72*4;
+  image.height = 54*4;
+  const brush = image.getContext('2d')!;
+  const pixels = brush.createImageData(image.width,image.height);
+  for (let j=0;j<image.height;j++) for (let i=0;i<image.width;i++) {
+    const x = 273+(i+.5)/4, y = 69+(j+.5)/4;
+    const d = moorDepth(x,y);
+    if (d < -.7) continue;
+    const edge = Math.max(0,1-Math.abs(d)*5);
+    const light = 45*edge + 6*Math.sin(i*.9+j*1.2) + 5*Math.cos(i*.4-j*.7);
+    const k = (j*image.width+i)*4;
+    pixels.data[k] = 147 + light;
+    pixels.data[k+1] = 210 + light;
+    pixels.data[k+2] = 232 + light;
+    pixels.data[k+3] = Math.min(220,(d+.7)*330);
+  }
+  brush.putImageData(pixels,0,0);
+  return (ctx: CanvasRenderingContext2D, boundary: Path2D) => {
+    ctx.save();
+    ctx.clip(boundary);
+    ctx.scale(CELL_PIXELS,CELL_PIXELS);
+    ctx.drawImage(image,273,69,72,54);
+    ctx.restore();
+  };
+}
+
 export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => RegionalSheet['segments'], tiles: RegionalTerrain | undefined,
   show: (layer: string) => boolean, style: TerrainStyle | undefined, id: string,
   pyramid?: SheetTexture, canvas?: HTMLCanvasElement, roads?: () => import('./roads.js').RoadRenderer | undefined):
@@ -269,8 +300,10 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
   });
   const berths = ferryLandings(sheet).map(deck => prepareBridge(deck, deck.points.map(sheetPoint)));
   const bridgeDecks = [...riverBridges, ...landingDecks].filter(bridge => sheet.segments.some(s => s.feature === bridge.feature))
-    .map(bridge => prepareBridge(bridge, roundRoute(bridge.points, profile.route).map(sheetPoint)));
+    .map(bridge => prepareBridge(bridge, streetCurve(bridge.feature, bridge.points, profile.route).map(sheetPoint)));
   let routes: Map<Mode, Path2D> | undefined;
+  const moor = id === 'black-white' ? terrain.find(layer => layer.surface === 'marsh') : undefined;
+  let winter: ReturnType<typeof frozenMoor> | undefined;
   const divePoints = (sheet.dive_points ?? []).map(sheetPoint);
 
   return (ctx, origin, zoom, viewport, { ocean, routes: opacity, terrain: showBlocks = true, overview = false, sink, foreground } = { ocean: true, routes: 1 }) => {
@@ -279,7 +312,9 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     if (!showTerrain) tiles?.close();
     const mouthOpacity = townBuildingOpacity(zoom * CELL_PIXELS);
     const showMouths = mouths.length && opacity > 0 && mouthOpacity > 0 && show('building:cave-entrance');
-    if (!showTerrain && !showRoutes && !showMouths) return;
+    // Like roads, draw once above cached tiles on both compositors.
+    const ice = moor && opacity > 0 && show('terrain') && show('terrain:unova-winter');
+    if (!showTerrain && !showRoutes && !showMouths && !ice) return;
     ctx.save();
     ctx.translate(...origin);
     ctx.scale(zoom, zoom);
@@ -316,13 +351,14 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     }
 
     if (showTerrain) tiles?.paint(ctx, origin, viewport, zoom, CELL_PIXELS);
-    if (foreground && (showRoutes || showMouths)) {
+    if (foreground && (showRoutes || showMouths || ice)) {
       ctx.restore();
       ctx = foreground;
       ctx.save();
       ctx.translate(...origin);
       ctx.scale(zoom, zoom);
     }
+    if (ice) (winter ??= frozenMoor())(ctx, moor.pathAt(zoom*CELL_PIXELS));
     if (!showRoutes) {
       if (showMouths) for (const { cell, face } of mouths) paintCaveMouth(ctx, cell, mouthOpacity, face);
       ctx.restore();

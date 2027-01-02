@@ -11,7 +11,7 @@ The edition inventory covers 99 named entries and 97 segments. The table links t
 | [Twinleaf Town](https://bulbapedia.bulbagarden.net/wiki/Twinleaf_Town) | 3 | player, rival, home |
 | [Sandgem Town](https://bulbapedia.bulbagarden.net/wiki/Sandgem_Town) | 4 | lab, assistant, center, mart |
 | [Jubilife City](https://bulbapedia.bulbagarden.net/wiki/Jubilife_City) | 7 | tv, terminal, school, center, mart, poketch, condominiums |
-| [Oreburgh City](https://bulbapedia.bulbagarden.net/wiki/Oreburgh_City) | 4 | museum, gym, center, mart |
+| [Oreburgh City](https://bulbapedia.bulbagarden.net/wiki/Oreburgh_City) | 6 | museum, gym, center, mart, mart-west-house, east-house |
 | [Floaroma Town](https://bulbapedia.bulbagarden.net/wiki/Floaroma_Town) | 4 | flowers, center, mart, home |
 | [Eterna City](https://bulbapedia.bulbagarden.net/wiki/Eterna_City) | 8 | gym, galactic, cycles, herbs, center, condominiums, mart, fossil |
 | [Hearthome City](https://bulbapedia.bulbagarden.net/wiki/Hearthome_City) | 9 | contest, club, poffin, gym, center, mart, foreign, hotel, bebe |
@@ -19,7 +19,7 @@ The edition inventory covers 99 named entries and 97 segments. The table links t
 | [Veilstone City](https://bulbapedia.bulbagarden.net/wiki/Veilstone_City) | 8 | warehouse, store, gym, center, headquarters, game, prizes, massage |
 | [Pastoria City](https://bulbapedia.bulbagarden.net/wiki/Pastoria_City) | 5 | gym, center, mart, reminder, home |
 | [Celestic Town](https://bulbapedia.bulbagarden.net/wiki/Celestic_Town) | 3 | shop, elder, center |
-| [Canalave City](https://bulbapedia.bulbagarden.net/wiki/Canalave_City) | 6 | library, gym, inn, center, mart, deleter |
+| [Canalave City](https://bulbapedia.bulbagarden.net/wiki/Canalave_City) | 7 | library, gym, inn, center, mart, deleter, sailor-house |
 | [Snowpoint City](https://bulbapedia.bulbagarden.net/wiki/Snowpoint_City) | 5 | gym, northeast, center, mart, temple-exterior |
 | [Sunyshore City](https://bulbapedia.bulbagarden.net/wiki/Sunyshore_City) | 6 | market, lighthouse, gym, center, julia, mart |
 | [Fight Area](https://bulbapedia.bulbagarden.net/wiki/Fight_Area) | 3 | center, mart, frontier |
@@ -98,3 +98,7 @@ The pinned PokéAPI location areas identify thirteen floors or approaches on Mt.
 ### Turnback Cave access
 
 In [Platinum](https://bulbapedia.bulbagarden.net/wiki/Turnback_Cave), reaching Sendoff Spring after the story and entering the cave are separate events. The surface route reaches the mouth. Only the inward transfer requires `hall-of-fame`. The optional Distortion World branch retains `postgame-turnback-portal`. Both reverse transfers have empty requirements. The diagram summarizes finding three pillars within thirty rooms. Intermediate doors change, so its line cannot predict a sequence of rooms.
+
+### Residential additions (#157, staged)
+
+[Oreburgh](https://bulbapedia.bulbagarden.net/wiki/Oreburgh_City) uses Platinum item locations for the Heal Ball house west of the Mart and the Great Ball house southeast of the museum and east of the Center. Whether the northwestern trade house shares the western address remains unresolved. No extra lot or trade is assumed. [Canalave](https://bulbapedia.bulbagarden.net/wiki/Canalave_City) places the sailor’s home by the west-bank pier with a spur to the existing port access. Ferry permissions stay unchanged. Footprints and south-facing doors are schematic. Interiors remain unsurveyed.
