@@ -84,3 +84,20 @@ test('a 53-cell Lumiose frame fits the station beside phone controls without los
   assert.ok(127-dx-22.125*scale >= 0);
   assert.ok(130-dy+25*scale < 221 && 130-dy-25*scale >= 0);
 });
+
+test('town focus reserves room for a wrapped title before the caption resizes at 1080px', () => {
+  const roof = {center:[-2,-6],size:[4,3]};
+  for (const [width,height] of [[127,38],[513,72],[548,100]]) {
+    const frame = frameTown([700,532],25,[0,0],[roof],[],[{x:12,y:12,width,height}]);
+    assert.ok(266-7.5*25*frame.ratio-frame.dy > 112);
+  }
+});
+
+test('a 54-cell city keeps a one-row caption clear if a second row would disable hits', () => {
+  const roofs = [{center:[0,-25],size:[5,4]},{center:[0,25],size:[5,4]}];
+  const frame = frameTown([700,532],532/57,[0,0],roofs,[],[{x:12,y:12,width:418,height:72}]);
+  const cell = frame.ratio * 532/57;
+  assert.ok(cell>=8);
+  assert.ok(266-frame.dy-27*cell>84);
+  assert.ok(266-frame.dy+27*cell<532);
+});

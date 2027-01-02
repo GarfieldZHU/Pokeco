@@ -34,10 +34,17 @@ export function frameTown(
   roofs: readonly { center: readonly number[]; size: readonly number[] }[],
   hud: readonly { x: number; y: number; width: number; height: number }[],
   headers: readonly { x: number; y: number; width: number; height: number }[] = [],
+  reserveWrap = true,
 ): { dx: number; dy: number; ratio: number } {
   const centered = { dx: 0, dy: 0, ratio: 1 };
   if ((!hud.length && !headers.length) || !roofs.length || cell <= 0) return centered;
   const [width, height] = viewport;
+  // Focus changes the caption after this camera calculation. Reserve its
+  // two-row footprint beside the minimap, even on the first jump from world.
+  // Phone captions outside the canvas have no header bounds.
+  const safeHeaders = headers.map(box => box.x < width/2 ? {
+    ...box, width: Math.max(box.width,width-152), height: reserveWrap ? Math.max(box.height,104) : 74,
+  } : box);
   for (let step = 0; step <= 12; step++) {
     const ratio = 1 - step * .025;
     const unit = cell * ratio;
@@ -55,7 +62,7 @@ export function frameTown(
       maxY = Math.min(maxY, y - h - 2);
       minY = Math.max(minY, y + h + 2 - height);
       minX = Math.max(minX, x + w + 2 - width);
-      for (const box of headers) {
+      for (const box of safeHeaders) {
         upper.push({ left: x + w - box.x + 2, right: x - w - box.x - box.width - 2,
           down: y - h - box.y - box.height - 2 });
       }
@@ -81,5 +88,7 @@ export function frameTown(
     }
     if (best) return best;
   }
-  return headers.length ? frameTown(viewport, cell, offset, roofs, hud) : centered;
+  // Wide cities may only fit under a single-row caption at hit-test scale.
+  if (!headers.length) return centered;
+  return frameTown(viewport, cell, offset, roofs, hud, reserveWrap ? headers : [], false);
 }
