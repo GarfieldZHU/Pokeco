@@ -47,3 +47,9 @@ This integrates the time controls and encounter work from [PR #135](https://gith
 At dusk and night the shared foreground compositor projects the active facade lights down-screen into a cached town stamp. It clips to ordered water polygons plus a faint quarter-cell shore fringe, then subtracts roads and town paths. Canvas and WebGL terrain share this static screen blend. It needs no additional tiles, clock or animation loop. Setting `terrainEffects.water` to false suppresses reflections. Disabling lighting, hiding buildings or supplying an empty light list also removes the corresponding reflections. The Z-A illustration lights its windows after grading, so the cached inset survives period changes.
 
 Open `?debug=overlay#map` for tile levels, label bounds, road picking and compositor diagnostics. Run `node scripts/check-visual-hierarchy.ts --review` after the build to save 1366 and 360 CSS pixel DPR2 comparisons under `target/visual221/current/`. CI measures luminance changes with and without labels, routes and selection.
+
+## Foreground roads on GPU terrain (#225)
+
+WebGL2 shades the terrain below a transparent Canvas foreground. Morning, dusk and night apply a single source-atop tint to the road plane before insets, buildings, lamps and labels. The tint approximates the Canvas stone and sand colors while preserving coverage at road edges. The shader fades both the color and alpha of the sky wash toward transparent black. Day and disabled lighting skip the extra blend.
+
+Run `node scripts/check-gpu-terrain.ts` to compare New Bark, Snowpoint and Undella with buildings shown, hidden and restored. The test requires active GPU terrain, matching cameras and roof hits, and the existing Canvas pixel thresholds. Use `--base=https://garfieldzhu.github.io/Pokeco/` for Pages and `--metal` for supported Apple hardware.

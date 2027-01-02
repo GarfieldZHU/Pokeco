@@ -115,7 +115,9 @@ void main() {
   // Same premultiplied multiply/screen contract as the Canvas atmosphere.
   vec2 axis=vec2(-resolution.x,resolution.y);
   float horizon=1.-clamp(dot(screen-vec2(resolution.x,0.),axis)/dot(axis,axis),0.,1.);
-  color.rgb+=(vec3(color.a)-color.rgb)*wash*grade.y*horizon;
+  // Canvas interpolates both RGB and alpha to transparent black. The
+  // premultiplied screen contribution therefore falls off quadratically.
+  color.rgb+=(vec3(color.a)-color.rgb)*wash*grade.y*horizon*horizon;
 }`;
 
 type Field = { texture: WebGLTexture; bytes: number };

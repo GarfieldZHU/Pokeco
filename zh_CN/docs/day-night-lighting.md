@@ -47,3 +47,9 @@ Canvas2D 和可选 WebGL2 合成器共用调色参数。地表只着色一次，
 黄昏和夜晚，共用前景合成层把实际启用的窗灯沿屏幕向下投影，按聚落缓存。遮罩依次叠合水面多边形，向岸边淡出约四分之一格，再扣除道路和街巷。Canvas 与 WebGL 地形共用静态滤色合成，无需额外瓦片、时钟或动画循环。设 `terrainEffects.water` 为 false 可关闭倒影。关闭光照、隐藏建筑或传入空灯位列表也会移除对应倒影。《Z-A》城区在地形调色后叠加窗灯，时段变化时复用详图缓存。
 
 使用 `?debug=overlay#map` 查看瓦片级别、标注框、道路拾取和合成平面。构建后运行 `node scripts/check-visual-hierarchy.ts --review`，在 `target/visual221/current/` 保存 1366 和 360 CSS 像素、DPR 2 的对比图。CI 分别测量开关标注、路线和选中态前后的亮度变化。
+
+## GPU 地形上的前景道路（#225）
+
+WebGL2 在透明 Canvas 前景下绘制地形。清晨、黄昏和夜间使用一次 source-atop 混合为前景道路调色，随后才绘制嵌入详图、建筑、灯光和标注。色调近似 Canvas 中的石材和沙土，保留道路边缘透明度。着色器让天空渐变的颜色和透明度一起衰减至透明黑。白天与关闭光照时跳过这次混合。
+
+执行 `node scripts/check-gpu-terrain.ts`，对比若叶镇、雪峰市和涟漪镇的建筑显示、隐藏及恢复。测试要求 GPU 地形确实启用，两个后端的相机、屋顶命中一致，且满足既有像素误差门槛。线上验证可追加 `--base=https://garfieldzhu.github.io/Pokeco/`，支持 Metal 的苹果设备可追加 `--metal`。

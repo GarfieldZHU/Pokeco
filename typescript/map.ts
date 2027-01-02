@@ -1562,6 +1562,16 @@ export class AtlasMap {
       if (!overview && !ground) for (const sheet of visible) {
         sheet.paint(ctx, this.toScreen(sheet.origin), zoom, this.viewport, sheet.routeOpacity(this.scale), false);
       }
+      // The terrain shader cannot see roads on the transparent foreground.
+      // Tint only its existing pixels, before insets, lamps and labels. These
+      // blends approximate the atmosphere on stone and sand without a copy.
+      if (period && period !== 'day' && !overview) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.fillStyle = period === 'night' ? '#081c559f' : period === 'dusk' ? '#73374f40' : '#b7cce419';
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      }
     }
 
     if (terrain || this.shows('routes') || this.shows('buildings')) for (const { entry: { patch, scene }, x, y, width, height, opacity } of patches) {
