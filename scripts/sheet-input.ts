@@ -10,10 +10,10 @@ import { terrainProfile, type TerrainStyle } from '../typescript/terrain-style.t
 export const terrainRoot = new URL(process.env.POKECO_TERRAIN_STAGE === '1'
   ? '../target/terrain-stage/' : '../data/terrain/', import.meta.url);
 
-// Unpublished pyramids must never become dependencies of a v18 release build.
+// Only a local comparison may omit a published pyramid.
 const omitUnova = process.env.POKECO_TERRAIN_STAGE === '1' && process.env.POKECO_UNOVA_PREVIEW === '0';
 export const bakedSheetIds = ['hgss', 'emerald', 'platinum', ...(omitUnova ? [] : ['black-white']),
-  ...(process.env.POKECO_TERRAIN_STAGE === '1' && process.env.POKECO_KALOS_PREVIEW === '1' ? ['x-y'] : [])];
+  'x-y'];
 
 const platinumMouths = new Set([
   'sinnoh/coronet-north-east',

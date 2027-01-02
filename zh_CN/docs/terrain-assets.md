@@ -4,6 +4,10 @@
 
 [合众与卡洛斯本地预览](kalos-unova-survey.md)
 
+## v20
+
+[v20](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v20) 使用 2027 年 1 月 2 日授权的单次额外发布。神奥底图与近景、合众底图、卡洛斯底图共 709 个文件，另六包沿用原有下载地址。完整清单共 10 包、1,178 个文件。常规构建已包含《X／Y》。
+
 ## v19
 
 [v19](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v19) 于 2026 年 12 月 30 日获单次额外授权发布。城都关都基础、近景和合众基础共 431 个文件，复用六个包后合计九包 1,002 个文件。三个公开归档已逐个下载并核对大小和 SHA-256。常规额度不变。回滚时一并恢复 `1847e35` 的源码与清单。
@@ -15,7 +19,7 @@
 ```sh
 export POKECO_TERRAIN_STAGE=1
 pnpm run build
-for sheet in hgss emerald platinum
+for sheet in hgss emerald platinum black-white x-y
 do
   node scripts/bake-hgss.ts --sheet "$sheet" || exit 1
 done

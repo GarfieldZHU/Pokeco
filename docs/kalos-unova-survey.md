@@ -4,7 +4,7 @@ English | [中文](../zh_CN/docs/kalos-unova-survey.md) · [Buildings](town-buil
 
 ## What the map represents
 
-The X/Y sheet has 54 exterior records in 16 settlements. The [building inventory](../data/world/town-buildings.json) links each property to an edition reference. The inventory samples landmarks and services. Exact footprints, doorway offsets, facade colors, lights, planting and pavement are authored for this atlas. No game image is shipped. These changes are staged locally for #172, #173 and #211.
+The X/Y sheet has 54 exterior records in 16 settlements. The [building inventory](../data/world/town-buildings.json) links each property to an edition reference. The inventory samples landmarks and services. Exact footprints, doorway offsets, facade colors, lights, planting and pavement are authored for this atlas. No game image is shipped. The v20 manifest covers #172, #173 and #211.
 
 - [X/Y Lumiose](https://bulbapedia.bulbagarden.net/wiki/Lumiose_City) supplies five gates, four avenues, the ring, facilities and their clockwise order. The station is east, after the Route 16 gate. The train still requires the TMV pass. [Chinese names](https://wiki.52poke.com/wiki/密阿雷市) inform the labels.
 - The [official Legends: Z-A overview](https://legends.pokemon.com/en-us/story-world/lumiose-city) guides the open central plaza, two southern gardens, planted riverbanks and roof palette. The [Saison Canal](https://bulbapedia.bulbagarden.net/wiki/Saison_Canal) runs beneath the plaza. Two visible reaches and four live bridge decks represent it. The channel beneath the tower is implicit. Rooftops, Wild Zones, redevelopment and story changes stay in the separate Z-A continuity.
@@ -21,12 +21,22 @@ The X/Y city has 36 interactive exteriors. The previous 14 additions cover the B
 
 The tower has a clear 5.35-cell plaza. Doorways connect to live streets. Roof shapes, enamel signs and shopfronts are original vector elevations rendered in the shared cache. The garden pass checks roof bounds, road curves and canal clearance before placing small trees and ornamental basins. The basins are decorative and add no water routes. Keep these features on the ground when hiding buildings.
 
+## Published checks
+
+```sh
+base=https://garfieldzhu.github.io/Pokeco/
+node scripts/check-town-approaches.ts "$base"
+node scripts/check-unova-editions.ts --base="$base"
+node scripts/check-unova-preview.ts --base="$base"
+node scripts/check-unova-preview.ts --base="$base" --kalos
+```
+
 ## Local verification
 
 Use the existing staged prerequisites in [terrain assets](terrain-assets.md). The first local build may use vector fallback. A final strict build must read matching imagery. Leave the immutable release manifest unchanged until a coordinated release.
 
 ```sh
-export POKECO_TERRAIN_STAGE=1 POKECO_KALOS_PREVIEW=1
+export POKECO_TERRAIN_STAGE=1
 pnpm run build
 node scripts/bake-hgss.ts --sheet black-white
 node scripts/bake-hgss.ts --sheet x-y

@@ -15,10 +15,10 @@ try {
   const sheets = [
     { id: 'hgss', width: 768, height: 512, levels: [2, 4, 8, 16, 32] },
     { id: 'emerald', width: 896, height: 576, levels: [2, 4, 8] },
+    { id: 'x-y', width: 896, height: 576, levels: [2, 4, 8] },
     { id: 'black-white', width: 896, height: 576, levels: [2, 4, 8] },
     { id: 'platinum', width: 896, height: 576, levels: [2, 4, 8, 16, 32] },
   ];
-  if (process.env.POKECO_KALOS_PREVIEW === '1') sheets.push({ id:'x-y', width:896, height:576, levels:[2,4,8] });
   for (const { id, width, height, levels } of sheets) for (const level of levels) {
     const result = await page.evaluate(async ({ id, width, height, level }) => {
       const { assets } = await (await fetch('/release.json')).json();

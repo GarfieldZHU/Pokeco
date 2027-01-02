@@ -4,6 +4,10 @@ English | [中文](../zh_CN/docs/terrain-assets.md) · [Terrain texture rollout]
 
 [Unova and Kalos staging](kalos-unova-survey.md)
 
+## v20
+
+[v20](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v20) uses the one-time release exception authorized on 2 January 2027. Sinnoh base and close-ups, Unova base and Kalos base contain 709 files. Six unchanged packages retain their existing URLs. The full manifest covers 1,178 files in ten packages. Standard builds now include X/Y.
+
 ## v19
 
 [v19](https://github.com/GarfieldZHU/Pokeco/releases/tag/terrain-assets-v19) was published on 30 December 2026 with a one-time exception to the weekly limit. HGSS base, close-up and Unova base contain 431 files. Six reused packages bring the total to nine archives and 1,002 files. All three public downloads passed size and SHA-256 verification. The regular cadence remains unchanged. Restore both source and manifest from `1847e35` for rollback.
@@ -15,7 +19,7 @@ Set `POKECO_TERRAIN_STAGE=1` to read and write regional sheets in `target/terrai
 ```sh
 export POKECO_TERRAIN_STAGE=1
 pnpm run build
-for sheet in hgss emerald platinum
+for sheet in hgss emerald platinum black-white x-y
 do
   node scripts/bake-hgss.ts --sheet "$sheet" || exit 1
 done

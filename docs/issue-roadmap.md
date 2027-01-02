@@ -4,7 +4,7 @@ English | [中文](../zh_CN/docs/issue-roadmap.md)
 
 [Sinnoh survey](sinnoh-survey.md) · Tiles, close-ups, cave floors and buildings · [#154](https://github.com/GarfieldZHU/Pokeco/issues/154) · [#155](https://github.com/GarfieldZHU/Pokeco/issues/155) · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156) · [#157](https://github.com/GarfieldZHU/Pokeco/issues/157)
 
-The [v19 terrain manifest](terrain-assets.md) covers 1,002 files in nine packages.
+The [v20 terrain manifest](terrain-assets.md) covers 1,178 files in ten packages.
 
 ## Release and review status
 
@@ -12,7 +12,7 @@ The [merged 509f0f2 baseline](https://github.com/GarfieldZHU/Pokeco/commit/509f0
 
 The published [layer audit](layered-atlas.md) closed #59 and #62. Unresolved census and field checks stay with #39, #156 and #157. See [GPU measurements](gpu-terrain.md) for the limits of semantic tiles. Keep Canvas2D and high-resolution terrain available. New terrain and bridge art remains local pending a separate asset release.
 
-The local candidate includes the seven town corrections for [#210](https://github.com/GarfieldZHU/Pokeco/issues/210) and [#211](https://github.com/GarfieldZHU/Pokeco/issues/211) and winter wetlands for #172. See the [town audit](town-buildings.md) and [Unova survey](kalos-unova-survey.md). Public verification remains open, along with physical mobile checks for #172.
+The v20 integration includes the seven town corrections for [#210](https://github.com/GarfieldZHU/Pokeco/issues/210) and [#211](https://github.com/GarfieldZHU/Pokeco/issues/211) and winter wetlands for #172. See the [town audit](town-buildings.md) and [Unova survey](kalos-unova-survey.md). Public verification remains open, along with physical mobile checks for #172.
 
 | Order | Regional work | Tracking |
 | --- | --- | --- |

@@ -111,6 +111,13 @@ const PACKAGE_SPECS = [
     quality: 83,
   },
   {
+    id: 'kalos-base',
+    target: 'x-y',
+    generator: 'scripts/bake-hgss.ts --sheet x-y',
+    format: 'webp',
+    quality: 83,
+  },
+  {
     id: 'sinnoh-closeup',
     target: 'platinum/closeup',
     generator: 'scripts/bake-hgss-closeup.ts --platinum',

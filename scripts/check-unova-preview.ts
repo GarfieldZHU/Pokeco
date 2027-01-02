@@ -26,6 +26,7 @@ try {
   await once(server,'listening');
   const address = server.address();
   assert.ok(address && typeof address === 'object');
+  const base = process.argv.find(arg => arg.startsWith('--base='))?.slice(7) ?? 'http://127.0.0.1:'+address.port+'/';
   await mkdir(output,{recursive:true});
   for (const width of [1366,360,320]) for (const gpu of [false,true]) {
     const page = await browser.newPage({viewport:{width,height:820},hasTouch:width<400,reducedMotion:'reduce'});
@@ -37,7 +38,7 @@ try {
       if (!response.ok()) errors.push(response.url());
       if (/\/8\/.+\.webp/.test(response.url())) tiles.add(response.url());
     });
-    await page.goto('http://127.0.0.1:'+address.port+'/?lang=zh'+(gpu?'&gpu=1':'')+'#map');
+    await page.goto(base+'?lang=zh'+(gpu?'&gpu=1':'')+'#map');
     await page.waitForFunction(() => window.pokecoTestMap?.());
     await page.evaluate(() => window.pokecoTestMap!()!.setRoadStyle({mode:'surface'}));
     for (const [i,[id,x,y]] of areas.entries()) {
