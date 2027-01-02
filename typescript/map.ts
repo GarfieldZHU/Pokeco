@@ -117,6 +117,7 @@ export interface AtlasSelection {
 
 export type MapTarget = AtlasSelection | FeatureRef;
 type RenderHooks = {
+  reflect?: () => boolean;
   roofBatch?: () => import('./gpu-sprites.js').GpuSprites | undefined;
   lighting?: () => TimePeriod | undefined;
   portalLights?: () => ReadonlySet<string> | undefined;
@@ -1490,7 +1491,8 @@ export class AtlasMap {
         }
         art!.paintTownExterior(ctx, plot.town, screen, cell, opacity, this.selectedPlace, exteriors, plot.resolveCave, !lanes, this.hooks.roofBatch);
         if (period) ctx.restore();
-        if (period && lightStrength(period)) art!.paintTownLights(ctx, plot.town, screen, cell, opacity * lightStrength(period), paintBeacon, exteriors);
+        if (period && lightStrength(period)) art!.paintTownLights(ctx, plot.town, screen, cell, opacity * lightStrength(period), paintBeacon, exteriors,
+          this.hooks.reflect?.() ? this.worldSheets.find(s=>s.id===plot.town.sheetId)?.sheet : undefined);
       }
     };
 
@@ -1514,6 +1516,11 @@ export class AtlasMap {
         } else this.drawCellGrid(ctx);
       }
       if (period) paintAtmosphere(ctx, period, this.viewport);
+      if (period && this.shows('buildings') && this.cachedScene?.detail === this.detail) {
+        const [x,y,w,h] = this.detailArea(this.detail);
+        this.townArt?.districtLights(ctx,this.cachedScene.scene,origin[0]+x*zoom,origin[1]+y*zoom,
+          w*zoom,h*zoom,lightStrength(period),paintBeacon);
+      }
       paintTowns();
       const shown = locations.filter(place => !roofMarkers?.has(place.key) && this.placeVisible(place)
         && (!regional || this.scale >= 1.75 || place.record.kind === 'town' || place.key === this.selectedPlace));
@@ -1567,7 +1574,7 @@ export class AtlasMap {
         continue;
       }
       this.diagnosedPatches?.add(patch.sceneId);
-      if (terrain) {
+      if (terrain && scene.id !== 'za-lumiose-districts') {
         ctx.strokeStyle = '#cfbd92';
         ctx.setLineDash([4, 3]);
         ctx.strokeRect(x, y, width, height);
@@ -1604,6 +1611,8 @@ export class AtlasMap {
       }
       paintMoonlight(ctx,this.moonWater,this.worldSize,origin,zoom,1);
     }
+    if (period && this.shows('buildings')) for (const {entry:{scene},x,y,width,height,opacity} of patches)
+      this.townArt?.districtLights(ctx,scene,x,y,width,height,opacity*lightStrength(period),paintBeacon);
     paintTowns();
     if (this.shows('places')) {
       const townOpacity = worldTownMarkerOpacity(this.scale);

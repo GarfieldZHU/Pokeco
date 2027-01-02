@@ -195,6 +195,7 @@ export class MapController implements AtlasController {
         terrainCloseup: options.terrainCloseup,
         terrainArchive: options.terrainArchive === true,
         terrainCompositor: options.terrainCompositor,
+        reflect: () => this.effects.water !== false,
         roofBatch: () => this.effects.instances && this.options.spriteFactory
           ? this.roofs ??= this.options.spriteFactory(this.canvas, () => this.renderer.redraw())
           : undefined,

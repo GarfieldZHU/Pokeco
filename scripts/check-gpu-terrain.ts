@@ -253,6 +253,8 @@ try {
           return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'WebGL2 renderer available';
         }));
       }
+      const bakedKalos = await cpu.page.evaluate(() => !!window.pokecoTestMap!()!.renderer.diagnostics()
+        .worldSheets.find(s => s.id === 'x-y')?.texture);
       const bakedUnova = await cpu.page.evaluate(() => !!window.pokecoTestMap!()!.renderer.diagnostics()
         .worldSheets.find(s => s.id === 'black-white')?.texture);
       const views = [{ name: 'world' }, { name: 'johto', sheet: 'hgss', point: [365, 316] as Point, scale: 20 },
@@ -260,7 +262,7 @@ try {
         { name: 'closeup', sheet: 'hgss', point: [316, 334] as Point, scale: 65 },
         { name: 'sinnoh-summit', sheet: 'platinum', point: [452, 311] as Point, scale: 90 },
         { name: bakedUnova ? 'unova' : 'unova-vector', sheet: 'black-white', point: [448, 288] as Point, scale: 20, vector: !bakedUnova },
-        { name: 'kalos-vector', sheet: 'x-y', point: [420, 300] as Point, scale: 25, vector: true }];
+        { name: bakedKalos ? 'kalos' : 'kalos-vector', sheet: 'x-y', point: [420, 300] as Point, scale: 25, vector: !bakedKalos }];
       const parity = [];
       for (const view of views) {
         if (view.sheet) {

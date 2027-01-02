@@ -85,6 +85,13 @@ export function createScenePainter(scene: TileScene, show: (layer: string) => bo
     ctx.save();
     ctx.translate(...origin);
     ctx.scale(zoom, zoom);
+    const district = scene.id === 'za-lumiose-districts' && getArt?.();
+    if (district) {
+      ctx.scale(CELL_PIXELS,CELL_PIXELS);
+      district.drawDistricts(ctx,scene,show);
+      ctx.restore();
+      return;
+    }
     if (show('terrain') && !(show('terrain:textures') && paintTexture?.(ctx))) {
       const texture = show('terrain:textures');
       brush.fill(ctx, ocean, scene.layer === 'underwater' ? 'deep_sea' : 'ocean', COLORS.sea,

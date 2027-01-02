@@ -152,6 +152,15 @@ export const landings = new Map<string, Point>([
 // selects a silhouette, roof enamel and a local detail (tiers, bays or badge).
 export type Shape = 'memorial' | 'center' | 'shop' | 'pagoda' | 'ruin' | 'radio' | 'well' | 'lantern' | 'store' | 'office' | 'hall' | 'gate' | 'dome' | 'lab' | 'gym' | 'station' | 'cottage' | 'port';
 export const designs: Record<string, [Shape, string, number]> = {
+  'kalos/restaurant-le-nah': ['store','#ae5842',3],
+  'kalos/cafe-classe': ['store','#915379',3],
+  'kalos/cafe-woof': ['store','#977345',3],
+  'kalos/friseur-furfrou': ['store','#408188',3],
+  'kalos/cafe-rouleau': ['store','#637ca2',3],
+  'kalos/cafe-gallant': ['store','#9b4646',3],
+  'kalos/cafe-kizuna': ['store','#556b90',3],
+  'kalos/looker-bureau': ['office','#687279',3],
+  'kalos/cafe-cyclone': ['store','#3d866c',3],
   'kalos/battle-institute': ['hall','#3d7799',3],
   'kalos/cafe-bataille': ['store','#a56848',3],
   'kalos/cafe-action': ['store','#b75a46',3],

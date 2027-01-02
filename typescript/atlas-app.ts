@@ -339,7 +339,7 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
     const region = mapRegion(context);
     const selectedId = selection?.namespace === 'pokeco' ? selection.id : undefined;
     const focusId = townRegion && !selectedId?.startsWith(townRegion.id+'/') ? town : selectedId;
-    const scene = activeScene ?? (surface && (!region || surface.regions.includes(region.id))
+    const scene = activeScene ?? (surface && (!region || surface.regions.includes(region.id) || surface.id === 'za-lumiose-districts')
       ? scenes.find(item => item.id === surface.id) : undefined);
     const sheet = activeRegional ?? map.data.worldSheets.find(item => item.sheet.regions.includes(region?.id ?? ''))?.sheet;
     const sheetPlace = focusId && sheet?.places.find(item => item.id === focusId);
@@ -351,7 +351,7 @@ export function createAtlasApp(atlasClient: AtlasClient, language: AtlasLocale, 
       const placeName = encounterFocus ? localizedName(encounterFocus.names, map.language('places'))
         : selectionName || (town && townName(town)) || (regionPlace && selectedRegion
           && mapName(selectedRegion.id + '/' + selectedPlaceId, regionPlace));
-      const title = placeName ? [region && regionName(region), placeName].filter(Boolean).join(' · ')
+      const title = scene?.id === 'za-lumiose-districts' ? mapName(scene.id,scene,'scenes') : placeName ? [region && regionName(region), placeName].filter(Boolean).join(' · ')
         : scene ? mapName(scene.id, scene, 'scenes') : region ? regionName(region) : '';
       if (frameTitle.textContent !== title) frameTitle.textContent = title;
       updateMapLegend();

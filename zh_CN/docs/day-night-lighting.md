@@ -41,3 +41,9 @@ Canvas2D 和可选 WebGL2 合成器共用调色参数。地表只着色一次，
 构建后执行 `node scripts/check-encounters.ts`、`node scripts/check-atlas-controller.ts`、`node scripts/check-day-night-lighting.ts` 和 `node scripts/check-terrain-effects.ts`。设置 `POKECO_LIGHTING_SCREENSHOTS` 指向本地目录可保存时段对照图。验收包括关闭后像素一致、切换不请求新瓦片、独立图层隔离、建筑灯光显隐、键盘控制和三语往返。移动端目标帧间隔仍为 16.7 ms，现有浏览器回归上限为 40 ms。
 
 本版将 [PR #135](https://github.com/GarfieldZHU/Pokeco/pull/135) 的时段控件及遭遇筛选接入 [PR #152](https://github.com/GarfieldZHU/Pokeco/pull/152) 的时钟与合成器。季节美术、逐作时钟模拟和实时投影留待后续。
+
+## 窗灯倒影与调试（#221）
+
+黄昏和夜晚，共用前景合成层把实际启用的窗灯沿屏幕向下投影，按聚落缓存。遮罩依次叠合水面多边形，向岸边淡出约四分之一格，再扣除道路和街巷。Canvas 与 WebGL 地形共用静态滤色合成，无需额外瓦片、时钟或动画循环。设 `terrainEffects.water` 为 false 可关闭倒影。关闭光照、隐藏建筑或传入空灯位列表也会移除对应倒影。《Z-A》城区在地形调色后叠加窗灯，时段变化时复用详图缓存。
+
+使用 `?debug=overlay#map` 查看瓦片级别、标注框、道路拾取和合成平面。构建后运行 `node scripts/check-visual-hierarchy.ts --review`，在 `target/visual221/current/` 保存 1366 和 360 CSS 像素、DPR 2 的对比图。CI 分别测量开关标注、路线和选中态前后的亮度变化。

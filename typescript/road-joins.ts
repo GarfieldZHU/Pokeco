@@ -74,3 +74,49 @@ export function continuousLanes(paths: readonly (readonly Point[])[], doors: rea
   }
   return lines.filter(line => line.length);
 }
+
+// Both inputs are continuous polylines in the same frame. Include T stops
+// and shared collinear tips, never snap nearby parallel streets together.
+export function crossings(a: readonly Point[], b: readonly Point[]) {
+  const out: Point[] = [];
+  function add(point: Point) {
+    if (!out.some(p => distance(p, point) < 1e-5)) out.push(point);
+  }
+  if (a.length < 2 || b.length < 2) return out;
+  for (const p of [a[0],a.at(-1)!])
+    if (distance(p,b[0]) < 1e-6 || distance(p,b.at(-1)!) < 1e-6) add(p);
+  for (let i = 1; i < a.length; i++) {
+    const [x,y] = a[i-1], dx = a[i][0]-x, dy = a[i][1]-y;
+    for (let j = 1; j < b.length; j++) {
+      const [u,v] = b[j-1], du = b[j][0]-u, dv = b[j][1]-v;
+      const det = dx*dv - dy*du;
+      if (Math.abs(det) < 1e-9) continue;
+      const t = ((u-x)*dv - (v-y)*du)/det;
+      const s = ((u-x)*dy - (v-y)*dx)/det;
+      if (Math.min(t,s) >= -1e-8 && Math.max(t,s) <= 1+1e-8) add([x+t*dx,y+t*dy]);
+    }
+  }
+  return out;
+}
+
+// Exclude the main carriageway from later lane strokes, retaining the
+// original surface and ambient lighting. Use each segment's normal at
+// the ends and the bisector at bends, bounded at sharp reversals.
+export function roadBoundary(line: readonly Point[], radius: number) {
+  if (line.length < 2) return [];
+  const edge: Point[] = [];
+  const normals = line.slice(1).map(([x,y],i) => {
+    const dx = x-line[i][0], dy = y-line[i][1];
+    const len = Math.hypot(dx,dy) || 1;
+    return [-dy/len,dx/len];
+  });
+  const opposite: Point[] = [];
+  for (const [i,[x,y]] of line.entries()) {
+    const a = normals[i-1] ?? normals[i], b = normals[i] ?? a;
+    const factor = radius / Math.max(.75,1+a[0]*b[0]+a[1]*b[1]);
+    const dx = (a[0]+b[0])*factor, dy = (a[1]+b[1])*factor;
+    edge.push([x+dx,y+dy]);
+    opposite.push([x-dx,y-dy]);
+  }
+  return edge.concat(opposite.reverse());
+}

@@ -12713,7 +12713,7 @@
         ],
         [
           [
-            8,
+            8.7,
             -10.5
           ],
           [
@@ -12793,6 +12793,96 @@
           [
             -4,
             13.5
+          ]
+        ],
+        [
+          [
+            13,
+            21.5
+          ],
+          [
+            9,
+            21.5
+          ]
+        ],
+        [
+          [
+            19,
+            5.5
+          ],
+          [
+            23,
+            5.5
+          ]
+        ],
+        [
+          [
+            6.5,
+            17.8
+          ],
+          [
+            6.5,
+            16.5
+          ]
+        ],
+        [
+          [
+            -13,
+            14.5
+          ],
+          [
+            -18,
+            14.5
+          ]
+        ],
+        [
+          [
+            -19,
+            4.5
+          ],
+          [
+            -25,
+            4.5
+          ]
+        ],
+        [
+          [
+            -21,
+            -4.5
+          ],
+          [
+            -25,
+            -4.5
+          ]
+        ],
+        [
+          [
+            20,
+            -11
+          ],
+          [
+            20,
+            -13.5
+          ]
+        ],
+        [
+          [
+            -5.5,
+            -23
+          ],
+          [
+            -5.5,
+            -25.75
+          ]
+        ],
+        [
+          [
+            0,
+            -24.75
+          ],
+          [
+            -2,
+            -24.75
           ]
         ]
       ],
@@ -13281,6 +13371,168 @@
             "zh": "石头馆",
             "en": "Stone Emporium",
             "ja": "いしや"
+          }
+        },
+        {
+          "id": "kalos/restaurant-le-nah",
+          "center": [
+            9,
+            20
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "谱通餐馆",
+            "en": "Restaurant Le Nah",
+            "ja": "レストラン・ド・フツー"
+          }
+        },
+        {
+          "id": "kalos/cafe-classe",
+          "center": [
+            23,
+            4
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "时髦咖啡馆",
+            "en": "Café Classe",
+            "ja": "カフェ・アラモード"
+          }
+        },
+        {
+          "id": "kalos/cafe-woof",
+          "center": [
+            6.5,
+            15
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "汪汪咖啡馆",
+            "en": "Café Woof",
+            "ja": "カフェ・トウトウ"
+          }
+        },
+        {
+          "id": "kalos/friseur-furfrou",
+          "center": [
+            -18,
+            13
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "shop",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "宝可美容沙龙馆",
+            "en": "Friseur Furfrou",
+            "ja": "ポケサロン グルーミング"
+          }
+        },
+        {
+          "id": "kalos/cafe-rouleau",
+          "center": [
+            -25,
+            3
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "回旋咖啡馆",
+            "en": "Café Rouleau",
+            "ja": "カフェ・スラローム"
+          }
+        },
+        {
+          "id": "kalos/cafe-gallant",
+          "center": [
+            -25,
+            -6
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "英俊咖啡馆",
+            "en": "Café Gallant",
+            "ja": "カフェ・おとこまえ"
+          }
+        },
+        {
+          "id": "kalos/cafe-kizuna",
+          "center": [
+            20,
+            -15
+          ],
+          "size": [
+            3,
+            3
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "牵绊咖啡馆",
+            "en": "Café Kizuna",
+            "ja": "カフェ・パルトネール"
+          }
+        },
+        {
+          "id": "kalos/looker-bureau",
+          "center": [
+            -5.5,
+            -27
+          ],
+          "size": [
+            2.5,
+            2.5
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "帅哥侦探事务所",
+            "en": "Looker Bureau",
+            "ja": "ハンサムハウス"
+          }
+        },
+        {
+          "id": "kalos/cafe-cyclone",
+          "center": [
+            -2,
+            -26
+          ],
+          "size": [
+            3,
+            2.5
+          ],
+          "kind": "house",
+          "source": "xy-lumiose",
+          "names": {
+            "zh": "龙卷风咖啡馆",
+            "en": "Café Cyclone",
+            "ja": "カフェ・ツイスター"
           }
         }
       ]

@@ -1,4 +1,4 @@
-import { roadJoin, laneCurve, continuousLanes } from './road-joins.js';
+import { roadBoundary, crossings, roadJoin, laneCurve, continuousLanes } from './road-joins.js';
 import { townStreetWidth } from './town-buildings.js';
 import { riverBridges, landingDecks } from './map-lines.js';
 import { prepareTruss } from './bridge-art.js';
@@ -20,7 +20,12 @@ import type { Point, Exterior } from './atlas-types.js';
 import type { RegionalSheet } from './regional.js';
 import type { WorldSheetData } from './world-sheets.js';
 
-const colors: Record<RoadMaterial, string> = {
+type Paving = RoadMaterial | 'setts' | 'limestone' | 'terracotta' | 'granite';
+const colors: Record<Paving, string> = {
+  setts: '#a9aaa1',
+  limestone: '#e1cfab',
+  terracotta: '#cc9e82',
+  granite: '#a6b6bc',
   stone: '#cdc4aa',
   earth: '#dfbd87',
   gravel: '#beaa90',
@@ -32,11 +37,22 @@ const colors: Record<RoadMaterial, string> = {
   snow: '#e1edf2',
   cycle: '#d19983',
 };
+function cityStone(feature: string): Paving {
+  switch (feature) {
+    case 'kalos/lumiose-ring': return 'setts';
+    case 'kalos/lumiose-avenues': return 'limestone';
+    case 'kalos/lumiose-station': return 'granite';
+    default: return 'stone';
+  }
+}
+
 type Part = Run & {
+  paving: Paving;
+  junctions?: {other: Part; at: Point}[];
   body?: Path2D;
   cap?: Point;
   seam?: NonNullable<ReturnType<typeof roadJoin>>;
-  next?: Run;
+  next?: Run & { paving: Paving };
   join?: ReturnType<typeof compileJoin>;
   truss?: ReturnType<typeof prepareTruss>; path: Path2D; mode: string; feature: string; bounds: number[] };
 const between = (v: number) => Math.max(0, Math.min(1, v));
@@ -73,10 +89,10 @@ function compileJoin(join: NonNullable<ReturnType<typeof roadJoin>>, next: Run) 
   return {edge: ribbon(true), core: ribbon(false), bands, next, start: join.start, end: join.end};
 }
 
-function street(path: Path2D, points: readonly Point[]) {
+function street(path: Path2D, points: readonly Point[], pinned?: Set<string>) {
   path.moveTo(...points[0]);
   for (let i = 1; i < points.length; i++) {
-    const turn = i+1 < points.length && laneCurve(points[i-1],points[i],points[i+1]);
+    const turn = i+1 < points.length && !pinned?.has(points[i].join()) && laneCurve(points[i-1],points[i],points[i+1]);
     if (turn) {
       path.lineTo(...turn[0]);
       path.quadraticCurveTo(...points[i],...turn[1]);
@@ -84,7 +100,7 @@ function street(path: Path2D, points: readonly Point[]) {
   }
 }
 
-function tile(material: RoadMaterial, color: string, size: number) {
+function tile(material: Paving, color: string, size: number) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const c = canvas.getContext('2d')!;
@@ -93,6 +109,26 @@ function tile(material: RoadMaterial, color: string, size: number) {
   c.fillRect(0, 0, 64, 64);
   let seed = 3727;
   const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+  // Integer repetitions keep the masonry bond continuous at tile edges.
+  if (material === 'limestone' || material === 'setts' || material === 'granite' || material === 'terracotta') {
+    const [w,h] = material === 'limestone' ? [16,16] : material === 'granite' ? [32,16]
+      : material === 'setts' ? [8,8] : [8,4];
+    for (let y = 0; y < 64; y += h) {
+      const offset = material === 'limestone' ? 0 : (y/h % 2)*w/2;
+      for (let x = offset; x < 64; x += w) {
+        const tone = random() > .5 ? '#fff5dd25' : '#45332414';
+        for (const u of [x,x-64]) {
+          c.fillStyle = '#43363344';
+          c.fillRect(u,y,w,1);
+          c.fillRect(u,y,1,h);
+          c.fillStyle = '#fff8d954';
+          c.fillRect(u+1,y+1,w-1,1);
+          c.fillStyle = tone;
+          c.fillRect(u+1,y+2,w-1,h-2);
+        }
+      }
+    }
+  }
   if (material === 'stone') {
     for (let row = 0; row < 8; row++)
       for (let col = -1; col < 4; col++) {
@@ -123,6 +159,38 @@ function tile(material: RoadMaterial, color: string, size: number) {
   return canvas;
 }
 
+// Clip the blend to the original two road cores by stroking the same paths.
+// No circular patch can spill onto the bank, a roof or a neighbouring lot.
+function feather(ctx: CanvasRenderingContext2D, at: Point, radius: number, color: string, scale: number) {
+  const [x,y] = at;
+  // Limit expensive night filters and path rasterization to the join.
+  const r = (radius+.83)*scale;
+  ctx.beginPath();
+  ctx.rect(x-r,y-r,2*r,2*r);
+  ctx.clip();
+  const fade = ctx.createRadialGradient(x,y,radius*scale, x,y,(radius+.83)*scale);
+  fade.addColorStop(0,color);
+  fade.addColorStop(.5,color+'80');
+  fade.addColorStop(1,color+'00');
+  ctx.strokeStyle = fade;
+}
+
+function outsideRoad(line: Point[], radius: number) {
+  const mask = new Path2D();
+  mask.rect(-4096,-4096,8192,8192);
+  const edge = roadBoundary(line,radius);
+  if (edge.length) {
+    mask.moveTo(...edge[0]);
+    for (let i = 1; i < edge.length; i++) mask.lineTo(...edge[i]);
+    mask.closePath();
+  }
+  return mask;
+}
+
+function streetLevel(run: Part) {
+  return !run.fallback && !run.structure && run.material !== 'wood' && run.material !== 'steel' && (run.mode === 'walk' || run.mode === 'trail');
+}
+
 export function createRoads(
   style: RoadStyle,
   sheets: readonly WorldSheetData[],
@@ -131,6 +199,8 @@ export function createRoads(
   const publicFeatures = new Set(sheets.flatMap(({ sheet }) => sheet.segments.map((s) => s.feature)));
   validateRoadStyle(style, sheets);
   const laneCache = new WeakMap<import('./town-buildings.js').TownExterior, Path2D>();
+  const painted = new Map<string,Part[]>();
+  const taps = new WeakMap<import('./town-buildings.js').TownExterior, WeakMap<Part,{line: Point[]; points: Point[]; mask: Path2D}>>();
   function lanes(
     ctx: CanvasRenderingContext2D,
     town: import('./town-buildings.js').TownExterior,
@@ -148,7 +218,8 @@ export function createRoads(
         && Math.hypot(x - b.center[0], y - b.center[1] - b.size[1] / 2) < .001));
       const connected = continuousLanes(paths, town.buildings.map(b =>
         [b.center[0], b.center[1]+b.size[1]/2]));
-      for (const path of connected) street(streets, path);
+      const stops = new Set(connected.flatMap(path => [path[0].join(),path.at(-1)!.join()]));
+      for (const path of connected) street(streets, path, stops);
       for (const path of laneElbows(town.townId, connected)) {
         streets.moveTo(...path[0]);
         for (const p of path.slice(1)) streets.lineTo(...p);
@@ -156,6 +227,7 @@ export function createRoads(
       laneCache.set(town, streets);
     }
     const lanes = new Path2D(streets);
+    const spurs: Point[][] = [];
     const items = buildings ?? town.buildings.map(b => ({
       ref: { id: b.id, namespace: 'pokeco' }, size: b.size,
       center: [b.center[0]+town.center[0], b.center[1]+town.center[1]],
@@ -192,12 +264,13 @@ export function createRoads(
       // endpoint. Butt caps still stop exactly at the door.
       const arm = kind === 'spur' && town.paths.find(path => path.length > 1 &&
         [path[0], path.at(-1)!].some(p => p[0] === x && p[1] === y));
+      const branch: Point[] = [[x + (u-x)*t, y + (v-y)*t], ...points.slice(1)];
       if (arm) {
         const [a,b] = arm[0][0] === x && arm[0][1] === y ? arm[1] : arm.at(-2)!;
-        lanes.moveTo((a+x)/2, (b+y)/2);
-        lanes.lineTo(x,y);
-      } else lanes.moveTo(x + (u - x) * t, y + (v - y) * t);
-      for (const p of points.slice(1)) lanes.lineTo(...p);
+        branch.unshift([(a+x)/2, (b+y)/2]);
+      }
+      street(lanes,branch);
+      spurs.push(branch);
     }
     ctx.save();
     ctx.translate(...screen);
@@ -208,14 +281,57 @@ export function createRoads(
     const finish = style.sheets?.[town.sheetId];
     const material = finish?.material ?? style.material ?? (town.townId === 'hoenn/pacifidlog-town' ? 'wood'
       : town.townId === 'sinnoh/snowpoint-city' ? 'snow' : town.townId.endsWith('-city') ? 'stone' : 'earth');
-    const color = finish?.color ?? style.color ?? colors[material];
+    const paving = town.townId === 'kalos/lumiose-city' && style.mode !== 'schematic' &&
+      !finish?.material && !style.material && !finish?.color && !style.color ? 'terracotta' : material;
+    const color = finish?.color ?? style.color ?? colors[paving];
+    ctx.save();
+    const [cx,cy] = town.center;
+    const fades: {at:Point; radius:number; color:string}[] = [];
+    const canvasWidth = ctx.canvas.width, canvasHeight = ctx.canvas.height;
+    const camera = ctx.getTransform();
+    let reach = 0;
+    for (const paths of [town.paths,spurs]) for (const path of paths)
+      for (const [x,y] of path) reach = Math.max(reach,Math.abs(x),Math.abs(y));
+    reach += townStreetWidth/2 + 1; // The maximum configured half-width is one cell.
+    let survey = taps.get(town);
+    if (!survey) taps.set(town,survey = new WeakMap());
+    for (const run of painted.get(town.sheetId) ?? []) {
+      if (!streetLevel(run)) continue;
+      const [l,t,r,b] = run.bounds;
+      if (cx+reach < l || cy+reach < t || cx-reach > r || cy-reach > b) continue;
+      let cached = survey.get(run);
+      if (!cached) {
+        const line: Point[] = run.points.map(([x,y]) => [x+.5-cx,y+.5-cy]);
+        const points = town.paths.flatMap(path => crossings(line,path));
+        survey.set(run,cached = {line,points,mask: outsideRoad(line,run.width/2-.01)});
+      }
+      const {line,points} = cached;
+      const all = spurs.length ? points.concat(spurs.flatMap(path => crossings(line,path))) : points;
+      const size = width(run,cell);
+      ctx.clip(cell >= 8 ? cached.mask : outsideRoad(line,size/2-.01),'evenodd');
+      const radius = size/2;
+      for (const [i,at] of all.entries()) {
+        const x = camera.e + at[0]*camera.a, y = camera.f + at[1]*camera.d;
+        const pad = (radius+.83)*camera.a;
+        if (x < -pad || y < -pad || x > canvasWidth+pad || y > canvasHeight+pad) continue;
+        if (all.some(([x,y],j) => j<i && Math.hypot(at[0]-x,at[1]-y)<.5)) continue;
+        fades.push({at,radius,color:run.color ?? colors[run.paving]});
+      }
+    }
     ctx.lineWidth = townStreetWidth;
     ctx.strokeStyle = material === 'snow' ? '#70879b' : '#78654b';
     ctx.stroke(lanes);
     ctx.lineWidth = townStreetWidth - .2;
     const level = !texture || style.mode === 'schematic' || cell < 9 ? 0 : cell >= 30 ? 128 : 64;
-    ctx.strokeStyle = surface(ctx,material,color,level,finish?.density ?? style.density ?? 1,1);
+    ctx.strokeStyle = surface(ctx,paving,color,level,finish?.density ?? style.density ?? 1,1);
     ctx.stroke(lanes);
+    for (const fade of fades) {
+      ctx.save();
+      feather(ctx,fade.at,fade.radius,fade.color,1);
+      ctx.stroke(lanes);
+      ctx.restore();
+    }
+    ctx.restore();
     for (const [x, y] of doors) {
       ctx.fillStyle = '#927659';
       ctx.fillRect(x - 0.38, y, 0.76, 0.36);
@@ -227,7 +343,7 @@ export function createRoads(
   }
   const compiled = new WeakMap<RegionalSheet['segments'], Part[]>();
   const cache = new Map<string, CanvasPattern>();
-  function surface(ctx: CanvasRenderingContext2D, material: RoadMaterial, color: string,
+  function surface(ctx: CanvasRenderingContext2D, material: Paving, color: string,
     level: number, density: number, units: number) {
     if (!level) return color;
     const key = [material,color,level,density,units].join(':');
@@ -263,6 +379,9 @@ export function createRoads(
         ...style.segments?.[key],
       };
       const spans = runs(segment, finish);
+      const paving = (run: Run) =>
+        run.material === 'stone' && !finish.material && !finish.color && style.mode !== 'schematic'
+          ? cityStone(segment.feature) : run.material;
       const joins = spans.slice(1).map((b,i) => roadJoin(spans[i],b));
       for (const [i,run] of spans.entries()) {
         const before = joins[i-1], after = joins[i];
@@ -284,9 +403,10 @@ export function createRoads(
         }
         result.push({
           ...run, body,
+          paving: paving(run),
           cap: body && !Object.hasOwn(approaches, segment.feature)
             ? (!before ? run.points[0] : !after ? run.points.at(-1) : undefined) : undefined,
-          seam: after, next: after && spans[i+1],
+          seam: after, next: after && {...spans[i+1], paving: paving(spans[i+1])},
           truss: run.structure && prepareTruss(
             run.structure === 'suspension' ? suspensionReach(run.points, ground) :
               segment.feature === 'unova/village-bridge' ? villageReach(run.points, ground) : run.points,
@@ -297,6 +417,22 @@ export function createRoads(
           feature: segment.feature,
           bounds: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
         });
+      }
+    }
+    // The station walk shares its first block with an avenue. Keep the
+    // richer plaza finish on top across the entire common stretch.
+    if (result.some(r => r.paving === 'granite'))
+      result.sort((a,b) => Number(b.paving === 'granite') - Number(a.paving === 'granite'));
+    const groundRuns = style.mode === 'schematic' ? [] : result.filter(streetLevel);
+    for (const [i,run] of groundRuns.entries()) {
+      const [x,y,u,v] = run.bounds;
+      for (let j = 0; j < i; j++) {
+        const other = groundRuns[j];
+        if (run.feature === other.feature || (run.paving === other.paving && run.color === other.color)) continue;
+        const [l,t,r,b] = other.bounds;
+        if (x>r || y>b || u<l || v<t) continue;
+        for (const at of crossings(run.points,other.points))
+          (run.junctions ??= []).push({other,at: world(at)});
       }
     }
     compiled.set(segments, result);
@@ -337,10 +473,11 @@ export function createRoads(
             ? 64
             : 0;
     levels.set(segments, level);
+    if (style.mode !== 'schematic') painted.set(id,visible);
     ctx.save();
     ctx.setLineDash([]);
     const detail = pixels >= 8 && style.mode !== 'schematic';
-    const paint = (run: Run) => surface(ctx, run.material, run.color ?? colors[run.material], level, run.density, unit);
+    const paint = (run: Run, paving: Paving) => surface(ctx, paving, run.color ?? colors[paving], level, run.density, unit);
     ctx.lineJoin = 'round';
     // Cases first, then cores. Keep the uncut path for dashes and hit tests.
     for (const edge of [true,false]) {
@@ -351,7 +488,7 @@ export function createRoads(
         ctx.lineWidth = (width(run, pixels) + (edge ? 2 * Math.max(1 / pixels, run.shoulder) : 0)) * unit;
         ctx.strokeStyle = edge
           ? casing(run)
-          : run.fallback ? '#f6deb0' : paint(run);
+          : run.fallback ? '#f6deb0' : paint(run,run.paving);
         ctx.stroke(body || run.path);
         if (!body) continue;
         ctx.fillStyle = ctx.strokeStyle;
@@ -371,7 +508,7 @@ export function createRoads(
         ctx.fill(edge ? join.edge : join.core);
         if (edge) continue;
         const opacity = ctx.globalAlpha;
-        ctx.fillStyle = paint(join.next);
+        ctx.fillStyle = paint(join.next,run.next.paving);
         for (const band of join.bands) {
           ctx.globalAlpha = opacity * band.alpha;
           ctx.fill(band.path);
@@ -380,6 +517,24 @@ export function createRoads(
       }
     }
     ctx.lineCap = 'butt';
+    ctx.setLineDash([]);
+    if (detail) for (const run of visible) {
+      if (!run.junctions) continue;
+      for (const {other,at} of run.junctions) {
+        if (!visible.includes(other)) continue;
+        ctx.save();
+        const priority = (arm: Part) => arm.paving === 'setts' ? 3 : arm.paving === 'limestone' ? 2 : arm.width;
+        const main = priority(run) > priority(other) ? run : other;
+        const branch = main === run ? other : run;
+        feather(ctx,at,main.width/2,main.color ?? colors[main.paving],unit);
+        ctx.lineWidth = branch.width*unit;
+        ctx.stroke(branch.body ?? branch.path);
+        ctx.lineWidth = main.width*unit;
+        ctx.strokeStyle = paint(main,main.paving);
+        ctx.stroke(main.body ?? main.path);
+        ctx.restore();
+      }
+    }
     for (const run of visible) {
       if (run.fallback) continue;
       if (run.truss) {

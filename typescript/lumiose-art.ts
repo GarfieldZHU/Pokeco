@@ -74,15 +74,33 @@ export function paintLumiose(c: CanvasRenderingContext2D, id: string, roof: stri
     path('M38 94V76H62V94Z','#32648b');
     return;
   }
+  if (id==='kalos/hotel-z' || id==='kalos/quasartico') {
+    const hotel = id==='kalos/hotel-z';
+    path('M9 29L25 12H91V81L79 94H9Z',hotel?'#c0936c':'#477483');
+    path('M9 29H79V94H9Z',hotel?'#f1c990':'#a9d4da');
+    path('M4 30L17 10L32 4H85L96 20L81 30Z',hotel?'#684859':'#46647a');
+    for (const y of [34,51,68]) {
+      for (const x of [14,29,46,63]) {
+        box(x,y,10,12,ink); box(x+1,y+1,8,9,hotel?'#ffdda1':'#5bafc1');
+      }
+      box(7,y+12,74,3,ivory);
+    }
+    path('M38 94V75H62V94Z',ink);
+    path('M26 79L34 70H69L76 79Z',hotel?'#b4473e':'#39788f');
+    if (hotel) path('M32 11H59V16L42 29H59V34H32V29L49 16H32Z','#ffdf86');
+    else path('M48 2L63 17L48 32L33 17Z','#9df0df');
+    return;
+  }
   // Boulevard shops share a stone party wall and slate mansard. Keep the
   // storefront emblem at icon scale, add dormers and glazing only up close.
-  const press = id === 'kalos/lumiose-press', trial = id === 'kalos/battle-institute';
+  const block = id.startsWith('kalos/block-');
+  const press = id === 'kalos/looker-bureau' || id === 'kalos/lumiose-press', trial = id === 'kalos/battle-institute';
   const studio = id === 'kalos/pr-video-studio';
   const shop = id.startsWith('kalos/cafe-') || ['kalos/lysandre-cafe','kalos/shutterbug-cafe',
     'kalos/juice-shoppe','kalos/coiffure-clips','kalos/stone-emporium','kalos/loto-id',
-    'kalos/restaurant-le-wow','kalos/boutique-couture','kalos/lumiose-galette'].includes(id);
-  if (shop || press || trial || studio) {
-    const slate = trial ? '#436580' : press ? '#49566c' : '#59617b';
+    'kalos/restaurant-le-nah','kalos/friseur-furfrou','kalos/restaurant-le-wow','kalos/boutique-couture','kalos/lumiose-galette'].includes(id);
+  if (block || shop || press || trial || studio) {
+    const slate = block ? roof : trial ? '#436580' : press ? '#49566c' : '#59617b';
     path('M8 39L22 22H95V80L82 93H8Z','#bda283');
     path('M8 38H82V93H8Z','#f6dbac');
     path('M82 41L95 27V80L82 93Z','#b69579');
@@ -126,6 +144,13 @@ export function paintLumiose(c: CanvasRenderingContext2D, id: string, roof: stri
       for (const x of [9,32,58,77]) box(x,69,4,24,ivory);
     }
     path('M31 39V23Q47 4 63 23V39Z',roof);
+    if (block) {
+      if (id.endsWith('1') || id.endsWith('3')) {
+        path('M3 39L21 10H76L84 41Z',roof);
+        for (const x of [15,39,63]) box(x,20,10,14,ivory);
+      }
+      return;
+    }
     if (trial) {
       path('M4 44L47 8L87 44L74 41L47 20L16 43Z',ivory);
       path('M6 39H84V45H6Z',roof);

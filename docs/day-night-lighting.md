@@ -41,3 +41,9 @@ The build retains raw rows and flags from the [pinned sources](pokedex-ecology.m
 Run `node scripts/check-encounters.ts`, `node scripts/check-atlas-controller.ts`, `node scripts/check-day-night-lighting.ts` and `node scripts/check-terrain-effects.ts` after building. Set `POKECO_LIGHTING_SCREENSHOTS` to a local output directory to save period comparisons. Check exact pixel restoration, zero new terrain requests on toggles, independent layers, emitter visibility, keyboard controls and three-language round trips. A 16.7 ms frame interval remains the mobile target. The existing browser regression ceiling is 40 ms.
 
 This integrates the time controls and encounter work from [PR #135](https://github.com/GarfieldZHU/Pokeco/pull/135) with the clock and compositor from [PR #152](https://github.com/GarfieldZHU/Pokeco/pull/152). Seasonal art, per-game clock simulation and real-time shadow casting remain outside this version.
+
+## Window reflections and diagnostics (#221)
+
+At dusk and night the shared foreground compositor projects the active facade lights down-screen into a cached town stamp. It clips to ordered water polygons plus a faint quarter-cell shore fringe, then subtracts roads and town paths. Canvas and WebGL terrain share this static screen blend. It needs no additional tiles, clock or animation loop. Setting `terrainEffects.water` to false suppresses reflections. Disabling lighting, hiding buildings or supplying an empty light list also removes the corresponding reflections. The Z-A illustration lights its windows after grading, so the cached inset survives period changes.
+
+Open `?debug=overlay#map` for tile levels, label bounds, road picking and compositor diagnostics. Run `node scripts/check-visual-hierarchy.ts --review` after the build to save 1366 and 360 CSS pixel DPR2 comparisons under `target/visual221/current/`. CI measures luminance changes with and without labels, routes and selection.

@@ -1,3 +1,4 @@
+import { districtLots } from '../typescript/lumiose-districts.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -21,7 +22,7 @@ type Layout = {size: Point; nodes: Record<string,Point>; layers: {terrain: strin
 // Lower bounds, not snapshots. Add newly promoted regions here without
 // changing the tests or the shared Johto/Kanto sheet model.
 const promoted: Record<string, [settlements: number, roofs: number, landmark: string]> = {
-  kalos: [16, 45, 'prism-tower'],
+  kalos: [16, 54, 'prism-tower'],
   unova: [15, 39, 'nuvema-juniper'],
   johto: [10, 76, 'bell-tower'], kanto: [10, 68, 'oak-lab'],
   hoenn: [16, 90, 'mauville-gym'], sinnoh: [17, 89, 'sunyshore-lighthouse'],
@@ -224,7 +225,7 @@ test('X/Y Centrico Plaza keeps the tower entrance, three clinics and the bouleva
 
 test('Lumiose shops have walkable doors, distinct plots and a clear central plaza', () => {
   const town = inventory.towns.find(t => t.townId === 'kalos/lumiose-city')!;
-  assert.ok(town.buildings.length >= 27);
+  assert.ok(town.buildings.length >= 36);
   for (const [i, building] of town.buildings.entries()) {
     const { id, center: [x,y], size: [w,h] } = building;
     assert.equal(streetAccess(town,id,[x,y+h/2]).kind, 'street', id);
@@ -272,5 +273,30 @@ test('Platinum and BW reviewed plots clear mountain toes, including all four cor
         assert.equal(layout.layers.findLast(l=>inside(point,l.polygon))?.terrain,'land',id);
       }
     }
+  }
+});
+
+
+test('Z-A lots stay inside the boulevard, separate and aligned to district anchors', () => {
+  const scenes = read<{id:string; size:Point; places:{location:string; cell:Point}[]}[]>('scenes');
+  const {places,size} = scenes.find(scene=>scene.id==='za-lumiose-districts')!;
+  const {locations} = read<{regions:{id:string; locations:{id:string;point:Point}[]}[]}>('atlas')
+    .regions.find(r=>r.id==='lumiose')!;
+  for (const id of ['hotel-z','bleu-6-roof']) {
+    const {point} = locations.find(p=>p.id===id)!;
+    assert.deepEqual(point.map((x,i)=>Math.round(x*size[i])),places.find(p=>p.location==='lumiose/'+id)!.cell);
+  }
+  for (const [i,[x,y,w,h,id]] of districtLots.entries()) {
+    const key = id+' '+x+','+y;
+    assert.ok(Math.hypot(Math.abs(x-79)+w/2, Math.abs(y-h/2-58)+h/2)<53-1.95, key);
+    for (const [a,b,u,v,other] of districtLots.slice(i+1)) {
+      assert.ok(Math.abs(a-x)>=(w+u)/2+.14 || y<=b-v-.14 || b<=y-h-.14, key+' / '+other);
+    }
+  }
+  for (const [place,id] of [['rouge-8','hotel-richissime'],['hotel-z','hotel-z'],
+    ['centrico-plaza','prism-tower'],['gare-de-lumiose','gare'],['bleu-6-roof','block-2']]) {
+    const [u,v] = places.find(p=>p.location==='lumiose/'+place)!.cell;
+    assert.ok(districtLots.some(([x,y,w,h,asset]) => asset===id && Math.abs(u-x)<=w/2 &&
+      v>=y-h && v<=y+1.5), place);
   }
 });

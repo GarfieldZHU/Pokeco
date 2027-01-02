@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { continuousLanes, laneCurve, roadJoin } from '../typescript/road-joins.ts';
+import { roadBoundary, crossings, continuousLanes, laneCurve, roadJoin } from '../typescript/road-joins.ts';
 import type { Run } from '../typescript/road-model.ts';
 
 const snow: Run = {
@@ -59,4 +59,26 @@ test('only isolated street elbows merge, without changing the survey', () => {
   const fork = [...pair,[[0,0],[2,0]]] as const;
   assert.deepEqual(continuousLanes(fork,[]),fork);
   assert.deepEqual(pair[1],[[0,2],[0,0]]);
+});
+
+test('surface joins include T stops, reversed tips and true intersections only once', () => {
+  const main = [[-4,0],[0,0],[4,0]] as const;
+  assert.deepEqual(crossings(main,[[0,0],[0,-1]]),[[0,0]]);
+  assert.deepEqual(crossings(main,[[8,0],[4,0]]),[[4,0]]);
+  assert.deepEqual(crossings(main,[[-2,-1],[0,1],[2,-1]]),[[-1,0],[1,0]]);
+  assert.deepEqual(crossings(main,[[0,-1],[0,.01]]),[[0,0]]);
+  assert.deepEqual(crossings(main,[[0,-1],[0,-.01]]),[]);
+  assert.deepEqual(crossings(main,[[-2,.2],[3,.2]]),[]);
+  assert.deepEqual(crossings(main,[]),[]);
+});
+
+test('the lane mask follows the public road through a bend without clipping the sidewalk', () => {
+  const turn = [[-2,0],[0,0],[0,3]] as const;
+  assert.deepEqual(roadBoundary(turn,.5),[
+    [-2,.5],[-.5,.5],[-.5,3],[.5,3],[.5,-.5],[-2,-.5],
+  ]);
+  assert.deepEqual(roadBoundary(turn.toReversed(),.5), [
+    [.5,3],[.5,-.5],[-2,-.5],[-2,.5],[-.5,.5],[-.5,3],
+  ]);
+  assert.ok(roadBoundary([[-2,0],[0,0],[-2,0]],.5).flat().every(Number.isFinite));
 });

@@ -173,3 +173,14 @@ test('street elbows join separate legs without extending a door or an unrelated 
   assert.deepEqual(laneElbows('test', library), []);
   assert.deepEqual(laneElbows('sinnoh/canalave-city', library)[0].at(-1), [-15.235,.765]);
 });
+
+test('the station frontage stays on the shared Lumiose avenue past Prism Tower', () => {
+  const towns = JSON.parse(readFileSync('data/world/town-buildings.json','utf8')).towns as TownExterior[];
+  const town = towns.find(t => t.townId === 'kalos/lumiose-city')!;
+  const road = {feature:'kalos/lumiose-station', mode:'walk', points:[[448,267],[473,267],[473,264]]} as const;
+  const runs = survey({...sheet, layers:[{terrain:'city',polygon:[[400,200],[500,200],[500,300],[400,300]]}]},
+    [{...town,center:[448.5,267.5]}]).runs(road);
+  assert.deepEqual(runs[0].points.slice(0,2),[[448,267],[456,267]]);
+  assert.deepEqual(runs.at(-1)!.points.at(-1),[473,265.5]);
+  assert.equal(road.points.length,3);
+});

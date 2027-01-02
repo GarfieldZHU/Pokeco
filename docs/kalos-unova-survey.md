@@ -4,7 +4,7 @@ English | [中文](../zh_CN/docs/kalos-unova-survey.md) · [Buildings](town-buil
 
 ## What the map represents
 
-The X/Y sheet has 45 exterior records in 16 settlements. The [building inventory](../data/world/town-buildings.json) links each property to an edition reference. The inventory samples landmarks and services. Exact footprints, doorway offsets, facade colors, lights, planting and pavement are authored for this atlas. No game image is shipped. These changes are staged locally for #172, #173 and #211.
+The X/Y sheet has 54 exterior records in 16 settlements. The [building inventory](../data/world/town-buildings.json) links each property to an edition reference. The inventory samples landmarks and services. Exact footprints, doorway offsets, facade colors, lights, planting and pavement are authored for this atlas. No game image is shipped. These changes are staged locally for #172, #173 and #211.
 
 - [X/Y Lumiose](https://bulbapedia.bulbagarden.net/wiki/Lumiose_City) supplies five gates, four avenues, the ring, facilities and their clockwise order. The station is east, after the Route 16 gate. The train still requires the TMV pass. [Chinese names](https://wiki.52poke.com/wiki/密阿雷市) inform the labels.
 - The [official Legends: Z-A overview](https://legends.pokemon.com/en-us/story-world/lumiose-city) guides the open central plaza, two southern gardens, planted riverbanks and roof palette. The [Saison Canal](https://bulbapedia.bulbagarden.net/wiki/Saison_Canal) runs beneath the plaza. Two visible reaches and four live bridge decks represent it. The channel beneath the tower is implicit. Rooftops, Wild Zones, redevelopment and story changes stay in the separate Z-A continuity.
@@ -17,7 +17,7 @@ The puddles along [Route 8](https://bulbapedia.bulbagarden.net/wiki/Unova_Route_
 
 ## Lumiose street frontage
 
-The X/Y city has 27 interactive exteriors. The 14 additions cover the Battle Institute, Lumiose Press, Loto-ID Center, Stone Emporium, Juice Shoppe, Coiffure Clips, Restaurant Le Wow and seven cafés. The [X/Y street directory](https://bulbapedia.bulbagarden.net/wiki/Lumiose_City), [Chinese city index](https://wiki.52poke.com/wiki/密阿雷市) and [Japanese shop list](https://pente.koro-pokemon.com/xy/map-miare-city.shtml) guide the names and neighbourhoods. Plots are compressed to fit the ring. The station remains on the east in X/Y. The separate Z-A scene retains its southern terminus.
+The X/Y city has 36 interactive exteriors. The previous 14 additions cover the Battle Institute, Lumiose Press, Loto-ID Center, Stone Emporium, Juice Shoppe, Coiffure Clips, Restaurant Le Wow and seven cafés. The [X/Y street directory](https://bulbapedia.bulbagarden.net/wiki/Lumiose_City), [Chinese city index](https://wiki.52poke.com/wiki/密阿雷市) and [Japanese shop list](https://pente.koro-pokemon.com/xy/map-miare-city.shtml) guide the names and neighbourhoods. Plots are compressed to fit the ring. The station remains on the east in X/Y. The separate Z-A scene retains its southern terminus.
 
 The tower has a clear 5.35-cell plaza. Doorways connect to live streets. Roof shapes, enamel signs and shopfronts are original vector elevations rendered in the shared cache. The garden pass checks roof bounds, road curves and canal clearance before placing small trees and ornamental basins. The basins are decorative and add no water routes. Keep these features on the ground when hiding buildings.
 
@@ -38,3 +38,9 @@ node scripts/check-unova-preview.ts --kalos
 ```
 
 Review the screenshots in `target/kalos-review/` and `target/unova-review/`. Check both rendering paths, all three widths, light reset, plaza opacity, the four bridges and the tower entrance. A browser viewport does not establish physical phone performance.
+
+### Lumiose district review
+
+The next nine X/Y plots cover Restaurant Le Nah, Friseur Furfrou, Looker Bureau and cafés Classe, Woof, Rouleau, Gallant, Kizuna and Cyclone. Each has a street path and a localised name. The [official city introduction](https://legends.pokemon.com/en-us/story-world/lumiose-city), [Vert District](https://bulbapedia.bulbagarden.net/wiki/Vert_District) and [Hotel Z](https://bulbapedia.bulbagarden.net/wiki/Hotel_Z) inform the separate Z-A inset. The station and Pokémon Center face one another on the south side, Hotel Z sits off the main road, and the tower anchors five coloured plazas.
+
+The inset has eight civic or service buildings and 36 illustrative blocks. Only existing scene anchors are selectable. The building dimensions, facades, gardens, canal curves and secondary lanes are original schematic interpretations. Edit the lots in `typescript/lumiose-districts.ts` and the linked anchors in `data/world/scenes.json` together. The street graph in the scene retains the documented journey. The decorative streets add no travel links. The browser check rasterizes the actual paths at eight samples per cell, walks from Centrico Plaza to every door and checks water and street incursions. The entry cap and the tower's plaza are intentional exceptions.

@@ -327,6 +327,13 @@ export function survey(sheet: RegionalSheet, exteriors: readonly TownExterior[] 
         ],
       };
     }
+    // Preserve the shared eastbound avenue before snapping to the station
+    // entrance. Otherwise its diagonal shortcut clips the tower footprint
+    // and the detour creates a second curb just below the avenue.
+    if (roadId(s) === 'kalos/lumiose-station:walk:448,267>473,264' &&
+        s.points[1][1] === 267 && s.points[1][0] > 456) {
+      s = {...s, points:[s.points[0],[456,267],...s.points.slice(1)]};
+    }
     if (!landMode(s.mode)) return result;
     s = { ...s, points: clearStreet(s.points, blocks) };
     let start = 0;

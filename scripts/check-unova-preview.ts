@@ -187,7 +187,7 @@ try {
       }
       return {towns:groups.length,checked};
     },sheetId);
-    assert.ok(count.towns >= (kalos ? 16 : 13) && count.checked >= (kalos ? 45 : 39));
+    assert.ok(count.towns >= (kalos ? 16 : 13) && count.checked >= (kalos ? 54 : 39));
     assert.ok(tiles.size,'No '+sheetId+' L8 imagery loaded');
     assert.deepEqual(errors,[]);
     console.log({width,gpu,tiles:tiles.size,areas:areas.length,...count});
