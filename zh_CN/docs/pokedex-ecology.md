@@ -6,7 +6,7 @@
 
 固定快照的 66 种方式、363 条条件和 53 个版本均有中日文标签。构建时按语言优先采用上游原文。`data/world/encounter-terminology.json` 以条件标识符关联固定快照的英文说明及项目译文。三条缺少英文说明的传说鸟捕获条件按标识符补译。翻译需保留任选、同时在队和事件先后之别。
 
-1,541 条分区中，有 2 条使用数据源或已对齐的中日文地点名，1,037 条使用项目译名规则，502 条仍需回退。道路编号必须与父地点的路线编号相符。路段方向复用同地区的地点名，朋友狩猎区的属性复用固定快照的属性表。楼层、潮汐和洞窟石柱保留独立标签。未知分区继续回退。巢穴字母和楼层编号分别保留。这些标签不会增加地图落点。构建后查阅 `encounters/locale-coverage.json`，执行 `node scripts/check-encounters.ts` 核对双索引。[分区剩余工作](https://github.com/GarfieldZHU/Pokeco/issues/50)。
+1,541 条分区中，有 2 条使用数据源或已对齐的中日文地点名，1,040 条使用项目译名规则，499 条仍需回退。道路编号必须与父地点的路线编号相符。路段方向复用同地区的地点名，朋友狩猎区的属性复用固定快照的属性表。楼层、潮汐和洞窟石柱保留独立标签。未知分区继续回退。巢穴字母和楼层编号分别保留。这些标签不会增加地图落点。构建后查阅 `encounters/locale-coverage.json`，执行 `node scripts/check-encounters.ts` 核对双索引。[分区剩余工作](https://github.com/GarfieldZHU/Pokeco/issues/50)。
 
 [帕底亚巨坑](https://bulbapedia.bulbagarden.net/wiki/Great_Crater_of_Paldea)的烈空坐记录在两版 DLC 均使用现有的地表地标。标记表示具名地点，悬崖上的精确坐标尚未核实。第零区与零之大空洞分别保留独立的入口。
 
@@ -45,7 +45,9 @@ PKHeX 野外合法性表覆盖帕底亚、北上乡及生态巨蛋。该来源�
 
 | 有记录地点 | 至少一个版本有落点 | 完全未绘 | 存在版本缺口的地点 | 缺失的地点与版本组合 |
 | --- | --- | --- | --- | --- |
-| 693 | 507 | 186 | 189 | 406 |
+| 693 | 507 | 186 | 187 | 399 |
+
+[关都冠军之路](https://bulbapedia.bulbagarden.net/wiki/Victory_Road_(Kanto))的《金／银／水晶》和两版 Let’s Go 仅使用世界地图位置，地区详图限定《心金／魂银》。[遗迹迷隧道](https://bulbapedia.bulbagarden.net/wiki/Maniac_Tunnel)与施工前的洞窟共享入口。《钻石／珍珠》只标世界地图入口，《白金》同时提供地区入口。分区 115–117 按已捕获未知图腾的种类数保留三个阶段。
 
 《黑／白》的 51 处合众遭遇地点都有地表定位。[Ｎ的城堡](https://bulbapedia.bulbagarden.net/wiki/N%27s_Castle)、[试练之室](https://bulbapedia.bulbagarden.net/wiki/Trial_Chamber)和[引导之室](https://bulbapedia.bulbagarden.net/wiki/Guidance_Chamber)分别借用联盟、冠军之路和吹寄洞穴的入口。地点名称和遭遇记录仍指向室内，标记仅表示入口，不表示整条道路均有分布。仅《黑／白》使用这些入口，《黑２／白２》保留独立的定位缺口。
 

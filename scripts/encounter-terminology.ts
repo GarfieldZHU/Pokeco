@@ -51,6 +51,9 @@ export function itemCondition(slug: string, items: ReadonlyMap<string, AtlasName
 }
 
 const areaTerms = new Map<string, [string, string]>([
+  ['0-9-different-unown-caught', ['已捕获 0–9 种未知图腾', 'アンノーンを 0～9 種類捕獲']],
+  ['10-25-different-unown-caught', ['已捕获 10–25 种未知图腾', 'アンノーンを 10～25 種類捕獲']],
+  ['26-plus-different-unown-caught', ['已捕获至少 26 种未知图腾', 'アンノーンを 26 種類以上捕獲']],
   ['inside-b1f', ['内部 · 地下 1 层', '内部 · 地下 1 階']], ['inside-exit', ['内部出口', '内部の出口']],
   ['before-pillar-1', ['第 1 根柱子前', '1 本目の柱の手前']], ['after-pillar-3', ['第 3 根柱子后', '3 本目の柱の先']],
   ['between-pillars-1-and-2', ['第 1、2 根柱子之间', '1 本目と 2 本目の柱の間']],

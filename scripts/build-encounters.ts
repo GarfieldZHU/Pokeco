@@ -145,7 +145,7 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
   const byLocation = Map.groupBy(serialized, row => row[1]);
   const bySpecies = Map.groupBy(serialized, row => row[4]);
   const scoped = JSON.parse(await readFile(new URL('../data/world/encounter-location-placements.json', import.meta.url), 'utf8')) as
-    Record<string, { feature: string; source: string; region?: string; interiorZh?: string; views: Record<string, string[]> }>;
+    Record<string, { feature: string; source: string; region?: string; interiorZh?: string; interiorJa?: string; views: Record<string, string[]> }>;
   const gameIds = new Map(versions.map(version => [version.identifier, +version.id]));
   const scopedLocations = new Map<number, { featureId: string; placements: EncounterLocation['placements']; placementSource: string; region?: string }>();
   for (const [slug, { feature, source, region, views }] of Object.entries(scoped)) {
@@ -180,8 +180,9 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
     const scopedLocation = scopedLocations.get(+location.id);
     // A surface access point can represent an interior. Keep the room's
     // source identity in all three locales instead of relabelling it as the road.
-    const interiorZh = scoped[location.identifier]?.interiorZh;
-    const names = interiorZh ? { ...labelLocation(location.id, location.identifier), zh: interiorZh }
+    const { interiorZh, interiorJa } = scoped[location.identifier] ?? {};
+    const interior = interiorZh && labelLocation(location.id, location.identifier, true);
+    const names = interior ? { ...interior, zh: interior.zh || interiorZh!, ja: interior.ja || interiorJa }
       : (scopedLocation && byFeature.get(scopedLocation.featureId)?.names) ?? feature?.names ?? labelLocation(location.id, location.identifier.replaceAll('-', ' '));
     return [location.id, { region, feature, scopedLocation, names }] as const;
   }));
