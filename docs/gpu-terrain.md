@@ -121,3 +121,11 @@ A Chromium Range probe against the existing Platinum preview on Pages at `421d39
 ### Mixed roof ordering regression
 
 The GPU instance check overlays five synthetic lots in Jubilife coordinates. A selected and an oversized lot surround a three-roof batch. Reversing the list must visibly change the reference. Both orders must submit the batch and keep the fraction of channels differing by more than 32 below 0.5% in the local crop. A failed submission must produce byte-identical Canvas pixels. The fixture never changes published placements. Compact image fidelity remains tracked in [#216](https://github.com/GarfieldZHU/Pokeco/issues/216).
+
+### v20 diagnostic for #216 and #220
+
+Run `node scripts/check-terrain-effects.ts --audit-compact --output=target/compact`. Add `--base=https://garfieldzhu.github.io/Pokeco/` only when the local field and tile files match the deployment. Both cameras use the same aligned canvas stack. Chromium DPR2 on a8bd791 measured 7.17 mean maximum RGB channel difference and 4.52% above 20. Both exceed the replacement thresholds. Keep L16/L32.
+
+The second pass hides labels, toggles buildings and roads to isolate their visible pixels, and samples the semantic mask at water boundaries. It estimates visible building edges from adjacent samples. The classes are diagnostic and do not alter the full-frame score. In this view, 17.18% of bank samples, 11.04% of water, 2.85% of open land, 4.48% of building edges and 0.02% of road samples exceeded 20. CI checks for missing classes. The output directory contains the original frames for visual comparison.
+
+In an external Chromium page, a direct read of two Unova tiles from Pages used one HTTP 206 response with hidden validation headers and two fallback WebP requests. An independent loopback server exposing ETag and Content-Range used three range requests and zero fallback requests. Repeating the reads made no further requests and the decoded pixels matched. These browser results do not cover physical phone power or background recovery.
