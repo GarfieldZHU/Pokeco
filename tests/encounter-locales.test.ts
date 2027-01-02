@@ -36,3 +36,28 @@ test('Sinnoh lettered floors and mountain approaches never collapse into the par
   }
   assert.equal(areaTerm('b1f-unknown','',parent), undefined);
 });
+
+test('area directions retain the exact road number and localized compass order', () => {
+  const route = { ...parent, en: 'Route 27 east segment' };
+  assert.deepEqual(areaTerm('', 'Road 27', route), { zh: '27 号道路', ja: '27番道路' });
+  assert.equal(areaTerm('', 'Road 2', route), undefined);
+  assert.equal(areaTerm('', 'Road 27 west', route), undefined);
+  assert.deepEqual(areaTerm('south-east-of-route-129', '', parent),
+    { zh: '129 号道路东南侧', ja: '129番道路の南東側' });
+  assert.equal(areaTerm('near-of-route-129', '', parent), undefined);
+  const slug = 'east-towards-eterna-city';
+  assert.equal(areaTerm(slug, '', parent), undefined);
+  assert.deepEqual(areaTerm(slug, '', parent, id => id === 'eterna-city' ? parent : undefined),
+    { zh: '东段 · 往百代市', ja: '東側 · ハクタイシティ方面' });
+});
+
+test('subareas distinguish tide, pillar order, rooms and basements', () => {
+  for (const locale of ['zh', 'ja'] as const) {
+    const terms = ['low-tide', 'high-tide', 'pillar-1', 'pillar-2', 'pillar-3', 'between-pillars-1-and-2',
+      'between-pillars-2-and-3', 'bf1', 'room-1', 'b2f-left', 'b2f-right'];
+    const labels = terms.map(id => areaTerm(id, '', parent)?.[locale]);
+    assert.ok(labels.every(Boolean));
+    assert.equal(new Set(labels).size, terms.length);
+  }
+  assert.equal(areaTerm('pillar-4', '', parent), undefined);
+});

@@ -11,11 +11,11 @@ import { EVENTS_SOURCE, readReviewedEncounters } from './build-reviewed-encounte
 
 export async function writeEncounters(snapshot: URL, output: string, atlas: Atlas): Promise<void> {
   const [encounters, areas, areaProse, locations, locationNames, regions, regionNames, pokemon, speciesNames, versions,
-    versionNames, slots, methods, methodNames, flags, conditions, conditionNames, languages, nationalSpecies, items, itemNames] = await Promise.all([
+    versionNames, slots, methods, methodNames, flags, conditions, conditionNames, languages, nationalSpecies, items, itemNames, types, typeNames] = await Promise.all([
     'encounters', 'location_areas', 'location_area_prose', 'locations', 'location_names', 'regions', 'region_names',
     'pokemon', 'pokemon_species_names', 'versions', 'version_names', 'encounter_slots', 'encounter_methods',
     'encounter_method_prose', 'encounter_condition_value_map', 'encounter_condition_values',
-    'encounter_condition_value_prose', 'languages', 'pokemon_species', 'items', 'item_names',
+    'encounter_condition_value_prose', 'languages', 'pokemon_species', 'items', 'item_names', 'types', 'type_names',
   ].map(name => readTable(snapshot, name)));
   const manifest = JSON.parse(await readFile(new URL('manifest.json', snapshot), 'utf8')) as {
     source_repository: string; source_commit: string;
@@ -185,8 +185,17 @@ export async function writeEncounters(snapshot: URL, output: string, atlas: Atla
       : (scopedLocation && byFeature.get(scopedLocation.featureId)?.names) ?? feature?.names ?? labelLocation(location.id, location.identifier.replaceAll('-', ' '));
     return [location.id, { region, feature, scopedLocation, names }] as const;
   }));
+  const labelType = localized(typeNames, 'type_id');
+  const safariTypes = new Map(types.map(type => [type.identifier, labelType(type.id, '', true)]));
   const areaLabels = resolveEncounterNames(areas, row => namedAreas.has(row.id) ? areaFeatures.get(row.id)!.names : labelArea(row.id, '', true),
-    row => areaTerm(row.identifier, labelArea(row.id, '', true).en, parents.get(row.location_id)!.names));
+    row => {
+      const parent = parents.get(row.location_id)!;
+      const english = labelArea(row.id, '', true).en;
+      const type = safariTypes.get(row.identifier);
+      if (type?.ja && type.zh && english === 'Friend Safari (' + type.en + ')')
+        return { zh: type.zh + '属性', ja: type.ja + 'タイプ' };
+      return areaTerm(row.identifier, english, parent.names, id => byFeature.get(parent.region + '/' + id)?.names);
+    });
   const mapped: EncounterLocation[] = locations.map(location => {
     const { region, feature, scopedLocation, names } = parents.get(location.id)!;
     const locationAreas = areasByLocation.get(location.id) ?? [];

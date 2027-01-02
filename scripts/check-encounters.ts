@@ -171,7 +171,7 @@ for (const language of ['zh', 'ja'] as const) {
   assert.equal(locales.methods[language].fallback, 0);
   assert.equal(locales.versions[language].fallback, 0);
   assert.ok(locales.conditions[language].reviewed >= 240);
-  assert.ok(locales.areas[language].fallback <= 779);
+  assert.ok(locales.areas[language].fallback <= 502);
 }
 assert.equal(index.methods.find(value => value.id === 5)?.names?.ja, 'なみのり');
 assert.equal(index.conditions.find(value => value.id === 3)?.names?.zh, '清晨');
@@ -196,6 +196,10 @@ for (const { id, identifier } of await readTable(snapshot, 'locations')) {
   const expected = expectedAliases[identifier];
   if (expected) assert.equal(byLocation.get(+id)?.featureId, expected);
 }
+assert.equal(byLocation.get(34)?.areaNames?.[144]?.zh, '南段 · 往祝庆市');
+assert.equal(byLocation.get(698)?.areaNames?.[1309]?.ja, '129番道路の南東側');
+assert.equal(byLocation.get(680)?.areaNames?.[1325]?.zh, '水属性');
+assert.equal(byLocation.get(680)?.areaNames?.[1325]?.ja, 'みずタイプ');
 assert.equal(byLocation.get(387)?.areaNames?.[1170]?.zh, '王座之间');
 assert.equal(byLocation.get(387)?.areaNames?.[1170]?.ja, '玉座の間');
 for (const [id, anchor, room] of [[387,'pokemon-league', "N's Castle"], [415,'victory-road','Trial Chamber'],

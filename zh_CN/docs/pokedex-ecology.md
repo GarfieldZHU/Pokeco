@@ -6,7 +6,7 @@
 
 固定快照的 66 种方式、363 条条件和 53 个版本均有中日文标签。构建时按语言优先采用上游原文。`data/world/encounter-terminology.json` 以条件标识符关联固定快照的英文说明及项目译文。三条缺少英文说明的传说鸟捕获条件按标识符补译。翻译需保留任选、同时在队和事件先后之别。
 
-1,541 条分区中，有 2 条使用数据源或已对齐的中日文地点名，760 条使用项目译名规则，779 条仍需回退。分区标识符为空时，只有英文名和父地点完全相同才复用其译名。巢穴字母和楼层编号分别保留。这些标签不会增加地图落点。构建后查阅 `encounters/locale-coverage.json`，执行 `node scripts/check-encounters.ts` 核对双索引。[分区剩余工作](https://github.com/GarfieldZHU/Pokeco/issues/50)。
+1,541 条分区中，有 2 条使用数据源或已对齐的中日文地点名，1,037 条使用项目译名规则，502 条仍需回退。道路编号必须与父地点的路线编号相符。路段方向复用同地区的地点名，朋友狩猎区的属性复用固定快照的属性表。楼层、潮汐和洞窟石柱保留独立标签。未知分区继续回退。巢穴字母和楼层编号分别保留。这些标签不会增加地图落点。构建后查阅 `encounters/locale-coverage.json`，执行 `node scripts/check-encounters.ts` 核对双索引。[分区剩余工作](https://github.com/GarfieldZHU/Pokeco/issues/50)。
 
 [帕底亚巨坑](https://bulbapedia.bulbagarden.net/wiki/Great_Crater_of_Paldea)的烈空坐记录在两版 DLC 均使用现有的地表地标。标记表示具名地点，悬崖上的精确坐标尚未核实。第零区与零之大空洞分别保留独立的入口。
 
