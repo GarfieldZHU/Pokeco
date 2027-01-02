@@ -17,7 +17,7 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const address = server.address();
 assert.ok(address && typeof address === 'object');
-const base = `http://127.0.0.1:${address.port}/`;
+const base = process.argv.find(arg => arg.startsWith('--base='))?.slice(7) ?? `http://127.0.0.1:${address.port}/`;
 const metal = process.argv.includes('--metal');
 const output = process.argv.find(arg => arg.startsWith('--output='))?.slice(9);
 if (output)
@@ -133,6 +133,8 @@ try {
             // for the pixel comparison, preserving relative plane positions.
             await page.locator('#atlas-canvas').evaluate(canvas => {
                 const {x, y} = canvas.getBoundingClientRect();
+                // Keep the same compositing layer before and after the first water draw.
+                canvas.parentElement!.style.willChange = 'transform';
                 canvas.parentElement!.style.translate = `${Math.round(x) - x}px ${Math.round(y) - y}px`;
             });
             await terrainFrame(page);
