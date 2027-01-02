@@ -589,8 +589,8 @@
       "sha256": "486b44803896ba1f2c5f132901ff1f75e166658cb38c62de27f0bb95efab007b"
     },
     "csv/pokemon_form_names.csv": {
-      "bytes": 149264,
-      "sha256": "5457a891b86d476c94f625418878e3b09fe847dbf26ee1e13f199ac815e3789f"
+      "bytes": 149263,
+      "sha256": "611518a329d2eb94f225ca8819aaf43829214d067ada6bf2837641fde0dd3cbe"
     },
     "csv/pokemon_form_pokeathlon_stats.csv": {
       "bytes": 33381,
@@ -754,6 +754,6 @@
     }
   },
   "source_branch": "master",
-  "source_commit": "5787c890a4d0650e4c624bf1d17e5e7286b4500c",
+  "source_commit": "acf7a9d3a061c6865648e8dc6ce970ae664962fc",
   "source_repository": "https://github.com/PokeAPI/pokeapi"
 }
