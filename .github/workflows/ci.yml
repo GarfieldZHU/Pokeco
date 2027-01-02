@@ -72,6 +72,7 @@ jobs:
       - name: Verify rendered atlas and map seams in Chromium
         run: |
           node scripts/check-atlas-browser.ts
+          node scripts/check-vegetation.ts
           node scripts/check-unova-editions.ts
           node scripts/check-story-bridges.ts
           node scripts/check-roads.ts --matrix

@@ -1,0 +1,10 @@
+[
+  {"sheet":"hgss","route":"kanto/route-1","area":295,"versions":[15,16],"source":"https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_1","patches":[["grass",1,471,323,4,8],["grass",1,486,303,5,10],["grass",1,472,291,3,5]]},
+  {"sheet":"hgss","route":"johto/route-29","area":185,"versions":[15,16],"source":"https://bulbapedia.bulbagarden.net/wiki/Johto_Route_29","patches":[["grass",1,274,327,7,4],["grass",1,301,341,8,4]]},
+  {"sheet":"emerald","route":"hoenn/route-119","area":411,"versions":[9],"source":"https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_119","patches":[["long",1,463,233,5,7],["long",1,479,210,4,7]]},
+  {"sheet":"platinum","route":"sinnoh/route-201","area":141,"versions":[14],"source":"https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_201","patches":[["grass",1,196,440,7,4],["grass",1,227,453,8,4]]},
+  {"sheet":"platinum","route":"sinnoh/route-210","area":157,"versions":[14],"source":"https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_210","patches":[["long",1,561,303,3,3],["long",1,579,303,5,4]]},
+  {"sheet":"black-white","route":"unova/route-3","area":625,"versions":[17,18],"source":"https://bulbapedia.bulbagarden.net/wiki/Unova_Route_3","patches":[["grass",1,698,337,5,3],["dark",8,643,343,5,4],["grass",1,632,363,4,5]]},
+  {"sheet":"x-y","route":"kalos/route-4","area":715,"versions":[23,24],"source":"https://bulbapedia.bulbagarden.net/wiki/Kalos_Route_4","patches":[["yellow",14,482,350,3,7],["red",16,492,350,3,7],["shrub",null,478,321,2,7],["shrub",null,494,321,1,7],["red",16,482,321,2,6],["yellow",14,491,321,2,6]]},
+  {"sheet":"x-y","route":"kalos/route-7","area":718,"versions":[23,24],"source":"https://bulbapedia.bulbagarden.net/wiki/Kalos_Route_7","patches":[["purple",15,351,338,5,4],["yellow",14,325,334,6,3]]}
+]

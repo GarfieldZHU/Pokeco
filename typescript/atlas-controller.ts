@@ -1,3 +1,4 @@
+import { loadVegetation } from './regional.js';
 import type { GpuSprites, SpriteInstance } from './gpu-sprites.js';
 import { TimeClock, isTimeMode, type TimeMode, type TimeState } from './time-of-day.js';
 import type { TerrainEffectsOptions } from './terrain-effects.js';
@@ -158,6 +159,7 @@ export class MapController implements AtlasController {
       const hidden = new Set(record.layers?.filter(layer => layer.visible === false).map(layer => layer.id));
       // Old catalogs predate the optional winter layer.
       if (record.regions.includes('unova') && !record.layers?.some(layer => layer.id === 'terrain:unova-winter')) hidden.add('terrain:unova-winter');
+      if (!record.layers?.some(layer => layer.id === 'terrain:vegetation')) hidden.add('terrain:vegetation');
       if (hidden.size) this.hidden.set(viewKey(record.view), hidden);
     }
     const locale = { locale: options.locale, viewLocales: options.viewLocales, layerLocales: options.layerLocales };
@@ -628,6 +630,14 @@ export class MapController implements AtlasController {
       if (visible) layers.delete(id);
       else layers.add(id);
       this.hidden.set(view, layers);
+      if (visible && id === 'terrain:vegetation') void loadVegetation().then(() => {
+        if (!this.lifecycle.signal.aborted) this.renderer.redraw();
+      }).catch(() => {
+        if (!this.lifecycle.signal.aborted && !layers.has(id)) {
+          layers.add(id);
+          this.emit('layerchange', { layerId: id, visible: false }, 'api');
+        }
+      });
       if (view === viewKey(this.view)) {
         if (this.selection && !this.anchor(this.selection)) this.applySelection(null, 'api');
         this.syncControls();

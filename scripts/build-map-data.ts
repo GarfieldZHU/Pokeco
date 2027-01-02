@@ -49,6 +49,7 @@ const ownership: Owner[] = [
   { file: 'view-transfers.json', role: 'routing-graph and surface view transitions', provenance: 'cited transitions and generated reverse links' },
   { file: 'world-sheets.json', role: 'surface registration and regional seam cuts', provenance: 'authored cuts, computed world projection' },
   { file: 'surface-details.json', role: 'detail placement, inset extent, scene anchor alignment', provenance: 'authored constraints, computed transforms' },
+  { file: 'vegetation.json', role: 'route habitats and decorative shrubs', provenance: 'cited editions and PokéAPI methods, schematic footprints' },
   { file: 'terrain-style.json', role: 'configurable render materials', provenance: 'original artwork and cartography' },
   { file: 'town-buildings.json', role: 'building names, sources, footprints and roof types', provenance: 'cited building identities, original footprints' },
   { file: 'map-names-ja.json', role: 'reviewed Japanese names alongside the PokéAPI snapshot', provenance: 'cited game names and reviewed descriptions' },
