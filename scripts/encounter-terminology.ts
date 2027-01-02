@@ -51,6 +51,7 @@ export function itemCondition(slug: string, items: ReadonlyMap<string, AtlasName
 }
 
 const areaTerms = new Map<string, [string, string]>([
+  ['throne-room', ['王座之间', '玉座の間']],
   ['exterior-snowfall', ['室外 · 降雪', '屋外・雪']], ['exterior-blizzard', ['室外 · 暴风雪', '屋外・吹雪']],
   ['4f-small-room', ['4 层小房间', '4 階の小部屋']], ['1f-from-exterior', ['1 层室外入口', '屋外から入る1階']],
   ['b1f-left', ['地下 1 层左侧', '地下 1 階左側']], ['b1f-right', ['地下 1 层右侧', '地下 1 階右側']],

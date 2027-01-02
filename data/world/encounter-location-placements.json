@@ -1,4 +1,22 @@
 {
+  "guidance-chamber": {
+    "feature": "unova/mistralton-cave",
+    "interiorZh": "引导之室",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Guidance_Chamber",
+    "views": { "region/black-white": ["black", "white"], "world": ["black", "white"] }
+  },
+  "trial-chamber": {
+    "feature": "unova/victory-road",
+    "interiorZh": "试练之室",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Trial_Chamber",
+    "views": { "region/black-white": ["black", "white"], "world": ["black", "white"] }
+  },
+  "ns-castle": {
+    "feature": "unova/pokemon-league",
+    "interiorZh": "Ｎ的城堡",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/N%27s_Castle",
+    "views": { "region/black-white": ["black", "white"], "world": ["black", "white"] }
+  },
   "kanto-victory-road-1": {
     "feature": "kanto/victory-road",
     "source": "https://bulbapedia.bulbagarden.net/wiki/Victory_Road_(Kanto)",
