@@ -17,7 +17,7 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const address = server.address();
 assert.ok(address && typeof address === 'object');
-const url = `http://127.0.0.1:${address.port}/`;
+const url = process.argv.find(value => value.startsWith('--base='))?.slice(7) ?? `http://127.0.0.1:${address.port}/`;
 const browser = browserName === 'firefox' ? await firefox.launch() : browserName === 'webkit' ? await webkit.launch() :
   await chromium.launch({ executablePath: process.env.POKECO_CHROMIUM,
     ...(metal ? { channel: 'chromium' as const, args: ['--use-angle=metal', '--enable-gpu'] } : { args: ['--enable-unsafe-swiftshader'] }) });
@@ -124,6 +124,40 @@ async function gpuStats(page: Page) {
     return { active: !!plane && getComputedStyle(plane).display !== 'none',
       ...(gpu ?? { effects: undefined, draws: 0, uploads: 0, renderedFrames: 0, bytes: 0, globalBytes: 0 }) };
   });
+}
+async function nightRoads(cpu: Page, gpu: Page) {
+  for (const town of ['johto/new-bark-town', 'sinnoh/snowpoint-city', 'unova/undella-town']) {
+    await Promise.all([cpu, gpu].map(async page => {
+      await page.evaluate(async id => {
+        const map = window.pokecoTestMap!()!;
+        await map.setRoadStyle({mode:'surface'});
+        map.setLayerVisibility('places', false);
+        map.setTimeOfDay('night', true);
+        map.focusTownExterior(id, {animate:false});
+      }, town);
+      await terrainFrame(page);
+    }));
+    await gpu.waitForFunction(() => !!window.pokecoTestMap!()!.renderer.diagnostics().gpu()?.effects);
+    for (const visible of [true, false, true]) {
+      const cameras = await Promise.all([cpu, gpu].map(async page => {
+        await page.evaluate(show => window.pokecoTestMap!()!.setLayerVisibility('buildings', show), visible);
+        await terrainFrame(page);
+        return page.evaluate(id => {
+          const map = window.pokecoTestMap!()!;
+          const group = map.data.townBuildings!.find(t => t.townId === id)!;
+          const hits = group.buildings.map(b => {
+            const point = map.renderer.featurePoint(b.id);
+            return !!point && map.queryRenderedFeatures(map.project(point)).some(f => f.id === b.id);
+          });
+          return { camera:map.getState().camera, hits };
+        }, town);
+      }));
+      assert.deepEqual(cameras[0], cameras[1]);
+      assert.ok(cameras[0].hits.length && cameras[0].hits.every(hit => hit === visible), town);
+      assert.ok((await gpuStats(gpu)).active, 'Night road comparison needs active GPU terrain');
+      console.log('Night roads', town, visible, await compare(cpu, await screenshot(cpu), await screenshot(gpu)));
+    }
+  }
 }
 async function lifecycle(cpu: Page, gpu: Page) {
   await camera(cpu, 'hgss', [365, 316], 20);
@@ -295,8 +329,9 @@ try {
       if (gpu) await terrainFrame(gpu.page);
       const cpuStationary = await benchmark(cpu.page, false);
       const gpuStationary = gpu ? await benchmark(gpu.page, false) : undefined;
+      if (gpu && available && !mobile) await lifecycle(cpu.page, gpu.page);
+      if (gpu && available) await nightRoads(cpu.page, gpu.page);
       if (gpu && !mobile) {
-        if (available) await lifecycle(cpu.page, gpu.page);
         await embeddedApi(gpu.page, available);
         await embeddedFrame(gpu.page, available);
       }
