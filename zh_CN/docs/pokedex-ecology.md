@@ -45,11 +45,11 @@ PKHeX 野外合法性表覆盖帕底亚、北上乡及生态巨蛋。该来源�
 
 | 有记录地点 | 至少一个版本有落点 | 完全未绘 | 存在版本缺口的地点 | 缺失的地点与版本组合 |
 | --- | --- | --- | --- | --- |
-| 693 | 507 | 186 | 187 | 399 |
+| 693 | 510 | 183 | 184 | 391 |
 
 [关都冠军之路](https://bulbapedia.bulbagarden.net/wiki/Victory_Road_(Kanto))的《金／银／水晶》和两版 Let’s Go 仅使用世界地图位置，地区详图限定《心金／魂银》。[遗迹迷隧道](https://bulbapedia.bulbagarden.net/wiki/Maniac_Tunnel)与施工前的洞窟共享入口。《钻石／珍珠》只标世界地图入口，《白金》同时提供地区入口。分区 115–117 按已捕获未知图腾的种类数保留三个阶段。
 
-《黑／白》的 51 处合众遭遇地点都有地表定位。[Ｎ的城堡](https://bulbapedia.bulbagarden.net/wiki/N%27s_Castle)、[试练之室](https://bulbapedia.bulbagarden.net/wiki/Trial_Chamber)和[引导之室](https://bulbapedia.bulbagarden.net/wiki/Guidance_Chamber)分别借用联盟、冠军之路和吹寄洞穴的入口。地点名称和遭遇记录仍指向室内，标记仅表示入口，不表示整条道路均有分布。仅《黑／白》使用这些入口，《黑２／白２》保留独立的定位缺口。
+《黑／白》的 51 处合众遭遇地点都有地表定位。[Ｎ的城堡](https://bulbapedia.bulbagarden.net/wiki/N%27s_Castle)、[试练之室](https://bulbapedia.bulbagarden.net/wiki/Trial_Chamber)和[引导之室](https://bulbapedia.bulbagarden.net/wiki/Guidance_Chamber)分别借用联盟、冠军之路和吹寄洞穴的入口。《黑２／白２》仅在世界图定位[引导之室](https://bulbapedia.bulbagarden.net/wiki/Mistralton_Cave)和[飞云下水道](https://bulbapedia.bulbagarden.net/wiki/Castelia_Sewers)。《Ｘ／Ｙ》的[闪焰队秘密基地](https://bulbapedia.bulbagarden.net/wiki/Team_Flare_Secret_HQ)和[无名洞窟](https://bulbapedia.bulbagarden.net/wiki/Unknown_Dungeon_\(Kalos\))分别借用石香镇和宝可梦村。地点 675 的两条合众游走记录保留原始版本，按物种筛选时不借用卡洛斯入口。
 
 
 `encounters/index.json` 提供补充来源的记录 ID 范围、固定版本、许可文件与清单相对路径。原 PokéAPI 记录沿用 BSD 许可，PKHeX 衍生记录独立沿用 GNU GPL v3。来源清单、许可副本、交叉映射及审核报告随版本发布。原创活动事实标注采用 MIT，地图和图鉴的相关遭遇记录中展示来源链接。[补充资料包](../../data/encounter-sources/pkhex-sv/README.md) 说明可复核导入、数据校验及精度限制。

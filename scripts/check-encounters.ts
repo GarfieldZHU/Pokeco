@@ -26,6 +26,42 @@ const records = new Map(encounters.map(row => [+row.id, [
   varietySpecies.get(+row.pokemon_id), +row.pokemon_id, slotMethod.get(+row.encounter_slot_id),
   +row.min_level, +row.max_level, ...[...new Set((flags.get(+row.id) ?? []).map(flag => +flag.encounter_condition_value_id))].sort((a, b) => a - b),
 ]]));
+// Encounter methods establish the habitat type, never its exact footprint.
+const vegetation = JSON.parse(await readFile(new URL('../data/world/vegetation.json', import.meta.url), 'utf8')) as {
+  sheet: string; route: string; area: number; versions: number[]; source: string;
+  patches: [string,number | null,number,number,number,number][];
+}[];
+const sheets = await json<import('../typescript/world-sheets.js').WorldSheetData[]>('world-sheets.json');
+const evidence = new Set(Array.from(records.values(), row => [row[2],row[3],row[6]].join('/')));
+const methods = new Map(Object.entries({grass:1, long:1, dark:8, yellow:14, purple:15, red:16, shrub:null}));
+const seen = new Set<string>();
+for (const row of vegetation) {
+  const sheet = sheets.find(s => s.id === row.sheet)?.sheet;
+  assert.ok(sheet && row.versions.length && row.patches.length, row.route);
+  assert.equal(new URL(row.source).protocol, 'https:');
+  const place = index.locations.find(l => l.id === areaLocation.get(row.area));
+  assert.equal(place?.featureId, row.route);
+  for (const [kind,method,x,y,w,h] of row.patches) {
+    seen.add(kind);
+    assert.equal(methods.get(kind), method, row.route);
+    for (const v of row.versions) {
+      assert.ok(place?.placements.some(p => p.view.kind === 'region' && p.view.sheetId === row.sheet && encounterPlacementMatches(p,v)));
+      if (method !== null) assert.ok(evidence.has([row.area,v,method].join('/')), row.route);
+    }
+    assert.ok(w > 0 && h > 0 && x >= w && y >= h && x+w < sheet.size[0] && y+h < sheet.size[1]);
+    let distance = Infinity;
+    for (const line of sheet.segments) for (let i=1; i<line.points.length; i++) {
+      const [a,b] = line.points[i-1], [c,d] = line.points[i];
+      const dx = Math.max(0, Math.min(a,c)-x, x-Math.max(a,c));
+      const dy = Math.max(0, Math.min(b,d)-y, y-Math.max(b,d));
+      assert.ok(dx > w || dy > h, row.route+' overlaps '+line.feature+' at '+[x,y]);
+      if (line.feature === row.route) distance = Math.min(distance, Math.hypot(dx,dy));
+    }
+    assert.ok(distance <= 16, row.route+' patch too far from route');
+  }
+}
+assert.deepEqual(seen, new Set(methods.keys()));
+
 const upstreamCount = records.size;
 const supplemental = await readSupplementalEncounters(varieties, await readTable(snapshot, 'locations'));
 const events = await readReviewedEncounters(varieties, await readTable(snapshot, 'versions'));
@@ -83,7 +119,7 @@ for (const location of index.locations) {
     const placements = features.get(location.featureId)?.placements;
     assert.ok(placements);
     for (const { versionIds, ...spot } of location.placements) {
-      const room = [180,387,415,416].includes(location.id);
+      const room = [180,387,415,416,543,675,690].includes(location.id);
       if (room) assert.equal(spot.bounds,undefined);
       assert.ok(placements.some(({ view, anchor, bounds }) =>
         JSON.stringify({ view, anchor, bounds: room ? undefined : bounds }) === JSON.stringify(spot)));
@@ -210,7 +246,8 @@ for (const [id, anchor, room] of [[387,'pokemon-league', "N's Castle"], [415,'vi
   assert.notEqual(location.names?.zh,room);
   assert.notEqual(location.names?.ja,room);
   assert.deepEqual(location.placements.map(p=>p.view),[{kind:'region',sheetId:'black-white'},{kind:'world'}]);
-  for (const spot of location.placements) assert.deepEqual(spot.versionIds,[17,18]);
+  for (const spot of location.placements) assert.deepEqual(spot.versionIds,
+    id === 416 && spot.view.kind === 'world' ? [17,18,21,22] : [17,18]);
 }
 for (const place of index.locations.filter(l=>l.region==='unova')) {
   for (const id of place.versions.filter(v=>v===17 || v===18))
@@ -222,6 +259,10 @@ assert.ok(byLocation.get(180)?.placements.every(p => !p.bounds));
 assert.match(byLocation.get(180)!.areaNames![117].ja!, /26 種類以上/);
 assert.match(byLocation.get(22)!.areaNames![116].zh, /10–25/);
 const scoped = [
+  ...[416,543].flatMap(id => [21,22].map(version => [id,version,[{kind:'world'}]] as const)),
+  ...[675,690].flatMap(id => [23,24].map(version =>
+    [id,version,[{kind:'region',sheetId:'x-y'},{kind:'world'}]] as const)),
+  [675,17,[]], [675,18,[]],
   [152, 15, [{ kind: 'region', sheetId: 'hgss' }, { kind: 'world' }]],
   ...[4,5,6,31,32].map(version => [152, version, [{ kind: 'world' }]] as const),
   [180, 14, [{ kind: 'region', sheetId: 'platinum' }, {kind:'world'}]],

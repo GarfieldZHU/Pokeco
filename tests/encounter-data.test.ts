@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dexResearchLink, encounterCamera, encounterHref, encounterLink, matchesEncounter, type Encounter } from '../typescript/encounter-data.ts';
+import { encounterPlacementMatches, dexResearchLink, encounterCamera, encounterHref, encounterLink, matchesEncounter, type Encounter } from '../typescript/encounter-data.ts';
 
 test('map-to-dex navigation preserves location, area, version, method and condition', () => {
   const state = { location: 155, area: 417, species: 25, version: 44, method: 1, condition: 4 };
@@ -48,4 +48,12 @@ test('a point keeps a closer view, and a world focus exits the region cluster ba
     center: [125, 72], scale: 18,
   });
   assert.equal(encounterCamera({ view: { kind: 'world' }, anchor: [10, 10] }, [360, 240], 1, 100, 1, 2.75).scale, 2.75);
+});
+
+test('mixed-version locations cannot lend an XY marker to a roaming BW species', () => {
+  const spot = {view: {kind: 'world'}, anchor: [1,2], versionIds: [23,24]} as const;
+  assert.equal(encounterPlacementMatches(spot, undefined, new Set([17,18])), false);
+  assert.equal(encounterPlacementMatches(spot, undefined, new Set([23])), true);
+  assert.equal(encounterPlacementMatches(spot, 24, new Set([23])), false);
+  assert.equal(encounterPlacementMatches(spot, 23, new Set([23])), true);
 });

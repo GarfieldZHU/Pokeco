@@ -8,7 +8,7 @@ import { attachAtlas, type MapController } from './atlas-controller.js';
 import { viewKey, type AtlasLocale, type AtlasNames, type Bounds, type FeatureRef, type OverlayFeature, type Point, type ViewRef } from './atlas-types.js';
 import { element } from './dom.js';
 import { encounterCamera, encounterPlacementMatches, encounterHref, encounterLink, encounterEvidence, matchesEncounter, type Encounter, type EncounterIndex, type EncounterLink,
-  type EncounterLocation, type EncounterOption } from './encounter-data.js';
+  type EncounterPlacement, type EncounterLocation, type EncounterOption } from './encounter-data.js';
 import { drawEncounterPoint, encounterGrid, encounterRoute, wavePoints } from './encounter-map.js';
 
 const PAGE = 30;
@@ -228,25 +228,26 @@ export class EncounterPanel {
 
   hasSelectedPlacement(view: ViewRef): boolean {
     const location = this.link.location ? this.locations.get(this.link.location) : undefined;
+    if (!location) return false;
     const key = viewKey(view);
-    const area = this.link.area && location?.areaAnchors?.[this.link.area];
+    const area = this.link.area && location.areaAnchors?.[this.link.area];
     return (area ? area.placements : location?.placements)?.some(spot =>
-      viewKey(spot.view) === key && encounterPlacementMatches(spot, this.link.version)) ?? false;
+      viewKey(spot.view) === key && this.matchesPlacement(location, spot)) ?? false;
   }
 
   featureSelected(featureId: string): void {
     const view = this.map && viewKey(this.map.getState().view);
     for (const item of this.index?.locations ?? []) {
       const area = Object.entries(item.areaAnchors ?? {}).find(([, point]) => point.featureId === featureId
-        && point.placements.some(spot => viewKey(spot.view) === view));
+        && point.placements.some(spot => viewKey(spot.view) === view && this.matchesPlacement(item, spot)));
       if (area) {
         if (this.link.location !== item.id || this.link.area !== +area[0]) void this.openLocation(item.id, false, +area[0]);
         return;
       }
     }
     const location = this.index?.locations.find(item => item.featureId === featureId
-      && (!this.link.version || item.versions.includes(this.link.version)))
-      ?? this.index?.locations.find(item => item.featureId === featureId);
+      && (!this.link.version || item.versions.includes(this.link.version))
+      && item.placements.some(spot => viewKey(spot.view) === view && this.matchesPlacement(item, spot)));
     if (location && (this.link.location !== location.id || this.link.area)) void this.openLocation(location.id);
   }
 
@@ -499,12 +500,29 @@ export class EncounterPanel {
     }
   }
 
+  // Intersect scoped entrances with this species' evidence even in All versions.
+  // A source location can contain records for unrelated games (e.g. 675).
+  private readonly versionsByLocation = new Map<number, Set<number>>();
+
+  private matchesPlacement(location: EncounterLocation, spot: EncounterPlacement): boolean {
+    const games = this.versionsByLocation.get(location.id);
+    if (this.speciesRows && !games) return false;
+    return encounterPlacementMatches(spot, this.link.version, games);
+  }
+
   private candidates(): EncounterLocation[] {
     if (!this.index) return [];
-    const known = this.speciesRows && new Set(this.speciesRows.filter(row => matchesEncounter(row, this.link) && this.timeMatches(row)).map(row => row[1]));
+    this.versionsByLocation.clear();
+    const known = this.versionsByLocation;
+    if (this.speciesRows) for (const row of this.speciesRows) {
+      if (!matchesEncounter(row, this.link) || !this.timeMatches(row)) continue;
+      let games = known.get(row[1]);
+      if (!games) known.set(row[1], games = new Set());
+      games.add(row[3]);
+    }
     return this.index.locations.filter(location =>
       (!this.region || (location.region ?? 'unassigned') === this.region)
-      && (known ? known.has(location.id) : location.versions.length
+      && (this.speciesRows ? known.has(location.id) : location.versions.length
         && (!this.link.version || location.versions.includes(this.link.version)) && this.locationTimeMatches(location)));
   }
 
@@ -644,7 +662,7 @@ export class EncounterPanel {
     this.markerRefs.clear();
     const matchingAreas = this.speciesRows && new Set(this.speciesRows.filter(row => matchesEncounter(row, this.link) && this.timeMatches(row)).map(row => row[2]));
     const points = this.searchResults.flatMap<{ at: Point; location: EncounterLocation; area?: number }>(location => {
-      const spot = location.placements.find(item => viewKey(item.view) === currentView && encounterPlacementMatches(item, this.link.version));
+      const spot = location.placements.find(item => viewKey(item.view) === currentView && this.matchesPlacement(location, item));
       let mappedFloor = false;
       const areas = Object.entries(location.areaAnchors ?? {}).flatMap(([id, area]) => {
         const areaId = Number(id);
@@ -718,7 +736,7 @@ export class EncounterPanel {
     const visible = map.listLayers().some(layer => layer.id === 'annotations' && layer.visible);
     const selected = ref && item && visible ? item : undefined;
     if (selected && ref) map.setSelection(ref);
-    const bounds = selected && !area && selected.placements.find(spot => viewKey(spot.view) === currentView && encounterPlacementMatches(spot, this.link.version))?.bounds;
+    const bounds = selected && !area && selected.placements.find(spot => viewKey(spot.view) === currentView && this.matchesPlacement(selected, spot))?.bounds;
     const routeKey = bounds && selected.featureId ? currentView + ':' + selected.featureId : undefined;
     if (routeKey !== this.routeKey) {
       if (this.routeKey) map.removeOverlay(ROUTE_OVERLAY);
@@ -788,7 +806,7 @@ export class EncounterPanel {
   private async focusLocation(map: MapController, item: EncounterLocation, signal: AbortSignal): Promise<void> {
     const current = map.getState().view;
     const area = this.link.area && item.areaAnchors?.[this.link.area] || undefined;
-    const positions = (area?.placements ?? item.placements).filter(spot => encounterPlacementMatches(spot, this.link.version));
+    const positions = (area?.placements ?? item.placements).filter(spot => this.matchesPlacement(item, spot));
     const spot = positions.find(candidate => viewKey(candidate.view) === viewKey(current))
       ?? positions.find(candidate => candidate.view.kind === 'world') ?? positions[0];
     if (!spot) return;
@@ -812,13 +830,13 @@ export class EncounterPanel {
   }
 
   private isMappable(item: EncounterLocation): boolean {
-    return item.placements.some(spot => encounterPlacementMatches(spot, this.link.version));
+    return item.placements.some(spot => this.matchesPlacement(item, spot));
   }
 
   private renderPlaceContext(item: EncounterLocation): void {
     const mappedArea = this.link.area && item.areaAnchors?.[this.link.area];
     if (this.isMappable(item)) this.records.append(element('p', 'ecology-precision', this.t(mappedArea
-      ? '定位到已绘制的遭遇分区。' : item.placements.some(spot => spot.bounds && encounterPlacementMatches(spot, this.link.version))
+      ? '定位到已绘制的遭遇分区。' : item.placements.some(spot => spot.bounds && this.matchesPlacement(item, spot))
         ? '沿已绘线路定位，具体遇敌条件见下方版本记录。' : '定位到地点，具体遇敌分区见下方版本记录。')));
     if (this.kind === 'dex' && this.link.area && item.areaAnchors?.[this.link.area]) {
       this.records.append(link(this.t('在大地图查看此处'), encounterHref('map', this.link)));

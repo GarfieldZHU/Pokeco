@@ -97,12 +97,12 @@ try {
   // Share the atlas engine across the demo and SDK. Preserve named entry URLs
   // for opt-in renderers and keep dynamic imports out of the first paint.
   // Direct module imports and the SDK must share the same AtlasError constructor.
-  const entries = new Set(['main', 'api', 'terrain-archive', 'atlas-types', 'atlas-frame', 'gpu-terrain', 'terrain-effects', 'gpu-sprites',
+  const entries = new Set(['main', 'api', 'vegetation', 'terrain-archive', 'atlas-types', 'atlas-frame', 'gpu-terrain', 'terrain-effects', 'gpu-sprites',
     'pokedex-app', 'pokedex-detail', 'dex-narration', 'roads', 'encounters', 'route-planning']);
   const { metafile } = await build({
     absWorkingDir: cwd, entryPoints: [...entries].map(name => 'typescript/' + name + '.ts'),
     outdir: assets, bundle: true, splitting: true, metafile: true,
-    format: 'esm', target: 'esnext', minify: true,
+    format: 'esm', target: 'esnext', minify: true, charset: 'utf8',
   });
   const imports = new Map(Object.entries(metafile.outputs).map(([file, record]) => [
     basename(file), record.imports.filter(edge => edge.kind === 'import-statement').map(edge => basename(edge.path)),
@@ -121,7 +121,7 @@ try {
     for (const dependency of imports.get(filename) ?? []) preload.add(dependency);
   }
   preload.delete('main.js');
-  const template = (await readFile(new URL('web/index.html', root), 'utf8')).replace('<!-- module preloads -->',
+  const template = (await readFile(new URL('web/index.html', root), 'utf8')).replace(/^ +(?=<)/gm, '').replace('<!-- module preloads -->',
     [...preload].map(name => `<link rel="modulepreload" href="./__POKECO_ASSETS__/${name}">`).join('\n  '));
   const assetRoot = await publishWebRelease(assets, outputDir, template, process.env.GITHUB_SHA ?? null);
   await writeAtlasDiscovery(outputDir, assetRoot);

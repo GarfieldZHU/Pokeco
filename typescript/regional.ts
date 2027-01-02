@@ -231,6 +231,12 @@ function frozenMoor() {
   };
 }
 
+let vegetation: typeof import('./vegetation.js').paintVegetation | undefined;
+
+export async function loadVegetation() {
+  vegetation ??= (await import('./vegetation.js')).paintVegetation;
+}
+
 export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => RegionalSheet['segments'], tiles: RegionalTerrain | undefined,
   show: (layer: string) => boolean, style: TerrainStyle | undefined, id: string,
   pyramid?: SheetTexture, canvas?: HTMLCanvasElement, roads?: () => import('./roads.js').RoadRenderer | undefined):
@@ -314,7 +320,9 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     const showMouths = mouths.length && opacity > 0 && mouthOpacity > 0 && show('building:cave-entrance');
     // Like roads, draw once above cached tiles on both compositors.
     const ice = moor && opacity > 0 && show('terrain') && show('terrain:unova-winter');
-    if (!showTerrain && !showRoutes && !showMouths && !ice) return;
+    const grass = vegetation && !overview && opacity > 0 && zoom * CELL_PIXELS > 2
+      && show('terrain') && show('terrain:vegetation') && vegetation;
+    if (!showTerrain && !showRoutes && !showMouths && !ice && !grass) return;
     ctx.save();
     ctx.translate(...origin);
     ctx.scale(zoom, zoom);
@@ -351,13 +359,14 @@ export function createRegionalPainter(sheet: RegionalSheet, getSegments: () => R
     }
 
     if (showTerrain) tiles?.paint(ctx, origin, viewport, zoom, CELL_PIXELS);
-    if (foreground && (showRoutes || showMouths || ice)) {
+    if (foreground && (showRoutes || showMouths || ice || grass)) {
       ctx.restore();
       ctx = foreground;
       ctx.save();
       ctx.translate(...origin);
       ctx.scale(zoom, zoom);
     }
+    if (grass) grass(ctx, id, CELL_PIXELS, zoom * CELL_PIXELS, origin, viewport, texture, opacity);
     if (ice) (winter ??= frozenMoor())(ctx, moor.pathAt(zoom*CELL_PIXELS));
     if (!showRoutes) {
       if (showMouths) for (const { cell, face } of mouths) paintCaveMouth(ctx, cell, mouthOpacity, face);

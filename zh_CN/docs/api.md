@@ -118,6 +118,8 @@ API 1.2 提供 `continuous-world.v1`。世界镜头在世界摆位中绘制已�
 
 API 1.3 提供 `terrain-style.v1`。渲染器加载同一发布版本的地形样式，并提供 `terrain` 下的 `terrain:textures` 子图层。样式用于绘制，坐标、拓扑与转场沿用现有接口。
 
+[草丛与花田](vegetation.md) · 可选图层 `terrain:vegetation` · [#227](https://github.com/GarfieldZHU/Pokeco/issues/227)
+
 本地候选新增 `terrain:unova-winter`，默认关闭。在世界视图放大至合众或打开 `black-white` 地区图后，可在图层面板切换冬季湿地。API 按视图独立保存开关。先用 `map.listLayers().some(l => l.id === 'terrain:unova-winter')` 检查版本，再调用 `map.setLayerVisibility('terrain:unova-winter', true)`。传入 `false` 恢复。父图层 `terrain` 关闭时不显示冰面。该开关只影响地表外观，路线、遭遇记录与通行条件保持不变。
 
 API 1.4 提供 `world-ocean.v1`。世界视图在 `terrain` 下公开 `terrain:ocean`，可独立于 `terrain:textures` 开关装饰性的深浅水带、洋流色带和波纹。关闭父图层 `terrain` 会隐藏两者。独立地区图和局部详图使用各自的地形图层。海洋纹理只参与绘制，空间查询、要素坐标和通行关系沿用现有契约。

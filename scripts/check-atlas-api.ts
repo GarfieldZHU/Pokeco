@@ -1,3 +1,4 @@
+import habitats from '../data/world/vegetation.json' with { type: 'json' };
 import { packRenderer, unpackRenderer } from '../typescript/renderer-columns.ts';
 import { checkInlandWater } from './inland-water.ts';
 import { landingDecks, riverBridges } from '../typescript/map-lines.ts';
@@ -146,6 +147,24 @@ try {
   const bootstrapStart = requests.length;
   const { worldSheets, regionNamesJa, japanese, surfacePatches, scenes, views: bundledViews } = await bundled.rendererAssets();
   assert.equal(worldSheets.length, 8);
+  for (const {sheet, patches, route} of habitats) {
+    const surface = worldSheets.find(s => s.id === sheet)!.sheet;
+    for (const patch of patches) {
+      const [x,y,w,h] = patch.slice(2).map(Number);
+      for (let u=x-w; u<=x+w; u++) for (let v=y-h; v<=y+h; v++) {
+        assert.ok(['land','forest'].includes(terrainAt(surface,[u+.5,v+.5])), route+' habitat off land');
+      }
+    }
+  }
+  for (const {view,layers} of bundledViews) {
+    const layer = layers?.find(l => l.id === 'terrain:vegetation');
+    const supported = view.kind === 'world' || view.kind === 'region' && habitats.some(h => h.sheet === view.sheetId);
+    assert.equal(!!layer, supported);
+    if (layer) {
+      assert.equal(layer.visible, false);
+      assert.equal(layer.parent, 'terrain');
+    }
+  }
   assert.ok(surfacePatches);
   assert.deepEqual(requests.slice(bootstrapStart).sort(), ['renderer.json', manifest.wasm].sort());
   const patches = new Map(surfacePatches.map(patch => [patch.sceneId, patch]));

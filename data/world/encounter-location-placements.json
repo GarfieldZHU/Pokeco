@@ -2,8 +2,26 @@
   "guidance-chamber": {
     "feature": "unova/mistralton-cave",
     "interiorZh": "引导之室",
-    "source": "https://bulbapedia.bulbagarden.net/wiki/Guidance_Chamber",
-    "views": { "region/black-white": ["black", "white"], "world": ["black", "white"] }
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Mistralton_Cave",
+    "views": { "region/black-white": ["black", "white"], "world": ["black", "white", "black-2", "white-2"] }
+  },
+  "castelia-sewers": {
+    "feature": "unova/castelia-city",
+    "interiorZh": "飞云下水道",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Castelia_Sewers",
+    "views": { "world": ["black-2", "white-2"] }
+  },
+  "team-flare-secret-hq": {
+    "feature": "kalos/geosenge-town",
+    "interiorZh": "闪焰队秘密基地",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Team_Flare_Secret_HQ",
+    "views": { "region/x-y": ["x", "y"], "world": ["x", "y"] }
+  },
+  "unknown-dungeon": {
+    "feature": "kalos/pokemon-village",
+    "interiorZh": "无名洞窟",
+    "source": "https://bulbapedia.bulbagarden.net/wiki/Unknown_Dungeon_(Kalos)",
+    "views": { "region/x-y": ["x", "y"], "world": ["x", "y"] }
   },
   "trial-chamber": {
     "feature": "unova/victory-road",

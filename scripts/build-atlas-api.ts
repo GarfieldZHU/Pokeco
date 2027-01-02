@@ -423,9 +423,15 @@ export async function buildAtlasCatalog(
     id: 'terrain:ocean', parent: 'terrain', names: { en: 'Ocean texture', zh: '海洋纹理' },
   });
   views[0].layers = townBuildings.length ? [...worldLayers, buildingLayer] : worldLayers;
+  const habitats = JSON.parse(await readFile(new URL('vegetation.json', worldDirectory), 'utf8')) as {sheet:string}[];
+  const sheetsWithGrass = new Set(habitats.map(r => r.sheet));
+  const vegetation = { id: 'terrain:vegetation', parent: 'terrain', visible: false,
+    names: { zh: '草丛与花田', en: 'Grass & flowers', ja: '草むらと花畑' } };
   const winter = { id: 'terrain:unova-winter', parent: 'terrain', visible: false,
     names: { zh: '雪花湿地与8号道路 · 冬季', en: 'Icirrus Moor & Route 8 · Winter', ja: 'セッカの湿原・8番道路の冬' } };
   for (const record of views) {
+    if (record.view.kind === 'world' || (record.view.kind === 'region' && sheetsWithGrass.has(record.view.sheetId)))
+      record.layers = [...record.layers ?? [], vegetation];
     if (record.view.kind === 'world' || (record.view.kind === 'region' && record.view.sheetId === 'black-white'))
       record.layers = [...record.layers ?? [], winter];
   }

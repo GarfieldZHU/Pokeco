@@ -25,8 +25,10 @@ export type EncounterLocation = {
   versions: readonly number[];
   timeByVersion?: Record<number, number>;
 };
-export function encounterPlacementMatches(spot: EncounterPlacement, version?: number): boolean {
-  return !version || !spot.versionIds || spot.versionIds.includes(version);
+export function encounterPlacementMatches(spot: EncounterPlacement, version?: number, evidence?: ReadonlySet<number>): boolean {
+  if (!spot.versionIds) return true;
+  if (version) return spot.versionIds.includes(version) && (!evidence || evidence.has(version));
+  return !evidence || spot.versionIds.some(id => evidence.has(id));
 }
 
 export type EncounterIndex = {

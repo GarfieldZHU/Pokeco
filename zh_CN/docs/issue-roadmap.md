@@ -2,6 +2,8 @@
 
 [English](../../docs/issue-roadmap.md) | 中文
 
+[草丛与花田](vegetation.md) · 可选图层 `terrain:vegetation` · [#227](https://github.com/GarfieldZHU/Pokeco/issues/227)
+
 [神奥校对](sinnoh-survey.md) · 瓦片、近景、洞窟楼层与建筑 · [#154](https://github.com/GarfieldZHU/Pokeco/issues/154) · [#155](https://github.com/GarfieldZHU/Pokeco/issues/155) · [#156](https://github.com/GarfieldZHU/Pokeco/issues/156) · [#157](https://github.com/GarfieldZHU/Pokeco/issues/157)
 
 [v20 地形清单](terrain-assets.md) 共 10 包 1,178 个文件。
